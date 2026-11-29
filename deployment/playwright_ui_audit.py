@@ -104,6 +104,8 @@ def _inspect_page(
             const offenders = [];
             if (sw > vw) {
                 for (const el of document.querySelectorAll("body *")) {
+                    const scrollBox = el.closest(".table-responsive, .chip-row");
+                    if (scrollBox && scrollBox !== el && scrollBox.getBoundingClientRect().right <= vw + 1) continue;
                     const r = el.getBoundingClientRect();
                     if (r.width > 0 && r.right > vw + 1) {
                         const cls = (el.className && typeof el.className === "string")

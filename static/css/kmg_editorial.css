@@ -63,6 +63,8 @@
   border: 1px solid var(--kmg-border);
   border-radius: var(--kmg-radius-lg, 1rem);
   box-shadow: var(--app-shadow-sm);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .kmg-card-hover {
