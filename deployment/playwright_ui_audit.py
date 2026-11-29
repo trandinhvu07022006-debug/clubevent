@@ -274,7 +274,9 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     toggler.click()
     page_mob.wait_for_timeout(300)
     assert "show" in (page_mob.locator("#appSidebar").get_attribute("class") or ""), "Mobile offcanvas sidebar did not open"
-    page_mob.locator(".themeToggleBtn").first.click()
+    page_mob.locator('#appSidebar [data-bs-toggle="dropdown"]').first.click()
+    page_mob.wait_for_timeout(150)
+    page_mob.locator("#appSidebar .themeToggleBtn").first.click()
     page_mob.wait_for_timeout(100)
     toggled_theme = page_mob.evaluate("() => document.documentElement.getAttribute('data-bs-theme')")
     assert toggled_theme in ("light", "dark"), f"Theme toggle failed: {toggled_theme}"
