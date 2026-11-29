@@ -137,7 +137,7 @@
             <h2 class="h6 fw-bold mb-3">Danh sách Tri thức hiện có ({{ knowledge_items|length }})</h2>
             {% for kb in knowledge_items %}
               <div class="p-3 mb-2 border rounded-3 {% if not kb.is_active %}opacity-50 bg-body-tertiary{% endif %}">
-                <div class="d-flex justify-content-between align-items-start gap-2">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
                   <div>
                     <span class="badge text-bg-light border me-1">{{ kb.get_category_display }}</span>
                     <span class="badge {% if kb.approval_status == 'APPROVED' %}text-bg-success{% elif kb.approval_status == 'PENDING' %}text-bg-warning{% else %}text-bg-secondary{% endif %} me-1">{{ kb.get_approval_status_display }}</span>
@@ -145,7 +145,7 @@
                     <strong>{{ kb.title }}</strong>
                     <span class="text-xs text-muted ms-1">(v{{ kb.version }} · Ưu tiên #{{ kb.priority }})</span>
                   </div>
-                  <div class="d-flex gap-1">
+                  <div class="d-flex flex-wrap gap-1">
                     {% if kb.approval_status != 'APPROVED' %}
                     <form method="post" class="d-inline">
                       {% csrf_token %}

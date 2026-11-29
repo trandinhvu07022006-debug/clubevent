@@ -92,10 +92,7 @@ def _inspect_page(
     page.on("pageerror", on_page_error)
     page.on("response", on_response)
 
-    page.add_init_script(
-        f'try {{ localStorage.setItem("theme", "{theme}"); }} catch (e) {{}}'
-        f'document.documentElement.setAttribute("data-bs-theme", "{theme}");'
-    )
+    page.add_init_script(f'try {{ localStorage.setItem("theme", "{theme}"); }} catch (e) {{}}')
     resp = page.goto(f"{base_url}{path}", wait_until="networkidle")
     _set_theme(page, theme)
     page.wait_for_timeout(120)
@@ -119,8 +116,9 @@ def _inspect_page(
             }
             let zeroSvgs = 0;
             for (const svg of document.querySelectorAll("svg.kmg-icon")) {
+                if (svg.closest("#appSidebar") && window.innerWidth < 992) continue;
                 const r = svg.getBoundingClientRect();
-                if (r.width <= 0 || r.height <= 0) zeroSvgs++;
+                if (svg.getClientRects().length > 0 && (r.width <= 0 || r.height <= 0)) zeroSvgs++;
             }
             return { vw, sw, overflow: Math.max(0, sw - vw), offenders, zeroSvgs };
         }"""
@@ -211,7 +209,7 @@ def run_audit(base_url: str, out_dir: Path, password: str) -> int:
             flow_notes = _run_functional_flows(browser, base_url, password)
 
             role_routes: dict[str, tuple[str | None, Iterable[str]]] = {
-                "guest": (None, ("/", "/sukien/", "/congban/", "/troly/")),
+                "guest": (None, ("/", "/sukien/", "/congviec/ban/", "/troly/")),
                 "member": ("thanhvien_daban", ("/tong-quan/", "/workspace/", "/troly/")),
                 "dept_head": ("truongban_cm", ("/workspace/", "/congviec/viec-cua-toi/")),
                 "chairman": ("chunhiem", ("/workspace/quan-tri/", "/workspace/tai-chinh/", "/troly/huan-luyen/")),
@@ -294,7 +292,7 @@ def run_audit(base_url: str, out_dir: Path, password: str) -> int:
     summary_text = "\n".join(summary_lines)
     (out_dir / "SUMMARY.md").write_text(summary_text + "\n", encoding="utf-8")
     print(summary_text)
-    return 1 if hard_failures else 0
+    return 1 if (hard_failures or overflows or zero_svgs) else 0
 
 
 def main() -> int:

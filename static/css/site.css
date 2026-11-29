@@ -82,10 +82,10 @@ main:focus { outline: none; }
 
 /* ---- 4. TRANG GIỚI THIỆU (landing) -------------------------------------- */
 /* Trang landing bỏ container của <main> để các dải nền tràn hết bề ngang. */
-main.landing { padding: 0; background: var(--bs-body-bg); }
+main.landing { padding: 0; background: var(--bs-body-bg); overflow-x: clip; }
 main.landing .app-messages { max-width: 1140px; margin: 1rem auto 0; padding: 0 16px; }
 
-.lp-section { padding: clamp(2.75rem, 2rem + 3vw, 5rem) 0; }
+.lp-section { padding: clamp(2.75rem, 2rem + 3vw, 5rem) 0; overflow-x: clip; }
 .lp-section.alt { background: var(--app-surface); border-block: 1px solid var(--app-border); }
 .lp-eyebrow {
   display: inline-flex; align-items: center; gap: .4rem;
