@@ -91,3 +91,5 @@ docker compose --project-name kmg-restore-20261118 --env-file .env.restore run -
 Nếu chỉ lỗi code và schema tương thích, dùng image/commit trước đã lưu rồi kiểm tra lại. Nếu migration hoặc dữ liệu đã thay đổi không tương thích, khôi phục backup vào project mới và chuyển lưu lượng sau đối soát. Không tự chạy migration ngược trên dữ liệu thật khi chưa diễn tập.
 
 Mục tiêu đề xuất RPO ≤24 giờ, RTO ≤2 giờ. Ghi thời điểm backup, bắt đầu restore, hoàn thành, số liệu đối soát, người xác nhận và sai lệch. Việc script tồn tại hoặc unit test đạt chưa chứng minh các mục tiêu này; phải diễn tập trên hạ tầng pilot.
+
+> **Xác nhận SLA vận hành (`D-04` — 2026-11-29):** Chủ dự án đã chốt mục tiêu chính thức **`RPO <= 24 giờ`**, **`RTO <= 2 giờ`** (bám sát bản diễn tập container `BK-04` trong CI đạt `26s` cho dữ liệu mẫu). Trước cổng Go/No-Go (`REL-04`), vẫn bắt buộc chạy một lượt diễn tập backup/restore trên hạ tầng pilot thật và ghi lại đầy đủ số liệu đối soát.

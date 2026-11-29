@@ -5,7 +5,7 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 ---
 
 ## 1. Trạng thái hệ thống hiện tại
-- **Cập nhật lần cuối:** 2026-11-28 (Antigravity — hoàn tất **KMG Product Refinement 4.0 / Re-Audit Remediation / Roadmap 5.0 phần tự động hóa** trên nhánh `feature/mysql-production-readiness`; xem `docs/audit/15_INDEPENDENT_REAUDIT_REMEDIATION.md` và `docs/audit/16_MASTER_ROADMAP_CONSOLIDATION_HANDOFF.md`)
+- **Cập nhật lần cuối:** 2026-11-29 (Antigravity — hoàn tất **KMG Product Refinement 4.0 / Re-Audit Remediation / Roadmap 5.0**, cập nhật xác nhận `D-04`, `BUS-05` và CI xanh `46246333949` trên nhánh `feature/mysql-production-readiness`; xem `docs/audit/15_INDEPENDENT_REAUDIT_REMEDIATION.md` và `docs/audit/16_MASTER_ROADMAP_CONSOLIDATION_HANDOFF.md`)
 - **Thư mục gốc dự án:** `D:\clubevent\clubevent`
 - **Nhánh Git hiện hành:** `feature/mysql-production-readiness` (baseline `52f45db`).
 - **Phần cứng dev:** Intel Core i5-12500H (12 nhân / 16 luồng), RAM 16 GB DDR4-3200 (`16,869,548,032` bytes), NVIDIA GeForce RTX 3050 Laptop GPU (**4 GB VRAM**, `4,293,918,720` bytes) + Intel Iris Xe Graphics.
@@ -40,7 +40,7 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 
 ## 3. Blocker môi trường & Việc chờ xác nhận
 
-- **GitHub Actions CI (`46244889858` tại `466535c`):** Đạt **4/4 job xanh**: `test-sqlite`, `test-mysql-redis` (706 tests OK, 17 deploy tests OK, coverage 79%, `EVAL ĐẠT`), `docker-build-check` (kèm diễn tập `BK-04` backup/restore MySQL 8.4 + `media` + `private_vault` + giải mã chat AES-256-GCM + chặn sai khóa `BK-01`), và `playwright-ui-audit` (**280/280** kiểm tra 7 vai trò × Sáng/Tối × `320–1920px`, 0 overflow >2px, 0 JS/asset error, `fcp_median=160.0ms`, `load_median=123.6ms`).
+- **GitHub Actions CI (`46246333949` tại `01b97c5`):** Đạt **4/4 job xanh**: `test-sqlite`, `test-mysql-redis` (706 tests OK, 17 deploy tests OK, coverage 79%, `EVAL ĐẠT`), `docker-build-check` (kèm diễn tập `BK-04` backup/restore MySQL 8.4 + `media` + `private_vault` + giải mã chat AES-256-GCM + chặn sai khóa `BK-01`), và `playwright-ui-audit` (**280/280** kiểm tra 7 vai trò × Sáng/Tối × `320–1920px`, 0 overflow >2px, 0 zero-box SVG, 0 JS/asset error, `fcp_median=184.0ms`, `load_median=155.6ms`, `load_max=549.9ms`, artifact `15304795120`).
 - **KMG Soft Icons 1.0 (`D-02` đã duyệt 2026-11-29):** Mở rộng `core/icons.py` lên 47 SVG chuẩn (`static/icons/kmg/`), đồng bộ 401 biểu tượng trên 71 template + global shell (`base.html`, `public_nav.html`, `floating_chat.html`, `empty_state.html`).
 - **Ollama Local LLM benchmark:** Phần cứng `RTX 3050 (4 GB VRAM)` sẵn sàng cho mô hình `Q4_K_M` 1.5B–3B, nhưng chưa cài Ollama tại máy dev nên benchmark thực tế giữ trạng thái `BLOCKED`.
 - **UAT 7 vai trò bởi người dùng thật (`UAT-05`):** Giữ trạng thái `AWAITING_HUMAN_APPROVAL` để đại diện vai trò CLB nghiệm thu trên staging trước khi phát hành.
@@ -57,9 +57,11 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
   - `[D-01]` **ĐÃ DUYỆT (2026-11-28):** Chốt `organization.Department`, `operations.ClubTask`, `organization.MembershipApplication` là nguồn dữ liệu chính thức (`docs/UNIFIED_BUSINESS_SYSTEM_PLAN.md`), giữ nguyên bảng & route cũ.
   - `[D-03]` **ĐÃ DUYỆT (2026-11-28):** Bổ sung job `playwright-ui-audit` vào `.github/workflows/ci.yml` + `deployment/playwright_ui_audit.py` để kiểm thử & chụp screenshot Light/Dark (`320–1920px`) trên staging cô lập trong CI.
   - `[D-02]` **ĐÃ DUYỆT (2026-11-29):** Triển khai đồng bộ 47 KMG Soft Icons 1.0 sang global shell & toàn bộ 71 template (`UI-01`, `UI-04`).
+  - `[D-04 / REL-02]` **ĐÃ CHỐT SLA (2026-11-29):** Chủ dự án chốt `RPO <= 24h`, `RTO <= 2h` vào `docs/deployment/DEPLOYMENT_AND_BACKUP.md` *(vẫn yêu cầu diễn tập 1 lượt trên hạ tầng pilot thật trước `REL-04`)*.
+  - `[BUS-05]` **ĐÃ RÀ SOÁT (2026-11-29):** Chủ dự án xác nhận đạt ma trận Vai trò → Nhu cầu → Chức năng trong `docs/PRODUCT_ARCHITECTURE.md`.
   - `[AI-10]` BCN & Ban Chuyên môn tự rà soát và duyệt **46 mục tri thức pending** trong `/troly/huan-luyen/` theo `docs/audit/17_AI_46_KNOWLEDGE_REVIEW_QUEUE.md` (giữ `PENDING` theo lựa chọn ngày 2026-11-29).
   - `[UAT-05]` Chủ dự án và đại diện vai trò CLB nghiệm thu người dùng thật trên staging.
-  - `[D-04 / REL-03 / REL-04]` Chủ dự án chốt `RPO/RTO` (`REL-02`), phê duyệt tạo PR vào `main` (`REL-03`) và ký Go/No-Go (`REL-04`) trước khi merge hoặc thao tác production.
+  - `[REL-03 / REL-04]` Đã chuẩn bị PR từ `feature/mysql-production-readiness` vào `main` (`REL-03`); giữ nguyên chưa merge cho tới khi hoàn tất `UAT-05`, `AI-10` và ký Go/No-Go (`REL-04`).
 
 ---
 

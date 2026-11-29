@@ -1,10 +1,10 @@
 # Báo cáo Bàn giao Hợp nhất — KMG Master Roadmap 5.0 (Sprint 0–8)
 
-- **Ngày lập:** 2026-11-28
+- **Ngày lập:** 2026-11-28 *(cập nhật xác nhận CI `46246333949`, `D-04`, `BUS-05`: 2026-11-29)*
 - **Nhánh Git:** `feature/mysql-production-readiness`
 - **Baseline kiểm duyệt:** `52f45dbf746fe88718d20ffdec108086e7825919`
-- **Các commit đã đẩy trước lượt này:** `33f0082`, `67cf549`, `fa91ea0`, `afe00d6`
-- **Ghi chú điều phối:** Người dùng chỉ định **bỏ qua Codex CLI** (`bỏ qua codex và bạn hoàn thiện nốt công việc còn lại đi`). Không tự merge `main`, không chuyển dữ liệu thật, không deploy production, không hạ ngưỡng `--fail-under=78`, và không tự đánh dấu các cổng do Chủ dự án/BCN/người dùng thật duyệt (`D-01`–`D-04`, `AI-10`, `UAT-05`, `REL-04`) là `Đã xác minh`.
+- **Các commit đã đẩy tới `01b97c5`:** `33f0082`, `67cf549`, `fa91ea0`, `afe00d6`, `7e7c512`..`01b97c5`
+- **Ghi chú điều phối:** Người dùng chỉ định **bỏ qua Codex CLI** (`bỏ qua codex và bạn hoàn thiện nốt công việc còn lại đi`). Không tự merge `main`, không chuyển dữ liệu thật, không deploy production, không hạ ngưỡng `--fail-under=78`, và không tự đánh dấu các cổng do Chủ dự án/BCN/người dùng thật duyệt (`AI-10`, `UAT-05`, `REL-04`) là `Đã xác minh`.
 
 ---
 
@@ -106,7 +106,7 @@
 | Mã | Ưu tiên | Trạng thái | Bằng chứng & Ghi chú |
 |---|---|---|---|
 | `QA-01` | P0 | `AUTOMATED_VERIFIED` | Toàn bộ coverage **79%** (>= 78%); `business_queries.py` **99%**, `importers.py` **93%**, `sqlite_to_mysql.py` **85%**. |
-| `QA-02` | P0 | `CI_VERIFIED` | Run [`46244889858`](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46244889858) (`466535c`): 4/4 job xanh (`test-sqlite`, `test-mysql-redis` 706 tests + 79% coverage + `EVAL ĐẠT`, `docker-build-check` + `BK-04`, `playwright-ui-audit` 280/280). *(Đang chạy lại xác nhận cho đợt cập nhật `D-02` KMG Soft Icons.)* |
+| `QA-02` | P0 | `CI_VERIFIED` | Run [`46246333949`](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46246333949) (`01b97c5`): **4/4 job xanh** (`test-sqlite`, `test-mysql-redis` 706 tests + 17 deploy tests + 79% coverage + `EVAL ĐẠT`, `docker-build-check` + `BK-04`/`BK-01`, `playwright-ui-audit` 280/280). |
 | `QA-03` | P0 | `AUTOMATED_VERIFIED` | Hồi quy đặt vé đồng thời, giới hạn 4 vé, waitlist, QR check-in, `[LOAD-50-BOOK] ok=30/30` & `[PILOT-BOOK-100] ok=60, sold=60/60`. |
 | `QA-04` | P0 | `AUTOMATED_VERIFIED` | Maker-checker, Cố vấn chỉ đọc, scope Ban/tài nguyên, khóa/thu hồi quyền và bảo vệ tệp (`core.test_uat_e2e`, `finance`, `organization`). |
 | `QA-05` | P1 | `AUTOMATED_VERIFIED` | `manage.py check --deploy` (prod MySQL + HTTPS mô phỏng) đạt **0 issues**; kiểm tra static & error pages (`404` không traceback). |
@@ -118,9 +118,9 @@
 | `BUS-02` | P1 | `APPROVED_DESIGN` | **Chủ dự án đã phê duyệt `D-01` (2026-11-28):** chọn `organization.Department`, `operations.ClubTask` và `organization.MembershipApplication` là nguồn dữ liệu chính thức tại `docs/UNIFIED_BUSINESS_SYSTEM_PLAN.md` (giữ nguyên bảng/route cũ). |
 | `BUS-03` | P1 | `AUTOMATED_VERIFIED` | Tạo service & lệnh diễn tập `organization/business_consolidation.py` + `core/test_unified_business_rehearsal.py` (dry-run/execute/idempotent, giữ nguyên bảng cũ). |
 | `BUS-04` | P1 | `AUTOMATED_VERIFIED` | Cầu nối tương thích ngược route/view công việc, Ban và ứng tuyển (`fa91ea0`), đã test qua `pages/test_sprint_e_ui.py`. |
-| `BUS-05` | P1 | `AWAITING_HUMAN_APPROVAL` | Ma trận Vai trò → Nhu cầu → Chức năng → Quyền → Nguồn dữ liệu đã lập tại `docs/PRODUCT_ARCHITECTURE.md`; chờ Chủ dự án/đại diện CLB rà soát cuối. |
+| `BUS-05` | P1 | `APPROVED_DESIGN` | Ma trận Vai trò → Nhu cầu → Chức năng → Quyền → Nguồn dữ liệu trong `docs/PRODUCT_ARCHITECTURE.md`; **Chủ dự án xác nhận đạt ngày 2026-11-29**. |
 | `BUS-06` | P1 | `AUTOMATED_VERIFIED` | Phân định `Tổng quan` và `Không gian CLB` theo vai trò với lối tắt và tương thích route (`fa91ea0`). |
-| `UAT-01` | P0 | `CI_VERIFIED` | **Chủ dự án đã phê duyệt `D-03` (2026-11-28):** job `playwright-ui-audit` chạy staging SQLite cô lập (`seed_kmg` + `seed_staging` + `seed_ai_knowledge`) đạt **280/280** tại run `46244889858` (artifact `15303831780`). |
+| `UAT-01` | P0 | `CI_VERIFIED` | **Chủ dự án đã phê duyệt `D-03` (2026-11-28):** job `playwright-ui-audit` chạy staging SQLite cô lập (`seed_kmg` + `seed_staging` + `seed_ai_knowledge`) đạt **280/280** tại run [`46246333949`](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46246333949) (artifact `15304795120`). |
 
 ### Sprint 6 — Frontend & Thiết kế (`G6`)
 | Mã | Ưu tiên | Trạng thái | Bằng chứng & Ghi chú |
@@ -133,23 +133,23 @@
 | `UI-06` | P1 | `AUTOMATED_VERIFIED` | Gỡ sạch `INV-04`, `CM-02`, `CM-03`, `CM-04`, `Chỉ thị 3.4` khỏi template UI; `pages/test_sprint_e_ui.py` kiểm tra sạch thuật ngữ kỹ thuật. |
 | `UI-07` | P1 | `AUTOMATED_VERIFIED` | Kiểm thử form/luồng nghiệp vụ allow/deny/CSRF/maker-checker trong toàn suite 706 tests. |
 | `UI-08` | P1 | `AUTOMATED_VERIFIED` | Đồng bộ chat UI & widget, link quyền hợp lệ, hiển thị rõ nguồn, hồ sơ học nhạc. |
-| `UI-09` | P1 | `CI_VERIFIED` *(lab Chromium)* | Đã kiểm chứng trên Chromium thật (`280/280` checks, 7 viewport `320–1920px`, Sáng/Tối, 0 overflow >2px, 0 zero-box SVG, điều hướng `Tab`, live theme toggle & contrast DOM màn hình nội bộ) tại run `46244889858`. |
+| `UI-09` | P1 | `CI_VERIFIED` *(lab Chromium)* | Đã kiểm chứng trên Chromium thật (`280/280` checks, 7 viewport `320–1920px`, Sáng/Tối, 0 overflow >2px, 0 zero-box SVG, điều hướng `Tab`, live theme toggle & contrast DOM màn hình nội bộ) tại run [`46246333949`](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46246333949) (`01b97c5`). |
 
 ### Sprint 7 — Trình duyệt & UAT (`G7`)
 | Mã | Ưu tiên | Trạng thái | Bằng chứng & Ghi chú |
 |---|---|---|---|
 | `UAT-02` | P0 | `CI_VERIFIED` | `core/test_uat_e2e.py` + `playwright_ui_audit.py` phủ các nhóm vai trò và 7 kịch bản tương tác trực tiếp trên Chromium. |
-| `UAT-03` | P1 | `CI_VERIFIED` *(artifact đã xuất)* | Đã chụp ảnh Sáng/Tối tại `320/390/768/1440/1920px` vào artifact `15303831780` (`41.2 MB`). |
-| `UAT-04` | P1 | `CI_VERIFIED` *(CI lab timing)* | Đo trên Chromium localhost CI (78 mẫu): `fcp_median=160.0ms`, `load_median=123.6ms`, `load_max=487.3ms` (không đánh đồng lab với field production). |
+| `UAT-03` | P1 | `CI_VERIFIED` *(artifact đã xuất)* | Đã chụp ảnh Sáng/Tối tại `320/390/768/1440/1920px` vào artifact `15304795120` (`41.3 MB`). |
+| `UAT-04` | P1 | `CI_VERIFIED` *(CI lab timing)* | Đo trên Chromium localhost CI tại `46246333949`: `fcp_median=184.0ms`, `load_median=155.6ms`, `load_max=549.9ms` (không đánh đồng lab với field production). |
 | `UAT-05` | P0 | `AWAITING_HUMAN_APPROVAL` | Bắt buộc Chủ dự án và đại diện các vai trò CLB nghiệm thu thực tế trên staging; không coi test tự động là UAT thật. |
 
 ### Sprint 8 — Release & Bàn giao (`G8`)
 | Mã | Ưu tiên | Trạng thái | Bằng chứng & Ghi chú |
 |---|---|---|---|
-| `REL-01` | P0 | `CI_VERIFIED` | Đã qua `check --deploy` và `docker-build-check` + `test-mysql-redis` tại run `46145635488` (`7e7c512`). |
-| `REL-02` | P0 | `AWAITING_HUMAN_APPROVAL` | Tài liệu runbook/backup đã có (`docs/deployment/DEPLOYMENT_AND_BACKUP.md`); mục tiêu `RPO<=24h` / `RTO<=4h` và diễn tập live cần Chủ dự án xác nhận (`D-04`). |
-| `REL-03` | P0 | `PENDING_CI_RUN` | Chờ CI xanh trên commit push mới và quyết định tạo PR/rà soát từ Chủ dự án (đã bỏ qua bước Codex CLI theo yêu cầu người dùng). |
-| `REL-04` | P0 | `AWAITING_HUMAN_APPROVAL` | Cổng Go/No-Go chuyển dữ liệu & phát hành thuộc toàn quyền Chủ dự án. |
+| `REL-01` | P0 | `CI_VERIFIED` | Đã qua `check --deploy` và `docker-build-check` + `test-mysql-redis` tại run [`46246333949`](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46246333949) (`01b97c5`). |
+| `REL-02` | P0 | `APPROVED_DESIGN` *(chờ diễn tập pilot trước `REL-04`)* | **Chủ dự án đã chốt `D-04` (2026-11-29):** mục tiêu **`RPO <= 24h`**, **`RTO <= 2h`** trong `docs/deployment/DEPLOYMENT_AND_BACKUP.md`; vẫn yêu cầu diễn tập 1 lượt trên hạ tầng pilot thật trước Go/No-Go. |
+| `REL-03` | P0 | `READY_FOR_PR` | CI xanh 4/4 tại run `46246333949` (`01b97c5`); đã bỏ qua Codex CLI theo chỉ đạo người dùng và soạn sẵn PR vào `main` (chưa merge trước khi xong `UAT-05`/`AI-10`). |
+| `REL-04` | P0 | `AWAITING_HUMAN_APPROVAL` | Cổng Go/No-Go chuyển dữ liệu & phát hành thuộc toàn quyền Chủ dự án (sau `UAT-05`, `AI-10` và diễn tập pilot). |
 | `REL-05` | P1 | `AUTOMATED_VERIFIED` | Đã đồng bộ `docs/AI_DEVELOPMENT_STATE.md`, `docs/audit/14..16` theo đúng nhánh, kết quả test thực tế và danh mục mở. |
 
 ---
@@ -158,8 +158,8 @@
 
 | Cổng / Quyết định | Trạng thái hiện tại | Hành động tiếp theo cần thiết |
 |---|---|---|
-| `G0`–`G4` (Mã nguồn, Migration, Backup `BK-04`, AI trừ `AI-10`, CI/Bảo mật) | `CI_VERIFIED` | Đạt 4/4 job xanh tại run [`46244889858`](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46244889858); BCN/CM duyệt `AI-10` theo `docs/audit/17_AI_46_KNOWLEDGE_REVIEW_QUEUE.md` |
-| `G5` / `D-01` (Canonical model) | `APPROVED_DESIGN` | Chủ dự án đã duyệt `D-01` (`2026-11-28`); rà soát cuối `BUS-05` cùng đại diện CLB |
+| `G0`–`G4` (Mã nguồn, Migration, Backup `BK-04`, AI trừ `AI-10`, CI/Bảo mật) | `CI_VERIFIED` | Đạt 4/4 job xanh tại run [`46246333949`](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46246333949); BCN/CM duyệt `AI-10` theo `docs/audit/17_AI_46_KNOWLEDGE_REVIEW_QUEUE.md` |
+| `G5` / `D-01` (Canonical model & `BUS-05`) | `APPROVED_DESIGN` | Chủ dự án đã duyệt `D-01` (`2026-11-28`) và xác nhận `BUS-05` (`2026-11-29`) |
 | `G6` / `D-02` (Icon & Thiết kế) | `APPROVED_DESIGN` | Chủ dự án đã duyệt `D-02` (`2026-11-29`); đã triển khai 47 KMG Soft Icons trên toàn hệ thống template |
-| `G7` / `D-03` (Browser & UAT thật) | `CI_VERIFIED` *(Playwright)* / `AWAITING_HUMAN_APPROVAL` *(`UAT-05`)* | `D-03` + Playwright 280/280 đã đạt; còn nghiệm thu người dùng thật `UAT-05` |
-| `G8` / `D-04` (Go/No-Go Production) | `AWAITING_HUMAN_APPROVAL` | Chờ Chủ dự án duyệt `D-04` (`RPO/RTO`), mở PR `REL-03` và ký `REL-04` |
+| `G7` / `D-03` (Browser & UAT thật) | `CI_VERIFIED` *(Playwright)* / `AWAITING_HUMAN_APPROVAL` *(`UAT-05`)* | `D-03` + Playwright 280/280 đã đạt; còn nghiệm thu người dùng thật `UAT-05` trên staging |
+| `G8` / `D-04` (SLA `RPO/RTO`, PR & Go/No-Go) | `APPROVED_DESIGN` *(`D-04`)* / `AWAITING_HUMAN_APPROVAL` *(`REL-04`)* | Chủ dự án đã chốt `D-04` (`RPO <= 24h`, `RTO <= 2h`, 2026-11-29); mở PR `REL-03` (không auto-merge) và chờ `UAT-05`/`AI-10`/diễn tập pilot trước khi ký `REL-04` |
