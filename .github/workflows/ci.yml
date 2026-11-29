@@ -219,13 +219,104 @@ jobs:
                   assert exc.code in (302, 403), f"{auth_path} unexpected {exc.code}"
           print(f"Docker smoke verified {len(checked_assets)} static CSS/JS assets.")
           PY
+      - name: Live Docker MySQL 8.4 + Media/Vault Backup & Isolated Restore Drill (BK-04)
+        run: |
+          set -euo pipefail
+          DRILL_ROOT="${RUNNER_TEMP}/kmg-bk04-drill"
+          mkdir -p "${DRILL_ROOT}"
+          BACKUP_DIR="${DRILL_ROOT}/backup-01"
+          BAD_ENV="${DRILL_ROOT}/bad-keys.env"
+          RESTORE_ENV="${DRILL_ROOT}/restore.env"
+          cp "${KMG_ENV_FILE}" "${RESTORE_ENV}"
+          sed -i 's/^HTTP_PORT=.*/HTTP_PORT=18088/' "${RESTORE_ENV}"
+          sed -i 's/^SITE_URL=.*/SITE_URL=http:\/\/127.0.0.1:18088/' "${RESTORE_ENV}"
+          cp "${RESTORE_ENV}" "${BAD_ENV}"
+          sed -i 's/^CHAT_MASTER_KEK=.*/CHAT_MASTER_KEK=wrong-kek-for-bk01-guard-0123456789abcdef0123456789/' "${BAD_ENV}"
+
+          docker compose exec -T web python - <<'PY'
+          import os
+          from pathlib import Path
+          import django
+          os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
+          django.setup()
+          from django.conf import settings
+          from accounts.models import User
+          from social.crypto import encrypt_message_text, generate_wrapped_dek, unwrap_dek
+          from social.models import ChatMessage, Conversation, ConversationType
+
+          user, _ = User.objects.get_or_create(
+              username="bk04_drill_user",
+              defaults={"email": "bk04_drill@example.invalid", "full_name": "BK04 Drill"},
+          )
+          wrapped = generate_wrapped_dek()
+          conv = Conversation.objects.create(
+              conv_type=ConversationType.CUSTOM_GROUP,
+              title="BK04 Restore Canary",
+              encrypted_dek=wrapped,
+              created_by=user,
+          )
+          iv, ct = encrypt_message_text(
+              dek=unwrap_dek(wrapped),
+              plaintext="BK-04 encrypted canary message",
+              conversation_id=conv.id,
+              sender_id=user.id,
+          )
+          ChatMessage.objects.create(conversation=conv, sender=user, iv_nonce=iv, ciphertext=ct)
+          Path(settings.MEDIA_ROOT, "bk04_media_canary.txt").write_text("kmg-media-canary-v1\n", encoding="utf-8")
+          Path(settings.PRIVATE_VAULT_ROOT, "bk04_vault_canary.txt").write_text("kmg-vault-canary-v1\n", encoding="utf-8")
+          print("Seeded BK-04 synthetic canary into MySQL + media + private_vault.")
+          PY
+
+          T_START=$(date +%s)
+          python -m deployment.backup_restore backup --project kmg --env-file "${KMG_ENV_FILE}" --output "${BACKUP_DIR}" --maintenance
+          T_BK=$(date +%s)
+
+          if python -m deployment.backup_restore restore --project kmgbad --env-file "${BAD_ENV}" --input "${BACKUP_DIR}"; then
+            echo "ERROR: Wrong-key restore should have been rejected!" >&2
+            exit 1
+          fi
+          echo "Verified BK-01 wrong-key restore rejection."
+
+          python -m deployment.backup_restore restore --project kmgrest --env-file "${RESTORE_ENV}" --input "${BACKUP_DIR}"
+          T_END=$(date +%s)
+          echo "BK-04 Backup elapsed: $((T_BK - T_START))s | Restore elapsed: $((T_END - T_BK))s | Total drill: $((T_END - T_START))s"
+
+          docker compose --project-name kmgrest --env-file "${RESTORE_ENV}" up -d --wait --wait-timeout 180 web
+          docker compose --project-name kmgrest --env-file "${RESTORE_ENV}" exec -T web python - <<'PY'
+          import os
+          from pathlib import Path
+          import django
+          os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
+          django.setup()
+          from django.conf import settings
+          from social.crypto import decrypt_message_text, unwrap_dek
+          from social.models import ChatMessage
+
+          msg = ChatMessage.objects.select_related("conversation", "sender").get(sender__username="bk04_drill_user")
+          dek = unwrap_dek(msg.conversation.encrypted_dek)
+          pt = decrypt_message_text(
+              dek=dek,
+              iv_nonce=bytes(msg.iv_nonce),
+              ciphertext=bytes(msg.ciphertext),
+              conversation_id=msg.conversation_id,
+              sender_id=msg.sender_id,
+          )
+          assert pt == "BK-04 encrypted canary message", f"Decryption mismatch: {pt}"
+          assert Path(settings.MEDIA_ROOT, "bk04_media_canary.txt").read_text(encoding="utf-8") == "kmg-media-canary-v1\n"
+          assert Path(settings.PRIVATE_VAULT_ROOT, "bk04_vault_canary.txt").read_text(encoding="utf-8") == "kmg-vault-canary-v1\n"
+          print("Verified BK-04 restored MySQL, decrypted chat canary, media, and private_vault.")
+          PY
       - name: Collect Compose logs on failure
         if: failure()
         run: docker compose logs --no-color --tail=200
       - name: Tear down CI Compose stack and volumes
         if: always()
         run: |
+          if [ -f "${RUNNER_TEMP}/kmg-bk04-drill/restore.env" ]; then
+            docker compose --project-name kmgrest --env-file "${RUNNER_TEMP}/kmg-bk04-drill/restore.env" down -v --remove-orphans || true
+          fi
           docker compose down -v --remove-orphans || true
+          rm -rf "${RUNNER_TEMP}/kmg-bk04-drill" || true
           rm -f "${KMG_ENV_FILE:-}" || true
 
   playwright-ui-audit:

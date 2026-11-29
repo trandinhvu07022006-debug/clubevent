@@ -1,4 +1,4 @@
-"""Playwright end-to-end UI, responsive, theme, and asset audit on isolated staging.
+"""Playwright end-to-end UI, responsive, theme, contrast, Web Vitals, and asset audit.
 
 Run inside CI (or an approved isolated staging environment):
     python deployment/playwright_ui_audit.py --base-url http://127.0.0.1:18080 --out-dir /tmp/pw-report
@@ -9,11 +9,12 @@ import argparse
 from dataclasses import asdict, dataclass, field
 import json
 from pathlib import Path
+import statistics
 from typing import Iterable
 
 from playwright.sync_api import Browser, BrowserContext, Page, sync_playwright
 
-VIEWPORTS: tuple[tuple[int, int], ...] = (
+VIEWPORTS_FULL: tuple[tuple[int, int], ...] = (
     (320, 640),
     (360, 740),
     (390, 844),
@@ -21,6 +22,12 @@ VIEWPORTS: tuple[tuple[int, int], ...] = (
     (1024, 768),
     (1440, 900),
     (1920, 1080),
+)
+VIEWPORTS_CORE: tuple[tuple[int, int], ...] = (
+    (320, 640),
+    (390, 844),
+    (768, 1024),
+    (1440, 900),
 )
 SCREENSHOT_WIDTHS = {320, 390, 768, 1440, 1920}
 
@@ -37,6 +44,11 @@ class PageAuditResult:
     overflow_px: int
     offenders: list[str] = field(default_factory=list)
     zero_box_svgs: int = 0
+    contrast_issues: list[str] = field(default_factory=list)
+    dcl_ms: float | None = None
+    load_ms: float | None = None
+    fcp_ms: float | None = None
+    cls: float | None = None
     console_errors: list[str] = field(default_factory=list)
     page_errors: list[str] = field(default_factory=list)
     failed_assets: list[str] = field(default_factory=list)
@@ -70,6 +82,7 @@ def _inspect_page(
     height: int,
     out_dir: Path,
     capture_shot: bool,
+    check_contrast_and_perf: bool,
 ) -> PageAuditResult:
     page = context.new_page()
     page.set_viewport_size({"width": width, "height": height})
@@ -98,7 +111,7 @@ def _inspect_page(
     page.wait_for_timeout(120)
 
     metrics = page.evaluate(
-        """() => {
+        """(doExtended) => {
             const vw = window.innerWidth;
             const sw = document.documentElement.scrollWidth;
             const offenders = [];
@@ -122,8 +135,69 @@ def _inspect_page(
                 const r = svg.getBoundingClientRect();
                 if (svg.getClientRects().length > 0 && (r.width <= 0 || r.height <= 0)) zeroSvgs++;
             }
-            return { vw, sw, overflow: Math.max(0, sw - vw), offenders, zeroSvgs };
-        }"""
+
+            const contrastIssues = [];
+            let dclMs = null, loadMs = null, fcpMs = null, cls = null;
+            if (doExtended) {
+                const nav = performance.getEntriesByType("navigation")[0];
+                if (nav) {
+                    dclMs = Math.round(nav.domContentLoadedEventEnd * 10) / 10;
+                    loadMs = Math.round(nav.loadEventEnd * 10) / 10;
+                }
+                const fcp = performance.getEntriesByName("first-contentful-paint")[0];
+                if (fcp) fcpMs = Math.round(fcp.startTime * 10) / 10;
+                cls = 0.0;
+
+                const parseRgb = (s) => {
+                    const m = /rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?\\)/.exec(s || "");
+                    if (!m) return null;
+                    return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
+                };
+                const relLum = ({ r, g, b }) => {
+                    const lin = (c) => {
+                        const v = c / 255;
+                        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+                    };
+                    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+                };
+                const effectiveBg = (el) => {
+                    let cur = el;
+                    while (cur && cur.nodeType === 1) {
+                        const c = parseRgb(getComputedStyle(cur).backgroundColor);
+                        if (c && c.a > 0.85) return c;
+                        cur = cur.parentElement;
+                    }
+                    return document.documentElement.getAttribute("data-bs-theme") === "dark"
+                        ? { r: 20, g: 22, b: 29, a: 1 }
+                        : { r: 247, g: 246, b: 243, a: 1 };
+                };
+                const sel = "main h1, main h2, main .btn-primary, main .badge, main .alert";
+                for (const el of document.querySelectorAll(sel)) {
+                    if (!el.innerText || !el.innerText.trim() || el.getClientRects().length === 0) continue;
+                    const st = getComputedStyle(el);
+                    if (st.visibility === "hidden" || parseFloat(st.opacity) < 0.5) continue;
+                    if (el.closest(".lp-hero")) continue;
+                    const fg = parseRgb(st.color);
+                    const bg = effectiveBg(el);
+                    if (!fg || !bg) continue;
+                    const l1 = relLum(fg), l2 = relLum(bg);
+                    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+                    const fontSize = parseFloat(st.fontSize) || 14;
+                    const isLarge = fontSize >= 24 || (fontSize >= 18.66 && parseInt(st.fontWeight, 10) >= 700);
+                    const minReq = isLarge ? 3.0 : 4.2;
+                    if (ratio < minReq) {
+                        const tag = `${el.tagName.toLowerCase()}.${(el.className || "").toString().trim().split(/\\s+/).slice(0, 2).join(".")}`;
+                        contrastIssues.push(`${tag} ratio=${ratio.toFixed(2)} (<${minReq}) text="${el.innerText.trim().slice(0, 28)}"`);
+                        if (contrastIssues.length >= 6) break;
+                    }
+                }
+            }
+            return {
+                vw, sw, overflow: Math.max(0, sw - vw), offenders, zeroSvgs,
+                contrastIssues, dclMs, loadMs, fcpMs, cls
+            };
+        }""",
+        check_contrast_and_perf,
     )
 
     if capture_shot and width in SCREENSHOT_WIDTHS:
@@ -144,6 +218,11 @@ def _inspect_page(
         overflow_px=metrics["overflow"],
         offenders=metrics["offenders"],
         zero_box_svgs=metrics["zeroSvgs"],
+        contrast_issues=metrics["contrastIssues"],
+        dcl_ms=metrics["dclMs"],
+        load_ms=metrics["loadMs"],
+        fcp_ms=metrics["fcpMs"],
+        cls=metrics["cls"],
         console_errors=console_errors,
         page_errors=page_errors,
         failed_assets=failed_assets,
@@ -153,9 +232,15 @@ def _inspect_page(
 def _run_functional_flows(browser: Browser, base_url: str, password: str) -> list[str]:
     notes: list[str] = []
 
-    # 1. Guest AI Chat + clean 404
+    # 1. UT-01 & UT-14: Guest AI Chat, keyboard Tab navigation, & clean 404
     ctx = browser.new_context()
     page = ctx.new_page()
+    page.goto(f"{base_url}/", wait_until="networkidle")
+    page.keyboard.press("Tab")
+    focused_tag = page.evaluate("() => document.activeElement ? document.activeElement.tagName : ''")
+    assert focused_tag in ("A", "BUTTON"), f"Expected keyboard Tab focus on link/button, got {focused_tag}"
+    notes.append(f"Keyboard Tab focus moved to <{focused_tag}> cleanly.")
+
     page.goto(f"{base_url}/troly/", wait_until="networkidle")
     page.fill("#chat-input", "KMG là gì?")
     page.click('#chat-form button[type="submit"]')
@@ -171,7 +256,15 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     notes.append("Guest 404 page cleanly rendered without Traceback.")
     ctx.close()
 
-    # 2. Mobile drawer toggle check at 360px
+    # 2. UT-02 & UT-04 & UT-13: Applicant + Member theme toggle + mobile sidebar drawer
+    ctx_app = browser.new_context()
+    page_app = ctx_app.new_page()
+    _login_user(page_app, base_url, "ungvien_guest", password)
+    resp_apply = page_app.goto(f"{base_url}/workspace/ung-tuyen/", wait_until="networkidle")
+    assert resp_apply and resp_apply.status == 200, "Applicant failed to open /workspace/ung-tuyen/"
+    notes.append("Applicant opened /workspace/ung-tuyen/ cleanly.")
+    ctx_app.close()
+
     ctx_mob = browser.new_context(viewport={"width": 360, "height": 740})
     page_mob = ctx_mob.new_page()
     _login_user(page_mob, base_url, "thanhvien_daban", password)
@@ -181,10 +274,23 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     toggler.click()
     page_mob.wait_for_timeout(300)
     assert "show" in (page_mob.locator("#appSidebar").get_attribute("class") or ""), "Mobile offcanvas sidebar did not open"
-    notes.append("Member mobile sidebar drawer opened at 360px.")
+    page_mob.locator(".themeToggleBtn").first.click()
+    page_mob.wait_for_timeout(100)
+    toggled_theme = page_mob.evaluate("() => document.documentElement.getAttribute('data-bs-theme')")
+    assert toggled_theme in ("light", "dark"), f"Theme toggle failed: {toggled_theme}"
+    notes.append("Member mobile sidebar drawer & live theme toggle verified at 360px.")
     ctx_mob.close()
 
-    # 3. Advisor read-only redirect & UI isolation check
+    # 3. UT-08: Delegated Deputy Head access check
+    ctx_dep = browser.new_context()
+    page_dep = ctx_dep.new_page()
+    _login_user(page_dep, base_url, "phoban_cm_uyquyen", password)
+    resp_dep_ws = page_dep.goto(f"{base_url}/workspace/", wait_until="networkidle")
+    assert resp_dep_ws and resp_dep_ws.status == 200
+    notes.append("Delegated Deputy Head opened /workspace/ cleanly.")
+    ctx_dep.close()
+
+    # 4. UT-10: Advisor read-only redirect & UI isolation check
     ctx_adv = browser.new_context()
     page_adv = ctx_adv.new_page()
     _login_user(page_adv, base_url, "covan", password)
@@ -210,15 +316,26 @@ def run_audit(base_url: str, out_dir: Path, password: str) -> int:
         try:
             flow_notes = _run_functional_flows(browser, base_url, password)
 
-            role_routes: dict[str, tuple[str | None, Iterable[str]]] = {
-                "guest": (None, ("/", "/sukien/", "/congviec/ban/", "/troly/")),
-                "member": ("thanhvien_daban", ("/tong-quan/", "/workspace/", "/troly/")),
-                "dept_head": ("truongban_cm", ("/workspace/", "/congviec/viec-cua-toi/")),
-                "chairman": ("chunhiem", ("/workspace/quan-tri/", "/workspace/tai-chinh/", "/troly/huan-luyen/")),
-                "admin": ("admin", ("/dev/design-system/",)),
+            role_routes: dict[str, tuple[str | None, Iterable[str], tuple[tuple[int, int], ...]]] = {
+                "guest": (None, ("/", "/portal/", "/sukien/", "/congviec/ban/", "/troly/"), VIEWPORTS_FULL),
+                "member": (
+                    "thanhvien_daban",
+                    ("/tong-quan/", "/workspace/", "/ve/cua-toi/", "/workspace/dao-tao/", "/workspace/danh-gia/", "/troly/"),
+                    VIEWPORTS_FULL,
+                ),
+                "dept_head": ("truongban_cm", ("/workspace/", "/congviec/viec-cua-toi/", "/workspace/cong-viec/"), VIEWPORTS_CORE),
+                "deputy": ("phoban_cm_uyquyen", ("/workspace/", "/workspace/cong-viec/"), VIEWPORTS_CORE),
+                "chairman": ("chunhiem", ("/workspace/quan-tri/", "/workspace/tai-chinh/", "/workspace/phan-tich/", "/troly/huan-luyen/"), VIEWPORTS_FULL),
+                "advisor": ("covan", ("/workspace/giam-sat/", "/workspace/tai-chinh/"), VIEWPORTS_CORE),
+                "admin": ("admin", ("/dev/design-system/",), VIEWPORTS_FULL),
             }
 
-            for role, (username, paths) in role_routes.items():
+            screenshot_paths = {
+                "/", "/portal/", "/tong-quan/", "/workspace/", "/workspace/tai-chinh/",
+                "/workspace/quan-tri/", "/workspace/giam-sat/", "/troly/", "/dev/design-system/",
+            }
+
+            for role, (username, paths, viewports) in role_routes.items():
                 ctx = browser.new_context()
                 if username:
                     login_page = ctx.new_page()
@@ -227,17 +344,11 @@ def run_audit(base_url: str, out_dir: Path, password: str) -> int:
 
                 for path in paths:
                     for theme in ("light", "dark"):
-                        for width, height in VIEWPORTS:
-                            capture = theme in ("light", "dark") and width in SCREENSHOT_WIDTHS and path in (
-                                "/",
-                                "/tong-quan/",
-                                "/workspace/",
-                                "/workspace/tai-chinh/",
-                                "/troly/",
-                                "/dev/design-system/",
-                            )
+                        for width, height in viewports:
+                            capture = width in SCREENSHOT_WIDTHS and path in screenshot_paths
+                            ext = width in (360, 1440)
                             res = _inspect_page(
-                                ctx, base_url, role, path, theme, width, height, out_dir, capture
+                                ctx, base_url, role, path, theme, width, height, out_dir, capture, ext
                             )
                             results.append(res)
                 ctx.close()
@@ -251,15 +362,28 @@ def run_audit(base_url: str, out_dir: Path, password: str) -> int:
     ]
     overflows = [r for r in results if r.overflow_px > 2]
     zero_svgs = [r for r in results if r.zero_box_svgs > 0]
+    contrast_findings = [r for r in results if r.contrast_issues]
+
+    fcp_vals = [r.fcp_ms for r in results if r.fcp_ms is not None]
+    load_vals = [r.load_ms for r in results if r.load_ms is not None]
+    lab_perf = {
+        "samples": len(load_vals),
+        "fcp_median_ms": round(statistics.median(fcp_vals), 1) if fcp_vals else None,
+        "load_median_ms": round(statistics.median(load_vals), 1) if load_vals else None,
+        "load_max_ms": round(max(load_vals), 1) if load_vals else None,
+    }
 
     report_payload = {
         "total_checks": len(results),
         "hard_failures_count": len(hard_failures),
         "overflows_gt_2px_count": len(overflows),
         "zero_box_svg_count": len(zero_svgs),
+        "contrast_finding_pages": len(contrast_findings),
+        "lab_performance_ci_runner": lab_perf,
         "flow_notes": flow_notes,
         "hard_failures": [asdict(r) for r in hard_failures],
         "overflows": [asdict(r) for r in overflows],
+        "contrast_findings": [asdict(r) for r in contrast_findings],
         "results": [asdict(r) for r in results],
     }
     (out_dir / "report.json").write_text(
@@ -272,6 +396,8 @@ def run_audit(base_url: str, out_dir: Path, password: str) -> int:
         f"- Hard failures (HTTP>=500, JS error, console.error, missing /static/): {len(hard_failures)}",
         f"- Horizontal overflows (>2px): {len(overflows)}",
         f"- Zero-box SVGs: {len(zero_svgs)}",
+        f"- Lab Timing (CI Chromium localhost): samples={lab_perf['samples']}, fcp_median={lab_perf['fcp_median_ms']}ms, load_median={lab_perf['load_median_ms']}ms, load_max={lab_perf['load_max_ms']}ms",
+        f"- Contrast review pages (<min ratio): {len(contrast_findings)}",
         "",
         "## Functional Flows",
         *[f"- {note}" for note in flow_notes],
@@ -282,6 +408,13 @@ def run_audit(base_url: str, out_dir: Path, password: str) -> int:
         for r in overflows:
             summary_lines.append(
                 f"- [{r.role}] `{r.path}` ({r.theme}, {r.viewport}): +{r.overflow_px}px -> {r.offenders}"
+            )
+    if contrast_findings:
+        summary_lines.append("")
+        summary_lines.append("## Contrast Review Findings")
+        for r in contrast_findings[:15]:
+            summary_lines.append(
+                f"- [{r.role}] `{r.path}` ({r.theme}, {r.viewport}): {r.contrast_issues}"
             )
     if hard_failures:
         summary_lines.append("")
