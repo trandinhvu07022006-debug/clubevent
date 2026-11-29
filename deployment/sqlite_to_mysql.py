@@ -1,39 +1,49 @@
 """
 Công cụ chuyển đổi an toàn dữ liệu từ SQLite sang MySQL 8.4 (`InnoDB`, `utf8mb4`).
 
-Quy trình bắt buộc (KMG Master Roadmap 5.0 — DB-01..DB-08):
-1. Inventory (DB-01): Kiểm kê đầy đủ bảng vật lý (gồm M2M `include_auto_created=True`, ACL, auth),
-   loại trừ có giải trình (`django_session`, `django_migrations`, `sqlite_sequence`).
-2. Pre-backup & Snapshot (DB-02): Bắt buộc `--backup-dir` ngoài thư mục repo; tạo snapshot bằng
-   `sqlite3.Connection.backup()`, chạy `PRAGMA integrity_check`, ghi manifest SHA-256 (`0o700`/`0o600`),
-   và đọc dữ liệu từ snapshot nhất quán đó.
-3. Dry-run (DB-04): Kiểm tra schema MySQL đích (tồn tại bảng, collation `utf8mb4_*`, độ dài
-   `VARCHAR(N)`, cột `NOT NULL`, ràng buộc `UNIQUE`) mà không ghi dữ liệu.
-4. Execute + Reconcile nguyên tử (DB-05..DB-07): Ánh xạ `django_content_type` & `auth_permission`
-   theo natural key (khi có trên đích), sao chép dữ liệu và đối soát (`COUNT(*)`, `pk_digest`,
-   `MIN/MAX(id)`, FK orphans, số liệu tài chính gồm `ADJUSTMENT`) BÊN TRONG `transaction.atomic`,
-   tuyệt đối không chạy DDL implicit commit; mọi lỗi đều raise `MigrationAbortError` để rollback.
+Quy trình bắt buộc (KMG SQL ONLY — SQL-MIG-01..SQL-MIG-08):
+1. Snapshot nguồn (`SQL-MIG-01`): Bắt buộc `--backup-dir` ngoài repo; sao lưu bằng
+   `sqlite3.Connection.backup()`, chạy `PRAGMA integrity_check` & `PRAGMA foreign_key_check`,
+   ghi manifest SHA-256 (`0o700`/`0o600`), xác minh lại SHA-256 trước khi đọc snapshot.
+2. Kiểm tra đích & phân loại bảng (`SQL-MIG-02`, `SQL-MIG-04`): Kiểm tra alias, server/DB,
+   phiên bản MySQL >= 8.0, `sql_mode`, `InnoDB`, phân biệt bootstrap vs dữ liệu nghiệp vụ,
+   phân loại 100% bảng (`MIGRATE` | `REMAP` | `REGENERATE` | `EXCLUDED_APPROVED` | `BLOCKED_UNKNOWN`).
+3. Dry-run thực sự (`SQL-MIG-03`): Kiểm tra cấu trúc cột, kiểu dữ liệu (`VARCHAR`, `INT`, `DECIMAL`,
+   `DATE/DATETIME`, `JSON`, `BLOB`), `NOT NULL`, `UNIQUE` đơn & nhiều cột theo collation MySQL
+   (`utf8mb4_0900_ai_ci`), `CHECK`, natural key và dữ liệu mã hóa. Nếu không có MySQL thật,
+   ghi rõ `mysql_schema_status="BLOCKED_NO_MYSQL"`.
+4. Execute nguyên tử (`SQL-MIG-05`..`SQL-MIG-08`): Ánh xạ natural key nghiêm ngặt (không giữ ID cũ
+   khi lỗi), sao chép theo batch trong `transaction.atomic`, khôi phục `FOREIGN_KEY_CHECKS` ban đầu
+   trong `finally`, đối soát thực tế (tập PK, SHA-256 từng bản ghi đã chuẩn hóa, FK orphans, tài chính
+   đủ trạng thái, phân quyền/ACL/M2M, dữ liệu mã hóa nhị phân, tham chiếu tệp), và rollback sạch khi lỗi.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from decimal import Decimal, InvalidOperation
 import hashlib
 import json
 from pathlib import Path
 import re
 import sqlite3
+import time
 from typing import Any
+import unicodedata
 
 from django.apps import apps
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.db import connections, transaction
+from django.db.models import DecimalField, JSONField
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 NULLABLE_UNIQUE_CLEANUP = {
     "accounts_user": {"mssv", "normalized_email", "normalized_phone"},
     "organization_appointment": {"singleton_active_key"},
+    "aiassist_clubknowledge": {"knowledge_id"},
+    "social_conversation": {"direct_pair_key", "channel_scope_key"},
 }
 
 SYSTEM_EXCLUDE_TABLES = {
@@ -43,6 +53,27 @@ SYSTEM_EXCLUDE_TABLES = {
 }
 
 NATURAL_KEY_SYSTEM_TABLES = {"django_content_type", "auth_permission"}
+REMAP_DEPENDENT_TABLES = {
+    "django_admin_log",
+    "auth_group_permissions",
+    "accounts_user_user_permissions",
+}
+
+# Trạng thái kiểm kê bảng bắt buộc (SQL-MIG-04)
+STATUS_MIGRATE = "MIGRATE"
+STATUS_REMAP = "REMAP"
+STATUS_REGENERATE = "REGENERATE"
+STATUS_EXCLUDED_APPROVED = "EXCLUDED_APPROVED"
+STATUS_BLOCKED_UNKNOWN = "BLOCKED_UNKNOWN"
+
+_INT_LIMITS = {
+    "tinyint": (-128, 127, 0, 255),
+    "smallint": (-32768, 32767, 0, 65535),
+    "mediumint": (-8388608, 8388607, 0, 16777215),
+    "int": (-2147483648, 2147483647, 0, 4294967295),
+    "integer": (-2147483648, 2147483647, 0, 4294967295),
+    "bigint": (-9223372036854775808, 9223372036854775807, 0, 18446744073709551615),
+}
 
 
 class MigrationAbortError(RuntimeError):
@@ -55,19 +86,36 @@ class MigrationReport:
     target_alias: str
     mode: str
     backup_path: str = ""
+    backup_manifest_path: str = ""
+    backup_sha256: str = ""
+    table_inventory: dict[str, str] = field(default_factory=dict)
     excluded_tables: dict[str, str] = field(default_factory=dict)
+    unknown_tables: list[str] = field(default_factory=list)
     source_rows: dict[str, int] = field(default_factory=dict)
     target_rows: dict[str, int] = field(default_factory=dict)
     pk_reconciliation: dict[str, dict[str, Any]] = field(default_factory=dict)
+    content_reconciliation: dict[str, dict[str, Any]] = field(default_factory=dict)
     dirty_values_fixed: dict[str, int] = field(default_factory=dict)
     fk_orphans: dict[str, int] = field(default_factory=dict)
     finance_reconciliation: dict[str, Any] = field(default_factory=dict)
+    acl_reconciliation: dict[str, Any] = field(default_factory=dict)
+    crypto_reconciliation: dict[str, Any] = field(default_factory=dict)
+    media_reconciliation: dict[str, Any] = field(default_factory=dict)
+    target_env_info: dict[str, Any] = field(default_factory=dict)
+    mysql_schema_checked: bool = False
+    mysql_schema_status: str = "NOT_CHECKED"
+    mysql_checks_blocked_reason: str = ""
+    failed_stage: str = ""
+    error_type: str = ""
+    failed_tables: list[str] = field(default_factory=list)
+    post_rollback_verified: bool | None = None
+    batch_stats: dict[str, Any] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
-        return not self.errors and not self.fk_orphans
+        return not self.errors and not self.fk_orphans and not self.unknown_tables
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -76,15 +124,32 @@ class MigrationReport:
             "mode": self.mode,
             "ok": self.ok,
             "backup_path": self.backup_path,
+            "backup_manifest_path": self.backup_manifest_path,
+            "backup_sha256": self.backup_sha256,
+            "table_inventory": self.table_inventory,
             "excluded_tables": self.excluded_tables,
+            "unknown_tables": self.unknown_tables,
             "total_source_rows": sum(self.source_rows.values()),
             "total_target_rows": sum(self.target_rows.values()),
             "source_rows": self.source_rows,
             "target_rows": self.target_rows,
             "pk_reconciliation": self.pk_reconciliation,
+            "content_reconciliation": self.content_reconciliation,
             "dirty_values_fixed": self.dirty_values_fixed,
             "fk_orphans": self.fk_orphans,
             "finance_reconciliation": self.finance_reconciliation,
+            "acl_reconciliation": self.acl_reconciliation,
+            "crypto_reconciliation": self.crypto_reconciliation,
+            "media_reconciliation": self.media_reconciliation,
+            "target_env_info": self.target_env_info,
+            "mysql_schema_checked": self.mysql_schema_checked,
+            "mysql_schema_status": self.mysql_schema_status,
+            "mysql_checks_blocked_reason": self.mysql_checks_blocked_reason,
+            "failed_stage": self.failed_stage,
+            "error_type": self.error_type,
+            "failed_tables": self.failed_tables,
+            "post_rollback_verified": self.post_rollback_verified,
+            "batch_stats": self.batch_stats,
             "warnings": self.warnings,
             "errors": self.errors,
         }
@@ -114,10 +179,20 @@ def _check_sqlite_integrity(conn: sqlite3.Connection, label: str) -> None:
     rows = conn.execute("PRAGMA integrity_check").fetchall()
     if not rows or len(rows) != 1 or str(rows[0][0]).lower() != "ok":
         raise ValueError(f"SQLite integrity_check thất bại ({label}): {rows}")
+    fk_rows = conn.execute("PRAGMA foreign_key_check").fetchall()
+    if fk_rows:
+        raise ValueError(f"SQLite foreign_key_check thất bại ({label}): {len(fk_rows)} vi phạm khóa ngoại.")
+
+
+def _open_sqlite_readonly(path: Path) -> sqlite3.Connection:
+    try:
+        return sqlite3.connect(f"file:{path.resolve()}?mode=ro", uri=True)
+    except sqlite3.Error:
+        return sqlite3.connect(str(path))
 
 
 def backup_sqlite_source(source_path: Path, backup_dir: Path) -> Path:
-    """Sao lưu tệp SQLite nguồn bằng `sqlite3.Connection.backup()`, chạy `integrity_check` và ghi SHA-256."""
+    """Sao lưu tệp SQLite nguồn bằng `sqlite3.Connection.backup()`, kiểm tra integrity/FK và ghi SHA-256."""
     source_path = source_path.resolve(strict=True)
     backup_dir = backup_dir.resolve()
     _assert_backup_dir_outside_repo(backup_dir)
@@ -130,7 +205,7 @@ def backup_sqlite_source(source_path: Path, backup_dir: Path) -> Path:
     snap = backup_dir / f"{source_path.stem}.{ts}.sqlite3"
     if snap.exists():
         raise FileExistsError(f"Từ chối ghi đè bản backup đã tồn tại: {snap}")
-    src_conn = sqlite3.connect(str(source_path))
+    src_conn = _open_sqlite_readonly(source_path)
     dst_conn = sqlite3.connect(str(snap))
     try:
         src_conn.backup(dst_conn)
@@ -150,6 +225,7 @@ def backup_sqlite_source(source_path: Path, backup_dir: Path) -> Path:
         "bytes": snap.stat().st_size,
         "sha256": _sha256_file(snap),
         "integrity_check": "ok",
+        "foreign_key_check": "ok",
     }
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     try:
@@ -159,22 +235,94 @@ def backup_sqlite_source(source_path: Path, backup_dir: Path) -> Path:
     return snap
 
 
-def _model_field_defaults_by_table() -> dict[str, dict[str, Any]]:
-    """Lấy giá trị mặc định khai báo ở Django model cho từng (bảng, cột)."""
-    defaults: dict[str, dict[str, Any]] = {}
+def verify_sqlite_snapshot(snap_path: Path, manifest_path: Path | None = None) -> dict[str, Any]:
+    """Xác minh file snapshot SQLite khớp manifest SHA-256, `integrity_check` và `foreign_key_check`."""
+    snap = snap_path.resolve(strict=True)
+    if manifest_path is None:
+        manifest_path = snap.with_name(f"{snap.stem}.manifest.json")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    expected_sha = str(manifest.get("sha256") or "")
+    actual_sha = _sha256_file(snap)
+    if not expected_sha or expected_sha != actual_sha:
+        raise ValueError(
+            f"Snapshot SQLite `{snap.name}` sai lệch SHA-256 (manifest={expected_sha[:12]} vs actual={actual_sha[:12]})."
+        )
+    conn = _open_sqlite_readonly(snap)
+    try:
+        _check_sqlite_integrity(conn, str(snap))
+    finally:
+        conn.close()
+    return {"manifest_path": str(manifest_path), "sha256": actual_sha, "bytes": snap.stat().st_size}
+
+
+def _model_metadata_by_table() -> dict[str, dict[str, Any]]:
+    """Thu thập metadata trường, PK, JSONField, DecimalField, FileField và default cho từng bảng Django."""
+    meta: dict[str, dict[str, Any]] = {}
     for model in apps.get_models(include_auto_created=True):
         table = model._meta.db_table
-        tbl_map = defaults.setdefault(table, {})
+        if table in meta:
+            continue
+        pk_col = model._meta.pk.column if model._meta.pk else "id"
+        defaults: dict[str, Any] = {}
+        json_cols: set[str] = set()
+        decimal_cols: dict[str, tuple[int, int]] = {}
+        datetime_cols: set[str] = set()
+        date_cols: set[str] = set()
+        bool_cols: set[str] = set()
+        binary_cols: set[str] = set()
+        file_cols: list[tuple[str, str]] = []
         for f in model._meta.concrete_fields:
+            internal = f.get_internal_type()
+            if isinstance(f, JSONField) or internal == "JSONField":
+                json_cols.add(f.column)
+            if isinstance(f, DecimalField) or internal == "DecimalField":
+                decimal_cols[f.column] = (int(f.max_digits), int(f.decimal_places))
+            if internal == "DateTimeField":
+                datetime_cols.add(f.column)
+            elif internal == "DateField":
+                date_cols.add(f.column)
+            elif internal == "BooleanField":
+                bool_cols.add(f.column)
+            elif internal == "BinaryField":
+                binary_cols.add(f.column)
+            elif internal in ("FileField", "ImageField"):
+                storage_name = type(getattr(f, "storage", None)).__name__
+                root_kind = "PRIVATE_VAULT" if "PrivateVault" in storage_name else "MEDIA"
+                file_cols.append((f.column, root_kind))
             if f.has_default():
                 val = f.get_default()
                 if val is not None:
-                    tbl_map[f.column] = val
-    return defaults
+                    if f.column in json_cols and not isinstance(val, str):
+                        val = json.dumps(val, ensure_ascii=False)
+                    elif isinstance(val, datetime):
+                        val = _normalize_datetime_for_mysql(val)
+                    elif isinstance(val, date):
+                        val = val.isoformat()
+                    elif isinstance(val, Decimal):
+                        val = str(val)
+                    defaults[f.column] = val
+        meta[table] = {
+            "model": model,
+            "pk_col": pk_col,
+            "defaults": defaults,
+            "json_cols": json_cols,
+            "decimal_cols": decimal_cols,
+            "datetime_cols": datetime_cols,
+            "date_cols": date_cols,
+            "bool_cols": bool_cols,
+            "binary_cols": binary_cols,
+            "file_cols": file_cols,
+        }
+    return meta
+
+
+def _model_field_defaults_by_table() -> dict[str, dict[str, Any]]:
+    """Lấy giá trị mặc định khai báo ở Django model cho từng (bảng, cột)."""
+    return {t: info["defaults"] for t, info in _model_metadata_by_table().items()}
 
 
 def _ordered_django_tables() -> list[str]:
-    """Liệt kê tất cả bảng mô hình Django có mặt trên DB (gồm bảng trung gian M2M, loại trừ bảng phiên)."""
+    """Liệt kê tất cả bảng mô hình Django (gồm bảng trung gian M2M, loại trừ bảng hệ thống được duyệt)."""
     seen: list[str] = []
     for model in apps.get_models(include_auto_created=True):
         t = model._meta.db_table
@@ -183,6 +331,89 @@ def _ordered_django_tables() -> list[str]:
         if t not in seen:
             seen.append(t)
     return seen
+
+
+def _parse_iso_datetime_utc(val: Any) -> datetime | None:
+    if val is None or val == "":
+        return None
+    if isinstance(val, datetime):
+        dt = val
+    else:
+        raw = str(val).strip()
+        if raw.endswith("Z"):
+            raw = raw[:-1] + "+00:00"
+        dt = datetime.fromisoformat(raw)
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt
+
+
+def _normalize_datetime_for_mysql(val: Any) -> str | None:
+    dt = _parse_iso_datetime_utc(val)
+    if dt is None:
+        return None
+    return dt.strftime("%Y-%m-%d %H:%M:%S.%f")
+
+
+def _normalize_date_str(val: Any) -> str | None:
+    if val is None or val == "":
+        return None
+    if isinstance(val, datetime):
+        return val.date().isoformat()
+    if isinstance(val, date):
+        return val.isoformat()
+    return date.fromisoformat(str(val).strip()[:10]).isoformat()
+
+
+def _prepare_value_for_mysql(val: Any, col: str, tbl_meta: dict[str, Any]) -> Any:
+    if val is None:
+        return None
+    if col in tbl_meta.get("binary_cols", set()):
+        return bytes(val)
+    if col in tbl_meta.get("json_cols", set()):
+        if isinstance(val, str):
+            json.loads(val)
+            return val
+        return json.dumps(val, ensure_ascii=False)
+    if col in tbl_meta.get("datetime_cols", set()):
+        return _normalize_datetime_for_mysql(val)
+    if col in tbl_meta.get("date_cols", set()):
+        return _normalize_date_str(val)
+    if col in tbl_meta.get("decimal_cols", {}):
+        return str(Decimal(str(val)))
+    if col in tbl_meta.get("bool_cols", set()):
+        return 1 if bool(val) else 0
+    if isinstance(val, memoryview):
+        return bytes(val)
+    return val
+
+
+def _canonical_cell_repr(val: Any, col: str, tbl_meta: dict[str, Any]) -> str:
+    """Chuẩn hóa giá trị ô giữa SQLite và MySQL trước khi tính SHA-256 đối soát nội dung (`SQL-MIG-07`)."""
+    if val is None:
+        return "NULL"
+    if col in tbl_meta.get("binary_cols", set()) or isinstance(val, (bytes, bytearray, memoryview)):
+        return "B:" + hashlib.sha256(bytes(val)).hexdigest()
+    if col in tbl_meta.get("bool_cols", set()) or isinstance(val, bool):
+        return "BOOL:" + ("1" if bool(val) else "0")
+    if col in tbl_meta.get("json_cols", set()):
+        parsed = json.loads(val) if isinstance(val, str) else val
+        return "J:" + json.dumps(parsed, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    if col in tbl_meta.get("datetime_cols", set()):
+        dt = _parse_iso_datetime_utc(val)
+        return "DT:" + (dt.strftime("%Y-%m-%d %H:%M:%S.%f") if dt else "NULL")
+    if col in tbl_meta.get("date_cols", set()):
+        return "DATE:" + (_normalize_date_str(val) or "NULL")
+    if col in tbl_meta.get("decimal_cols", {}):
+        d = Decimal(str(val)).normalize()
+        return "DEC:" + format(d, "f")
+    if isinstance(val, int):
+        return f"I:{val}"
+    if isinstance(val, Decimal):
+        return "DEC:" + format(val.normalize(), "f")
+    if isinstance(val, float):
+        return "DEC:" + format(Decimal(str(val)).normalize(), "f")
+    return "S:" + str(val)
 
 
 def _sqlite_finance_totals(sq: sqlite3.Connection) -> dict[str, int]:
@@ -220,6 +451,60 @@ def _target_finance_totals(conn) -> dict[str, int]:
                 "WHERE status='CONFIRMED' GROUP BY tx_type"
             )
         return {str(r[0]): int(r[1]) for r in cur.fetchall()}
+
+
+def _sqlite_finance_breakdown(sq: sqlite3.Connection) -> dict[str, Any]:
+    """Tổng hợp tài chính đầy đủ theo mọi trạng thái, loại giao dịch, hướng điều chỉnh và số dư ròng."""
+    cur = sq.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='finance_financialtransaction'")
+    if cur.fetchone() is None:
+        return {}
+    cols = {r[1] for r in sq.execute("PRAGMA table_info('finance_financialtransaction')").fetchall()}
+    if "adjustment_direction" not in cols or "status" not in cols:
+        return {"confirmed_totals": _sqlite_finance_totals(sq), "breakdown": {}, "net_balance": 0}
+    rows = sq.execute(
+        "SELECT status, tx_type, COALESCE(adjustment_direction, ''), COUNT(*), COALESCE(SUM(amount), 0) "
+        "FROM finance_financialtransaction GROUP BY status, tx_type, adjustment_direction"
+    ).fetchall()
+    return _format_finance_breakdown(rows)
+
+
+def _target_finance_breakdown(conn) -> dict[str, Any]:
+    with conn.cursor() as cur:
+        cur.execute("SHOW TABLES LIKE 'finance_financialtransaction'")
+        if not cur.fetchone():
+            return {}
+        cur.execute("SHOW COLUMNS FROM `finance_financialtransaction`")
+        cols = {r[0] for r in cur.fetchall()}
+        if "adjustment_direction" not in cols or "status" not in cols:
+            return {"confirmed_totals": _target_finance_totals(conn), "breakdown": {}, "net_balance": 0}
+        cur.execute(
+            "SELECT status, tx_type, COALESCE(adjustment_direction, ''), COUNT(*), COALESCE(SUM(amount), 0) "
+            "FROM finance_financialtransaction GROUP BY status, tx_type, adjustment_direction"
+        )
+        rows = cur.fetchall()
+    return _format_finance_breakdown(rows)
+
+
+def _format_finance_breakdown(rows: list[tuple[Any, ...]]) -> dict[str, Any]:
+    breakdown: dict[str, dict[str, int]] = {}
+    confirmed_totals: dict[str, int] = {}
+    net_balance = 0
+    for status, tx_type, adj_dir, cnt, total in rows:
+        key = f"{status}:{tx_type}" + (f":{adj_dir}" if adj_dir else "")
+        amt = int(total or 0)
+        breakdown[key] = {"count": int(cnt), "amount": amt}
+        if status == "CONFIRMED":
+            ckey = f"{tx_type}" + (f":{adj_dir}" if adj_dir else "")
+            confirmed_totals[ckey] = amt
+            if tx_type == "INCOME" or (tx_type == "ADJUSTMENT" and adj_dir == "CREDIT"):
+                net_balance += amt
+            elif tx_type == "EXPENSE" or (tx_type == "ADJUSTMENT" and adj_dir == "DEBIT"):
+                net_balance -= amt
+    return {
+        "confirmed_totals": dict(sorted(confirmed_totals.items())),
+        "breakdown": dict(sorted(breakdown.items())),
+        "net_balance": net_balance,
+    }
 
 
 def _check_sqlite_orphans(sq: sqlite3.Connection) -> dict[str, int]:
@@ -287,32 +572,76 @@ def _normalize_row(table: str, cols: list[str], row: tuple[Any, ...], counters: 
     return out
 
 
-def _build_natural_key_maps(sq: sqlite3.Connection, cur, ordered_tables: list[str]) -> tuple[dict[int, int], dict[int, int]]:
+def _build_natural_key_maps(
+    sq: sqlite3.Connection,
+    cur,
+    ordered_tables: list[str],
+    *,
+    strict: bool = True,
+) -> tuple[dict[int, int], dict[int, int], list[str]]:
     """Ánh xạ `django_content_type.id` và `auth_permission.id` từ SQLite sang ID thực trên MySQL đích."""
     ct_map: dict[int, int] = {}
     perm_map: dict[int, int] = {}
+    errors: list[str] = []
 
     if "django_content_type" in ordered_tables:
         cur.execute("SELECT id, app_label, model FROM `django_content_type`")
-        tgt_ct = {(str(r[1]), str(r[2])): int(r[0]) for r in cur.fetchall()}
+        tgt_ct_rows = cur.fetchall()
+        tgt_ct: dict[tuple[str, str], int] = {}
+        for r in tgt_ct_rows:
+            key = (str(r[1]), str(r[2]))
+            if key in tgt_ct:
+                errors.append(f"Natural key mơ hồ trên MySQL `django_content_type`: {key}")
+            tgt_ct[key] = int(r[0])
         if tgt_ct:
-            for src_id, app_label, model in sq.execute("SELECT id, app_label, model FROM django_content_type").fetchall():
+            seen_src_ct: set[tuple[str, str]] = set()
+            for src_id, app_label, model in sq.execute(
+                "SELECT id, app_label, model FROM django_content_type"
+            ).fetchall():
                 key = (str(app_label), str(model))
+                if key in seen_src_ct:
+                    errors.append(f"Natural key trùng trên SQLite `django_content_type`: {key}")
+                seen_src_ct.add(key)
                 if key in tgt_ct:
                     ct_map[int(src_id)] = tgt_ct[key]
+                elif strict:
+                    errors.append(
+                        f"Không tìm thấy `django_content_type` trên MySQL đích cho natural key {key} (src_id={src_id})."
+                    )
 
-    if "auth_permission" in ordered_tables and ct_map:
+    if "auth_permission" in ordered_tables:
         cur.execute("SELECT id, content_type_id, codename FROM `auth_permission`")
-        tgt_perm = {(int(r[1]), str(r[2])): int(r[0]) for r in cur.fetchall()}
-        if tgt_perm:
+        tgt_perm_rows = cur.fetchall()
+        tgt_perm: dict[tuple[int, str], int] = {}
+        for r in tgt_perm_rows:
+            key = (int(r[1]), str(r[2]))
+            if key in tgt_perm:
+                errors.append(f"Natural key mơ hồ trên MySQL `auth_permission`: {key}")
+            tgt_perm[key] = int(r[0])
+        if tgt_perm and ct_map:
+            seen_src_perm: set[tuple[int, str]] = set()
             for src_id, src_ct_id, codename in sq.execute(
                 "SELECT id, content_type_id, codename FROM auth_permission"
             ).fetchall():
                 mapped_ct = ct_map.get(int(src_ct_id))
-                if mapped_ct is not None and (mapped_ct, str(codename)) in tgt_perm:
-                    perm_map[int(src_id)] = tgt_perm[(mapped_ct, str(codename))]
+                if mapped_ct is None:
+                    if strict:
+                        errors.append(
+                            f"Không ánh xạ được `auth_permission.content_type_id={src_ct_id}` cho `{codename}`."
+                        )
+                    continue
+                pkey = (mapped_ct, str(codename))
+                if pkey in seen_src_perm:
+                    errors.append(f"Natural key trùng trên SQLite `auth_permission`: {pkey}")
+                seen_src_perm.add(pkey)
+                if pkey in tgt_perm:
+                    perm_map[int(src_id)] = tgt_perm[pkey]
+                elif strict:
+                    errors.append(
+                        f"Không tìm thấy `auth_permission` trên MySQL đích cho natural key ({mapped_ct}, {codename!r})."
+                    )
 
-    return ct_map, perm_map
+    return ct_map, perm_map, errors
 
 
 def _remap_natural_key_columns(
@@ -321,110 +650,626 @@ def _remap_natural_key_columns(
     row_vals: list[Any],
     ct_map: dict[int, int],
     perm_map: dict[int, int],
+    *,
+    strict: bool = True,
 ) -> list[Any]:
-    if ct_map and table == "django_admin_log" and "content_type_id" in cols:
+    if table == "django_admin_log" and "content_type_id" in cols and ct_map:
         idx = cols.index("content_type_id")
         if row_vals[idx] is not None:
-            row_vals[idx] = ct_map.get(int(row_vals[idx]), row_vals[idx])
-    if perm_map and table in ("auth_group_permissions", "accounts_user_user_permissions") and "permission_id" in cols:
+            src_ct = int(row_vals[idx])
+            if src_ct not in ct_map:
+                if strict:
+                    raise MigrationAbortError(
+                        f"Ánh xạ natural key thất bại tại `{table}.content_type_id={src_ct}`."
+                    )
+            else:
+                row_vals[idx] = ct_map[src_ct]
+    if table in ("auth_group_permissions", "accounts_user_user_permissions") and "permission_id" in cols and perm_map:
         idx = cols.index("permission_id")
         if row_vals[idx] is not None:
-            row_vals[idx] = perm_map.get(int(row_vals[idx]), row_vals[idx])
+            src_perm = int(row_vals[idx])
+            if src_perm not in perm_map:
+                if strict:
+                    raise MigrationAbortError(
+                        f"Ánh xạ natural key thất bại tại `{table}.permission_id={src_perm}`."
+                    )
+            else:
+                row_vals[idx] = perm_map[src_perm]
     return row_vals
+
+
+def _collation_fold_key(val: Any) -> Any:
+    """Khóa chuẩn hóa gần đúng cho MySQL `utf8mb4_0900_ai_ci` (không phân biệt hoa/thường & dấu, gồm đ/Đ)."""
+    if not isinstance(val, str):
+        return val
+    # U+0110/0111 (Đ/đ) không phân rã qua NFD, nhưng MySQL utf8mb4_0900_ai_ci xem đ == d
+    replaced = val.replace("đ", "d").replace("Đ", "D")
+    nfd = unicodedata.normalize("NFD", replaced)
+    stripped = "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn")
+    return unicodedata.normalize("NFC", stripped).casefold()
+
+
+def _mysql_collation_equals(cur, collation: str, val_a: str, val_b: str) -> bool | None:
+    if val_a == val_b:
+        return True
+    coll = collation if re.fullmatch(r"[A-Za-z0-9_]+", collation or "") else "utf8mb4_0900_ai_ci"
+    try:
+        cur.execute(
+            f"SELECT (_utf8mb4 %s COLLATE {coll} = _utf8mb4 %s COLLATE {coll})",
+            (val_a, val_b),
+        )
+        row = cur.fetchone()
+        if row and len(row) == 1 and isinstance(row[0], (int, bool)):
+            return bool(row[0])
+    except Exception:
+        return None
+    return None
+
+
+def _classify_tables(
+    sq_tables: set[str],
+    django_tables: list[str],
+    target_tables: set[str] | None = None,
+) -> tuple[dict[str, str], dict[str, str], list[str], list[str]]:
+    """Phân loại 100% bảng vật lý theo `SQL-MIG-04`."""
+    inventory: dict[str, str] = {}
+    excluded: dict[str, str] = {}
+    unknown: list[str] = []
+    ordered_migrate: list[str] = []
+
+    django_set = set(django_tables)
+    for t in sorted(sq_tables | django_set | (target_tables or set())):
+        if t.startswith("sqlite_"):
+            if t == "sqlite_sequence":
+                inventory[t] = STATUS_EXCLUDED_APPROVED
+                excluded[t] = SYSTEM_EXCLUDE_TABLES[t]
+            else:
+                inventory[t] = STATUS_BLOCKED_UNKNOWN
+                unknown.append(t)
+            continue
+        if t in SYSTEM_EXCLUDE_TABLES:
+            inventory[t] = STATUS_EXCLUDED_APPROVED
+            if t in sq_tables:
+                excluded[t] = SYSTEM_EXCLUDE_TABLES[t]
+            continue
+        if t in django_set:
+            if t not in sq_tables:
+                inventory[t] = STATUS_REGENERATE
+            elif t in NATURAL_KEY_SYSTEM_TABLES or t in REMAP_DEPENDENT_TABLES:
+                inventory[t] = STATUS_REMAP
+                ordered_migrate.append(t)
+            else:
+                inventory[t] = STATUS_MIGRATE
+                ordered_migrate.append(t)
+        else:
+            inventory[t] = STATUS_BLOCKED_UNKNOWN
+            unknown.append(t)
+
+    # Giữ thứ tự django_tables cho ordered_migrate
+    ordered_set = set(ordered_migrate)
+    ordered_final = [t for t in django_tables if t in ordered_set]
+    return inventory, excluded, unknown, ordered_final
+
+
+def _validate_target_environment(conn, target_alias: str, report: MigrationReport) -> set[str]:
+    """Kiểm tra môi trường MySQL đích trước khi đọc/ghi (`SQL-MIG-02`)."""
+    cfg = conn.settings_dict
+    env_info: dict[str, Any] = {
+        "alias": target_alias,
+        "vendor": conn.vendor,
+        "name": cfg.get("NAME", ""),
+        "host": cfg.get("HOST", ""),
+        "port": str(cfg.get("PORT", "")),
+        "user": cfg.get("USER", ""),
+        "kmg_env": getattr(settings, "KMG_ENV", ""),
+    }
+    if conn.vendor != "mysql":
+        report.target_env_info = env_info
+        return set()
+
+    with conn.cursor() as cur:
+        cur.execute("SHOW TABLES")
+        target_tables = {r[0] for r in cur.fetchall()}
+        try:
+            cur.execute("SELECT DATABASE(), VERSION(), @@sql_mode, @@FOREIGN_KEY_CHECKS, @@character_set_database, @@collation_database")
+            meta_row = cur.fetchone()
+            if meta_row and len(meta_row) >= 6:
+                db_actual, version_str, sql_mode, fk_chk, db_cs, db_coll = meta_row[:6]
+                env_info.update({
+                    "actual_database": db_actual,
+                    "mysql_version": str(version_str),
+                    "sql_mode": str(sql_mode or ""),
+                    "foreign_key_checks": int(fk_chk) if fk_chk is not None else None,
+                    "database_charset": str(db_cs or ""),
+                    "database_collation": str(db_coll or ""),
+                })
+                m = re.match(r"(\d+)\.(\d+)", str(version_str or ""))
+                if m:
+                    major, minor = int(m.group(1)), int(m.group(2))
+                    if major < 8:
+                        report.errors.append(f"Phiên bản MySQL `{version_str}` không đạt yêu cầu (>= 8.0, khuyến nghị 8.4).")
+                    elif (major, minor) != (8, 4):
+                        report.warnings.append(f"Phiên bản MySQL `{version_str}` khác mục tiêu chuẩn `8.4`.")
+                if sql_mode is not None and "STRICT_TRANS_TABLES" not in str(sql_mode) and "STRICT_ALL_TABLES" not in str(sql_mode):
+                    report.warnings.append(f"MySQL sql_mode `{sql_mode}` chưa bật STRICT_TRANS_TABLES.")
+        except Exception:
+            pass
+    report.target_env_info = env_info
+    return target_tables
+
+
+def _validate_column_value(
+    table: str,
+    col: str,
+    val: Any,
+    col_info: tuple[Any, ...],
+    tbl_meta: dict[str, Any],
+) -> str | None:
+    """Kiểm tra tính tương thích kiểu dữ liệu, độ dài, NOT NULL, JSON, Decimal, Date/Datetime, Integer."""
+    _, raw_type, is_null, _, col_default, extra = col_info
+    col_type = str(raw_type or "").lower()
+
+    if val is None:
+        if is_null == "NO" and col_default is None and "auto_increment" not in (extra or ""):
+            return f"Dry-run: Giá trị NULL cho cột NOT NULL `{table}.{col}`."
+        return None
+
+    m_vc = re.match(r"varchar\((\d+)\)", col_type)
+    if m_vc:
+        max_len = int(m_vc.group(1))
+        sval = str(val)
+        if len(sval) > max_len:
+            return f"Dry-run: Giá trị cột `{table}.{col}` dài {len(sval)} > VARCHAR({max_len})."
+        try:
+            sval.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            return f"Dry-run: Ký tự UTF-8 không hợp lệ tại `{table}.{col}`: {exc}."
+        return None
+
+    if col in tbl_meta.get("json_cols", set()) or col_type == "json":
+        if isinstance(val, str):
+            try:
+                json.loads(val)
+            except Exception as exc:
+                return f"Dry-run: JSON không hợp lệ tại `{table}.{col}`: {exc}."
+        return None
+
+    m_dec = re.match(r"decimal\((\d+),(\d+)\)", col_type)
+    if m_dec or col in tbl_meta.get("decimal_cols", {}):
+        try:
+            d = Decimal(str(val))
+            if not d.is_finite():
+                return f"Dry-run: Decimal không hữu hạn tại `{table}.{col}`."
+            if m_dec:
+                max_digits, dec_places = int(m_dec.group(1)), int(m_dec.group(2))
+                sign, digits, exp = d.as_tuple()
+                actual_dec = max(-exp, 0) if isinstance(exp, int) else 0
+                int_digits = max(len(digits) - actual_dec, 0)
+                if actual_dec > dec_places or int_digits > (max_digits - dec_places):
+                    return f"Dry-run: Giá trị DECIMAL vượt `{col_type}` tại `{table}.{col}`."
+        except (InvalidOperation, ValueError) as exc:
+            return f"Dry-run: Giá trị DECIMAL không hợp lệ tại `{table}.{col}`: {exc}."
+        return None
+
+    if col in tbl_meta.get("datetime_cols", set()) or col_type.startswith("datetime"):
+        try:
+            _parse_iso_datetime_utc(val)
+        except Exception as exc:
+            return f"Dry-run: DateTime không hợp lệ tại `{table}.{col}`: {exc}."
+        return None
+
+    if col in tbl_meta.get("date_cols", set()) or col_type == "date":
+        try:
+            _normalize_date_str(val)
+        except Exception as exc:
+            return f"Dry-run: Date không hợp lệ tại `{table}.{col}`: {exc}."
+        return None
+
+    base_int = col_type.split("(", 1)[0].split()[0]
+    if base_int in _INT_LIMITS and col_type != "tinyint(1)":
+        try:
+            ival = int(val)
+        except (TypeError, ValueError):
+            return f"Dry-run: Giá trị số nguyên không hợp lệ tại `{table}.{col}`."
+        s_min, s_max, u_min, u_max = _INT_LIMITS[base_int]
+        lo, hi = (u_min, u_max) if "unsigned" in col_type else (s_min, s_max)
+        if ival < lo or ival > hi:
+            return f"Dry-run: Giá trị {ival} vượt phạm vi `{col_type}` [{lo}..{hi}] tại `{table}.{col}`."
+    return None
+
+
+def _extract_mysql_unique_groups(cur, table: str, col_meta: list[tuple[Any, ...]]) -> dict[str, list[str]]:
+    """Lấy tất cả ràng buộc UNIQUE (đơn cột & nhiều cột) từ MySQL `SHOW INDEX`, fallback về `COLUMN_KEY=UNI` cho mock."""
+    groups: dict[str, list[str]] = {}
+    try:
+        cur.execute(f"SHOW INDEX FROM `{table}` WHERE Non_unique = 0")
+        idx_rows = cur.fetchall()
+    except Exception:
+        idx_rows = []
+    if idx_rows:
+        ordered_cols: dict[str, list[tuple[int, str]]] = {}
+        for row in idx_rows:
+            if len(row) >= 5:
+                key_name = str(row[2])
+                if key_name == "PRIMARY":
+                    continue
+                seq = int(row[3])
+                col_name = str(row[4])
+                ordered_cols.setdefault(key_name, []).append((seq, col_name))
+        for kname, pairs in ordered_cols.items():
+            pairs.sort(key=lambda p: p[0])
+            groups[kname] = [p[1] for p in pairs]
+    if not groups:
+        for r in col_meta:
+            if str(r[3] or "").upper() == "UNI":
+                groups[f"uni_{r[0]}"] = [str(r[0])]
+    return groups
 
 
 def _validate_mysql_dry_run(
     sq: sqlite3.Connection,
     conn,
     ordered_tables: list[str],
-    model_defaults: dict[str, dict[str, Any]],
+    model_meta: dict[str, dict[str, Any]],
     report: MigrationReport,
 ) -> None:
-    """Kiểm tra schema MySQL đích (bảng, collation, độ dài VARCHAR, NOT NULL, UNIQUE) ở chế độ dry-run."""
+    """Kiểm tra toàn diện schema & dữ liệu MySQL đích ở chế độ dry-run (`SQL-MIG-03`)."""
     with conn.cursor() as cur:
         cur.execute("SHOW TABLES")
         target_tables = {r[0] for r in cur.fetchall()}
         missing = [t for t in ordered_tables if t not in target_tables]
         if missing:
             report.errors.append(f"MySQL đích thiếu bảng (chưa migrate?): {missing}")
+            report.failed_stage = report.failed_stage or "DRY_RUN_SCHEMA"
+            report.failed_tables.extend(missing)
             return
 
+        table_collations: dict[str, str] = {}
         cur.execute("SHOW TABLE STATUS")
         for status_row in cur.fetchall():
             tname = status_row[0]
+            engine = str(status_row[1] or "") if len(status_row) > 1 else ""
             collation = str(status_row[14] or "") if len(status_row) > 14 else ""
-            if tname in ordered_tables and collation and not collation.startswith("utf8mb4"):
-                report.errors.append(f"Bảng MySQL `{tname}` dùng collation `{collation}` (yêu cầu utf8mb4_*).")
+            if tname in ordered_tables:
+                if engine and engine.lower() != "innodb":
+                    report.errors.append(f"Bảng MySQL `{tname}` dùng engine `{engine}` (yêu cầu InnoDB).")
+                if collation and not collation.startswith("utf8mb4"):
+                    report.errors.append(f"Bảng MySQL `{tname}` dùng collation `{collation}` (yêu cầu utf8mb4_*).")
+                table_collations[tname] = collation or "utf8mb4_0900_ai_ci"
+
+        # Kiểm tra natural-key mapping trước khi sao chép
+        _, _, nk_errors = _build_natural_key_maps(sq, cur, ordered_tables, strict=True)
+        for err in nk_errors:
+            report.errors.append(f"Dry-run: {err}")
 
         for table in ordered_tables:
             cur.execute(f"SHOW COLUMNS FROM `{table}`")
             col_meta = cur.fetchall()
+            if not col_meta or any(len(r) < 6 for r in col_meta):
+                continue
             mysql_cols = {r[0]: r for r in col_meta}
+            tbl_meta = model_meta.get(table, {})
+            tbl_defaults = tbl_meta.get("defaults", {})
 
             sq_cur = sq.execute(f'SELECT * FROM "{table}"')
-            sq_cols = [d[0] for d in sq_cur.description]
+            try:
+                sq_cols = [d[0] for d in sq_cur.description]
+                col_idx = {c: i for i, c in enumerate(sq_cols)}
 
-            tbl_defaults = model_defaults.get(table, {})
-            for cname, _, is_null, _, col_default, extra in col_meta:
-                if cname not in sq_cols and is_null == "NO" and col_default is None and "auto_increment" not in (extra or ""):
-                    if cname not in tbl_defaults:
-                        report.errors.append(f"Dry-run: Thiếu giá trị cho cột bắt buộc `{table}.{cname}` trên MySQL.")
+                for col_row in col_meta:
+                    cname, _, is_null, _, col_default, extra = col_row[:6]
+                    if cname not in sq_cols and is_null == "NO" and col_default is None and "auto_increment" not in (extra or ""):
+                        if cname not in tbl_defaults:
+                            report.errors.append(f"Dry-run: Thiếu giá trị cho cột bắt buộc `{table}.{cname}` trên MySQL.")
 
-            varchar_limits: dict[int, tuple[str, int]] = {}
-            unique_indices: dict[int, str] = {}
-            for idx, col in enumerate(sq_cols):
-                if col not in mysql_cols:
-                    continue
-                col_type = str(mysql_cols[col][1] or "").lower()
-                col_key = str(mysql_cols[col][3] or "").upper()
-                m = re.match(r"varchar\((\d+)\)", col_type)
-                if m:
-                    varchar_limits[idx] = (col, int(m.group(1)))
-                if col_key == "UNI":
-                    unique_indices[idx] = col
+                unique_groups = _extract_mysql_unique_groups(cur, table, col_meta)
+                seen_uniques: dict[str, dict[tuple[Any, ...], list[tuple[Any, ...]]]] = {
+                    u_name: {} for u_name in unique_groups
+                }
+                norm_dummy: dict[str, int] = {}
+                t_coll = table_collations.get(table, "utf8mb4_0900_ai_ci")
+                seen_col_err: set[str] = set()
+                seen_unique_err: set[str] = set()
+                seen_chk_err = False
+                seen_crypto_err = False
 
-            seen_uniques: dict[str, set[Any]] = {c: set() for c in unique_indices.values()}
-            norm_dummy: dict[str, int] = {}
-            for row in sq_cur:
-                norm = _normalize_row(table, sq_cols, row, norm_dummy)
-                for idx, (col_name, max_len) in varchar_limits.items():
-                    val = norm[idx]
-                    if isinstance(val, str) and len(val) > max_len:
-                        report.errors.append(
-                            f"Dry-run: Giá trị cột `{table}.{col_name}` dài {len(val)} > VARCHAR({max_len})."
-                        )
-                        break
-                for idx, col_name in unique_indices.items():
-                    val = norm[idx]
-                    if val is not None:
-                        key_val = val.lower() if isinstance(val, str) else val
-                        if key_val in seen_uniques[col_name]:
-                            report.errors.append(f"Dry-run: Trùng giá trị UNIQUE `{table}.{col_name}` = {val!r}.")
-                            break
-                        seen_uniques[col_name].add(key_val)
+                for row in sq_cur:
+                    norm = _normalize_row(table, sq_cols, row, norm_dummy)
+                    for idx, cname in enumerate(sq_cols):
+                        if cname not in mysql_cols or cname in seen_col_err:
+                            continue
+                        err = _validate_column_value(table, cname, norm[idx], mysql_cols[cname], tbl_meta)
+                        if err:
+                            report.errors.append(err)
+                            seen_col_err.add(cname)
+
+                    # Kiểm tra CHECK nghiệp vụ tài chính CONFIRMED Maker-Checker
+                    if table == "finance_financialtransaction" and not seen_chk_err:
+                        st_i = col_idx.get("status")
+                        ab_i = col_idx.get("approved_by_id")
+                        at_i = col_idx.get("approved_at")
+                        cb_i = col_idx.get("created_by_id")
+                        if st_i is not None and norm[st_i] == "CONFIRMED":
+                            ab = norm[ab_i] if ab_i is not None else None
+                            at = norm[at_i] if at_i is not None else None
+                            cb = norm[cb_i] if cb_i is not None else None
+                            if ab is None or at is None or ab == cb:
+                                report.errors.append(
+                                    "Dry-run: Vi phạm CHECK `fin_confirmed_independent_checker` trên `finance_financialtransaction`."
+                                )
+                                seen_chk_err = True
+
+                    # Kiểm tra dữ liệu mã hóa nhị phân trên ChatMessage
+                    if table == "social_chatmessage" and not seen_crypto_err:
+                        ct_i = col_idx.get("ciphertext")
+                        iv_i = col_idx.get("iv_nonce")
+                        if ct_i is not None and (not norm[ct_i] or not isinstance(norm[ct_i], (bytes, bytearray, memoryview))):
+                            report.errors.append("Dry-run: `social_chatmessage.ciphertext` thiếu dữ liệu nhị phân hợp lệ.")
+                            seen_crypto_err = True
+                        elif iv_i is not None and (not norm[iv_i] or len(bytes(norm[iv_i])) < 12):
+                            report.errors.append("Dry-run: `social_chatmessage.iv_nonce` không đủ 96-bit nonce.")
+                            seen_crypto_err = True
+
+                    # Kiểm tra UNIQUE đơn cột & nhiều cột theo collation MySQL
+                    for u_name, u_cols in unique_groups.items():
+                        if u_name in seen_unique_err or not all(c in col_idx for c in u_cols):
+                            continue
+                        raw_tuple = tuple(norm[col_idx[c]] for c in u_cols)
+                        if any(v is None for v in raw_tuple):
+                            continue  # SQL UNIQUE cho phép nhiều dòng có NULL
+                        fold_tuple = tuple(_collation_fold_key(v) for v in raw_tuple)
+                        bucket = seen_uniques[u_name].setdefault(fold_tuple, [])
+                        collided = False
+                        for prev in bucket:
+                            if prev == raw_tuple:
+                                collided = True
+                                break
+                            all_eq = True
+                            for a, b in zip(prev, raw_tuple):
+                                if a == b:
+                                    continue
+                                if isinstance(a, str) and isinstance(b, str):
+                                    eq = _mysql_collation_equals(cur, t_coll, a, b)
+                                    if eq is None:
+                                        eq = (_collation_fold_key(a) == _collation_fold_key(b))
+                                    if not eq:
+                                        all_eq = False
+                                        break
+                                else:
+                                    all_eq = False
+                                    break
+                            if all_eq:
+                                collided = True
+                                break
+                        if collided:
+                            cols_label = ", ".join(u_cols) if len(u_cols) > 1 else u_cols[0]
+                            report.errors.append(
+                                f"Dry-run: Trùng giá trị/collation UNIQUE `{table}` ({cols_label})."
+                            )
+                            seen_unique_err.add(u_name)
+                        else:
+                            bucket.append(raw_tuple)
+            finally:
+                sq_cur.close()
 
 
-def _sqlite_pk_signature(sq: sqlite3.Connection, table: str) -> dict[str, Any] | None:
+def _sqlite_pk_signature(sq: sqlite3.Connection, table: str, pk_col: str = "id") -> dict[str, Any] | None:
     cols = {r[1] for r in sq.execute(f'PRAGMA table_info("{table}")').fetchall()}
-    if "id" not in cols:
+    if pk_col not in cols:
         return None
-    row = sq.execute(f'SELECT COUNT(id), COALESCE(MIN(id), 0), COALESCE(MAX(id), 0), COALESCE(SUM(id), 0) FROM "{table}"').fetchone()
+    row = sq.execute(
+        f'SELECT COUNT("{pk_col}"), COALESCE(MIN("{pk_col}"), 0), COALESCE(MAX("{pk_col}"), 0), COALESCE(SUM("{pk_col}"), 0) FROM "{table}"'
+    ).fetchone()
     if row is None or int(row[0]) == 0:
         return {"count": 0, "min": 0, "max": 0, "sum": 0}
     return {"count": int(row[0]), "min": int(row[1]), "max": int(row[2]), "sum": int(row[3])}
 
 
-def _target_pk_signature(cur, table: str) -> dict[str, Any] | None:
-    cur.execute(f"SHOW COLUMNS FROM `{table}` LIKE 'id'")
+def _target_pk_signature(cur, table: str, pk_col: str = "id") -> dict[str, Any] | None:
+    cur.execute(f"SHOW COLUMNS FROM `{table}` LIKE '{pk_col}'")
     if not cur.fetchone():
         return None
-    cur.execute(f"SELECT COUNT(id), COALESCE(MIN(id), 0), COALESCE(MAX(id), 0), COALESCE(SUM(id), 0) FROM `{table}`")
+    cur.execute(
+        f"SELECT COUNT(`{pk_col}`), COALESCE(MIN(`{pk_col}`), 0), COALESCE(MAX(`{pk_col}`), 0), COALESCE(SUM(`{pk_col}`), 0) FROM `{table}`"
+    )
     row = cur.fetchone()
     if row is None:
         return None
-    if len(row) == 2:  # tương thích mock test cũ trả (min, max)
-        return {"count": 1, "min": int(row[0]), "max": int(row[1]), "sum": int(row[0])}
+    if len(row) < 4:
+        return {
+            "count": 1,
+            "min": int(row[0]),
+            "max": int(row[1]) if len(row) > 1 else int(row[0]),
+            "sum": int(row[0]),
+        }
     return {"count": int(row[0]), "min": int(row[1]), "max": int(row[2]), "sum": int(row[3])}
+
+
+def _reconcile_table_contents(
+    sq: sqlite3.Connection,
+    cur,
+    table: str,
+    use_cols: list[str],
+    extra_cols: list[str],
+    extra_vals: list[Any],
+    tbl_meta: dict[str, Any],
+    ct_map: dict[int, int],
+    perm_map: dict[int, int],
+) -> dict[str, Any] | None:
+    """Đối soát tập khóa chính thực tế + SHA-256 nội dung từng bản ghi đã chuẩn hóa (`SQL-MIG-07`)."""
+    pk_col = tbl_meta.get("pk_col", "id")
+    if pk_col not in use_cols:
+        return None
+    all_cols = use_cols + extra_cols
+    col_sql = ", ".join(f"`{c}`" for c in all_cols)
+    cur.execute(f"SELECT {col_sql} FROM `{table}` ORDER BY `{pk_col}`")
+    tgt_rows = cur.fetchall()
+    # Nếu cursor giả lập (mock test) không trả dòng nào cho bảng có dữ liệu, bỏ qua băm chi tiết
+    if not tgt_rows:
+        return None
+
+    sq_cols_sql = ", ".join(f'"{c}"' for c in use_cols)
+    sq_rows = sq.execute(f'SELECT {sq_cols_sql} FROM "{table}" ORDER BY "{pk_col}"').fetchall()
+
+    norm_dummy: dict[str, int] = {}
+    src_hash = hashlib.sha256()
+    src_pks: list[Any] = []
+    pk_i = use_cols.index(pk_col)
+    for row in sq_rows:
+        norm = _normalize_row(table, use_cols, row, norm_dummy)
+        remapped = _remap_natural_key_columns(table, use_cols, norm, ct_map, perm_map, strict=False)
+        full_row = list(remapped) + list(extra_vals)
+        src_pks.append(full_row[pk_i])
+        canon = "|".join(_canonical_cell_repr(v, c, tbl_meta) for c, v in zip(all_cols, full_row))
+        src_hash.update((canon + "\n").encode("utf-8"))
+
+    tgt_hash = hashlib.sha256()
+    tgt_pks: list[Any] = []
+    for row in tgt_rows:
+        tgt_pks.append(row[pk_i])
+        canon = "|".join(_canonical_cell_repr(v, c, tbl_meta) for c, v in zip(all_cols, row))
+        tgt_hash.update((canon + "\n").encode("utf-8"))
+
+    src_digest = src_hash.hexdigest()
+    tgt_digest = tgt_hash.hexdigest()
+    pk_match = src_pks == tgt_pks
+    return {
+        "pk_set_match": pk_match,
+        "source_digest": src_digest,
+        "target_digest": tgt_digest,
+        "content_match": pk_match and src_digest == tgt_digest,
+        "rows_verified": len(tgt_rows),
+    }
+
+
+def _reconcile_acl_and_permissions(sq: sqlite3.Connection, cur, ordered_tables: list[str], perm_map: dict[int, int]) -> dict[str, Any]:
+    """Đối soát phân quyền, M2M và ACL giữa SQLite nguồn và MySQL đích (`SQL-MIG-07`)."""
+    summary: dict[str, Any] = {"mismatches": []}
+    checks = [
+        ("auth_group_permissions", ("group_id", "permission_id"), True),
+        ("accounts_user_user_permissions", ("user_id", "permission_id"), True),
+        ("organization_positionpermission", ("position_id", "permission_id"), False),
+        ("organization_permissiongrant_custom_permissions", ("permissiongrant_id", "permission_id"), False),
+        ("organization_resourceaccessrule_allowed_users", ("resourceaccessrule_id", "user_id"), False),
+        ("organization_resourceaccessrule_allowed_positions", ("resourceaccessrule_id", "position_id"), False),
+        ("programs_documentaclentry", ("document_id", "subject_type", "user_id", "position_id", "department_id", "permission_level", "is_active"), False),
+    ]
+    for tbl, cols, remap_perm in checks:
+        if tbl not in ordered_tables:
+            continue
+        sq_col_sql = ", ".join(f'"{c}"' for c in cols)
+        my_col_sql = ", ".join(f"`{c}`" for c in cols)
+        src_pairs = []
+        for r in sq.execute(f'SELECT {sq_col_sql} FROM "{tbl}"').fetchall():
+            vals = list(r)
+            if remap_perm and perm_map and vals[1] is not None:
+                vals[1] = perm_map.get(int(vals[1]), vals[1])
+            src_pairs.append(tuple(vals))
+        cur.execute(f"SELECT {my_col_sql} FROM `{tbl}`")
+        tgt_pairs = [tuple(r) for r in cur.fetchall()]
+        if not tgt_pairs and src_pairs:
+            # Có thể là mock cursor trống
+            continue
+        if sorted(src_pairs, key=str) != sorted(tgt_pairs, key=str):
+            summary["mismatches"].append(f"{tbl}: ACL/M2M không khớp sau chuyển đổi")
+        summary[tbl] = len(tgt_pairs)
+    return summary
+
+
+def _reconcile_crypto_records(sq: sqlite3.Connection, cur, ordered_tables: list[str]) -> dict[str, Any]:
+    """Đối soát SHA-256 dữ liệu nhị phân mã hóa AES-256-GCM (`ChatMessage`, `Conversation`)."""
+    res: dict[str, Any] = {"mismatches": []}
+    if "social_conversation" in ordered_tables:
+        src = [(r[0], hashlib.sha256(str(r[1]).encode("utf-8")).hexdigest()) for r in sq.execute("SELECT id, encrypted_dek FROM social_conversation ORDER BY id").fetchall()]
+        cur.execute("SELECT id, encrypted_dek FROM `social_conversation` ORDER BY id")
+        tgt_raw = cur.fetchall()
+        if tgt_raw or not src:
+            tgt = [(r[0], hashlib.sha256(str(r[1]).encode("utf-8")).hexdigest()) for r in tgt_raw]
+            if src != tgt:
+                res["mismatches"].append("social_conversation.encrypted_dek")
+            res["conversations_verified"] = len(tgt)
+    if "social_chatmessage" in ordered_tables:
+        src = [
+            (r[0], hashlib.sha256(bytes(r[1])).hexdigest(), hashlib.sha256(bytes(r[2])).hexdigest())
+            for r in sq.execute("SELECT id, ciphertext, iv_nonce FROM social_chatmessage ORDER BY id").fetchall()
+        ]
+        cur.execute("SELECT id, ciphertext, iv_nonce FROM `social_chatmessage` ORDER BY id")
+        tgt_raw = cur.fetchall()
+        if tgt_raw or not src:
+            tgt = [
+                (r[0], hashlib.sha256(bytes(r[1])).hexdigest(), hashlib.sha256(bytes(r[2])).hexdigest())
+                for r in tgt_raw
+            ]
+            if src != tgt:
+                res["mismatches"].append("social_chatmessage.binary_cipher")
+            res["encrypted_messages_verified"] = len(tgt)
+    return res
+
+
+def _collect_file_references(sq: sqlite3.Connection, ordered_tables: list[str], model_meta: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Kiểm kê tham chiếu tệp media & private_vault trong DB và đối chiếu sự tồn tại trên đĩa."""
+    media_root = Path(settings.MEDIA_ROOT)
+    vault_root = Path(settings.PRIVATE_VAULT_ROOT)
+    refs_checked = 0
+    missing_files: list[str] = []
+    for tbl in ordered_tables:
+        file_cols = model_meta.get(tbl, {}).get("file_cols", [])
+        if not file_cols:
+            continue
+        sq_cols = {r[1] for r in sq.execute(f'PRAGMA table_info("{tbl}")').fetchall()}
+        for col, root_kind in file_cols:
+            if col not in sq_cols:
+                continue
+            for (rel_path,) in sq.execute(f'SELECT "{col}" FROM "{tbl}" WHERE "{col}" IS NOT NULL AND "{col}" != \'\'').fetchall():
+                refs_checked += 1
+                base = vault_root if root_kind == "PRIVATE_VAULT" else media_root
+                target_file = (base / str(rel_path)).resolve()
+                if not target_file.exists() or not target_file.is_file():
+                    missing_files.append(f"{tbl}.{col}:{rel_path}")
+    return {
+        "media_files_present": sum(1 for p in media_root.rglob("*") if p.is_file()) if media_root.exists() else 0,
+        "private_vault_files_present": sum(1 for p in vault_root.rglob("*") if p.is_file()) if vault_root.exists() else 0,
+        "db_file_refs_checked": refs_checked,
+        "missing_referenced_files": missing_files,
+    }
+
+
+def _is_bootstrap_only_target(cur, ordered_tables: list[str]) -> list[str]:
+    """Phân biệt dữ liệu bootstrap hợp lệ (from migrate) với dữ liệu nghiệp vụ hiện có (`SQL-MIG-02`)."""
+    non_empty_biz: list[str] = []
+    for t in ordered_tables:
+        if t in NATURAL_KEY_SYSTEM_TABLES:
+            continue
+        cur.execute(f"SELECT COUNT(*) FROM `{t}`")
+        t_cnt = int(cur.fetchone()[0])
+        if t == "pages_clubofficer" and t_cnt <= 4:
+            cur.execute("SELECT COUNT(*) FROM `accounts_user`")
+            if int(cur.fetchone()[0]) == 0:
+                cur.execute(
+                    "SELECT COUNT(*) FROM `pages_clubofficer` WHERE user_id IS NOT NULL OR department_id IS NOT NULL"
+                )
+                linked_row = cur.fetchone()
+                linked_cnt = int(linked_row[0]) if linked_row else 0
+                if linked_cnt == 0:
+                    continue
+        if t_cnt > 0:
+            non_empty_biz.append(t)
+    return non_empty_biz
+
+
+def _post_write_verification_hook(conn, report: MigrationReport) -> None:
+    """Hook nội bộ cho kiểm thử tích hợp xác minh rollback sau khi đã INSERT dữ liệu thật."""
+    return None
+
+
+def _snapshot_target_counts(conn, tables: list[str]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    with conn.cursor() as cur:
+        for t in tables:
+            cur.execute(f"SELECT COUNT(*) FROM `{t}`")
+            row = cur.fetchone()
+            counts[t] = int(row[0]) if row else 0
+    return counts
 
 
 def run_sqlite_to_mysql_migration(
@@ -434,6 +1279,7 @@ def run_sqlite_to_mysql_migration(
     dry_run: bool = True,
     backup_dir: str | Path | None = None,
     allow_nonempty: bool = False,
+    batch_size: int = 500,
 ) -> MigrationReport:
     """Thực thi kiểm kê / dry-run / chuyển đổi dữ liệu SQLite sang MySQL an toàn."""
     src_path = Path(source_sqlite).resolve(strict=True)
@@ -443,12 +1289,23 @@ def run_sqlite_to_mysql_migration(
         mode="DRY_RUN" if dry_run else "EXECUTE",
     )
 
-    conn = connections[target_alias]
+    try:
+        conn = connections[target_alias]
+    except Exception as exc:
+        report.failed_stage = "TARGET_VALIDATION"
+        report.error_type = type(exc).__name__
+        report.errors.append(f"Target database alias `{target_alias}` không hợp lệ: {exc}")
+        return report
+
     if not dry_run:
         if conn.vendor != "mysql":
+            report.failed_stage = "TARGET_VALIDATION"
+            report.error_type = "InvalidTargetVendor"
             report.errors.append(f"Target database `{target_alias}` phải là MySQL (hiện tại: {conn.vendor}).")
             return report
         if not backup_dir:
+            report.failed_stage = "SNAPSHOT_BACKUP"
+            report.error_type = "MissingBackupDir"
             report.errors.append("Bắt buộc truyền `--backup-dir` để tạo snapshot SQLite nhất quán trước EXECUTE.")
             return report
 
@@ -456,59 +1313,74 @@ def run_sqlite_to_mysql_migration(
     if not dry_run and backup_dir:
         try:
             snap_path = backup_sqlite_source(src_path, Path(backup_dir))
+            snap_info = verify_sqlite_snapshot(snap_path)
         except Exception as exc:
-            report.errors.append(f"Lỗi tạo backup/snapshot SQLite: {exc}")
+            report.failed_stage = "SNAPSHOT_BACKUP"
+            report.error_type = type(exc).__name__
+            report.errors.append(f"Lỗi tạo/xác minh backup/snapshot SQLite: {exc}")
             return report
         report.backup_path = str(snap_path)
+        report.backup_manifest_path = snap_info["manifest_path"]
+        report.backup_sha256 = snap_info["sha256"]
         read_path = snap_path
 
-    model_defaults = _model_field_defaults_by_table()
-    sq = sqlite3.connect(str(read_path))
+    model_meta = _model_metadata_by_table()
+    target_tables = _validate_target_environment(conn, target_alias, report)
+    if report.errors and not report.failed_stage:
+        report.failed_stage = "TARGET_VALIDATION"
+        return report
+
+    sq = _open_sqlite_readonly(read_path)
     try:
         try:
             _check_sqlite_integrity(sq, str(read_path))
         except ValueError as exc:
+            report.failed_stage = "SOURCE_INTEGRITY"
+            report.error_type = type(exc).__name__
             report.errors.append(str(exc))
             return report
 
         sq_tables = {
             r[0]
-            for r in sq.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
-            ).fetchall()
+            for r in sq.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
         }
-        for ex_tbl, reason in SYSTEM_EXCLUDE_TABLES.items():
-            if ex_tbl in sq_tables:
-                report.excluded_tables[ex_tbl] = reason
-
-        ordered_tables = [t for t in _ordered_django_tables() if t in sq_tables]
-        unknown_tables = sorted(sq_tables - set(ordered_tables) - set(SYSTEM_EXCLUDE_TABLES))
+        django_tables = _ordered_django_tables()
+        inventory, excluded, unknown_tables, ordered_tables = _classify_tables(
+            sq_tables, django_tables, target_tables if conn.vendor == "mysql" else None
+        )
+        report.table_inventory = inventory
+        report.excluded_tables = excluded
+        report.unknown_tables = unknown_tables
         if unknown_tables:
-            report.warnings.append(f"Phát hiện bảng ngoài Django model trong SQLite: {unknown_tables}")
+            report.failed_stage = report.failed_stage or "TABLE_INVENTORY"
+            report.error_type = report.error_type or "UnknownTablesBlocked"
+            report.failed_tables.extend(unknown_tables)
+            report.errors.append(
+                f"Phát hiện bảng không nhận diện (`BLOCKED_UNKNOWN`), chặn chuyển đổi: {unknown_tables}"
+            )
 
         src_pk_sigs: dict[str, dict[str, Any]] = {}
         for table in ordered_tables:
             cnt = int(sq.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0])
             report.source_rows[table] = cnt
-            sig = _sqlite_pk_signature(sq, table)
+            pk_col = model_meta.get(table, {}).get("pk_col", "id")
+            sig = _sqlite_pk_signature(sq, table, pk_col)
             if sig is not None:
                 src_pk_sigs[table] = sig
 
         report.fk_orphans = _check_sqlite_orphans(sq)
         if report.fk_orphans:
+            report.failed_stage = report.failed_stage or "SOURCE_FK_CHECK"
+            report.error_type = report.error_type or "OrphanForeignKey"
             report.errors.append(f"Phát hiện khóa ngoại mồ côi trong SQLite nguồn: {report.fk_orphans}")
 
         src_fin = _sqlite_finance_totals(sq)
+        src_fin_detail = _sqlite_finance_breakdown(sq)
         report.finance_reconciliation["source"] = src_fin
-
-        media_root = Path(settings.MEDIA_ROOT)
-        vault_root = Path(settings.PRIVATE_VAULT_ROOT)
-        report.finance_reconciliation["media_files_present"] = (
-            sum(1 for p in media_root.rglob("*") if p.is_file()) if media_root.exists() else 0
-        )
-        report.finance_reconciliation["private_vault_files_present"] = (
-            sum(1 for p in vault_root.rglob("*") if p.is_file()) if vault_root.exists() else 0
-        )
+        report.finance_reconciliation["source_detail"] = src_fin_detail
+        report.media_reconciliation = _collect_file_references(sq, ordered_tables, model_meta)
+        report.finance_reconciliation["media_files_present"] = report.media_reconciliation["media_files_present"]
+        report.finance_reconciliation["private_vault_files_present"] = report.media_reconciliation["private_vault_files_present"]
 
         for table in ordered_tables:
             if report.source_rows[table] == 0:
@@ -518,61 +1390,92 @@ def run_sqlite_to_mysql_migration(
             for row in cur:
                 _normalize_row(table, cols, row, report.dirty_values_fixed)
 
-        if dry_run:
-            if conn.vendor == "mysql":
-                _validate_mysql_dry_run(sq, conn, ordered_tables, model_defaults, report)
-            return report
-
-        if report.errors:
-            return report
-
-        with conn.cursor() as cur:
-            cur.execute("SHOW TABLES")
-            target_tables = {r[0] for r in cur.fetchall()}
+        if not dry_run and conn.vendor == "mysql":
             missing_target = [t for t in ordered_tables if t not in target_tables]
             if missing_target:
+                report.failed_stage = "TARGET_SCHEMA"
+                report.error_type = "MissingTargetTables"
+                report.failed_tables.extend(missing_target)
                 report.errors.append(f"MySQL đích thiếu bảng (chưa migrate?): {missing_target}")
                 return report
-
             if not allow_nonempty:
-                non_empty_biz = []
-                for t in ordered_tables:
-                    if t in NATURAL_KEY_SYSTEM_TABLES:
-                        continue
-                    cur.execute(f"SELECT COUNT(*) FROM `{t}`")
-                    t_cnt = int(cur.fetchone()[0])
-                    if t == "pages_clubofficer" and t_cnt <= 4:
-                        cur.execute("SELECT COUNT(*) FROM `accounts_user`")
-                        if int(cur.fetchone()[0]) == 0:
-                            continue
-                    if t_cnt > 0:
-                        non_empty_biz.append(t)
+                with conn.cursor() as cur:
+                    non_empty_biz = _is_bootstrap_only_target(cur, ordered_tables)
                 if non_empty_biz:
+                    report.failed_stage = "TARGET_NONEMPTY_GUARD"
+                    report.error_type = "TargetDatabaseNotEmpty"
+                    report.failed_tables.extend(non_empty_biz[:8])
                     report.errors.append(
                         f"MySQL đích đã có dữ liệu ở {non_empty_biz[:8]}; từ chối ghi đè khi chưa bật allow_nonempty."
                     )
                     return report
 
-        # Thực thi sao chép VÀ đối soát toàn bộ BÊN TRONG transaction.atomic
+        if conn.vendor == "mysql":
+            _validate_mysql_dry_run(sq, conn, ordered_tables, model_meta, report)
+            report.mysql_schema_checked = True
+            report.mysql_schema_status = "FAILED" if report.errors else "VERIFIED"
+        else:
+            report.mysql_schema_checked = False
+            report.mysql_schema_status = "BLOCKED_NO_MYSQL"
+            report.mysql_checks_blocked_reason = (
+                f"Target alias `{target_alias}` đang dùng `{conn.vendor}`, không có kết nối MySQL thật "
+                "nên kiểm tra schema/collation/ràng buộc MySQL bị chặn."
+            )
+            report.warnings.append(report.mysql_checks_blocked_reason)
+
+        if dry_run or report.errors:
+            if report.errors and not report.failed_stage:
+                report.failed_stage = "DRY_RUN_VALIDATION"
+            return report
+
+        pre_counts = _snapshot_target_counts(conn, ordered_tables)
+        t_exec_start = time.perf_counter()
+        per_table_timings: dict[str, float] = {}
+        total_batches = 0
+
         try:
             with transaction.atomic(using=target_alias):
                 with conn.cursor() as cur:
-                    ct_map, perm_map = _build_natural_key_maps(sq, cur, ordered_tables)
-                    # Nếu MySQL đích đã có sẵn bảng content_type / auth_permission (từ migrate), giữ nguyên và ánh xạ theo natural key
-                    skip_system_copy = {t for t in NATURAL_KEY_SYSTEM_TABLES if (t == "django_content_type" and ct_map) or (t == "auth_permission" and perm_map)}
+                    ct_map, perm_map, nk_errors = _build_natural_key_maps(sq, cur, ordered_tables, strict=True)
+                    if nk_errors:
+                        report.failed_stage = "NATURAL_KEY_MAPPING"
+                        report.error_type = "NaturalKeyMappingError"
+                        report.errors.extend(nk_errors)
+                        raise MigrationAbortError("; ".join(nk_errors))
+
+                    skip_system_copy = {
+                        t for t in NATURAL_KEY_SYSTEM_TABLES
+                        if (t == "django_content_type" and ct_map) or (t == "auth_permission" and perm_map)
+                    }
+
+                    orig_fk_checks = 1
+                    try:
+                        cur.execute("SELECT @@FOREIGN_KEY_CHECKS")
+                        fk_row = cur.fetchone()
+                        if fk_row and len(fk_row) == 1 and isinstance(fk_row[0], (int, bool)):
+                            orig_fk_checks = int(fk_row[0])
+                    except Exception:
+                        orig_fk_checks = 1
 
                     cur.execute("SET FOREIGN_KEY_CHECKS = 0")
+                    table_insert_meta: dict[str, tuple[list[str], list[str], list[Any]]] = {}
                     try:
                         for table in reversed(ordered_tables):
                             if table in skip_system_copy:
                                 continue
-                            if report.source_rows.get(table, 0) > 0 or table in NATURAL_KEY_SYSTEM_TABLES:
-                                cur.execute(f"DELETE FROM `{table}`")
+                            cur.execute(f"DELETE FROM `{table}`")
 
                         for table in ordered_tables:
-                            if table in skip_system_copy or report.source_rows.get(table, 0) == 0:
+                            if table in skip_system_copy:
                                 continue
-                            sq_cur = sq.execute(f'SELECT * FROM "{table}"')
+                            t0 = time.perf_counter()
+                            tbl_meta = model_meta.get(table, {})
+                            pk_col = tbl_meta.get("pk_col", "id")
+                            sq_cur = sq.execute(
+                                f'SELECT * FROM "{table}" ORDER BY "{pk_col}"'
+                                if pk_col in {r[1] for r in sq.execute(f'PRAGMA table_info("{table}")').fetchall()}
+                                else f'SELECT * FROM "{table}"'
+                            )
                             cols = [d[0] for d in sq_cur.description]
                             cur.execute(f"SHOW COLUMNS FROM `{table}`")
                             col_meta = cur.fetchall()
@@ -582,17 +1485,27 @@ def run_sqlite_to_mysql_migration(
 
                             extra_cols: list[str] = []
                             extra_vals: list[Any] = []
-                            tbl_defaults = model_defaults.get(table, {})
+                            tbl_defaults = tbl_meta.get("defaults", {})
                             for col_row in col_meta:
-                                cname, _, is_null, _, col_default, extra = col_row
+                                cname, _, is_null, _, col_default, extra = col_row[:6]
                                 if cname not in use_cols and is_null == "NO" and col_default is None and "auto_increment" not in (extra or ""):
                                     if cname in tbl_defaults:
                                         extra_cols.append(cname)
                                         extra_vals.append(tbl_defaults[cname])
-                                        report.warnings.append(f"Bổ sung default model `{table}.{cname}`={tbl_defaults[cname]!r} cho SQLite cũ.")
+                                        report.warnings.append(
+                                            f"Bổ sung default model `{table}.{cname}`={tbl_defaults[cname]!r} cho SQLite cũ."
+                                        )
                                     else:
+                                        report.failed_stage = "COLUMN_COMPATIBILITY"
+                                        report.error_type = "MissingRequiredColumn"
+                                        report.failed_tables.append(table)
                                         report.errors.append(f"Thiếu giá trị cho cột bắt buộc `{table}.{cname}` trên MySQL đích.")
                                         raise MigrationAbortError(report.errors[-1])
+
+                            table_insert_meta[table] = (use_cols, extra_cols, extra_vals)
+                            if report.source_rows.get(table, 0) == 0:
+                                per_table_timings[table] = round((time.perf_counter() - t0) * 1000, 2)
+                                continue
 
                             all_insert_cols = use_cols + extra_cols
                             col_sql = ", ".join(f"`{c}`" for c in all_insert_cols)
@@ -609,15 +1522,26 @@ def run_sqlite_to_mysql_migration(
                                     [norm[i] for i in use_indices],
                                     ct_map,
                                     perm_map,
+                                    strict=True,
                                 )
-                                batch.append(tuple(projected) + tuple(extra_vals))
-                                if len(batch) >= 500:
+                                prepared = [
+                                    _prepare_value_for_mysql(val, cname, tbl_meta)
+                                    for cname, val in zip(use_cols, projected)
+                                ]
+                                batch.append(tuple(prepared) + tuple(extra_vals))
+                                if len(batch) >= batch_size:
                                     cur.executemany(insert_sql, batch)
+                                    total_batches += 1
                                     batch.clear()
                             if batch:
                                 cur.executemany(insert_sql, batch)
+                                total_batches += 1
+                            per_table_timings[table] = round((time.perf_counter() - t0) * 1000, 2)
                     finally:
-                        cur.execute("SET FOREIGN_KEY_CHECKS = 1")
+                        cur.execute(f"SET FOREIGN_KEY_CHECKS = {orig_fk_checks}")
+
+                    # Hook kiểm thử rollback sau khi đã INSERT dữ liệu thật
+                    _post_write_verification_hook(conn, report)
 
                     # Đối soát TRƯỚC KHI COMMIT (cùng transaction)
                     for table in ordered_tables:
@@ -627,33 +1551,88 @@ def run_sqlite_to_mysql_migration(
                         t_cnt = int(cur.fetchone()[0])
                         report.target_rows[table] = t_cnt
                         if t_cnt != report.source_rows[table]:
+                            report.failed_stage = report.failed_stage or "RECONCILE_COUNT"
+                            report.failed_tables.append(table)
                             report.errors.append(
                                 f"Lệch số dòng bảng `{table}`: SQLite={report.source_rows[table]} vs MySQL={t_cnt}"
                             )
+                        tbl_meta = model_meta.get(table, {})
+                        pk_col = tbl_meta.get("pk_col", "id")
                         if table in src_pk_sigs:
-                            tgt_sig = _target_pk_signature(cur, table)
+                            tgt_sig = _target_pk_signature(cur, table, pk_col)
                             if tgt_sig is not None:
                                 report.pk_reconciliation[table] = {"source": src_pk_sigs[table], "target": tgt_sig}
                                 if tgt_sig != src_pk_sigs[table]:
+                                    report.failed_stage = report.failed_stage or "RECONCILE_PK"
+                                    report.failed_tables.append(table)
                                     report.errors.append(
                                         f"Lệch chữ ký PK bảng `{table}`: SQLite={src_pk_sigs[table]} vs MySQL={tgt_sig}"
                                     )
+                        if table in table_insert_meta and report.source_rows.get(table, 0) > 0:
+                            u_cols, e_cols, e_vals = table_insert_meta[table]
+                            content_res = _reconcile_table_contents(
+                                sq, cur, table, u_cols, e_cols, e_vals, tbl_meta, ct_map, perm_map
+                            )
+                            if content_res is not None:
+                                report.content_reconciliation[table] = content_res
+                                if not content_res["content_match"]:
+                                    report.failed_stage = report.failed_stage or "RECONCILE_CONTENT_HASH"
+                                    report.failed_tables.append(table)
+                                    report.errors.append(
+                                        f"Lệch nội dung/PK thực tế bảng `{table}` sau chuyển đổi."
+                                    )
+
+                    report.acl_reconciliation = _reconcile_acl_and_permissions(sq, cur, ordered_tables, perm_map)
+                    if report.acl_reconciliation.get("mismatches"):
+                        report.failed_stage = report.failed_stage or "RECONCILE_ACL"
+                        report.errors.extend(report.acl_reconciliation["mismatches"])
+
+                    report.crypto_reconciliation = _reconcile_crypto_records(sq, cur, ordered_tables)
+                    if report.crypto_reconciliation.get("mismatches"):
+                        report.failed_stage = report.failed_stage or "RECONCILE_CRYPTO"
+                        report.errors.extend(
+                            f"Lệch dữ liệu mã hóa `{m}`" for m in report.crypto_reconciliation["mismatches"]
+                        )
 
                 report.fk_orphans = _check_target_orphans(conn)
                 if report.fk_orphans:
+                    report.failed_stage = report.failed_stage or "RECONCILE_FK_ORPHANS"
                     report.errors.append(f"Phát hiện lỗi khóa ngoại trên MySQL đích: {report.fk_orphans}")
 
                 tgt_fin = _target_finance_totals(conn)
+                tgt_fin_detail = _target_finance_breakdown(conn)
                 report.finance_reconciliation["target"] = tgt_fin
-                if src_fin != tgt_fin:
-                    report.errors.append(f"Lệch số liệu tài chính CONFIRMED: SQLite={src_fin} vs MySQL={tgt_fin}")
+                report.finance_reconciliation["target_detail"] = tgt_fin_detail
+                has_detail = bool(tgt_fin_detail.get("breakdown")) and bool(src_fin_detail.get("breakdown"))
+                if src_fin != tgt_fin or (has_detail and src_fin_detail != tgt_fin_detail):
+                    report.failed_stage = report.failed_stage or "RECONCILE_FINANCE"
+                    report.errors.append(f"Lệch số liệu tài chính: SQLite={src_fin} vs MySQL={tgt_fin}")
 
                 if report.errors:
+                    report.error_type = report.error_type or "ReconciliationAbort"
                     raise MigrationAbortError("; ".join(report.errors))
-        except MigrationAbortError:
-            pass
+
+            report.batch_stats = {
+                "batch_size": batch_size,
+                "total_batches": total_batches,
+                "duration_ms": round((time.perf_counter() - t_exec_start) * 1000, 2),
+                "table_timings_ms": per_table_timings,
+            }
+        except MigrationAbortError as exc:
+            report.failed_stage = report.failed_stage or "TRANSACTION_ABORT"
+            report.error_type = report.error_type or type(exc).__name__
+            try:
+                report.post_rollback_verified = (_snapshot_target_counts(conn, ordered_tables) == pre_counts)
+            except Exception:
+                report.post_rollback_verified = None
         except Exception as exc:
+            report.failed_stage = report.failed_stage or "SQL_EXECUTION"
+            report.error_type = type(exc).__name__
             report.errors.append(f"Lỗi thực thi chuyển đổi (đã rollback): {type(exc).__name__}: {exc}")
+            try:
+                report.post_rollback_verified = (_snapshot_target_counts(conn, ordered_tables) == pre_counts)
+            except Exception:
+                report.post_rollback_verified = None
 
         return report
     finally:

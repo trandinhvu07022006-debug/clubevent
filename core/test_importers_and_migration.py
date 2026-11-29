@@ -584,30 +584,63 @@ from django.test import TransactionTestCase
 @unittest.skipUnless(connection.vendor == "mysql", "Requires live MySQL 8.4 (CI test-mysql-redis)")
 class RealMySqlMigrationIntegrationTests(TransactionTestCase):
     def test_real_mysql_dry_run_and_execute_rollback_on_mismatch(self):
+        from django.utils import timezone
+        from finance.models import FundCategory
+
         with tempfile.TemporaryDirectory() as tmp:
             tmp_dir = Path(tmp)
             src = tmp_dir / "ci_src.sqlite3"
+            now_str = timezone.now().strftime("%Y-%m-%d %H:%M:%S.%f")
             sq = sqlite3.connect(str(src))
             try:
-                # Minimal table matching MySQL schema for dry-run validation
                 sq.execute(
-                    "CREATE TABLE finance_fundcategory (id INTEGER PRIMARY KEY, code TEXT, name TEXT, description TEXT, is_active INTEGER)"
+                    "CREATE TABLE finance_fundcategory ("
+                    "id INTEGER PRIMARY KEY, code TEXT, name TEXT, tx_type TEXT, "
+                    "description TEXT, is_active INTEGER, display_order INTEGER, created_at TEXT)"
                 )
                 sq.execute(
-                    "INSERT INTO finance_fundcategory (id, code, name, description, is_active) VALUES (9901, 'CI_CAT', 'CI Quỹ', '', 1)"
+                    "INSERT INTO finance_fundcategory "
+                    "(id, code, name, tx_type, description, is_active, display_order, created_at) "
+                    "VALUES (9901, 'CI_CAT', 'CI Quỹ 🎸', 'INCOME', '', 1, 1, ?)",
+                    (now_str,),
                 )
                 sq.commit()
             finally:
                 sq.close()
 
             dry_rep = run_sqlite_to_mysql_migration(source_sqlite=src, dry_run=True)
+            self.assertTrue(dry_rep.ok, dry_rep.errors)
+            self.assertEqual(dry_rep.mysql_schema_status, "VERIFIED")
             self.assertEqual(dry_rep.source_rows.get("finance_fundcategory"), 1)
+            self.assertEqual(FundCategory.objects.count(), 0)
 
-            # Empty source with existing non-empty MySQL tables must be rejected when allow_nonempty=False
-            exec_err = run_sqlite_to_mysql_migration(
+            # Kiểm chứng rollback thật SAU KHI đã INSERT vào MySQL
+            writes_seen = {}
+
+            def inject_after_insert(conn, report):
+                with conn.cursor() as cur:
+                    cur.execute("SELECT COUNT(*) FROM `finance_fundcategory` WHERE id = 9901")
+                    writes_seen["inside_tx_count"] = int(cur.fetchone()[0])
+                raise RuntimeError("Simulated failure after INSERT")
+
+            with patch("deployment.sqlite_to_mysql._post_write_verification_hook", side_effect=inject_after_insert):
+                exec_err = run_sqlite_to_mysql_migration(
+                    source_sqlite=src,
+                    dry_run=False,
+                    backup_dir=tmp_dir / "bkp",
+                    allow_nonempty=False,
+                )
+            self.assertEqual(writes_seen.get("inside_tx_count"), 1)
+            self.assertFalse(exec_err.ok)
+            self.assertTrue(exec_err.post_rollback_verified)
+            self.assertEqual(FundCategory.objects.count(), 0)
+
+            # Thực thi thành công thật vào MySQL 8.4
+            exec_ok = run_sqlite_to_mysql_migration(
                 source_sqlite=src,
                 dry_run=False,
-                backup_dir=tmp_dir / "bkp",
+                backup_dir=tmp_dir / "bkp2",
                 allow_nonempty=False,
             )
-            self.assertFalse(exec_err.ok)
+            self.assertTrue(exec_ok.ok, exec_ok.errors)
+            self.assertEqual(FundCategory.objects.filter(pk=9901, name="CI Quỹ 🎸").count(), 1)

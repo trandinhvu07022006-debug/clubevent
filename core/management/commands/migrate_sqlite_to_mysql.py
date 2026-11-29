@@ -18,6 +18,7 @@ class Command(BaseCommand):
         parser.add_argument("--execute", action="store_true", help="Thực thi chuyển đổi thật sang MySQL (mặc định là dry-run)")
         parser.add_argument("--backup-dir", default="", help="Thư mục ngoài repo để sao lưu SQLite trước khi chạy")
         parser.add_argument("--allow-nonempty", action="store_true", help="Cho phép ghi lên DB đích đã có bảng dữ liệu")
+        parser.add_argument("--batch-size", type=int, default=500, help="Số dòng mỗi batch INSERT (mặc định 500)")
         parser.add_argument("--report-json", default="", help="Xuất báo cáo đối soát ra JSON")
 
     def handle(self, *args, **options):
@@ -27,6 +28,7 @@ class Command(BaseCommand):
             dry_run=not options["execute"],
             backup_dir=options["backup_dir"] or None,
             allow_nonempty=options["allow_nonempty"],
+            batch_size=options["batch_size"],
         )
         payload = report.as_dict()
         if options["report_json"]:
@@ -37,11 +39,17 @@ class Command(BaseCommand):
         self.stdout.write(json.dumps({
             "mode": report.mode,
             "ok": report.ok,
+            "mysql_schema_status": report.mysql_schema_status,
+            "mysql_checks_blocked_reason": report.mysql_checks_blocked_reason,
             "total_source_rows": payload["total_source_rows"],
             "total_target_rows": payload["total_target_rows"],
             "dirty_values_fixed": report.dirty_values_fixed,
+            "unknown_tables": report.unknown_tables,
             "fk_orphans": report.fk_orphans,
             "finance_reconciliation": report.finance_reconciliation,
+            "failed_stage": report.failed_stage,
+            "error_type": report.error_type,
+            "post_rollback_verified": report.post_rollback_verified,
             "errors": report.errors,
         }, ensure_ascii=False, indent=2))
         if not report.ok:
