@@ -29,8 +29,8 @@
               <div class="text-uppercase kicker text-primary mb-1">Vé sự kiện</div>
               <h2 class="h5 fw-bold mb-1 text-truncate">{{ ticket.event.name }}</h2>
               <div class="small text-body-secondary">
-                <i class="bi bi-clock me-1"></i>{{ ticket.event.starts_at|date:"H:i, d/m/Y" }}
-                {% if ticket.event.location %} · <i class="bi bi-geo-alt me-1"></i>{{ ticket.event.location }}{% endif %}
+                {% kmg_icon "clock" "sm" "me-1" %}{{ ticket.event.starts_at|date:"H:i, d/m/Y" }}
+                {% if ticket.event.location %} · {% kmg_icon "map-pin" "sm" "me-1" %}{{ ticket.event.location }}{% endif %}
               </div>
             </div>
             <span class="badge bg-secondary-subtle text-secondary-emphasis fs-6">{{ ticket.ticket_type.name }}</span>
@@ -46,19 +46,19 @@
 
         {% if blocked %}
           <div class="alert alert-warning d-flex align-items-center gap-3 mb-4 rounded-3">
-            <i class="bi bi-exclamation-triangle-fill fs-3 text-warning"></i>
+            {% kmg_icon "alert" "xl" "text-warning" %}
             <div>
               <strong>Không thể chuyển vé:</strong>
               <div>{{ blocked }}</div>
             </div>
           </div>
           <a href="{% url 'registrations:my_tickets' %}" class="btn btn-outline-secondary w-100 py-2 fw-medium">
-            <i class="bi bi-arrow-left me-1"></i> Quay lại vé của tôi
+            {% kmg_icon "arrow-left" "sm" "me-1" %} Quay lại vé của tôi
           </a>
         {% else %}
           <div class="alert alert-warning small rounded-3 p-3 mb-4">
             <div class="d-flex align-items-center gap-2 fw-bold mb-2 text-warning-emphasis">
-              <i class="bi bi-shield-exclamation fs-5"></i> Lưu ý quan trọng trước khi chuyển vé:
+              {% kmg_icon "alert" "lg" %} Lưu ý quan trọng trước khi chuyển vé:
             </div>
             <ul class="mb-0 ps-3 d-flex flex-column gap-1">
               <li>Vé sẽ được chuyển sang tài khoản người nhận và được <strong>cấp mã vé mới</strong>. Mã / ảnh QR hiện tại của bạn sẽ <strong>hết hiệu lực ngay lập tức</strong>.</li>
@@ -74,7 +74,7 @@
             {% csrf_token %}{% once_token %}
             <div class="mb-3">
               <label class="form-label fw-bold" for="recipient">
-                <i class="bi bi-person-check text-primary me-1"></i> Tên đăng nhập hoặc địa chỉ email người nhận <span class="text-danger">*</span>
+                {% kmg_icon "user" "sm" "text-primary me-1" %} Tên đăng nhập hoặc địa chỉ email người nhận <span class="text-danger">*</span>
               </label>
               <input type="text" id="recipient" name="recipient" value="{{ recipient }}"
                      class="form-control form-control-lg mb-2"

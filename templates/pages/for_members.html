@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static ui %}
 {% block title %}Tham gia sự kiện{% endblock %}
 {% block meta_description %}Tìm sự kiện, đặt vé bằng VietQR, check-in bằng mã QR và nhận chứng nhận tham gia - hướng dẫn cho thành viên {{ club.name }}.{% endblock %}
 {% block main_class %}landing{% endblock %}
@@ -7,7 +7,7 @@
 {% block content %}
 <section class="lp-hero compact" style="--hero-img: url('{% static 'img/scene-dawn.jpg' %}')">
   <div class="container">
-    <span class="lp-eyebrow"><i class="bi bi-person"></i> Hướng dẫn cá nhân</span>
+    <span class="lp-eyebrow">{% kmg_icon "user" "sm" %} Hướng dẫn cá nhân</span>
     <h1 class="mt-2">Tham gia sự kiện</h1>
     <p class="lead mb-4">Ai cũng có thể tạo tài khoản để đặt vé xem show của {{ club.name }}. Từ lúc thấy một sự kiện hay tới lúc nhận giấy chứng nhận, mọi thứ nằm trong một tài khoản.</p>
     <div class="d-flex flex-wrap gap-2">
@@ -47,10 +47,10 @@
       </div>
       <div class="col-lg-7">
         <div class="row g-3">
-          <div class="col-sm-6"><div class="feature"><span class="ico"><i class="bi bi-ticket-perforated"></i></span><h3>Vé của tôi</h3><p>Mã QR, tab Sắp tới / Đã qua, in vé hoặc lưu PDF.</p></div></div>
-          <div class="col-sm-6"><div class="feature"><span class="ico"><i class="bi bi-bell"></i></span><h3>Thông báo</h3><p>Vé được xác nhận, có vé từ danh sách chờ, sự kiện đổi lịch.</p></div></div>
-          <div class="col-sm-6"><div class="feature"><span class="ico"><i class="bi bi-award"></i></span><h3>Chứng nhận</h3><p>Lịch sử tham gia và giấy chứng nhận có thể xác thực online.</p></div></div>
-          <div class="col-sm-6"><div class="feature"><span class="ico"><i class="bi bi-chat-dots"></i></span><h3>Trợ lý tra cứu</h3><p>Hỏi nhanh: còn vé không, chuyển khoản thế nào, sự kiện ở đâu.</p></div></div>
+          <div class="col-sm-6"><div class="feature"><span class="ico">{% kmg_icon "ticket" "sm" %}</span><h3>Vé của tôi</h3><p>Mã QR, tab Sắp tới / Đã qua, in vé hoặc lưu PDF.</p></div></div>
+          <div class="col-sm-6"><div class="feature"><span class="ico">{% kmg_icon "bell" "sm" %}</span><h3>Thông báo</h3><p>Vé được xác nhận, có vé từ danh sách chờ, sự kiện đổi lịch.</p></div></div>
+          <div class="col-sm-6"><div class="feature"><span class="ico">{% kmg_icon "award" "sm" %}</span><h3>Chứng nhận</h3><p>Lịch sử tham gia và giấy chứng nhận có thể xác thực online.</p></div></div>
+          <div class="col-sm-6"><div class="feature"><span class="ico">{% kmg_icon "message" "sm" %}</span><h3>Trợ lý tra cứu</h3><p>Hỏi nhanh: còn vé không, chuyển khoản thế nào, sự kiện ở đâu.</p></div></div>
         </div>
       </div>
     </div>
@@ -76,7 +76,7 @@
     <div class="cta-band">
       <h2>Muốn trở thành thành viên {{ club.name }}?</h2>
       <p>Tài khoản đặt vé là vai trò Khách. Để vào CLB, hãy ứng tuyển vào Ban Chuyên môn hoặc Ban Truyền thông & Sự kiện trong đợt tuyển.</p>
-      <a href="{% url 'recruitment:home' %}" class="btn btn-light btn-lg px-4">Tuyển thành viên <i class="bi bi-arrow-right"></i></a>
+      <a href="{% url 'recruitment:home' %}" class="btn btn-light btn-lg px-4">Tuyển thành viên {% kmg_icon "arrow-right" "sm" %}</a>
     </div>
   </div>
 </section>

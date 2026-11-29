@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Truyền thông AI: {{ event.name }}{% endblock %}
 
 {% block content %}
@@ -12,7 +13,7 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
   <div>
-    <span class="kicker text-primary"><i class="bi bi-stars"></i> AI Copilot</span>
+    <span class="kicker text-primary">{% kmg_icon "sparkles" "sm" %} AI Copilot</span>
     <h1 class="h3 fw-bold mb-1">Gói Nội dung Truyền thông</h1>
     <p class="text-body-secondary small mb-0">
       {{ event.name }} · {{ event.starts_at|date:"H:i d/m/Y" }} · {{ event.location }}
@@ -30,7 +31,7 @@
 
 {% if used_ai %}
   <div class="alert alert-success d-flex align-items-center gap-2 small py-2 mb-4">
-    <i class="bi bi-check-circle-fill"></i>
+    {% kmg_icon "check-circle" "sm" %}
     <span>Nội dung được tạo tự động bởi AI dựa trên thông tin thời gian, địa điểm và quy mô của sự kiện.</span>
   </div>
 {% endif %}
@@ -85,7 +86,7 @@
           <div class="d-flex justify-content-between align-items-center">
             <span class="small text-body-secondary">Bấm để lưu mô tả này vào thông tin chính của sự kiện.</span>
             <button type="submit" class="btn btn-primary btn-sm">
-              <i class="bi bi-check2"></i> Áp dụng vào sự kiện
+              {% kmg_icon "check" "sm" %} Áp dụng vào sự kiện
             </button>
           </div>
         </form>
@@ -101,7 +102,7 @@ function copyText(elementId, btn) {
   const text = el.innerText || el.textContent;
   navigator.clipboard.writeText(text).then(() => {
     const original = btn.innerHTML;
-    btn.innerHTML = '<i class="bi bi-check2"></i> Đã sao chép!';
+    btn.innerHTML = '{% kmg_icon "check" "sm" %} Đã sao chép!';
     btn.classList.replace('btn-outline-secondary', 'btn-success');
     btn.classList.replace('btn-primary', 'btn-success');
     setTimeout(() => {

@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}{{ club_event.event.name }} — Sự kiện CLB{% endblock %}
 
 {% block content %}
-<div class="mb-3"><a href="{% url 'operations:event_hub' %}" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Quay lại Trung tâm Sự kiện</a></div>
+<div class="mb-3"><a href="{% url 'operations:event_hub' %}" class="text-decoration-none small">{% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Trung tâm Sự kiện</a></div>
 
 <div class="kmg-card p-4 mb-4">
   <div class="d-flex flex-wrap justify-content-between gap-3">
@@ -15,8 +16,8 @@
       </div>
       <h1 class="h4 fw-bold mb-1">{{ club_event.event.name }}</h1>
       <div class="small text-body-secondary">
-        <i class="bi bi-geo-alt"></i> {{ club_event.event.location }} · <i class="bi bi-clock"></i> {{ club_event.event.starts_at|date:"H:i d/m/Y" }}
-        {% if club_event.rsvp_freeze_at %} · <i class="bi bi-lock"></i> Chốt RSVP: {{ club_event.rsvp_freeze_at|date:"H:i d/m/Y" }}{% endif %}
+        {% kmg_icon "map-pin" "sm" %} {{ club_event.event.location }} · {% kmg_icon "clock" "sm" %} {{ club_event.event.starts_at|date:"H:i d/m/Y" }}
+        {% if club_event.rsvp_freeze_at %} · {% kmg_icon "lock" "sm" %} Chốt RSVP: {{ club_event.rsvp_freeze_at|date:"H:i d/m/Y" }}{% endif %}
       </div>
       {% if club_event.proposal_note %}<p class="small mt-2 mb-0" style="white-space:pre-line;">{{ club_event.proposal_note }}</p>{% endif %}
       {% if club_event.review_note %}<p class="small mt-2 mb-0 text-body-secondary"><strong>Ý kiến phê duyệt:</strong> {{ club_event.review_note }}</p>{% endif %}
@@ -51,7 +52,7 @@
     </div>
   </form>
   {% elif club_event.approval_status == 'SUBMITTED' and club_event.event_scope != 'DEPT_INTERNAL' %}
-  <div class="small text-body-secondary mt-3"><i class="bi bi-info-circle"></i> Sự kiện cấp CLB / Show công khai chỉ do Chủ nhiệm hoặc Phó CN mảng Sự kiện phê duyệt; Trưởng ban chỉ đề xuất.</div>
+  <div class="small text-body-secondary mt-3">{% kmg_icon "info" "sm" %} Sự kiện cấp CLB / Show công khai chỉ do Chủ nhiệm hoặc Phó CN mảng Sự kiện phê duyệt; Trưởng ban chỉ đề xuất.</div>
   {% endif %}
 </div>
 
@@ -59,7 +60,7 @@
   <div class="col-lg-4">
     {% if my_attendance or is_active_member and club_event.approval_status == 'PUBLISHED' %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-2"><i class="bi bi-calendar2-check me-2"></i>Phản hồi của tôi</h2>
+      <h2 class="h6 fw-bold mb-2">{% kmg_icon "calendar" "sm" "me-2" %}Phản hồi của tôi</h2>
       {% if my_attendance %}<p class="small mb-2">Trạng thái: <strong>{{ my_attendance.get_rsvp_status_display }}</strong>{% if my_attendance.decline_reason %}<br><span class="text-body-secondary">Lý do: {{ my_attendance.decline_reason }}</span>{% endif %}</p>{% endif %}
       {% if club_event.is_rsvp_frozen %}
         <div class="alert alert-secondary small mb-0">Đã chốt danh sách RSVP, không thể tự thay đổi.</div>
@@ -67,7 +68,7 @@
       <form method="post" class="vstack gap-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="respond_rsvp">
-        <button name="rsvp_choice" value="attending" class="btn btn-sm btn-success"><i class="bi bi-check2-circle me-1"></i>Tôi sẽ tham gia</button>
+        <button name="rsvp_choice" value="attending" class="btn btn-sm btn-success">{% kmg_icon "check-circle" "sm" "me-1" %}Tôi sẽ tham gia</button>
         <input type="text" name="decline_reason" class="form-control form-control-sm" placeholder="Lý do xin vắng (bắt buộc nếu vắng)">
         <button name="rsvp_choice" value="decline" class="btn btn-sm btn-outline-danger">Xin vắng có lý do</button>
       </form>
@@ -98,7 +99,7 @@
   <div class="col-lg-8">
     {% if can_manage_rsvp %}
     <div class="kmg-card p-4">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-person-check me-2"></i>Danh sách RSVP &amp; Điểm danh ({{ attendances|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">{% kmg_icon "user" "sm" "me-2" %}Danh sách RSVP &amp; Điểm danh ({{ attendances|length }})</h2>
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
           <thead><tr><th>Thành viên</th><th>RSVP</th><th>Xét lý do vắng</th><th>Điểm danh</th></tr></thead>

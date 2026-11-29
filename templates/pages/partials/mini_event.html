@@ -9,7 +9,7 @@
   <div class="body">
     <span class="when">{{ ev.starts_at|date:"D, d/m · H:i" }}</span>
     <span class="name">{{ ev.name }}</span>
-    <span class="meta"><i class="bi bi-geo-alt"></i> {{ ev.location }}</span>
+    <span class="meta">{% kmg_icon "map-pin" "sm" %} {{ ev.location }}</span>
     <span class="meta mt-auto pt-2 d-flex justify-content-between">
       {% with tt=ev.ticket_types.all %}
         <span>{% if tt %}{% if tt.0.is_free %}Miễn phí{% else %}Từ {{ tt.0.price|vnd }}đ{% endif %}{% else %}Chưa mở bán{% endif %}</span>

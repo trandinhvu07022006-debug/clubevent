@@ -43,7 +43,7 @@
 
 {% if open_discipline_cases %}
 <div class="alert alert-warning small border-0 shadow-sm mb-4">
-  <i class="bi bi-exclamation-octagon-fill me-1"></i>Bạn có {{ open_discipline_cases }} hồ sơ cảnh báo chuyên cần đang chờ xem xét.
+  {% kmg_icon "alert" "sm" "me-1" %}Bạn có {{ open_discipline_cases }} hồ sơ cảnh báo chuyên cần đang chờ xem xét.
   <a href="{% url 'operations:discipline_center' %}" class="alert-link">Xem &amp; gửi giải trình</a>
 </div>
 {% endif %}
@@ -74,7 +74,7 @@
       {% endfor %}
       {% for att in pending_rsvps %}
         <div class="d-flex justify-content-between small border-bottom py-1">
-          <a href="{% url 'operations:event_detail' att.club_event_id %}" class="text-decoration-none"><i class="bi bi-calendar2-check text-primary"></i> Xác nhận tham gia: {{ att.club_event.event.name }}</a>
+          <a href="{% url 'operations:event_detail' att.club_event_id %}" class="text-decoration-none">{% kmg_icon "calendar" "sm" "text-primary" %} Xác nhận tham gia: {{ att.club_event.event.name }}</a>
           <span class="text-body-secondary">{% if att.club_event.rsvp_freeze_at %}chốt {{ att.club_event.rsvp_freeze_at|date:"H:i d/m" }}{% endif %}</span>
         </div>
       {% endfor %}
@@ -85,7 +85,7 @@
       <h2 class="h6 fw-bold mb-3">{% kmg_icon "bell" size="sm" css_class="text-primary" %} Thông báo chính thức</h2>
       {% for a in announcements %}
         <div class="border-bottom py-2">
-          <div class="small fw-semibold">{% if a.is_pinned %}<i class="bi bi-pin-angle-fill text-warning"></i> {% endif %}{{ a.title }}</div>
+          <div class="small fw-semibold">{% if a.is_pinned %}{% kmg_icon "star" "sm" "text-warning" %} {% endif %}{{ a.title }}</div>
           <div class="small text-body-secondary">{{ a.content|truncatechars:160 }}</div>
           <div class="text-body-secondary" style="font-size:0.75rem;">{{ a.department.name|default:"Toàn CLB" }} · {{ a.published_by.public_name|default:"BCN" }} · {{ a.created_at|date:"d/m/Y H:i" }}</div>
         </div>
@@ -231,7 +231,7 @@
 {% if actor_ctx.appointments or actor_ctx.grants %}
 <details class="kmg-card p-3 p-md-4 mb-4">
   <summary class="small fw-semibold text-body-secondary" style="cursor:pointer;">
-    <i class="bi bi-award me-1 text-warning"></i>Thông tin chức vụ &amp; quyền hạn hiện tại
+    {% kmg_icon "award" "sm" "me-1 text-warning" %}Thông tin chức vụ &amp; quyền hạn hiện tại
   </summary>
   <div class="row g-3 align-items-center mt-2">
     <div class="col-lg-6">
@@ -298,9 +298,9 @@
         <h3 class="h5 fw-bold mb-2">{{ item.dept.name }}</h3>
         <p class="text-body-secondary small flex-grow-1 mb-3">{{ item.dept.short_description }}</p>
         <div class="d-flex align-items-center justify-content-between pt-2 border-top">
-          <span class="small text-body-secondary"><i class="bi bi-people me-1"></i>{{ item.member_count }} thành viên</span>
+          <span class="small text-body-secondary">{% kmg_icon "users" "sm" "me-1" %}{{ item.member_count }} thành viên</span>
           <a href="{% url 'organization:department_detail' item.dept.slug %}" class="btn btn-sm btn-primary">
-            Vào không gian Ban <i class="bi bi-arrow-right ms-1"></i>
+            Vào không gian Ban {% kmg_icon "arrow-right" "sm" "ms-1" %}
           </a>
         </div>
       </div>
@@ -384,7 +384,7 @@
               <td><span class="badge bg-body-secondary text-body border">{{ us.get_proficiency_display }}</span></td>
               <td>
                 {% if us.verification_status == 'VERIFIED' %}
-                  <span class="badge text-bg-success"><i class="bi bi-patch-check-fill me-1"></i>{{ us.get_verification_status_display }}</span>
+                  <span class="badge text-bg-success">{% kmg_icon "award" "sm" "me-1" %}{{ us.get_verification_status_display }}</span>
                 {% elif us.verification_status == 'REJECTED' %}
                   <span class="badge text-bg-danger">{{ us.get_verification_status_display }}</span>
                 {% else %}

@@ -80,7 +80,7 @@
 | `BK-01` | P0 | `AUTOMATED_VERIFIED` | `deployment/mysql_backup.py` (`33f0082`) kiểm tra `key_fingerprints`, target sạch, chống symlink/overlap trước SQL import. |
 | `BK-02` | P0 | `AUTOMATED_VERIFIED` | `deployment/test_backup_restore.py` (`17 tests — OK`, skip 1 test symlink do Windows OS) xác minh backup không ghi đè bản cũ và manifest cuối cùng. |
 | `BK-03` | P0 | `AUTOMATED_VERIFIED` | Kiểm thử fail giữa DB và archive volume không kích hoạt dịch vụ đích. |
-| `BK-04` | P0 | `BLOCKED_ENV` | Đã verify unit mock; diễn tập live Docker + MySQL 8.4 container bị chặn cục bộ do máy dev chưa cài Docker Desktop. |
+| `BK-04` | P0 | `CI_VERIFIED` | Diễn tập backup/restore Docker Compose + MySQL 8.4 + `media` + `private_vault` + giải mã chat AES-256-GCM sang stack mới `kmgrest` đạt tại CI [`46244889858`](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46244889858) (`Backup: 11s, Restore: 15s, Tổng: 26s` đo tại `29311dc`). |
 | `DB-09` | P1 | `AUTOMATED_VERIFIED` | Diễn tập migration/rehearsal idempotent đã kiểm chứng trong `core/test_importers_and_migration.py` và `core/test_unified_business_rehearsal.py`; bản chạy MySQL đầy đủ phụ thuộc `DB-08`/`BK-04`. |
 | `IMP-01` | P1 | `AUTOMATED_VERIFIED` | `organization/importers.py` đạt coverage **93%**, idempotent và dry-run an toàn (`core/test_importers_and_migration.py`). |
 | `IMP-02` | P0 | `AUTOMATED_VERIFIED` | Kiểm tra thẩm quyền import bổ nhiệm qua `PermissionEngine` và test từ chối leo quyền/thu hồi/khác Ban. |
@@ -98,7 +98,7 @@
 | `AI-07` | P0 | `AUTOMATED_VERIFIED` | Test JSON `chat_api` và SSE `chat_stream_api` đầy đủ nhánh happy/deny/empty (`aiassist/test_business_queries.py`, `test_ai_consolidation.py`). |
 | `AI-08` | P0 | `AUTOMATED_VERIFIED` | Hồi quy Egress Policy: chặn `CONFIDENTIAL`/`INTERNAL` đi Cloud LLM, giữ nguyên ranh giới fallback. |
 | `AI-09` | P0 | `AUTOMATED_VERIFIED` | Export canary `CONFIDENTIAL` và bảo vệ nhật ký/lịch sử hội thoại (`aiassist/test_ai_consolidation.py`). |
-| `AI-10` | P1 | `AWAITING_HUMAN_APPROVAL` | Đã kiểm toán kỹ thuật **46/46** mục pending (`public`, 0 PII) và xuất danh mục kiểm duyệt từng mục tại `docs/audit/17_AI_46_KNOWLEDGE_REVIEW_QUEUE.md`; chờ BCN & Chuyên môn duyệt nội dung. |
+| `AI-10` | P1 | `AWAITING_HUMAN_APPROVAL` | Đã kiểm toán kỹ thuật **46/46** mục pending (`public`, 0 PII) và xuất danh mục `docs/audit/17_AI_46_KNOWLEDGE_REVIEW_QUEUE.md`. Chủ dự án chọn giữ nguyên `PENDING` (2026-11-29) để BCN & Ban Chuyên môn tự rà soát duyệt trong `/troly/huan-luyen/`. |
 | `AI-11` | P1 | `AUTOMATED_VERIFIED` | Gia sư nhạc, người bạn đồng hành, tiếng Việt có dấu/không dấu/viết tắt/đa ý, consent opt-in/tắt/xóa hồ sơ (`aiassist/test_kmg_companion.py`, `test_ai_consolidation.py`). |
 | `AI-12` | P1 | `AUTOMATED_VERIFIED` | `evaluate_ai --with-migrate`: `EVAL ĐẠT` (100% dev/holdout/blind/RAG/PII/Music-Companion; chạy offline/mock, chưa benchmark Ollama cục bộ). |
 
@@ -106,7 +106,7 @@
 | Mã | Ưu tiên | Trạng thái | Bằng chứng & Ghi chú |
 |---|---|---|---|
 | `QA-01` | P0 | `AUTOMATED_VERIFIED` | Toàn bộ coverage **79%** (>= 78%); `business_queries.py` **99%**, `importers.py` **93%**, `sqlite_to_mysql.py` **85%**. |
-| `QA-02` | P0 | `CI_VERIFIED` | Run [`46145635488`](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46145635488) (`7e7c512`): `test-sqlite` OK (706, skipped=2), `test-mysql-redis` OK (706 + 17 deploy + 79% coverage + EVAL ĐẠT), `docker-build-check` OK. Cần xác nhận thêm job `playwright-ui-audit` mới thêm ở commit tiếp theo. |
+| `QA-02` | P0 | `CI_VERIFIED` | Run [`46244889858`](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46244889858) (`466535c`): 4/4 job xanh (`test-sqlite`, `test-mysql-redis` 706 tests + 79% coverage + `EVAL ĐẠT`, `docker-build-check` + `BK-04`, `playwright-ui-audit` 280/280). *(Đang chạy lại xác nhận cho đợt cập nhật `D-02` KMG Soft Icons.)* |
 | `QA-03` | P0 | `AUTOMATED_VERIFIED` | Hồi quy đặt vé đồng thời, giới hạn 4 vé, waitlist, QR check-in, `[LOAD-50-BOOK] ok=30/30` & `[PILOT-BOOK-100] ok=60, sold=60/60`. |
 | `QA-04` | P0 | `AUTOMATED_VERIFIED` | Maker-checker, Cố vấn chỉ đọc, scope Ban/tài nguyên, khóa/thu hồi quyền và bảo vệ tệp (`core.test_uat_e2e`, `finance`, `organization`). |
 | `QA-05` | P1 | `AUTOMATED_VERIFIED` | `manage.py check --deploy` (prod MySQL + HTTPS mô phỏng) đạt **0 issues**; kiểm tra static & error pages (`404` không traceback). |
@@ -120,27 +120,27 @@
 | `BUS-04` | P1 | `AUTOMATED_VERIFIED` | Cầu nối tương thích ngược route/view công việc, Ban và ứng tuyển (`fa91ea0`), đã test qua `pages/test_sprint_e_ui.py`. |
 | `BUS-05` | P1 | `AWAITING_HUMAN_APPROVAL` | Ma trận Vai trò → Nhu cầu → Chức năng → Quyền → Nguồn dữ liệu đã lập tại `docs/PRODUCT_ARCHITECTURE.md`; chờ Chủ dự án/đại diện CLB rà soát cuối. |
 | `BUS-06` | P1 | `AUTOMATED_VERIFIED` | Phân định `Tổng quan` và `Không gian CLB` theo vai trò với lối tắt và tương thích route (`fa91ea0`). |
-| `UAT-01` | P0 | `PENDING_CI_RUN` | **Chủ dự án đã phê duyệt `D-03` (2026-11-28):** bổ sung job `playwright-ui-audit` vào `.github/workflows/ci.yml` + `deployment/playwright_ui_audit.py` chạy staging SQLite cô lập và upload ảnh chụp/report artifact. |
+| `UAT-01` | P0 | `CI_VERIFIED` | **Chủ dự án đã phê duyệt `D-03` (2026-11-28):** job `playwright-ui-audit` chạy staging SQLite cô lập (`seed_kmg` + `seed_staging` + `seed_ai_knowledge`) đạt **280/280** tại run `46244889858` (artifact `15303831780`). |
 
 ### Sprint 6 — Frontend & Thiết kế (`G6`)
 | Mã | Ưu tiên | Trạng thái | Bằng chứng & Ghi chú |
 |---|---|---|---|
-| `UI-01` | P1 | `AWAITING_HUMAN_APPROVAL` | Phong cách thẩm mỹ gốc giữ nguyên; chờ Chủ dự án duyệt trực quan (`D-02`). |
+| `UI-01` | P1 | `APPROVED_DESIGN` | **Chủ dự án đã phê duyệt `D-02` (2026-11-29):** bảo toàn bản sắc KMG, chấp thuận triển khai thiết kế tổng thể & KMG Soft Icons 1.0. |
 | `UI-02` | P1 | `AUTOMATED_VERIFIED` | Sidebar 6 nhóm nghiệp vụ + Trợ lý AI, bỏ mục trùng lặp (`fa91ea0`, `pages/test_sprint_e_ui.py`). |
 | `UI-03` | P1 | `AUTOMATED_VERIFIED` | Ưu tiên việc cần xử lý, lịch và thông báo quan trọng trên `dashboard.html`/`workspace_home.html`. |
-| `UI-04` | P1 | `AWAITING_HUMAN_APPROVAL` | Mở rộng `{% kmg_icon %}` nhất quán; chờ Chủ dự án duyệt gallery KMG Soft Icons 2 theme (`D-02`). |
+| `UI-04` | P1 | `AUTOMATED_VERIFIED` | Mở rộng `core/icons.py` lên **47 KMG Soft Icons**, xuất đủ `47/47` tệp SVG tại `static/icons/kmg/`, và đồng bộ 401 biểu tượng trên 71 template + global shell (`Template errors: 0`, `41 UI/UAT tests OK`). |
 | `UI-05` | P1 | `AUTOMATED_VERIFIED` | Chuẩn hóa tokens & bổ sung dark-mode overrides `.text-bg-light`/`.alert-light`/`.table-light` trong `static/css/tokens.css`. |
-| `UI-06` | P1 | `AUTOMATED_VERIFIED` | Gỡ nốt `INV-04`, `CM-03`, `Chỉ thị 3.4` khỏi template UI; `pages/test_sprint_e_ui.py` kiểm tra sạch thuật ngữ kỹ thuật. |
+| `UI-06` | P1 | `AUTOMATED_VERIFIED` | Gỡ sạch `INV-04`, `CM-02`, `CM-03`, `CM-04`, `Chỉ thị 3.4` khỏi template UI; `pages/test_sprint_e_ui.py` kiểm tra sạch thuật ngữ kỹ thuật. |
 | `UI-07` | P1 | `AUTOMATED_VERIFIED` | Kiểm thử form/luồng nghiệp vụ allow/deny/CSRF/maker-checker trong toàn suite 706 tests. |
 | `UI-08` | P1 | `AUTOMATED_VERIFIED` | Đồng bộ chat UI & widget, link quyền hợp lệ, hiển thị rõ nguồn, hồ sơ học nhạc. |
-| `UI-09` | P1 | `AUTOMATED_VERIFIED` *(cấp DOM/CSS)* | Đã rà soát thuộc tính a11y (`aria-label`, `data-bs-theme`, landmark, `viewport` meta) qua `core/test_uat_e2e.py`; chưa quét visual trình duyệt thật tại 7 viewport. |
+| `UI-09` | P1 | `CI_VERIFIED` *(lab Chromium)* | Đã kiểm chứng trên Chromium thật (`280/280` checks, 7 viewport `320–1920px`, Sáng/Tối, 0 overflow >2px, 0 zero-box SVG, điều hướng `Tab`, live theme toggle & contrast DOM màn hình nội bộ) tại run `46244889858`. |
 
 ### Sprint 7 — Trình duyệt & UAT (`G7`)
 | Mã | Ưu tiên | Trạng thái | Bằng chứng & Ghi chú |
 |---|---|---|---|
-| `UAT-02` | P0 | `AUTOMATED_VERIFIED` | `core/test_uat_e2e.py` phủ các kịch bản `UT-01`..`UT-14` ở tầng Django TestClient & query budget. |
-| `UAT-03` | P1 | `PENDING_CI_RUN` | Thực thi qua job `playwright-ui-audit` trên 7 viewport (`320–1920px`) & 2 theme (`light`/`dark`), upload screenshot artifact để Chủ dự án rà soát. |
-| `UAT-04` | P1 | `BLOCKED_ENV` | Chờ môi trường trình duyệt để đo LCP/CLS/INP thực tế (trình duyệt lab/field). |
+| `UAT-02` | P0 | `CI_VERIFIED` | `core/test_uat_e2e.py` + `playwright_ui_audit.py` phủ các nhóm vai trò và 7 kịch bản tương tác trực tiếp trên Chromium. |
+| `UAT-03` | P1 | `CI_VERIFIED` *(artifact đã xuất)* | Đã chụp ảnh Sáng/Tối tại `320/390/768/1440/1920px` vào artifact `15303831780` (`41.2 MB`). |
+| `UAT-04` | P1 | `CI_VERIFIED` *(CI lab timing)* | Đo trên Chromium localhost CI (78 mẫu): `fcp_median=160.0ms`, `load_median=123.6ms`, `load_max=487.3ms` (không đánh đồng lab với field production). |
 | `UAT-05` | P0 | `AWAITING_HUMAN_APPROVAL` | Bắt buộc Chủ dự án và đại diện các vai trò CLB nghiệm thu thực tế trên staging; không coi test tự động là UAT thật. |
 
 ### Sprint 8 — Release & Bàn giao (`G8`)
@@ -158,9 +158,8 @@
 
 | Cổng / Quyết định | Trạng thái hiện tại | Hành động tiếp theo cần thiết |
 |---|---|---|
-| `G0`–`G3` (cấp mã nguồn & SQLite/MySQL/AI) | `CI_VERIFIED` *(riêng `BK-04` chờ Docker staging, `AI-10` chờ BCN/CM duyệt 46 mục)* | `DB-08` đã xanh tại CI `46145635488`; BCN/CM duyệt `docs/audit/17_AI_46_KNOWLEDGE_REVIEW_QUEUE.md` |
-| `G4` (CI & Chất lượng) | `CI_VERIFIED` *(cần xanh thêm job `playwright-ui-audit` mới)* | Xác nhận CI mới xanh đầy đủ cả 4 job (`test-sqlite`, `test-mysql-redis`, `docker-build-check`, `playwright-ui-audit`) |
-| `G5` / `D-01` (Canonical model) | `APPROVED_DESIGN` | Chủ dự án đã duyệt `D-01` (`2026-11-28`); rà soát cuối `BUS-05` cùng đại diện CLB nếu cần |
-| `G6` / `D-02` (Icon & Điều hướng) | `AWAITING_HUMAN_APPROVAL` | Chủ dự án duyệt gallery KMG Soft Icons (`UI-04`) từ screenshot artifact `playwright-ui-audit-report` |
-| `G7` / `D-03` (Browser & UAT thật) | `PENDING_CI_RUN` / `AWAITING_HUMAN_APPROVAL` | `D-03` đã duyệt cho GitHub Actions Playwright CI; sau khi có ảnh artifact, tổ chức `UAT-05` với người dùng thật |
-| `G8` / `D-04` (Go/No-Go Production) | `AWAITING_HUMAN_APPROVAL` | Chủ dự án chốt `RPO/RTO`, cửa sổ bảo trì, cutover và ký `REL-04` |
+| `G0`–`G4` (Mã nguồn, Migration, Backup `BK-04`, AI trừ `AI-10`, CI/Bảo mật) | `CI_VERIFIED` | Đạt 4/4 job xanh tại run [`46244889858`](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46244889858); BCN/CM duyệt `AI-10` theo `docs/audit/17_AI_46_KNOWLEDGE_REVIEW_QUEUE.md` |
+| `G5` / `D-01` (Canonical model) | `APPROVED_DESIGN` | Chủ dự án đã duyệt `D-01` (`2026-11-28`); rà soát cuối `BUS-05` cùng đại diện CLB |
+| `G6` / `D-02` (Icon & Thiết kế) | `APPROVED_DESIGN` | Chủ dự án đã duyệt `D-02` (`2026-11-29`); đã triển khai 47 KMG Soft Icons trên toàn hệ thống template |
+| `G7` / `D-03` (Browser & UAT thật) | `CI_VERIFIED` *(Playwright)* / `AWAITING_HUMAN_APPROVAL` *(`UAT-05`)* | `D-03` + Playwright 280/280 đã đạt; còn nghiệm thu người dùng thật `UAT-05` |
+| `G8` / `D-04` (Go/No-Go Production) | `AWAITING_HUMAN_APPROVAL` | Chờ Chủ dự án duyệt `D-04` (`RPO/RTO`), mở PR `REL-03` và ký `REL-04` |

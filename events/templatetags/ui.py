@@ -8,7 +8,7 @@ from django.utils.html import escape, format_html
 from django.utils.safestring import mark_safe
 
 from core import once
-from core.icons import KMG_SOFT_ICONS
+from core.icons import KMG_SOFT_ICONS, resolve_icon_key
 
 register = template.Library()
 
@@ -18,7 +18,7 @@ _ICON_SIZES = {"sm", "md", "lg", "xl"}
 @register.simple_tag
 def kmg_icon(name: str, size: str = "md", css_class: str = "", label: str = ""):
     """Render SVG icon nét mềm KMG Soft Icons 1.0 (tương thích Light & Dark)."""
-    spec = KMG_SOFT_ICONS.get(name) or KMG_SOFT_ICONS["sparkles"]
+    spec = KMG_SOFT_ICONS[resolve_icon_key(name)]
     size_key = size if size in _ICON_SIZES else "md"
     classes = f"kmg-icon kmg-icon-{size_key}"
     if css_class:

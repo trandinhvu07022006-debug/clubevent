@@ -1,17 +1,18 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}{{ dept.name }} — Không gian Ban Chuyên biệt KMG{% endblock %}
 
 {% block content %}
 <div class="mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
   <a href="{% url 'organization:workspace_home' %}" class="text-decoration-none small">
-    <i class="bi bi-arrow-left me-1"></i>Quay lại Không gian Nội bộ CLB
+    {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Không gian Nội bộ CLB
   </a>
   <div class="d-flex flex-wrap gap-2">
     <a href="{% url 'programs:proposal_hub' %}?dept={{ dept.slug }}" class="btn btn-sm btn-outline-secondary">
-      <i class="bi bi-lightbulb me-1"></i>Đề xuất Ban
+      {% kmg_icon "sparkles" "sm" "me-1" %}Đề xuất Ban
     </a>
     <a href="{% url 'programs:training_practice_hub' %}?dept={{ dept.slug }}" class="btn btn-sm btn-outline-secondary">
-      <i class="bi bi-music-note-list me-1"></i>Đào tạo &amp; Lịch tập
+      {% kmg_icon "music" "sm" "me-1" %}Đào tạo &amp; Lịch tập
     </a>
     <a href="{% url 'programs:document_vault' %}?dept={{ dept.slug }}" class="btn btn-sm btn-outline-primary">
       <i class="bi bi-shield-lock me-1"></i>Kho Tài liệu Ban
@@ -50,11 +51,11 @@
     </div>
     <div>
       {% if access_mode == 'MANAGE' %}
-        <span class="badge text-bg-primary py-2 px-3"><i class="bi bi-sliders me-1"></i>Chế độ Điều hành Ban (MANAGE)</span>
+        <span class="badge text-bg-primary py-2 px-3">{% kmg_icon "sliders" "sm" "me-1" %}Chế độ Điều hành Ban (MANAGE)</span>
       {% elif access_mode == 'MEMBER' %}
-        <span class="badge text-bg-success py-2 px-3"><i class="bi bi-person-check me-1"></i>Thành viên Ban (MEMBER)</span>
+        <span class="badge text-bg-success py-2 px-3">{% kmg_icon "user" "sm" "me-1" %}Thành viên Ban (MEMBER)</span>
       {% else %}
-        <span class="badge text-bg-secondary py-2 px-3"><i class="bi bi-eye me-1"></i>Xem liên Ban (chỉ đọc)</span>
+        <span class="badge text-bg-secondary py-2 px-3">{% kmg_icon "eye" "sm" "me-1" %}Xem liên Ban (chỉ đọc)</span>
       {% endif %}
     </div>
   </div>
@@ -72,27 +73,27 @@
 <ul class="nav nav-tabs mb-4" id="deptPortalTabs" role="tablist">
   <li class="nav-item" role="presentation">
     <button class="nav-link {% if active_tab == 'overview' %}active{% endif %}" id="tab-overview-btn" data-bs-toggle="tab" data-bs-target="#tab-overview" type="button" role="tab">
-      <i class="bi bi-people me-1"></i>Tổng quan &amp; Nhân sự
+      {% kmg_icon "users" "sm" "me-1" %}Tổng quan &amp; Nhân sự
     </button>
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link {% if active_tab == 'ops' %}active{% endif %}" id="tab-ops-btn" data-bs-toggle="tab" data-bs-target="#tab-ops" type="button" role="tab">
-      <i class="bi bi-kanban me-1"></i>Công việc &amp; Sự kiện ({{ dept_task_stats.open }})
+      {% kmg_icon "clipboard-list" "sm" "me-1" %}Công việc &amp; Sự kiện ({{ dept_task_stats.open }})
     </button>
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link {% if active_tab == 'specialty' %}active{% endif %}" id="tab-specialty-btn" data-bs-toggle="tab" data-bs-target="#tab-specialty" type="button" role="tab">
-      <i class="bi bi-stars me-1"></i>Chuyên môn Ban ({{ showcase_entries|length }})
+      {% kmg_icon "sparkles" "sm" "me-1" %}Chuyên môn Ban ({{ showcase_entries|length }})
     </button>
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link {% if active_tab == 'training' %}active{% endif %}" id="tab-training-btn" data-bs-toggle="tab" data-bs-target="#tab-training" type="button" role="tab">
-      <i class="bi bi-music-note-beamed me-1"></i>Đào tạo &amp; Lịch tập ({{ dept_courses|length }})
+      {% kmg_icon "guitar" "sm" "me-1" %}Đào tạo &amp; Lịch tập ({{ dept_courses|length }})
     </button>
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link {% if active_tab == 'proposals' %}active{% endif %}" id="tab-proposals-btn" data-bs-toggle="tab" data-bs-target="#tab-proposals" type="button" role="tab">
-      <i class="bi bi-lightbulb me-1"></i>Đề xuất Ban ({{ dept_proposals|length }})
+      {% kmg_icon "sparkles" "sm" "me-1" %}Đề xuất Ban ({{ dept_proposals|length }})
     </button>
   </li>
   <li class="nav-item" role="presentation">
@@ -109,7 +110,7 @@
       <!-- Ban Điều hành cấp Ban -->
       <div class="col-lg-5">
         <div class="kmg-card p-4 h-100">
-          <h2 class="h5 fw-bold mb-3"><i class="bi bi-person-badge me-2"></i>Cán bộ Điều hành Ban</h2>
+          <h2 class="h5 fw-bold mb-3">{% kmg_icon "user" "sm" "me-2" %}Cán bộ Điều hành Ban</h2>
           {% if officers %}
           <ul class="list-group list-group-flush">
             {% for appt in officers %}
@@ -159,7 +160,7 @@
               </div>
               <div class="col-12">
                 <button type="submit" class="btn btn-sm btn-outline-primary w-100">
-                  <i class="bi bi-person-plus me-1"></i>Ra quyết định bổ nhiệm Phó ban
+                  {% kmg_icon "users" "sm" "me-1" %}Ra quyết định bổ nhiệm Phó ban
                 </button>
               </div>
             </form>
@@ -190,7 +191,7 @@
               </div>
               <div class="col-12">
                 <button type="submit" class="btn btn-sm btn-primary w-100">
-                  <i class="bi bi-key me-1"></i>Cấp gói quyền cho Phó ban
+                  {% kmg_icon "key" "sm" "me-1" %}Cấp gói quyền cho Phó ban
                 </button>
               </div>
             </form>
@@ -203,7 +204,7 @@
       <div class="col-lg-7">
         <div class="kmg-card p-4 h-100">
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-            <h2 class="h5 fw-bold mb-0"><i class="bi bi-people me-2"></i>Danh sách Thành viên {{ dept.name }} ({{ roster|length }})</h2>
+            <h2 class="h5 fw-bold mb-0">{% kmg_icon "users" "sm" "me-2" %}Danh sách Thành viên {{ dept.name }} ({{ roster|length }})</h2>
             <span class="small text-body-secondary">Bảo vệ dữ liệu cá nhân theo Data Privacy Rule 10</span>
           </div>
           <div class="table-responsive">
@@ -324,10 +325,10 @@
       <div class="col-lg-7">
         <div class="kmg-card p-4 h-100">
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-            <h2 class="h5 fw-bold mb-0"><i class="bi bi-kanban me-2"></i>Tiến độ Công việc {{ dept.name }}</h2>
+            <h2 class="h5 fw-bold mb-0">{% kmg_icon "clipboard-list" "sm" "me-2" %}Tiến độ Công việc {{ dept.name }}</h2>
             {% if task_scope_mode != 'AGGREGATE_ONLY' %}
               <a href="{% url 'operations:task_list' %}" class="btn btn-sm btn-outline-primary">
-                {% if perms.can_assign_tasks %}<i class="bi bi-plus-circle me-1"></i>Giao việc / Điều phối{% else %}Không gian Công việc{% endif %}
+                {% if perms.can_assign_tasks %}{% kmg_icon "plus" "sm" "me-1" %}Giao việc / Điều phối{% else %}Không gian Công việc{% endif %}
               </a>
             {% endif %}
           </div>
@@ -367,7 +368,7 @@
           {% else %}
             {% if dept_task_stats.reassignment and perms.can_assign_tasks %}
             <div class="alert alert-warning small py-2 mb-2">
-              <i class="bi bi-exclamation-triangle-fill me-1"></i>
+              {% kmg_icon "alert" "sm" "me-1" %}
               Có <strong>{{ dept_task_stats.reassignment }}</strong> công việc cần phân công lại (nhân sự chuyển Ban hoặc tạm nghỉ).
             </div>
             {% endif %}
@@ -439,11 +440,11 @@
             {% if dept.code == 'MEDIA_EVENT' %}
               <i class="bi bi-camera-reels me-2"></i>Portfolio Truyền thông, Ấn phẩm &amp; Kế hoạch Show
             {% elif dept.code == 'SPECIALTY' %}
-              <i class="bi bi-music-note-beamed me-2"></i>Kho Tiết mục, Hòa âm &amp; Tiêu chuẩn Chuyên môn
+              {% kmg_icon "guitar" "sm" "me-2" %}Kho Tiết mục, Hòa âm &amp; Tiêu chuẩn Chuyên môn
             {% elif dept.code == 'TECHNICAL' %}
               <i class="bi bi-sliders2-vertical me-2"></i>Hệ thống Thiết bị Âm thanh FOH &amp; Stage Spec (Demo)
             {% else %}
-              <i class="bi bi-stars me-2"></i>Nội dung Chuyên môn {{ dept.name }}
+              {% kmg_icon "sparkles" "sm" "me-2" %}Nội dung Chuyên môn {{ dept.name }}
             {% endif %}
           </h2>
           {% if showcase_entries %}
@@ -453,7 +454,7 @@
             <div class="p-3 rounded-3 border">
               <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
                 <div class="d-flex flex-wrap gap-1 align-items-center">
-                  {% if sc.is_pinned %}<span class="badge kmg-badge-gold"><i class="bi bi-pin-angle-fill me-1"></i>Ghim</span>{% endif %}
+                  {% if sc.is_pinned %}<span class="badge kmg-badge-gold">{% kmg_icon "star" "sm" "me-1" %}Ghim</span>{% endif %}
                   <span class="badge text-bg-light border">{{ sc.category_label }}</span>
                   <span class="badge text-bg-secondary">{{ sc.get_item_type_display }}</span>
                 </div>
@@ -472,7 +473,7 @@
                     <i class="bi bi-file-earmark-lock me-1"></i>Mở tài liệu đính kèm
                   </a>
                 {% elif sc.linked_document_id %}
-                  <span class="badge text-bg-light border small"><i class="bi bi-lock me-1"></i>Có tài liệu gắn ACL</span>
+                  <span class="badge text-bg-light border small">{% kmg_icon "lock" "sm" "me-1" %}Có tài liệu gắn ACL</span>
                 {% endif %}
               </div>
             </div>
@@ -488,7 +489,7 @@
       {% if can_add_showcase %}
       <div class="col-lg-5">
         <div class="kmg-card p-4 h-100">
-          <h2 class="h5 fw-bold mb-3"><i class="bi bi-plus-circle me-2 text-primary"></i>Thêm mục Chuyên môn Ban</h2>
+          <h2 class="h5 fw-bold mb-3">{% kmg_icon "plus" "sm" "me-2 text-primary" %}Thêm mục Chuyên môn Ban</h2>
           <form method="post" action="{% url 'programs:department_add_showcase' dept.slug %}" class="row g-2">
             {% csrf_token %}
             <div class="col-12">
@@ -554,7 +555,7 @@
       <div class="col-lg-6">
         <div class="kmg-card p-4 h-100">
           <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="h5 fw-bold mb-0"><i class="bi bi-mic me-2"></i>Lịch Tập luyện Band ({{ dept_practices_count }})</h2>
+            <h2 class="h5 fw-bold mb-0">{% kmg_icon "mic" "sm" "me-2" %}Lịch Tập luyện Band ({{ dept_practices_count }})</h2>
             <a href="{% url 'programs:training_practice_hub' %}?dept={{ dept.slug }}" class="btn btn-sm btn-outline-primary">Xem toàn bộ</a>
           </div>
           {% if access_mode == 'READ_ONLY' %}
@@ -581,7 +582,7 @@
   <div class="tab-pane fade {% if active_tab == 'proposals' %}show active{% endif %}" id="tab-proposals" role="tabpanel">
     <div class="kmg-card p-4">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h5 fw-bold mb-0"><i class="bi bi-lightbulb me-2"></i>Đề xuất Hoạt động của {{ dept.name }} ({{ dept_proposals|length }})</h2>
+        <h2 class="h5 fw-bold mb-0">{% kmg_icon "sparkles" "sm" "me-2" %}Đề xuất Hoạt động của {{ dept.name }} ({{ dept_proposals|length }})</h2>
         <a href="{% url 'programs:proposal_hub' %}?dept={{ dept.slug }}" class="btn btn-sm btn-primary">Mở Trung tâm Đề xuất</a>
       </div>
       {% for p in dept_proposals %}
@@ -656,7 +657,7 @@
                 {% if item.can_access %}
                   <span class="badge text-bg-success"><i class="bi bi-unlock-fill me-1"></i>Được cấp quyền truy cập</span>
                 {% else %}
-                  <span class="badge text-bg-secondary"><i class="bi bi-lock-fill me-1"></i>Đã khoá theo ACL</span>
+                  <span class="badge text-bg-secondary">{% kmg_icon "lock" "sm" "me-1" %}Đã khoá theo ACL</span>
                 {% endif %}
               </div>
             </div>

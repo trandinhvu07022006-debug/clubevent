@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static ui %}
 {% block title %}Check-in · {{ event.name }}{% endblock %}
 
 {% block content %}
@@ -22,9 +22,9 @@
       <div class="card shadow-sm mb-4 border-0 text-center checkin-result bg-{{ css_class }}-subtle text-{{ css_class }}-emphasis" role="status">
         <div class="card-body p-4">
           <h2 class="fw-bold mb-2 checkin-verdict">
-            {% if result == 'OK' %}<i class="bi bi-check-circle-fill"></i> HỢP LỆ
+            {% if result == 'OK' %}{% kmg_icon "check-circle" "sm" %} HỢP LỆ
             {% elif result == 'VERIFY' %}<i class="bi bi-person-vcard-fill"></i> ĐỐI CHIẾU GIẤY TỜ
-            {% elif result == 'USED' %}<i class="bi bi-exclamation-triangle-fill"></i> ĐÃ SỬ DỤNG
+            {% elif result == 'USED' %}{% kmg_icon "alert" "sm" %} ĐÃ SỬ DỤNG
             {% else %}<i class="bi bi-x-circle-fill"></i> KHÔNG HỢP LỆ{% endif %}
           </h2>
           <div class="fs-5 mb-3">{{ note }}</div>
@@ -43,12 +43,12 @@
                 <form method="post" class="flex-fill">
                   {% csrf_token %}
                   <input type="hidden" name="code" value="{{ ticket.code }}">
-                  <button name="decision" value="confirm" class="btn btn-success btn-lg w-100 fw-bold"><i class="bi bi-check-lg"></i> Khớp - cho vào</button>
+                  <button name="decision" value="confirm" class="btn btn-success btn-lg w-100 fw-bold">{% kmg_icon "check" "sm" %} Khớp - cho vào</button>
                 </form>
                 <form method="post" class="flex-fill">
                   {% csrf_token %}
                   <input type="hidden" name="code" value="{{ ticket.code }}">
-                  <button name="decision" value="reject" class="btn btn-outline-danger btn-lg w-100 fw-bold"><i class="bi bi-x-lg"></i> Không khớp</button>
+                  <button name="decision" value="reject" class="btn btn-outline-danger btn-lg w-100 fw-bold">{% kmg_icon "close" "sm" %} Không khớp</button>
                 </form>
               </div>
             {% endif %}

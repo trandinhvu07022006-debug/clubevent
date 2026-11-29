@@ -1,15 +1,16 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Ứng tuyển Thành viên CLB KMG{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-lg-9">
     <div class="mb-4">
-      <span class="kmg-kicker mb-2"><i class="bi bi-stars"></i> Tuyển Thành viên KMG</span>
+      <span class="kmg-kicker mb-2">{% kmg_icon "sparkles" "sm" %} Tuyển Thành viên KMG</span>
       <h1 class="h3 fw-bold mb-1">Đăng ký Gia nhập CLB Âm nhạc KMG</h1>
       <p class="text-body-secondary mb-0">
         Quy trình xét duyệt chuẩn 2 bước: <strong>Ban chuyên môn sơ duyệt năng khiếu</strong>
-        <i class="bi bi-arrow-right mx-1"></i> <strong>Ban Chủ nhiệm phê duyệt &amp; cấp Mã thành viên KMG</strong>.
+        {% kmg_icon "arrow-right" "sm" "mx-1" %} <strong>Ban Chủ nhiệm phê duyệt &amp; cấp Mã thành viên KMG</strong>.
       </p>
     </div>
 

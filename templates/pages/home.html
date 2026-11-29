@@ -21,19 +21,19 @@
   <div class="container">
     <div class="row align-items-center g-4 g-lg-5">
       <div class="col-lg-6">
-        <span class="lp-eyebrow"><i class="bi bi-music-note-beamed"></i> {{ club.name }} · {{ club.full_name }}</span>
+        <span class="lp-eyebrow">{% kmg_icon "guitar" "sm" %} {{ club.name }} · {{ club.full_name }}</span>
         <h1 class="mt-2">{{ profile.motto }}.</h1>
         <p class="lead mb-4">{{ profile.summary }}</p>
         <div class="d-flex flex-wrap gap-2">
-          <a href="{% url 'events:list' %}?when=upcoming" class="btn btn-light btn-lg px-4"><i class="bi bi-calendar-event"></i> Xem show sắp tới</a>
+          <a href="{% url 'events:list' %}?when=upcoming" class="btn btn-light btn-lg px-4">{% kmg_icon "calendar" "sm" %} Xem show sắp tới</a>
           <a href="{% url 'recruitment:home' %}" class="btn btn-outline-light btn-lg px-4">
             Tuyển thành viên {% if recruit_round %}<span class="badge text-bg-success ms-1">Đang mở</span>{% endif %}
           </a>
         </div>
         <div class="hero-trust">
-          <span><i class="bi bi-check-circle-fill"></i> CLB lâu đời nhất Học viện</span>
-          {% with a=achievements.0 %}<span><i class="bi bi-check-circle-fill"></i> {{ a.0 }} {{ a.1 }}</span>{% endwith %}
-          <span><i class="bi bi-check-circle-fill"></i> Không cần biết chơi nhạc cụ</span>
+          <span>{% kmg_icon "check-circle" "sm" %} CLB lâu đời nhất Học viện</span>
+          {% with a=achievements.0 %}<span>{% kmg_icon "check-circle" "sm" %} {{ a.0 }} {{ a.1 }}</span>{% endwith %}
+          <span>{% kmg_icon "check-circle" "sm" %} Không cần biết chơi nhạc cụ</span>
         </div>
       </div>
       <div class="col-lg-6 d-none d-lg-block">
@@ -45,7 +45,7 @@
             <div class="p-3 p-xl-4">
               <span class="category-tag"><i class="bi {{ ev.category_icon }}"></i> {{ ev.get_category_display }}</span>
               <div class="fw-bold fs-5 mt-1">{{ ev.name }}</div>
-              <div class="small text-body-secondary mb-3"><i class="bi bi-clock"></i> {{ ev.starts_at|date:"H:i · d/m/Y" }} · <i class="bi bi-geo-alt"></i> {{ ev.location }}</div>
+              <div class="small text-body-secondary mb-3">{% kmg_icon "clock" "sm" %} {{ ev.starts_at|date:"H:i · d/m/Y" }} · {% kmg_icon "map-pin" "sm" %} {{ ev.location }}</div>
               {% if ev.total_quota %}
                 <div class="d-flex justify-content-between small mb-1"><span class="text-body-secondary">Đã đăng ký</span><strong>{{ ev.total_sold }}/{{ ev.total_quota }}</strong></div>
                 <div class="bar-thin mb-3"><span style="width: {% widthratio ev.total_sold ev.total_quota 100 %}%"></span></div>
@@ -77,13 +77,13 @@
     <div class="row g-4">
       <div class="col-lg-4">
         <article class="audience-card">
-          <span class="tag"><i class="bi bi-ticket-perforated"></i> Khán giả</span>
+          <span class="tag">{% kmg_icon "ticket" "sm" %} Khán giả</span>
           <h3>Đi xem show</h3>
           <p class="text-body-secondary mb-0">Sinh viên muốn tham dự các đêm nhạc, workshop của CLB.</p>
           <ul class="check-list">
-            <li><i class="bi bi-check-circle-fill"></i> Tạo tài khoản miễn phí trong 1 phút</li>
-            <li><i class="bi bi-check-circle-fill"></i> Đặt vé, chuyển khoản 1 lần bằng VietQR</li>
-            <li><i class="bi bi-check-circle-fill"></i> Vé QR trên điện thoại, nhắc lịch qua email</li>
+            <li>{% kmg_icon "check-circle" "sm" %} Tạo tài khoản miễn phí trong 1 phút</li>
+            <li>{% kmg_icon "check-circle" "sm" %} Đặt vé, chuyển khoản 1 lần bằng VietQR</li>
+            <li>{% kmg_icon "check-circle" "sm" %} Vé QR trên điện thoại, nhắc lịch qua email</li>
           </ul>
           <div class="d-flex flex-wrap gap-2">
             <a href="{% url 'accounts:register' %}" class="btn btn-primary">Tạo tài khoản</a>
@@ -93,26 +93,26 @@
       </div>
       <div class="col-lg-4">
         <article class="audience-card org">
-          <span class="tag"><i class="bi bi-person-plus"></i> Muốn vào CLB</span>
+          <span class="tag">{% kmg_icon "users" "sm" %} Muốn vào CLB</span>
           <h3>Trở thành thành viên</h3>
           <p class="text-body-secondary mb-0">Tuyển theo đợt, mỗi bạn chọn một Ban phù hợp với mình.</p>
           <ul class="check-list">
-            <li><i class="bi bi-check-circle-fill"></i> Ban Chuyên môn: đàn, hát, biểu diễn</li>
-            <li><i class="bi bi-check-circle-fill"></i> Ban Truyền thông & Sự kiện: thiết kế, quay chụp, tổ chức</li>
-            <li><i class="bi bi-check-circle-fill"></i> Nộp đơn online, nhận lịch casting qua email</li>
+            <li>{% kmg_icon "check-circle" "sm" %} Ban Chuyên môn: đàn, hát, biểu diễn</li>
+            <li>{% kmg_icon "check-circle" "sm" %} Ban Truyền thông & Sự kiện: thiết kế, quay chụp, tổ chức</li>
+            <li>{% kmg_icon "check-circle" "sm" %} Nộp đơn online, nhận lịch casting qua email</li>
           </ul>
-          <a href="{% url 'recruitment:home' %}" class="btn btn-primary">{% if recruit_round %}Ứng tuyển - đang mở{% else %}Xem thông tin tuyển{% endif %} <i class="bi bi-arrow-right"></i></a>
+          <a href="{% url 'recruitment:home' %}" class="btn btn-primary">{% if recruit_round %}Ứng tuyển - đang mở{% else %}Xem thông tin tuyển{% endif %} {% kmg_icon "arrow-right" "sm" %}</a>
         </article>
       </div>
       <div class="col-lg-4">
         <article class="audience-card">
-          <span class="tag"><i class="bi bi-diagram-3"></i> Thành viên & Ban tổ chức</span>
+          <span class="tag">{% kmg_icon "layers" "sm" %} Thành viên & Ban tổ chức</span>
           <h3>Vận hành CLB</h3>
           <p class="text-body-secondary mb-0">Ban Quản trị, các Ban và Ban tổ chức sự kiện.</p>
           <ul class="check-list">
-            <li><i class="bi bi-check-circle-fill"></i> Giao việc theo Ban, tự nhận việc</li>
-            <li><i class="bi bi-check-circle-fill"></i> Tự nhắc hạn, báo việc quá hạn</li>
-            <li><i class="bi bi-check-circle-fill"></i> Duyệt đơn ứng tuyển, check-in, thống kê</li>
+            <li>{% kmg_icon "check-circle" "sm" %} Giao việc theo Ban, tự nhận việc</li>
+            <li>{% kmg_icon "check-circle" "sm" %} Tự nhắc hạn, báo việc quá hạn</li>
+            <li>{% kmg_icon "check-circle" "sm" %} Duyệt đơn ứng tuyển, check-in, thống kê</li>
           </ul>
           <div class="d-flex flex-wrap gap-2">
             <a href="{% url 'accounts:login' %}" class="btn btn-primary">Đăng nhập</a>
@@ -132,7 +132,7 @@
         <span class="lp-eyebrow">Sắp diễn ra</span>
         <h2 class="lp-title mt-1 mb-0">Show & sự kiện sắp tới</h2>
       </div>
-      <a href="{% url 'events:list' %}" class="btn btn-outline-primary">Xem tất cả <i class="bi bi-arrow-right"></i></a>
+      <a href="{% url 'events:list' %}" class="btn btn-outline-primary">Xem tất cả {% kmg_icon "arrow-right" "sm" %}</a>
     </div>
     <div class="row g-4">
       {% for ev in events %}

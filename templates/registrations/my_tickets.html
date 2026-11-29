@@ -121,7 +121,7 @@
               <div class="pay-row"><span>Nội dung chuyển khoản</span>
                 <span class="value checkin-code">{{ p.content }}
                   <button type="button" class="btn btn-link btn-sm p-0 ms-1 copy-btn" data-copy="{{ p.content }}" aria-label="Sao chép nội dung chuyển khoản"><i class="bi bi-copy"></i></button></span></div>
-              <p class="small text-muted mt-2 mb-0"><i class="bi bi-info-circle"></i>
+              <p class="small text-muted mt-2 mb-0">{% kmg_icon "info" "sm" %}
                 Ghi đúng nội dung để BTC đối chiếu. Vé chỉ có hiệu lực sau khi BTC xác nhận; quá hạn vé sẽ tự huỷ.
                 {% if not p.bank %}Liên hệ BTC để nhận thông tin chuyển khoản.{% endif %}</p>
             </div>
@@ -165,9 +165,9 @@
             <div>
               <h5 class="fw-bold mb-1">{{ ticket.event.name }}</h5>
               <div class="text-muted small d-flex align-items-center gap-2">
-                <span><i class="bi bi-calendar-event"></i> {{ ticket.event.starts_at|date:"H:i · d/m/Y" }}</span>
+                <span>{% kmg_icon "calendar" "sm" %} {{ ticket.event.starts_at|date:"H:i · d/m/Y" }}</span>
                 <span>•</span>
-                <span><i class="bi bi-geo-alt"></i> {{ ticket.event.location }}</span>
+                <span>{% kmg_icon "map-pin" "sm" %} {{ ticket.event.location }}</span>
               </div>
             </div>
             <span class="status-pill px-3 py-1 rounded-pill fw-medium small
@@ -230,11 +230,11 @@
             {% if ticket.is_active %}
               <a href="{% url 'registrations:print' ticket.pk %}" class="btn btn-sm btn-outline-secondary px-3 rounded-pill fw-medium" target="_blank" rel="noopener"><i class="bi bi-printer"></i> In vé</a>
               {% if ticket.status != 'CHECKED_IN' %}
-                <a href="{% url 'events:ics' ticket.event.pk %}" class="btn btn-sm btn-outline-secondary px-3 rounded-pill fw-medium"><i class="bi bi-calendar-plus"></i> Thêm vào lịch</a>
+                <a href="{% url 'events:ics' ticket.event.pk %}" class="btn btn-sm btn-outline-secondary px-3 rounded-pill fw-medium">{% kmg_icon "calendar" "sm" %} Thêm vào lịch</a>
               {% endif %}
             {% endif %}
             {% if ticket.status == 'CHECKED_IN' and ticket.event.status == 'DONE' %}
-              <a href="{% url 'events:certificate' ticket.event.pk %}" class="btn btn-sm btn-warning px-3 rounded-pill fw-medium"><i class="bi bi-award"></i> Chứng nhận</a>
+              <a href="{% url 'events:certificate' ticket.event.pk %}" class="btn btn-sm btn-warning px-3 rounded-pill fw-medium">{% kmg_icon "award" "sm" %} Chứng nhận</a>
               <a href="{% url 'feedback:send' ticket.event.pk %}" class="btn btn-sm btn-outline-primary px-3 rounded-pill fw-medium"><i class="bi bi-star"></i> Đánh giá</a>
             {% endif %}
           </div>
@@ -247,7 +247,7 @@
           {% if ticket.status == 'PENDING' %}
             {% comment %} Chưa thanh toán thì QR check-in chưa dùng được, chỉ gây nhầm với QR chuyển khoản. {% endcomment %}
             <div class="text-center">
-              <div class="display-5 text-warning mb-2"><i class="bi bi-qr-code-scan"></i></div>
+              <div class="display-5 text-warning mb-2">{% kmg_icon "qr" "sm" %}</div>
               <div class="small text-muted mb-2">QR check-in hiện sau khi<br>BTC xác nhận thanh toán</div>
               <a href="#pay-title" class="btn btn-sm btn-warning rounded-pill fw-medium">Xem QR chuyển khoản</a>
             </div>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}{% if view == 'assigned' %}Việc tôi đã giao{% else %}Việc của tôi{% endif %}{% endblock %}
 
 {% block topbar %}
@@ -26,7 +27,7 @@
     </div>
     <div class="page-header-actions d-flex flex-wrap align-items-center gap-2">
       {% if overdue_count %}
-        <span class="badge bg-danger px-3 py-2 fs-6 shadow-sm"><i class="bi bi-exclamation-triangle-fill"></i> {{ overdue_count }} việc quá hạn</span>
+        <span class="badge bg-danger px-3 py-2 fs-6 shadow-sm">{% kmg_icon "alert" "sm" %} {{ overdue_count }} việc quá hạn</span>
       {% endif %}
       {% if user.has_active_club_access %}
         <a href="{% url 'operations:task_list' %}" class="btn btn-outline-secondary">Công việc CLB</a>
@@ -36,7 +37,7 @@
           <a href="?view=mine" class="segmented-item {% if view == 'mine' %}active{% endif %}">Việc của tôi</a>
           <a href="?view=assigned" class="segmented-item {% if view == 'assigned' %}active{% endif %}">Tôi đã giao</a>
         </nav>
-        <a href="{% url 'organizing:assign' %}" class="btn btn-primary fw-semibold"><i class="bi bi-send"></i> Giao việc</a>
+        <a href="{% url 'organizing:assign' %}" class="btn btn-primary fw-semibold">{% kmg_icon "send" "sm" %} Giao việc</a>
       {% endif %}
     </div>
   </div>
@@ -45,7 +46,7 @@
 {% if claimable %}
 <section class="card shadow-sm mb-4 border-warning-subtle" id="cho-nhan" aria-labelledby="claim-title">
   <div class="card-body pb-1">
-    <h2 class="h6 fw-bold mb-1" id="claim-title"><i class="bi bi-inbox text-warning"></i> Việc Ban đang chờ nhận ({{ claimable|length }})</h2>
+    <h2 class="h6 fw-bold mb-1" id="claim-title">{% kmg_icon "clipboard-list" "sm" "text-warning" %} Việc Ban đang chờ nhận ({{ claimable|length }})</h2>
     <p class="small text-body-secondary mb-2">Việc giao cho Ban của bạn mà chưa ai nhận. Bấm <strong>Nhận việc</strong> để chuyển sang việc của bạn.</p>
     {% for task in claimable %}
       <div class="icon-list-item">
@@ -73,11 +74,11 @@
       <div class="icon-list-item px-3 {% if task.is_overdue %}border-start border-4 border-danger{% endif %}">
         <div class="icon-list-item-icon">
           {% if task.status == 'DONE' %}
-            <div class="avatar-sm bg-success text-white d-flex align-items-center justify-content-center rounded-circle"><i class="bi bi-check2"></i></div>
+            <div class="avatar-sm bg-success text-white d-flex align-items-center justify-content-center rounded-circle">{% kmg_icon "check" "sm" %}</div>
           {% elif task.status == 'DOING' %}
             <div class="avatar-sm bg-primary text-white d-flex align-items-center justify-content-center rounded-circle"><i class="bi bi-play-fill"></i></div>
           {% else %}
-            <div class="avatar-sm bg-secondary text-white d-flex align-items-center justify-content-center rounded-circle"><i class="bi bi-clock"></i></div>
+            <div class="avatar-sm bg-secondary text-white d-flex align-items-center justify-content-center rounded-circle">{% kmg_icon "clock" "sm" %}</div>
           {% endif %}
         </div>
         <div class="icon-list-item-content">
@@ -88,7 +89,7 @@
           </div>
           <div class="icon-list-item-subtitle">
             {% if task.event_id %}
-              <i class="bi bi-calendar-event"></i> {{ task.event.name }}
+              {% kmg_icon "calendar" "sm" %} {{ task.event.name }}
             {% else %}
               <span class="badge bg-primary-subtle text-primary-emphasis"><i class="bi bi-building"></i> Việc chung CLB</span>
             {% endif %}
@@ -98,7 +99,7 @@
           </div>
           <div class="small text-body-secondary mt-1">
             {% if view == 'assigned' %}
-              <i class="bi bi-person"></i> Giao cho <strong>{% if task.assignee %}{{ task.assignee.full_name|default:task.assignee.username }}{% elif task.department %}{{ task.department.name }} (chờ nhận){% else %}(chưa giao){% endif %}</strong>
+              {% kmg_icon "user" "sm" %} Giao cho <strong>{% if task.assignee %}{{ task.assignee.full_name|default:task.assignee.username }}{% elif task.department %}{{ task.department.name }} (chờ nhận){% else %}(chưa giao){% endif %}</strong>
             {% elif task.created_by and task.created_by != user %}
               <i class="bi bi-person-up"></i> Giao bởi {{ task.created_by.full_name|default:task.created_by.username }}
             {% endif %}
@@ -120,11 +121,11 @@
               </select>
             </form>
             {% if user.is_lead %}
-              <a href="{% url 'organizing:update' task.pk %}" class="btn btn-sm btn-outline-secondary border-0" title="Sửa / giao lại" aria-label="Sửa"><i class="bi bi-pencil"></i></a>
+              <a href="{% url 'organizing:update' task.pk %}" class="btn btn-sm btn-outline-secondary border-0" title="Sửa / giao lại" aria-label="Sửa">{% kmg_icon "edit" "sm" %}</a>
               {% if task.status != 'DONE' and view == 'assigned' %}
                 <form method="post" action="{% url 'organizing:delete' task.pk %}" onsubmit="return confirm('Xoá việc này?')">
                   {% csrf_token %}
-                  <button class="btn btn-sm btn-outline-danger border-0" title="Xoá" aria-label="Xoá"><i class="bi bi-trash"></i></button>
+                  <button class="btn btn-sm btn-outline-danger border-0" title="Xoá" aria-label="Xoá">{% kmg_icon "trash" "sm" %}</button>
                 </form>
               {% endif %}
             {% endif %}

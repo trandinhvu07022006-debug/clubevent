@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}{{ dept.name }}{% endblock %}
 
 {% block topbar %}
@@ -31,10 +32,10 @@
     </div>
     <div class="page-header-actions">
       {% if can_manage %}
-        <a href="{% url 'organizing:assign' %}?department={{ dept.pk }}" class="btn btn-primary"><i class="bi bi-send"></i> Giao việc cho Ban</a>
+        <a href="{% url 'organizing:assign' %}?department={{ dept.pk }}" class="btn btn-primary">{% kmg_icon "send" "sm" %} Giao việc cho Ban</a>
       {% endif %}
       {% if user.is_lead %}
-        <a href="{% url 'organizing:department_update' dept.slug %}" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i> Sửa Ban</a>
+        <a href="{% url 'organizing:department_update' dept.slug %}" class="btn btn-outline-secondary">{% kmg_icon "edit" "sm" %} Sửa Ban</a>
       {% endif %}
     </div>
   </div>
@@ -42,15 +43,15 @@
 
 <div class="kpi-grid">
   <div class="kpi"><span class="ico"><i class="bi bi-pie-chart"></i></span><span><span class="num d-block">{{ progress }}%</span><span class="lbl">việc đã xong</span></span></div>
-  <div class="kpi {% if unclaimed_count %}warn{% endif %}"><span class="ico"><i class="bi bi-inbox"></i></span><span><span class="num d-block">{{ unclaimed_count }}</span><span class="lbl">việc chờ người nhận</span></span></div>
+  <div class="kpi {% if unclaimed_count %}warn{% endif %}"><span class="ico">{% kmg_icon "clipboard-list" "sm" %}</span><span><span class="num d-block">{{ unclaimed_count }}</span><span class="lbl">việc chờ người nhận</span></span></div>
   <div class="kpi {% if overdue_count %}danger{% endif %}"><span class="ico"><i class="bi bi-exclamation-octagon"></i></span><span><span class="num d-block">{{ overdue_count }}</span><span class="lbl">việc quá hạn</span></span></div>
-  <div class="kpi"><span class="ico"><i class="bi bi-people"></i></span><span><span class="num d-block">{{ people|length }}</span><span class="lbl">người trong Ban</span></span></div>
+  <div class="kpi"><span class="ico">{% kmg_icon "users" "sm" %}</span><span><span class="num d-block">{{ people|length }}</span><span class="lbl">người trong Ban</span></span></div>
 </div>
 
 <div class="row g-4">
   <div class="col-lg-8">
     <section class="panel" aria-labelledby="tasks-title">
-      <div class="panel-head"><h2 id="tasks-title"><i class="bi bi-list-check text-primary"></i> Công việc của Ban</h2></div>
+      <div class="panel-head"><h2 id="tasks-title">{% kmg_icon "clipboard-list" "sm" "text-primary" %} Công việc của Ban</h2></div>
       {% for task in tasks %}
         <div class="panel-row {% if task.is_overdue %}border-start border-4 border-danger{% endif %}">
           <i class="bi fs-5 {% if task.status == 'DONE' %}bi-check-circle-fill text-success{% elif task.status == 'DOING' %}bi-play-circle-fill text-primary{% else %}bi-circle text-body-secondary{% endif %}"></i>
@@ -63,7 +64,7 @@
               {{ task.scope_label }}
               {% if task.deadline %} · Hạn {{ task.deadline|date:"H:i d/m" }}{% endif %}
               {% if task.is_overdue %} · <strong class="text-danger">Quá hạn</strong>{% endif %}
-              · {% if task.assignee %}<i class="bi bi-person"></i> {{ task.assignee.full_name|default:task.assignee.username }}{% else %}<span class="text-warning-emphasis fw-semibold">Chưa ai nhận</span>{% endif %}
+              · {% if task.assignee %}{% kmg_icon "user" "sm" %} {{ task.assignee.full_name|default:task.assignee.username }}{% else %}<span class="text-warning-emphasis fw-semibold">Chưa ai nhận</span>{% endif %}
             </div>
           </div>
           <div class="d-flex align-items-center gap-1">
@@ -75,7 +76,7 @@
               </form>
             {% endif %}
             {% if user.is_lead %}
-              <a href="{% url 'organizing:update' task.pk %}" class="btn btn-sm btn-outline-secondary border-0" title="Sửa / giao lại" aria-label="Sửa"><i class="bi bi-pencil"></i></a>
+              <a href="{% url 'organizing:update' task.pk %}" class="btn btn-sm btn-outline-secondary border-0" title="Sửa / giao lại" aria-label="Sửa">{% kmg_icon "edit" "sm" %}</a>
             {% endif %}
           </div>
         </div>
@@ -89,7 +90,7 @@
 
   <div class="col-lg-4">
     <section class="panel" aria-labelledby="people-title">
-      <div class="panel-head"><h2 id="people-title"><i class="bi bi-people text-primary"></i> Thành viên</h2></div>
+      <div class="panel-head"><h2 id="people-title">{% kmg_icon "users" "sm" "text-primary" %} Thành viên</h2></div>
       <div class="panel-body">
         {% for p in people %}
           <div class="person-row">
@@ -106,9 +107,9 @@
       </div>
     </section>
     {% if not is_member and not user.is_lead %}
-      <p class="small text-body-secondary mt-3"><i class="bi bi-info-circle"></i> Bạn không thuộc Ban này nên chỉ xem được, không nhận việc được.</p>
+      <p class="small text-body-secondary mt-3">{% kmg_icon "info" "sm" %} Bạn không thuộc Ban này nên chỉ xem được, không nhận việc được.</p>
     {% elif is_member and not user.is_staff_btc %}
-      <p class="small text-body-secondary mt-3"><i class="bi bi-info-circle"></i> Bạn là thành viên Ban. Việc của Ban do Ban tổ chức nhận; hãy liên hệ Trưởng ban nếu muốn góp sức.</p>
+      <p class="small text-body-secondary mt-3">{% kmg_icon "info" "sm" %} Bạn là thành viên Ban. Việc của Ban do Ban tổ chức nhận; hãy liên hệ Trưởng ban nếu muốn góp sức.</p>
     {% endif %}
   </div>
 </div>

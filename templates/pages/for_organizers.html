@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static ui %}
 {% block title %}Dành cho Ban tổ chức{% endblock %}
 {% block meta_description %}Cách Ban chủ nhiệm, Ban tổ chức và các Ban của {{ club.name }} phối hợp: giao việc theo Ban, nhắc hạn tự động, check-in, thống kê.{% endblock %}
 {% block main_class %}landing{% endblock %}
@@ -7,7 +7,7 @@
 {% block content %}
 <section class="lp-hero compact" style="--hero-img: url('{% static 'img/scene-3.jpg' %}')">
   <div class="container">
-    <span class="lp-eyebrow"><i class="bi bi-diagram-3"></i> Lối đi tổ chức</span>
+    <span class="lp-eyebrow">{% kmg_icon "layers" "sm" %} Lối đi tổ chức</span>
     <h1 class="mt-2">Dành cho Ban tổ chức</h1>
     <p class="lead mb-4">Chia việc theo Ban, biết ai đang làm gì, không sót hạn chót. Mỗi người trong Ban tổ chức có một không gian làm việc riêng với đúng những việc của mình.</p>
     <div class="d-flex flex-wrap gap-2">
@@ -53,18 +53,18 @@
             <tr><th scope="col">Việc làm được</th><th scope="col" class="text-center">Khách</th><th scope="col" class="text-center">Thành viên</th><th scope="col" class="text-center">Thành viên BTC</th><th scope="col" class="text-center">Trưởng ban</th><th scope="col" class="text-center">Trưởng BTC / Phó CN</th><th scope="col" class="text-center">Admin / Chủ nhiệm</th></tr>
           </thead>
           <tbody>
-            <tr><td>Tạo tài khoản, đặt vé, check-in, đánh giá, nhận chứng nhận</td><td class="yes"><i class="bi bi-check-lg"></i></td><td class="yes"><i class="bi bi-check-lg"></i></td><td class="yes"><i class="bi bi-check-lg"></i></td><td class="yes"><i class="bi bi-check-lg"></i></td><td class="yes"><i class="bi bi-check-lg"></i></td><td class="yes"><i class="bi bi-check-lg"></i></td></tr>
-            <tr><td>Nộp đơn ứng tuyển thành viên (khi CLB mở đợt tuyển)</td><td class="yes"><i class="bi bi-check-lg"></i></td><td class="no">-</td><td class="no">-</td><td class="no">-</td><td class="no">-</td><td class="no">-</td></tr>
-            <tr><td>Vào Ban (Chuyên môn / Truyền thông & Sự kiện), xem hoạt động của Ban</td><td class="no">-</td><td class="yes"><i class="bi bi-check-lg"></i></td><td class="yes"><i class="bi bi-check-lg"></i></td><td class="yes"><i class="bi bi-check-lg"></i></td><td class="yes"><i class="bi bi-check-lg"></i></td><td class="yes"><i class="bi bi-check-lg"></i></td></tr>
-            <tr><td>Nhận & cập nhật việc, nhận việc của Ban, xác nhận thanh toán, quét check-in</td><td class="no">-</td><td class="no">-</td><td class="yes"><i class="bi bi-check-lg"></i></td><td class="yes"><i class="bi bi-check-lg"></i></td><td class="yes"><i class="bi bi-check-lg"></i></td><td class="yes"><i class="bi bi-check-lg"></i></td></tr>
-            <tr><td>Giao việc và duyệt đơn ứng tuyển trong Ban mình</td><td class="no">-</td><td class="no">-</td><td class="no">-</td><td class="yes"><i class="bi bi-check-lg"></i></td><td class="yes"><i class="bi bi-check-lg"></i></td><td class="yes"><i class="bi bi-check-lg"></i></td></tr>
-            <tr><td>Tạo sự kiện, mở đợt tuyển, giao việc mọi Ban, thống kê, ngân sách</td><td class="no">-</td><td class="no">-</td><td class="no">-</td><td class="no">-</td><td class="yes"><i class="bi bi-check-lg"></i></td><td class="yes"><i class="bi bi-check-lg"></i></td></tr>
-            <tr><td>Quản lý tài khoản, gán vai trò, xem nhật ký thao tác</td><td class="no">-</td><td class="no">-</td><td class="no">-</td><td class="no">-</td><td class="no">-</td><td class="yes"><i class="bi bi-check-lg"></i></td></tr>
+            <tr><td>Tạo tài khoản, đặt vé, check-in, đánh giá, nhận chứng nhận</td><td class="yes">{% kmg_icon "check" "sm" %}</td><td class="yes">{% kmg_icon "check" "sm" %}</td><td class="yes">{% kmg_icon "check" "sm" %}</td><td class="yes">{% kmg_icon "check" "sm" %}</td><td class="yes">{% kmg_icon "check" "sm" %}</td><td class="yes">{% kmg_icon "check" "sm" %}</td></tr>
+            <tr><td>Nộp đơn ứng tuyển thành viên (khi CLB mở đợt tuyển)</td><td class="yes">{% kmg_icon "check" "sm" %}</td><td class="no">-</td><td class="no">-</td><td class="no">-</td><td class="no">-</td><td class="no">-</td></tr>
+            <tr><td>Vào Ban (Chuyên môn / Truyền thông & Sự kiện), xem hoạt động của Ban</td><td class="no">-</td><td class="yes">{% kmg_icon "check" "sm" %}</td><td class="yes">{% kmg_icon "check" "sm" %}</td><td class="yes">{% kmg_icon "check" "sm" %}</td><td class="yes">{% kmg_icon "check" "sm" %}</td><td class="yes">{% kmg_icon "check" "sm" %}</td></tr>
+            <tr><td>Nhận & cập nhật việc, nhận việc của Ban, xác nhận thanh toán, quét check-in</td><td class="no">-</td><td class="no">-</td><td class="yes">{% kmg_icon "check" "sm" %}</td><td class="yes">{% kmg_icon "check" "sm" %}</td><td class="yes">{% kmg_icon "check" "sm" %}</td><td class="yes">{% kmg_icon "check" "sm" %}</td></tr>
+            <tr><td>Giao việc và duyệt đơn ứng tuyển trong Ban mình</td><td class="no">-</td><td class="no">-</td><td class="no">-</td><td class="yes">{% kmg_icon "check" "sm" %}</td><td class="yes">{% kmg_icon "check" "sm" %}</td><td class="yes">{% kmg_icon "check" "sm" %}</td></tr>
+            <tr><td>Tạo sự kiện, mở đợt tuyển, giao việc mọi Ban, thống kê, ngân sách</td><td class="no">-</td><td class="no">-</td><td class="no">-</td><td class="no">-</td><td class="yes">{% kmg_icon "check" "sm" %}</td><td class="yes">{% kmg_icon "check" "sm" %}</td></tr>
+            <tr><td>Quản lý tài khoản, gán vai trò, xem nhật ký thao tác</td><td class="no">-</td><td class="no">-</td><td class="no">-</td><td class="no">-</td><td class="no">-</td><td class="yes">{% kmg_icon "check" "sm" %}</td></tr>
           </tbody>
         </table>
       </div>
     </div>
-    <p class="small text-body-secondary mt-2 mb-0"><i class="bi bi-info-circle"></i> <strong>Khách</strong> là tài khoản tự tạo để đặt vé; chỉ lên <strong>Thành viên</strong> khi đơn ứng tuyển được nhận. "Trưởng ban" là Thành viên BTC được chọn làm trưởng một Ban - không phải vai trò riêng.</p>
+    <p class="small text-body-secondary mt-2 mb-0">{% kmg_icon "info" "sm" %} <strong>Khách</strong> là tài khoản tự tạo để đặt vé; chỉ lên <strong>Thành viên</strong> khi đơn ứng tuyển được nhận. "Trưởng ban" là Thành viên BTC được chọn làm trưởng một Ban - không phải vai trò riêng.</p>
   </div>
 </section>
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static ui %}
 {% block title %}Giới thiệu{% endblock %}
 {% block meta_description %}{{ profile.official_name }} - tiền thân {{ profile.former_name }}, CLB lâu đời nhất Học viện. {{ profile.motto }}.{% endblock %}
 {% block main_class %}landing{% endblock %}
@@ -13,7 +13,7 @@
 {# 1. HERO #}
 <section class="lp-hero compact" style="--hero-img: url('{% static 'img/scene-4.jpg' %}')">
   <div class="container">
-    <span class="lp-eyebrow"><i class="bi bi-music-note-beamed"></i> Về {{ profile.short_name }}</span>
+    <span class="lp-eyebrow">{% kmg_icon "guitar" "sm" %} Về {{ profile.short_name }}</span>
     <h1 class="mt-2">{{ profile.official_name }}</h1>
     <p class="lead mb-1">Tiền thân: {{ profile.former_name }}</p>
     <p class="lead fst-italic mb-0">“{{ profile.motto }}”</p>
@@ -34,14 +34,14 @@
       <div class="col-lg-5">
         <div class="panel">
           <div class="panel-head"><h2><i class="bi bi-compass"></i> Bạn muốn làm gì?</h2></div>
-          <a class="panel-row" href="{% url 'recruitment:home' %}"><i class="bi bi-person-plus fs-5 text-primary"></i><div class="main"><div class="title">Trở thành thành viên{% if recruit_round %} <span class="badge text-bg-success">Đang mở</span>{% endif %}</div><div class="meta">Ứng tuyển theo đợt, chọn Ban phù hợp</div></div><i class="bi bi-chevron-right"></i></a>
-          <a class="panel-row" href="{% url 'events:list' %}?when=upcoming"><i class="bi bi-calendar-event fs-5 text-primary"></i><div class="main"><div class="title">Đi xem show của CLB</div><div class="meta">Đặt vé, nhận vé QR</div></div><i class="bi bi-chevron-right"></i></a>
-          <a class="panel-row" href="{% url 'pages:for_organizers' %}"><i class="bi bi-diagram-3 fs-5 text-primary"></i><div class="main"><div class="title">Tôi ở Ban tổ chức</div><div class="meta">Quy trình, vai trò, các Ban</div></div><i class="bi bi-chevron-right"></i></a>
+          <a class="panel-row" href="{% url 'recruitment:home' %}">{% kmg_icon "users" "lg" "text-primary" %}<div class="main"><div class="title">Trở thành thành viên{% if recruit_round %} <span class="badge text-bg-success">Đang mở</span>{% endif %}</div><div class="meta">Ứng tuyển theo đợt, chọn Ban phù hợp</div></div>{% kmg_icon "chevron-right" "sm" %}</a>
+          <a class="panel-row" href="{% url 'events:list' %}?when=upcoming">{% kmg_icon "calendar" "lg" "text-primary" %}<div class="main"><div class="title">Đi xem show của CLB</div><div class="meta">Đặt vé, nhận vé QR</div></div>{% kmg_icon "chevron-right" "sm" %}</a>
+          <a class="panel-row" href="{% url 'pages:for_organizers' %}">{% kmg_icon "layers" "lg" "text-primary" %}<div class="main"><div class="title">Tôi ở Ban tổ chức</div><div class="meta">Quy trình, vai trò, các Ban</div></div>{% kmg_icon "chevron-right" "sm" %}</a>
           {% if club.email or club.facebook or club.address %}
           <div class="panel-body border-top small d-grid gap-2">
             {% if club.email %}<a href="mailto:{{ club.email }}"><i class="bi bi-envelope me-2"></i>{{ club.email }}</a>{% endif %}
             {% if club.facebook %}<a href="{{ club.facebook }}" target="_blank" rel="noopener"><i class="bi bi-facebook me-2"></i>Fanpage của CLB</a>{% endif %}
-            {% if club.address %}<span class="text-body-secondary"><i class="bi bi-geo-alt me-2"></i>{{ club.address }}</span>{% endif %}
+            {% if club.address %}<span class="text-body-secondary">{% kmg_icon "map-pin" "sm" "me-2" %}{{ club.address }}</span>{% endif %}
           </div>
           {% endif %}
         </div>

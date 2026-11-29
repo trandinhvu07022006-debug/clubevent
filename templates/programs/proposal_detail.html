@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}{{ proposal.code }} — {{ proposal.title }}{% endblock %}
 
 {% block content %}
 <div class="mb-3">
   <a href="{% url 'programs:proposal_hub' %}" class="text-decoration-none small">
-    <i class="bi bi-arrow-left me-1"></i>Quay lại Trung tâm Đề xuất Hoạt động
+    {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Trung tâm Đề xuất Hoạt động
   </a>
 </div>
 
@@ -21,14 +22,14 @@
       </div>
       <h1 class="h3 fw-bold mb-1">{{ proposal.title }}</h1>
       <div class="small text-body-secondary d-flex flex-wrap gap-3">
-        <span><i class="bi bi-diagram-3 me-1"></i>{{ proposal.department.name }}</span>
-        <span><i class="bi bi-person me-1"></i>Người đề xuất: {{ proposal.proposer.public_name }}</span>
-        <span><i class="bi bi-cash-coin me-1"></i>Dự trù: {{ proposal.estimated_budget }} VNĐ</span>
+        <span>{% kmg_icon "layers" "sm" "me-1" %}{{ proposal.department.name }}</span>
+        <span>{% kmg_icon "user" "sm" "me-1" %}Người đề xuất: {{ proposal.proposer.public_name }}</span>
+        <span>{% kmg_icon "wallet" "sm" "me-1" %}Dự trù: {{ proposal.estimated_budget }} VNĐ</span>
         {% if proposal.proposed_start_at %}
-          <span><i class="bi bi-calendar3 me-1"></i>{{ proposal.proposed_start_at|date:"H:i d/m/Y" }}</span>
+          <span>{% kmg_icon "calendar" "sm" "me-1" %}{{ proposal.proposed_start_at|date:"H:i d/m/Y" }}</span>
         {% endif %}
         {% if proposal.proposed_location %}
-          <span><i class="bi bi-geo-alt me-1"></i>{{ proposal.proposed_location }}</span>
+          <span>{% kmg_icon "map-pin" "sm" "me-1" %}{{ proposal.proposed_location }}</span>
         {% endif %}
       </div>
     </div>
@@ -37,7 +38,7 @@
         {{ proposal.get_status_display }}
       </span>
       <a href="?ai=1" class="btn btn-sm btn-outline-primary">
-        <i class="bi bi-stars me-1"></i>AI Thẩm định sơ bộ
+        {% kmg_icon "sparkles" "sm" "me-1" %}AI Thẩm định sơ bộ
       </a>
     </div>
   </div>
@@ -45,7 +46,7 @@
   {% if ai_review %}
   <div class="alert alert-primary border-0 shadow-sm mt-3 mb-0 small">
     <div class="d-flex justify-content-between align-items-center mb-2">
-      <strong><i class="bi bi-robot me-1"></i>Nhận xét AI Thẩm định Đề xuất {% if not ai_used %}(Dự phòng){% endif %}</strong>
+      <strong>{% kmg_icon "sparkles" "sm" "me-1" %}Nhận xét AI Thẩm định Đề xuất {% if not ai_used %}(Dự phòng){% endif %}</strong>
       <span class="badge text-bg-primary">Điểm khả thi: {{ ai_review.score }}/10</span>
     </div>
     <p class="mb-2">{{ ai_review.recommendation }}</p>
@@ -78,7 +79,7 @@
 
   {% if proposal.linked_event %}
   <div class="alert alert-success border-0 small mt-3 mb-0 d-flex justify-content-between align-items-center">
-    <span><i class="bi bi-calendar2-check me-1"></i>Đã khởi tạo thành Sự kiện: <strong>{{ proposal.linked_event.event.name }}</strong></span>
+    <span>{% kmg_icon "calendar" "sm" "me-1" %}Đã khởi tạo thành Sự kiện: <strong>{{ proposal.linked_event.event.name }}</strong></span>
     <a href="{% url 'operations:event_detail' proposal.linked_event_id %}" class="btn btn-sm btn-success">Mở Sự kiện</a>
   </div>
   {% elif proposal.linked_course %}
@@ -91,7 +92,7 @@
 
 {% if is_advisor %}
 <div class="alert alert-info border-0 shadow-sm small mb-4">
-  <i class="bi bi-shield-lock-fill me-1"></i>
+  {% kmg_icon "shield" "sm" "me-1" %}
   <strong>Chế độ Cố vấn chỉ đọc:</strong> Bạn chỉ được xem tiến trình thẩm định, các biểu mẫu phê duyệt và bình luận bị ẩn hoàn toàn.
 </div>
 {% endif %}
@@ -193,7 +194,7 @@
           {% csrf_token %}
           <input type="hidden" name="action" value="convert_event">
           <button type="submit" class="btn btn-sm btn-success w-100">
-            <i class="bi bi-calendar-plus me-1"></i>Khởi tạo Dự thảo Sự kiện
+            {% kmg_icon "calendar" "sm" "me-1" %}Khởi tạo Dự thảo Sự kiện
           </button>
         </form>
         {% endif %}

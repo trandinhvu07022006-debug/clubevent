@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Xác minh mã OTP — KMG Club{% endblock %}
 
 {% block content %}
@@ -44,7 +45,7 @@
             {% endif %}
           </div>
           <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
-            <i class="bi bi-check2-circle me-1"></i>Xác nhận mã OTP
+            {% kmg_icon "check-circle" "sm" "me-1" %}Xác nhận mã OTP
           </button>
         </form>
 
@@ -71,7 +72,7 @@
               {% csrf_token %}
               <input type="hidden" name="channel" value="SMS">
               <button type="submit" class="btn btn-sm btn-outline-secondary">
-                <i class="bi bi-chat-dots me-1"></i>Đổi sang nhận qua SMS
+                {% kmg_icon "message" "sm" "me-1" %}Đổi sang nhận qua SMS
               </button>
             </form>
             {% endif %}
@@ -80,7 +81,7 @@
 
         <div class="mt-3 p-3 rounded-3 bg-body-tertiary small text-body-secondary">
           <div class="fw-semibold text-body-emphasis mb-1">
-            <i class="bi bi-diagram-3 me-1 text-primary"></i>Lộ trình mở quyền tài khoản KMG:
+            {% kmg_icon "layers" "sm" "me-1 text-primary" %}Lộ trình mở quyền tài khoản KMG:
           </div>
           <ol class="mb-0 ps-3">
             <li>Xác minh OTP để kích hoạt bảo mật tài khoản (mặc định là <strong>Khách</strong> — đặt vé &amp; theo dõi sự kiện công khai).</li>

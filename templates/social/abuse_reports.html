@@ -1,17 +1,18 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Xử lý Báo cáo Vi phạm Tin nhắn — CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
   <div>
-    <span class="kmg-kicker mb-1"><i class="bi bi-shield-exclamation"></i> Lưu trữ bằng chứng bảo mật</span>
+    <span class="kmg-kicker mb-1">{% kmg_icon "alert" "sm" %} Lưu trữ bằng chứng bảo mật</span>
     <h1 class="h3 fw-bold mb-1">Bằng chứng Tố cáo Tin nhắn Vi phạm</h1>
     <p class="text-body-secondary small mb-0">
       Ban Chủ nhiệm chỉ xem được nguyên văn tin nhắn bị tố cáo đã đóng dấu xác thực toàn vẹn, hoàn toàn không có quyền đọc các tin nhắn khác trong hộp thư.
     </p>
   </div>
   <a href="{% url 'social:messaging_inbox' %}" class="btn btn-sm btn-outline-secondary">
-    <i class="bi bi-arrow-left me-1"></i>Quay lại Nhắn tin
+    {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Nhắn tin
   </a>
 </div>
 
@@ -24,9 +25,9 @@
       </div>
       <div class="d-flex gap-1">
         {% if it.hmac_valid %}
-          <span class="badge text-bg-success"><i class="bi bi-patch-check-fill me-1"></i>HMAC-SHA256 Hợp lệ</span>
+          <span class="badge text-bg-success">{% kmg_icon "award" "sm" "me-1" %}HMAC-SHA256 Hợp lệ</span>
         {% else %}
-          <span class="badge text-bg-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>HMAC Không khớp</span>
+          <span class="badge text-bg-danger">{% kmg_icon "alert" "sm" "me-1" %}HMAC Không khớp</span>
         {% endif %}
         <span class="badge text-bg-secondary">{{ it.report.get_status_display }}</span>
       </div>
@@ -64,7 +65,7 @@
   </div>
 {% empty %}
   <div class="kmg-card p-5 text-center text-body-secondary">
-    <i class="bi bi-shield-check fs-1 d-block mb-2 text-success"></i>
+    {% kmg_icon "shield" "xl" "d-block mb-2 text-success" %}
     Chưa có tố cáo tin nhắn vi phạm nào.
   </div>
 {% endfor %}

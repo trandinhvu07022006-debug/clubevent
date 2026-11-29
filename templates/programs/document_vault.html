@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Kho Tài liệu Mật &amp; Phân quyền — CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2"><i class="bi bi-shield-lock-fill"></i> Kho Tài liệu Nội bộ &amp; Bảo mật</span>
+    <span class="kmg-kicker mb-2">{% kmg_icon "shield" "sm" %} Kho Tài liệu Nội bộ &amp; Bảo mật</span>
     <h1 class="h3 fw-bold mb-1">Kho Tài liệu Bảo mật KMG</h1>
     <p class="text-body-secondary mb-0 small">
       Tệp được lưu tách biệt tại Kho Mật (ngoài <code>/media/</code>), kiểm tra mã độc &amp; băm SHA-256.
@@ -12,7 +13,7 @@
     </p>
   </div>
   <a href="{% url 'organization:workspace_home' %}" class="btn btn-sm btn-outline-secondary">
-    <i class="bi bi-arrow-left me-1"></i>Không gian CLB
+    {% kmg_icon "arrow-left" "sm" "me-1" %}Không gian CLB
   </a>
 </div>
 
@@ -76,7 +77,7 @@
                   {{ doc.get_classification_display }}
                 </span>
                 {% if item.is_skill_recommended %}
-                  <span class="badge kmg-badge-gold"><i class="bi bi-stars me-1"></i>Phù hợp kỹ năng của bạn</span>
+                  <span class="badge kmg-badge-gold">{% kmg_icon "sparkles" "sm" "me-1" %}Phù hợp kỹ năng của bạn</span>
                 {% endif %}
                 {% if doc.custom_category_label %}
                   <span class="badge text-bg-light border">{{ doc.custom_category_label }}</span>
@@ -94,17 +95,17 @@
                   <span><i class="bi bi-file-earmark-lock me-1"></i>v{{ ver.version_number }} · {{ ver.original_filename }} ({{ ver.file_size|filesizeformat }})</span>
                 {% endif %}
                 {% if item.recommended_skills %}
-                  <span><i class="bi bi-music-note me-1"></i>Gợi ý: {% for sk in item.recommended_skills %}{{ sk.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+                  <span>{% kmg_icon "guitar" "sm" "me-1" %}Gợi ý: {% for sk in item.recommended_skills %}{{ sk.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
                 {% endif %}
               </div>
             </div>
             <div class="d-flex flex-wrap gap-2 flex-shrink-0">
               <a href="{% url 'programs:document_detail' doc.pk %}" class="btn btn-sm btn-outline-primary">
-                <i class="bi bi-eye me-1"></i>Chi tiết{% if item.can_manage %} &amp; ACL{% endif %}
+                {% kmg_icon "eye" "sm" "me-1" %}Chi tiết{% if item.can_manage %} &amp; ACL{% endif %}
               </a>
               {% if item.can_download and ver %}
                 <a href="{% url 'programs:document_download' doc.pk %}" class="btn btn-sm btn-primary">
-                  <i class="bi bi-download me-1"></i>Tải v{{ ver.version_number }}
+                  {% kmg_icon "download" "sm" "me-1" %}Tải v{{ ver.version_number }}
                 </a>
               {% endif %}
             </div>
@@ -115,7 +116,7 @@
       </div>
       {% else %}
       <div class="text-center text-body-secondary py-4 small">
-        <i class="bi bi-lock display-6 d-block mb-2"></i>
+        {% kmg_icon "lock" "xl" "d-block mb-2" %}
         Không tìm thấy tài liệu nào trong phạm vi quyền truy cập của bạn.
       </div>
       {% endif %}
@@ -187,7 +188,7 @@
         </div>
         <div class="col-12 mt-2">
           <button type="submit" class="btn btn-sm btn-primary w-100">
-            <i class="bi bi-lock-fill me-1"></i>Lưu vào Kho Tài liệu Mật
+            {% kmg_icon "lock" "sm" "me-1" %}Lưu vào Kho Tài liệu Mật
           </button>
         </div>
       </form>

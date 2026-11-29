@@ -58,8 +58,8 @@
             </div>
           </div>
           <div class="d-flex flex-wrap gap-2 mt-4">
-            <button class="btn btn-primary px-4"><i class="bi bi-send"></i> Giao việc</button>
-            <button class="btn btn-outline-primary" name="again" value="1"><i class="bi bi-plus-lg"></i> Giao và giao tiếp việc khác</button>
+            <button class="btn btn-primary px-4">{% kmg_icon "send" "sm" %} Giao việc</button>
+            <button class="btn btn-outline-primary" name="again" value="1">{% kmg_icon "plus" "sm" %} Giao và giao tiếp việc khác</button>
             <a href="{% url 'organizing:my_tasks' %}?view=assigned" class="btn btn-link">Huỷ</a>
           </div>
         </form>

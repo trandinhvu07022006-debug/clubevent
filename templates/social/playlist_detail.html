@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}{{ playlist.title }} — Playlist Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="mb-3 d-flex justify-content-between align-items-center">
   <a href="{% url 'social:music_hub' %}" class="btn btn-sm btn-outline-secondary">
-    <i class="bi bi-arrow-left me-1"></i>Quay lại Kho Playlist &amp; Tặng nhạc
+    {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Kho Playlist &amp; Tặng nhạc
   </a>
   <span class="badge {% if playlist.visibility == 'PRIVATE' %}text-bg-dark{% else %}text-bg-success{% endif %}">
     {{ playlist.get_visibility_display }}
@@ -25,7 +26,7 @@
   {% if is_owner %}
   <div class="row g-3 border-top pt-3">
     <div class="col-lg-7">
-      <h2 class="h6 fw-bold mb-2"><i class="bi bi-plus-circle me-1 text-primary"></i>Thêm bài hát (chỉ nhận liên kết công khai hợp lệ)</h2>
+      <h2 class="h6 fw-bold mb-2">{% kmg_icon "plus" "sm" "me-1 text-primary" %}Thêm bài hát (chỉ nhận liên kết công khai hợp lệ)</h2>
       <form method="post" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="add_track">
@@ -37,7 +38,7 @@
       </form>
     </div>
     <div class="col-lg-5">
-      <h2 class="h6 fw-bold mb-2"><i class="bi bi-sliders me-1"></i>Cài đặt quyền riêng tư Playlist</h2>
+      <h2 class="h6 fw-bold mb-2">{% kmg_icon "sliders" "sm" "me-1" %}Cài đặt quyền riêng tư Playlist</h2>
       <form method="post" class="input-group input-group-sm">
         {% csrf_token %}
         <input type="hidden" name="action" value="update_playlist">
@@ -71,7 +72,7 @@
               {% csrf_token %}
               <input type="hidden" name="action" value="remove_track">
               <input type="hidden" name="item_id" value="{{ tr.item.id }}">
-              <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              <button type="submit" class="btn btn-sm btn-outline-danger">{% kmg_icon "trash" "sm" %}</button>
             </form>
             {% endif %}
           </div>

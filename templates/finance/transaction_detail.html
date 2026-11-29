@@ -3,7 +3,7 @@
 {% block title %}Phiếu {{ tx.tx_code }} — Quỹ CLB KMG{% endblock %}
 
 {% block content %}
-<a href="{% url 'finance:hub' %}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Quỹ &amp; Tài chính CLB</a>
+<a href="{% url 'finance:hub' %}" class="small text-decoration-none">{% kmg_icon "arrow-left" "sm" "me-1" %}Quỹ &amp; Tài chính CLB</a>
 
 <div class="kmg-card p-4 my-3">
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
@@ -12,7 +12,7 @@
       <div class="small text-body-secondary">{{ tx.get_tx_type_display }} · {{ tx.category.name }} · {{ tx.department.name|default:"Toàn CLB" }} · {{ tx.transaction_date|date:"d/m/Y" }}</div>
     </div>
     {% if tx.status == 'CONFIRMED' %}
-      <span class="badge text-bg-success py-2 px-3"><i class="bi bi-lock-fill me-1"></i>{{ tx.get_status_display }}</span>
+      <span class="badge text-bg-success py-2 px-3">{% kmg_icon "lock" "sm" "me-1" %}{{ tx.get_status_display }}</span>
     {% elif tx.status == 'REJECTED' %}
       <span class="badge text-bg-danger py-2 px-3">{{ tx.get_status_display }}</span>
     {% else %}
@@ -27,19 +27,19 @@
   {% if tx.description %}<p class="small mt-3 mb-0">{{ tx.description|linebreaksbr }}</p>{% endif %}
   {% if tx.rejection_reason %}<div class="alert alert-danger small mt-3 mb-0">Lý do từ chối: {{ tx.rejection_reason }}</div>{% endif %}
   {% if tx.adjusted_from %}<div class="small mt-3">Điều chỉnh cho phiếu gốc: <a href="{% url 'finance:transaction_detail' tx.adjusted_from.pk %}"><code>{{ tx.adjusted_from.tx_code }}</code></a> ({{ tx.get_adjustment_direction_display }})</div>{% endif %}
-  {% if tx.legacy_expense %}<div class="small mt-2"><i class="bi bi-link-45deg"></i>Liên kết khoản chi sự kiện cũ: {{ tx.legacy_expense.title }}</div>{% endif %}
+  {% if tx.legacy_expense %}<div class="small mt-2">{% kmg_icon "arrow-right" "sm" %}Liên kết khoản chi sự kiện cũ: {{ tx.legacy_expense.title }}</div>{% endif %}
   {% if tx.receipt %}<a href="{% url 'finance:transaction_receipt' tx.pk %}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary mt-3"><i class="bi bi-receipt me-1"></i>Xem chứng từ bảo mật</a>{% endif %}
 </div>
 
 {% if tx.status == 'PENDING_APPROVAL' %}
   {% if can_review %}
   <div class="kmg-card p-4 mb-3">
-    <h2 class="h6 fw-bold mb-3"><i class="bi bi-check2-square me-1"></i>Duyệt độc lập (Checker)</h2>
-    <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="approve"><button class="btn btn-success btn-sm"><i class="bi bi-lock me-1"></i>Duyệt ghi sổ (bất biến)</button></form>
+    <h2 class="h6 fw-bold mb-3">{% kmg_icon "check-circle" "sm" "me-1" %}Duyệt độc lập (Checker)</h2>
+    <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="approve"><button class="btn btn-success btn-sm">{% kmg_icon "lock" "sm" "me-1" %}Duyệt ghi sổ (bất biến)</button></form>
     <form method="post" class="d-flex gap-2 mt-2">{% csrf_token %}<input type="hidden" name="action" value="reject"><input name="rejection_reason" class="form-control form-control-sm" placeholder="Lý do từ chối" required><button class="btn btn-outline-danger btn-sm text-nowrap">Từ chối</button></form>
   </div>
   {% elif is_self_maker %}
-  <div class="alert alert-warning small"><i class="bi bi-person-x me-1"></i>Bạn là người lập phiếu nên không thể tự duyệt. Phiếu đang chờ một thành viên có quyền khác phê duyệt.</div>
+  <div class="alert alert-warning small">{% kmg_icon "alert" "sm" "me-1" %}Bạn là người lập phiếu nên không thể tự duyệt. Phiếu đang chờ một thành viên có quyền khác phê duyệt.</div>
   {% endif %}
 {% endif %}
 

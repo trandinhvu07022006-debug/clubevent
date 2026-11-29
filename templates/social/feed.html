@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Bảng tin Nội bộ — CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2"><i class="bi bi-stars"></i> KMG Internal Social</span>
+    <span class="kmg-kicker mb-2">{% kmg_icon "sparkles" "sm" %} KMG Internal Social</span>
     <h1 class="h3 fw-bold mb-1">Mạng xã hội Nội bộ KMG</h1>
     <p class="text-body-secondary small mb-0">
       Không gian giao lưu, chia sẻ âm nhạc &amp; sinh hoạt nội bộ với phân quyền phạm vi nhiều lớp.
@@ -12,13 +13,13 @@
   </div>
   <div class="d-flex flex-wrap gap-2">
     <a href="?scope={{ scope }}&digest=1" class="btn btn-primary btn-sm">
-      <i class="bi bi-stars me-1"></i>AI Tóm tắt Bảng tin
+      {% kmg_icon "sparkles" "sm" "me-1" %}AI Tóm tắt Bảng tin
     </a>
     <a href="{% url 'social:messaging_inbox' %}" class="btn btn-outline-primary btn-sm">
       <i class="bi bi-shield-lock me-1"></i>Nhắn tin Bảo mật
     </a>
     <a href="{% url 'social:music_hub' %}" class="btn btn-outline-secondary btn-sm">
-      <i class="bi bi-music-note-beamed me-1"></i>Playlist &amp; Tặng nhạc
+      {% kmg_icon "guitar" "sm" "me-1" %}Playlist &amp; Tặng nhạc
     </a>
   </div>
 </div>
@@ -26,7 +27,7 @@
 {% if ai_digest %}
 <div class="kmg-card p-3 p-md-4 mb-4 border-primary border-opacity-25 bg-primary bg-opacity-10">
   <div class="d-flex justify-content-between align-items-center mb-2">
-    <strong><i class="bi bi-robot text-primary me-2"></i>{{ ai_digest.headline }}</strong>
+    <strong>{% kmg_icon "sparkles" "sm" "text-primary me-2" %}{{ ai_digest.headline }}</strong>
     <span class="badge text-bg-primary">{{ ai_digest.mood }}</span>
   </div>
   <ul class="small mb-0 ps-3">
@@ -50,12 +51,12 @@
     <a class="nav-link {% if scope == 'CUSTOM' %}active{% endif %}" href="{% url 'social:feed' %}?scope=CUSTOM">Nhóm tùy chọn</a>
   </li>
   <li class="nav-item">
-    <a class="nav-link {% if scope == 'PERSONAL' %}active{% endif %}" href="{% url 'social:feed' %}?scope=PERSONAL"><i class="bi bi-lock me-1"></i>Nhật ký riêng tư</a>
+    <a class="nav-link {% if scope == 'PERSONAL' %}active{% endif %}" href="{% url 'social:feed' %}?scope=PERSONAL">{% kmg_icon "lock" "sm" "me-1" %}Nhật ký riêng tư</a>
   </li>
   {% if can_moderate_any %}
   <li class="nav-item ms-auto">
     <a class="nav-link {% if scope == 'MODERATION' %}active bg-danger{% else %}text-danger border border-danger-subtle{% endif %}" href="{% url 'social:feed' %}?scope=MODERATION">
-      <i class="bi bi-shield-exclamation me-1"></i>Kiểm duyệt ({{ moderation_queue|length }})
+      {% kmg_icon "alert" "sm" "me-1" %}Kiểm duyệt ({{ moderation_queue|length }})
     </a>
   </li>
   {% endif %}
@@ -109,20 +110,20 @@
             <div class="form-text" style="font-size:0.72rem;">Ảnh/tệp lưu tại kho bảo mật riêng tư, tự động xoá dữ liệu ẩn.</div>
           </div>
           <button type="submit" class="btn btn-primary btn-sm px-4">
-            <i class="bi bi-send me-1"></i>Đăng bài
+            {% kmg_icon "send" "sm" "me-1" %}Đăng bài
           </button>
         </div>
       </form>
     </div>
     {% elif is_advisor %}
     <div class="alert alert-info small border-0 shadow-sm mb-4">
-      <i class="bi bi-eye me-1"></i>Bạn đang truy cập Bảng tin Nội bộ ở chế độ <strong>Cố vấn chỉ đọc</strong>.
+      {% kmg_icon "eye" "sm" "me-1" %}Bạn đang truy cập Bảng tin Nội bộ ở chế độ <strong>Cố vấn chỉ đọc</strong>.
     </div>
     {% endif %}
 
     {% if scope == 'MODERATION' %}
       <div class="kmg-card p-4">
-        <h2 class="h5 fw-bold mb-3"><i class="bi bi-shield-check me-2 text-danger"></i>Hàng đợi Kiểm duyệt Theo Phạm vi</h2>
+        <h2 class="h5 fw-bold mb-3">{% kmg_icon "shield" "sm" "me-2 text-danger" %}Hàng đợi Kiểm duyệt Theo Phạm vi</h2>
         <p class="small text-body-secondary mb-3">
           Bạn chỉ nhìn thấy báo cáo của các phạm vi mình được phân quyền kiểm duyệt. Bài viết riêng tư hoặc của Ban khác tuyệt đối không xuất hiện.
         </p>
@@ -183,7 +184,7 @@
       </ul>
     </div>
     <div class="kmg-card p-3 p-md-4">
-      <h2 class="h6 fw-bold mb-2"><i class="bi bi-diagram-3 me-1"></i>Lọc nhanh theo Ban của bạn</h2>
+      <h2 class="h6 fw-bold mb-2">{% kmg_icon "layers" "sm" "me-1" %}Lọc nhanh theo Ban của bạn</h2>
       <div class="d-flex flex-column gap-1">
         {% for d in postable_depts %}
           <a href="{% url 'social:feed' %}?scope=DEPARTMENT&dept={{ d.slug }}" class="btn btn-sm {% if selected_dept and selected_dept.id == d.id %}btn-primary{% else %}btn-outline-secondary{% endif %} text-start">

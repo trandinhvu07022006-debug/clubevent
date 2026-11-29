@@ -36,7 +36,7 @@
     <div class="d-flex flex-wrap gap-2">
       {% if event.status != 'DRAFT' %}
         <a href="{% url 'events:ics' event.pk %}" class="btn btn-light btn-sm fw-semibold" data-on-dark-image>
-          <i class="bi bi-calendar-plus"></i> Thêm vào lịch
+          {% kmg_icon "calendar" "sm" %} Thêm vào lịch
         </a>
       {% endif %}
       <button type="button" class="btn btn-outline-light btn-sm fw-semibold" id="share-btn"
@@ -45,7 +45,7 @@
       </button>
       {% if can_certificate %}
         <a href="{% url 'events:certificate' event.pk %}" class="btn btn-warning btn-sm fw-semibold">
-          <i class="bi bi-award"></i> Giấy chứng nhận
+          {% kmg_icon "award" "sm" %} Giấy chứng nhận
         </a>
       {% endif %}
     </div>
@@ -70,9 +70,9 @@
               <hr>
               <div class="d-flex flex-wrap gap-2">
                 {% if event.status != 'CANCELLED' and event.status != 'DONE' %}
-                  <a href="{% url 'events:update' event.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i> Sửa sự kiện</a>
+                  <a href="{% url 'events:update' event.pk %}" class="btn btn-sm btn-outline-secondary">{% kmg_icon "edit" "sm" %} Sửa sự kiện</a>
                 {% endif %}
-                <a href="{% url 'events:media_ai' event.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-stars"></i> Truyền thông AI</a>
+                <a href="{% url 'events:media_ai' event.pk %}" class="btn btn-sm btn-outline-primary">{% kmg_icon "sparkles" "sm" %} Truyền thông AI</a>
                 <a href="{% url 'organizing:budget' event.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-wallet2"></i> Ngân sách</a>
               </div>
 
@@ -93,7 +93,7 @@
             {% endif %}
 
             {% if user.is_staff_btc and event.status != 'DRAFT' %}
-              <a href="{% url 'registrations:checkin' event.pk %}" class="btn btn-outline-secondary mt-3"><i class="bi bi-qr-code-scan"></i> Mở trang check-in</a>
+              <a href="{% url 'registrations:checkin' event.pk %}" class="btn btn-outline-secondary mt-3">{% kmg_icon "qr" "sm" %} Mở trang check-in</a>
             {% endif %}
           </div>
         </div>
@@ -118,16 +118,16 @@
           <div class="card-body">
             <h2 class="h6 fw-bold mb-3">Thông tin nhanh</h2>
             <ul class="list-unstyled mb-0 d-flex flex-column gap-3 small">
-              <li class="d-flex gap-2"><i class="bi bi-clock text-primary"></i>
+              <li class="d-flex gap-2">{% kmg_icon "clock" "sm" "text-primary" %}
                 <div><strong>Bắt đầu</strong><br>{{ event.starts_at|date:"H:i, l d/m/Y" }}</div></li>
               <li class="d-flex gap-2"><i class="bi bi-hourglass-bottom text-primary"></i>
                 <div><strong>Kết thúc</strong><br>{% if event.ends_at %}{{ event.ends_at|date:"H:i, d/m/Y" }}{% else %}Khoảng {{ event.effective_ends_at|date:"H:i" }} (dự kiến){% endif %}</div></li>
-              <li class="d-flex gap-2"><i class="bi bi-geo-alt text-primary"></i>
+              <li class="d-flex gap-2">{% kmg_icon "map-pin" "sm" "text-primary" %}
                 <div><strong>Địa điểm</strong><br>{{ event.location }}</div></li>
-              <li class="d-flex gap-2"><i class="bi bi-people text-primary"></i>
+              <li class="d-flex gap-2">{% kmg_icon "users" "sm" "text-primary" %}
                 <div><strong>Sức chứa</strong><br>{{ event.capacity }} người · còn {{ event.seats_left }} chỗ</div></li>
               {% if event.created_by %}
-                <li class="d-flex gap-2"><i class="bi bi-person-badge text-primary"></i>
+                <li class="d-flex gap-2">{% kmg_icon "user" "sm" "text-primary" %}
                   <div><strong>Phụ trách</strong><br>{{ event.created_by.full_name|default:event.created_by.username }}</div></li>
               {% endif %}
             </ul>
@@ -155,7 +155,7 @@
                 <div class="list-group-item px-0 icon-list-item">
                   <div class="icon-list-item-icon">
                     <div class="avatar-sm bg-primary-subtle text-primary d-flex align-items-center justify-content-center rounded-circle">
-                      <i class="bi bi-ticket-perforated"></i>
+                      {% kmg_icon "ticket" "sm" %}
                     </div>
                   </div>
                   <div class="icon-list-item-content">
@@ -176,7 +176,7 @@
                       <form method="post" action="{% url 'events:tt_delete' tt.pk %}" class="d-inline"
                             onsubmit="return confirm('Xoá loại vé {{ tt.name|escapejs }}?')">
                         {% csrf_token %}
-                        <button class="btn btn-sm btn-outline-danger p-0 mt-1" style="width: 28px; height: 28px;" title="Xoá" aria-label="Xoá loại vé"><i class="bi bi-trash"></i></button>
+                        <button class="btn btn-sm btn-outline-danger p-0 mt-1" style="width: 28px; height: 28px;" title="Xoá" aria-label="Xoá loại vé">{% kmg_icon "trash" "sm" %}</button>
                       </form>
                     {% endif %}
                   </div>
@@ -209,7 +209,7 @@
                   {% endif %}
                   {% if user.needs_email_verification %}
                     <div class="alert alert-warning small">
-                      <i class="bi bi-shield-exclamation"></i> Tài khoản Khách cần <strong>xác minh email</strong> bằng mã OTP trước khi đặt vé.
+                      {% kmg_icon "alert" "sm" %} Tài khoản Khách cần <strong>xác minh email</strong> bằng mã OTP trước khi đặt vé.
                       <a href="{% url 'accounts:verify_email' %}?next={{ request.path|urlencode }}" class="alert-link">Xác minh ngay</a>
                     </div>
                   {% endif %}
@@ -275,7 +275,7 @@
                           <p class="small text-muted mb-2">Vào danh sách chờ để được tự động cấp vé khi có người huỷ. Vị trí có thể thay đổi, không bảo đảm chắc chắn có vé.</p>
                           <form method="post" action="{% url 'registrations:waitlist_join' tt.pk %}">
                             {% csrf_token %}
-                            <button class="btn btn-sm btn-outline-primary w-100"><i class="bi bi-person-plus"></i> Vào danh sách chờ</button>
+                            <button class="btn btn-sm btn-outline-primary w-100">{% kmg_icon "users" "sm" %} Vào danh sách chờ</button>
                           </form>
                         {% endif %}
                       </div>
@@ -299,7 +299,7 @@
               {% endif %}
 
               {% if my_ticket_count %}
-                <a href="{% url 'registrations:my_tickets' %}" class="btn btn-link w-100 mt-2 text-decoration-none"><i class="bi bi-ticket-perforated"></i> Xem vé của tôi</a>
+                <a href="{% url 'registrations:my_tickets' %}" class="btn btn-link w-100 mt-2 text-decoration-none">{% kmg_icon "ticket" "sm" %} Xem vé của tôi</a>
               {% endif %}
             </div>
           </div>

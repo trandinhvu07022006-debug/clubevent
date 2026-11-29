@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static ui %}
 {% block title %}Phản hồi & thống kê{% endblock %}
 
 {% block content %}
@@ -12,7 +12,7 @@
     </div>
     <form method="post" action="{% url 'feedback:ai_summarize' event.pk %}" class="page-header-actions">
       {% csrf_token %}
-      <button class="btn btn-outline-warning"><i class="bi bi-stars"></i> Tóm tắt phản hồi</button>
+      <button class="btn btn-outline-warning">{% kmg_icon "sparkles" "sm" %} Tóm tắt phản hồi</button>
     </form>
   </div>
 </header>
@@ -36,7 +36,7 @@
     <div class="card text-center"><div class="card-body py-3">
       <div class="h4 mb-0">
         {% if stat.rating_avg %}
-          <i class="bi bi-star-fill star-rating"></i> {{ stat.rating_avg }}
+          {% kmg_icon "star" "sm" "star-rating" %} {{ stat.rating_avg }}
         {% else %}-{% endif %}
       </div>
       <div class="small text-muted">{{ stat.rating_count }} đánh giá</div>
@@ -98,7 +98,7 @@
           <div class="d-flex flex-column-reverse mt-3 gap-2">
             {% for n in stat.rating_distribution %}
               <div class="d-flex align-items-center">
-                <div class="text-warning me-2 fw-bold text-end rating-label">{{ forloop.counter }}<i class="bi bi-star-fill"></i></div>
+                <div class="text-warning me-2 fw-bold text-end rating-label">{{ forloop.counter }}{% kmg_icon "star" "sm" %}</div>
                 <div class="progress progress-md flex-grow-1 bg-warning-subtle">
                   <div class="progress-bar bg-warning" style="width: {% widthratio n stat.rating_count|default:1 100 %}%"></div>
                 </div>
@@ -119,7 +119,7 @@
     <div class="card-body p-4">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="card-title fw-bold text-primary-emphasis mb-0">
-          <i class="bi bi-stars"></i> Insight từ AI
+          {% kmg_icon "sparkles" "sm" %} Insight từ AI
         </h5>
         <span class="badge bg-primary text-white rounded-pill px-3 py-2">
           Dựa trên {{ summary.feedback_count }} phản hồi
@@ -140,7 +140,7 @@
         </div>
         <div class="col-12">
           <div class="p-3 bg-body rounded-3 shadow-sm border border-primary-subtle">
-            <h6 class="fw-bold text-primary-emphasis mb-2"><i class="bi bi-lightbulb"></i> Đề xuất hành động</h6>
+            <h6 class="fw-bold text-primary-emphasis mb-2">{% kmg_icon "sparkles" "sm" %} Đề xuất hành động</h6>
             <p class="mb-0 text-body">{{ summary.suggestion|linebreaksbr|default:"-" }}</p>
           </div>
         </div>
@@ -162,7 +162,7 @@
             <strong class="text-primary-emphasis">{{ f.user.full_name|default:f.user.username }}</strong>
             <span class="star-rating fs-6 text-warning">
               {% for i in "12345"|make_list %}
-                {% if forloop.counter <= f.rating %}<i class="bi bi-star-fill"></i>{% else %}<i class="bi bi-star text-muted opacity-25"></i>{% endif %}
+                {% if forloop.counter <= f.rating %}{% kmg_icon "star" "sm" %}{% else %}<i class="bi bi-star text-muted opacity-25"></i>{% endif %}
               {% endfor %}
             </span>
           </div>

@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Lịch sử Thành viên: {{ target.public_name }} — CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="mb-3">
   <a href="{% url 'organization:workspace_home' %}" class="text-decoration-none small">
-    <i class="bi bi-arrow-left me-1"></i>Quay lại Không gian Nội bộ CLB
+    {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Không gian Nội bộ CLB
   </a>
 </div>
 
@@ -24,7 +25,7 @@
       </p>
     </div>
     <span class="badge text-bg-light border py-2 px-3">
-      <i class="bi bi-lock-fill me-1"></i>Append-Only Ledger (Không cho phép sửa/xoá)
+      {% kmg_icon "lock" "sm" "me-1" %}Append-Only Ledger (Không cho phép sửa/xoá)
     </span>
   </div>
 </div>
@@ -33,7 +34,7 @@
   <!-- Lịch sử các nhiệm kỳ chức vụ -->
   <div class="col-lg-5">
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-award me-2"></i>Lịch sử Chức vụ &amp; Nhiệm kỳ</h2>
+      <h2 class="h5 fw-bold mb-3">{% kmg_icon "award" "sm" "me-2" %}Lịch sử Chức vụ &amp; Nhiệm kỳ</h2>
       {% if appointments %}
       <div class="vstack gap-2">
         {% for appt in appointments %}

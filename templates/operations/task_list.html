@@ -33,7 +33,7 @@
 
 {% if reassignment_tasks %}
 <div class="alert alert-warning border-0 shadow-sm small mb-4">
-  <i class="bi bi-exclamation-triangle-fill me-1"></i>
+  {% kmg_icon "alert" "sm" "me-1" %}
   <strong>{{ reassignment_tasks|length }} nhiệm vụ cần phân công lại</strong> do người thực hiện chuyển Ban, bị tạm khoá hoặc rời CLB:
   {% for t in reassignment_tasks %}
     <a href="{% url 'operations:task_detail' t.pk %}" class="badge text-bg-warning text-decoration-none ms-1">{{ t.title }}</a>
@@ -126,7 +126,7 @@
           </select>
         </div>
         <div class="col-12 pt-1">
-          <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-send me-1"></i>Giao nhiệm vụ</button>
+          <button type="submit" class="btn btn-sm btn-primary w-100">{% kmg_icon "send" "sm" "me-1" %}Giao nhiệm vụ</button>
         </div>
       </form>
     </div>
@@ -134,7 +134,7 @@
     {% if preview_dept %}
     <div class="kmg-card p-4">
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-        <h2 class="h6 fw-bold mb-0"><i class="bi bi-stars me-1 text-warning"></i>Gợi ý nhân sự — {{ preview_dept.name }}</h2>
+        <h2 class="h6 fw-bold mb-0">{% kmg_icon "sparkles" "sm" "me-1 text-warning" %}Gợi ý nhân sự — {{ preview_dept.name }}</h2>
         <form method="get" class="d-flex gap-1">
           <input type="hidden" name="ban" value="{{ preview_dept.slug }}">
           <select name="skill" class="form-select form-select-sm" onchange="this.form.submit()">
@@ -151,7 +151,7 @@
           <li class="list-group-item px-0 d-flex justify-content-between align-items-center bg-transparent">
             <span>
               <strong>{{ c.user.public_name }}</strong>
-              {% if c.has_verified_skill %}<span class="badge text-bg-success ms-1"><i class="bi bi-patch-check-fill"></i> {{ c.proficiency_label }}</span>{% endif %}
+              {% if c.has_verified_skill %}<span class="badge text-bg-success ms-1">{% kmg_icon "award" "sm" %} {{ c.proficiency_label }}</span>{% endif %}
             </span>
             <span class="text-body-secondary">{{ c.active_task_count }} việc mở{% if c.overdue_task_count %} · <span class="text-danger">{{ c.overdue_task_count }} quá hạn</span>{% endif %}</span>
           </li>

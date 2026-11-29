@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}{{ task.title }} — Công việc CLB{% endblock %}
 
 {% block content %}
 <div class="mb-3">
-  <a href="{% url 'operations:task_list' %}" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Quay lại Công việc CLB</a>
+  <a href="{% url 'operations:task_list' %}" class="text-decoration-none small">{% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Công việc CLB</a>
 </div>
 
 <div class="kmg-card p-4 mb-4">
@@ -14,7 +15,7 @@
         <span class="badge text-bg-light border">Ưu tiên: {{ task.get_priority_display }}</span>
         <span class="badge text-bg-light border">{{ task.get_submission_mode_display }}</span>
         {% if task.recommended_skill %}<span class="badge kmg-badge-gold">Kỹ năng gợi ý: {{ task.recommended_skill.name }}</span>{% endif %}
-        {% if task.event %}<span class="badge text-bg-info"><i class="bi bi-calendar-event"></i> {{ task.event.name }}</span>{% endif %}
+        {% if task.event %}<span class="badge text-bg-info">{% kmg_icon "calendar" "sm" %} {{ task.event.name }}</span>{% endif %}
       </div>
       <h1 class="h4 fw-bold mb-1">{{ task.title }}</h1>
       <p class="text-body-secondary mb-0" style="white-space:pre-line;">{{ task.description|default:"(Không có mô tả)" }}</p>
@@ -29,14 +30,14 @@
     </div>
   </div>
   {% if task.reassignment_needed %}
-  <div class="alert alert-warning small mt-3 mb-0"><i class="bi bi-exclamation-triangle-fill me-1"></i><strong>Cần phân công lại:</strong> {{ task.reassignment_reason }}</div>
+  <div class="alert alert-warning small mt-3 mb-0">{% kmg_icon "alert" "sm" "me-1" %}<strong>Cần phân công lại:</strong> {{ task.reassignment_reason }}</div>
   {% endif %}
 </div>
 
 <div class="row g-4">
   <div class="col-lg-7">
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-people me-2"></i>Người thực hiện (trạng thái cá nhân)</h2>
+      <h2 class="h6 fw-bold mb-3">{% kmg_icon "users" "sm" "me-2" %}Người thực hiện (trạng thái cá nhân)</h2>
       <ul class="list-group list-group-flush small">
         {% for a in assignees %}
         <li class="list-group-item px-0 d-flex justify-content-between align-items-center bg-transparent {% if not a.is_active %}text-decoration-line-through text-body-secondary{% endif %}">
@@ -48,7 +49,7 @@
     </div>
 
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-inbox me-2"></i>Bài nộp ({{ submissions|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">{% kmg_icon "clipboard-list" "sm" "me-2" %}Bài nộp ({{ submissions|length }})</h2>
       {% for s in submissions %}
       <div class="border rounded-3 p-3 mb-2">
         <div class="d-flex justify-content-between small mb-1">
@@ -57,7 +58,7 @@
         </div>
         <div class="small" style="white-space:pre-line;">{{ s.submission_note }}</div>
         <div class="d-flex flex-wrap gap-2 mt-2">
-          {% if s.evidence_url %}<a href="{{ s.evidence_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary"><i class="bi bi-link-45deg"></i> Liên kết sản phẩm</a>{% endif %}
+          {% if s.evidence_url %}<a href="{{ s.evidence_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">{% kmg_icon "arrow-right" "sm" %} Liên kết sản phẩm</a>{% endif %}
           {% if s.attachment %}<a href="{% url 'operations:download_submission' s.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-lock2"></i> Tải tệp bảo mật</a>{% endif %}
         </div>
       </div>
@@ -177,7 +178,7 @@
       </form>
     </div>
     {% elif has_approve_perm and is_assignee %}
-    <div class="alert alert-secondary small"><i class="bi bi-shield-lock-fill me-1"></i>Bạn đang là người thực hiện nhiệm vụ này nên không thể tự nghiệm thu.</div>
+    <div class="alert alert-secondary small">{% kmg_icon "shield" "sm" "me-1" %}Bạn đang là người thực hiện nhiệm vụ này nên không thể tự nghiệm thu.</div>
     {% endif %}
 
     {% if can_reassign and not task.is_finalized %}

@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Trung tâm Quản trị Tổ chức &amp; Phân quyền — CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2"><i class="bi bi-shield-lock-fill"></i> Quản trị Cấp CLB</span>
+    <span class="kmg-kicker mb-2">{% kmg_icon "shield" "sm" %} Quản trị Cấp CLB</span>
     <h1 class="h3 fw-bold mb-1">Trung tâm Quản trị Tổ chức &amp; Phân quyền KMG</h1>
     <p class="text-body-secondary mb-0">
       Mọi quyết định nhân sự, bổ nhiệm, miễn nhiệm và ủy quyền đều được kiểm tra ở Backend và ghi vào Sổ cái lịch sử bất biến.
@@ -12,10 +13,10 @@
   </div>
   <div class="d-flex gap-2">
     <a href="{% url 'organization:advisor_overview' %}" class="btn btn-outline-secondary btn-sm">
-      <i class="bi bi-eye me-1"></i>Cổng Giám sát
+      {% kmg_icon "eye" "sm" "me-1" %}Cổng Giám sát
     </a>
     <a href="{% url 'organization:workspace_home' %}" class="btn btn-outline-primary btn-sm">
-      <i class="bi bi-grid-1x2 me-1"></i>Không gian CLB
+      {% kmg_icon "grid" "sm" "me-1" %}Không gian CLB
     </a>
   </div>
 </div>
@@ -48,7 +49,7 @@
           <div class="form-check"><input class="form-check-input" type="checkbox" name="is_pinned" value="1" id="annPin"><label class="form-check-label" for="annPin">Ghim nổi bật</label></div>
           <div class="form-check"><input class="form-check-input" type="checkbox" name="send_email" value="1" id="annMail"><label class="form-check-label" for="annMail">Gửi kèm email quan trọng</label></div>
         </div>
-        <div class="col-md-4"><button class="btn btn-sm btn-primary w-100"><i class="bi bi-send me-1"></i>Phát thông báo</button></div>
+        <div class="col-md-4"><button class="btn btn-sm btn-primary w-100">{% kmg_icon "send" "sm" "me-1" %}Phát thông báo</button></div>
       </form>
     </div>
     <div class="col-lg-5">
@@ -266,7 +267,7 @@
 
   {% if not can_appoint_head %}
   <div class="alert alert-secondary border-0 small py-2 px-3 mb-3">
-    <i class="bi bi-shield-lock-fill me-1 text-primary"></i>
+    {% kmg_icon "shield" "sm" "me-1 text-primary" %}
     <strong>Chính sách phân quyền 2 tầng:</strong> Các chức vụ lãnh đạo chủ chốt
     (<strong>Chủ nhiệm, Phó chủ nhiệm, Trưởng ban, Cố vấn</strong>) chỉ do <strong>Admin Server</strong> nâng cấp sau khi đăng ký tài khoản.
     Ban Chủ nhiệm &amp; Trưởng ban có quyền bổ nhiệm / miễn nhiệm <strong>Phó ban</strong> và <strong>Thành viên nòng cốt</strong>.

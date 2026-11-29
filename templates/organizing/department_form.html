@@ -70,7 +70,7 @@
           <hr class="my-4">
           <form method="post" action="{% url 'organizing:department_delete' dept.slug %}" onsubmit="return confirm('Xoá {{ dept.name|escapejs }}? Công việc của Ban vẫn được giữ lại.');">
             {% csrf_token %}
-            <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> Xoá Ban này</button>
+            <button class="btn btn-outline-danger btn-sm">{% kmg_icon "trash" "sm" %} Xoá Ban này</button>
           </form>
         {% endif %}
       </div>

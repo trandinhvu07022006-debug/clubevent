@@ -12,12 +12,12 @@
     </p>
   </div>
   <a href="{% url 'organization:workspace_home' %}" class="btn btn-outline-secondary btn-sm">
-    <i class="bi bi-arrow-left me-1"></i>Không gian CLB
+    {% kmg_icon "arrow-left" "sm" "me-1" %}Không gian CLB
   </a>
 </div>
 
 <div class="alert alert-info border-0 shadow-sm small mb-4">
-  <i class="bi bi-shield-lock-fill me-1"></i>
+  {% kmg_icon "shield" "sm" "me-1" %}
   <strong>Chế độ Cố vấn chỉ đọc:</strong>
   Chế độ Giám sát chỉ phục vụ theo dõi cơ cấu các Ban, biến động nhân sự và chính sách vận hành của KMG. Mọi thao tác giao việc, phê duyệt, bổ nhiệm hoặc chỉnh sửa dữ liệu đều bị khóa cứng ở Backend.
 </div>
@@ -54,7 +54,7 @@
   <!-- Tổng quan các Ban -->
   <div class="col-lg-6">
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-diagram-3 me-2"></i>Cơ cấu các Ban Trực thuộc</h2>
+      <h2 class="h5 fw-bold mb-3">{% kmg_icon "layers" "sm" "me-2" %}Cơ cấu các Ban Trực thuộc</h2>
       <div class="vstack gap-2">
         {% for d in departments %}
         <div class="border rounded-3 p-3 d-flex align-items-center justify-content-between">
@@ -77,7 +77,7 @@
   <!-- Cán bộ Đương nhiệm -->
   <div class="col-lg-6">
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-award me-2"></i>Cán bộ &amp; Cố vấn Đương nhiệm</h2>
+      <h2 class="h5 fw-bold mb-3">{% kmg_icon "award" "sm" "me-2" %}Cán bộ &amp; Cố vấn Đương nhiệm</h2>
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
           <thead>
@@ -159,7 +159,7 @@
 
 {% if escalated_proposals %}
 <div class="kmg-card p-4 mb-4">
-  <h2 class="h5 fw-bold mb-3"><i class="bi bi-lightbulb me-2"></i>Đề xuất Cấp CLB &amp; Hoạt động đã Thẩm định (Read-Only)</h2>
+  <h2 class="h5 fw-bold mb-3">{% kmg_icon "sparkles" "sm" "me-2" %}Đề xuất Cấp CLB &amp; Hoạt động đã Thẩm định (Read-Only)</h2>
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">
       <thead><tr><th>Mã</th><th>Tên đề xuất</th><th>Ban</th><th>Trạng thái</th></tr></thead>

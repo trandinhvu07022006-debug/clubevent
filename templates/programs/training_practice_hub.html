@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Đào tạo Chuyên môn &amp; Lịch tập Band — CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2"><i class="bi bi-music-note-list"></i> Đào tạo &amp; Lịch tập Band</span>
+    <span class="kmg-kicker mb-2">{% kmg_icon "music" "sm" %} Đào tạo &amp; Lịch tập Band</span>
     <h1 class="h3 fw-bold mb-1">Đào tạo Chuyên môn &amp; Lịch tập Band</h1>
     <p class="text-body-secondary mb-0 small">Đăng ký khóa đào tạo (có danh sách chờ sĩ số), điều phối lịch tập luyện tách biệt khỏi Sự kiện &amp; nhắc lịch tự động T-48h / T-12h.</p>
   </div>
@@ -41,9 +42,9 @@
               {% if c.description %}<p class="small text-body-secondary mb-2">{{ c.description }}</p>{% endif %}
               <div class="small text-body-secondary d-flex flex-wrap gap-3">
                 <span><i class="bi bi-person-video3 me-1"></i>GV: {{ c.instructor.public_name|default:"Ban Chuyên môn" }}</span>
-                <span><i class="bi bi-calendar3 me-1"></i>{{ c.starts_at|date:"H:i d/m/Y" }} – {{ c.ends_at|date:"H:i d/m/Y" }}</span>
-                <span><i class="bi bi-geo-alt me-1"></i>{{ c.location }}</span>
-                <span><i class="bi bi-people me-1"></i>Sĩ số: <strong>{{ item.active_count }}/{{ c.capacity }}</strong></span>
+                <span>{% kmg_icon "calendar" "sm" "me-1" %}{{ c.starts_at|date:"H:i d/m/Y" }} – {{ c.ends_at|date:"H:i d/m/Y" }}</span>
+                <span>{% kmg_icon "map-pin" "sm" "me-1" %}{{ c.location }}</span>
+                <span>{% kmg_icon "users" "sm" "me-1" %}Sĩ số: <strong>{{ item.active_count }}/{{ c.capacity }}</strong></span>
               </div>
             </div>
             {% if not is_advisor %}
@@ -107,7 +108,7 @@
   {% if manage_training_depts and not is_advisor %}
   <div class="col-xl-4">
     <div class="kmg-card p-4">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-plus-circle me-2 text-primary"></i>Mở Khóa Đào tạo mới</h2>
+      <h2 class="h5 fw-bold mb-3">{% kmg_icon "plus" "sm" "me-2 text-primary" %}Mở Khóa Đào tạo mới</h2>
       <form method="post" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="create_course">
@@ -173,7 +174,7 @@
 <div class="row g-4">
   <div class="{% if manage_training_depts and not is_advisor %}col-xl-8{% else %}col-12{% endif %}">
     <div class="kmg-card p-4">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-calendar2-week me-2"></i>Lịch Tập luyện Band / Rehearsal ({{ sessions|length }})</h2>
+      <h2 class="h5 fw-bold mb-3">{% kmg_icon "calendar" "sm" "me-2" %}Lịch Tập luyện Band / Rehearsal ({{ sessions|length }})</h2>
       {% if sessions %}
       <div class="vstack gap-3">
         {% for item in sessions %}
@@ -193,9 +194,9 @@
                 <p class="small text-body-secondary mb-1">{{ s.repertoire_note }}</p>
               {% endif %}
               <div class="small text-body-secondary d-flex flex-wrap gap-3">
-                <span><i class="bi bi-calendar3 me-1"></i>{{ s.starts_at|date:"H:i d/m/Y" }} – {{ s.ends_at|date:"H:i" }}</span>
-                <span><i class="bi bi-geo-alt me-1"></i>{{ s.location }}</span>
-                <span><i class="bi bi-person-badge me-1"></i>Điều phối: {{ s.lead_coordinator.public_name|default:"—" }}</span>
+                <span>{% kmg_icon "calendar" "sm" "me-1" %}{{ s.starts_at|date:"H:i d/m/Y" }} – {{ s.ends_at|date:"H:i" }}</span>
+                <span>{% kmg_icon "map-pin" "sm" "me-1" %}{{ s.location }}</span>
+                <span>{% kmg_icon "user" "sm" "me-1" %}Điều phối: {{ s.lead_coordinator.public_name|default:"—" }}</span>
               </div>
             </div>
             {% if mp and not is_advisor %}
@@ -240,7 +241,7 @@
   {% if manage_training_depts and not is_advisor %}
   <div class="col-xl-4">
     <div class="kmg-card p-4">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-mic me-2 text-primary"></i>Lên lịch Tập luyện Band</h2>
+      <h2 class="h5 fw-bold mb-3">{% kmg_icon "mic" "sm" "me-2 text-primary" %}Lên lịch Tập luyện Band</h2>
       <form method="post" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="create_practice">

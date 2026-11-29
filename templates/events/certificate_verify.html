@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Xác thực chứng nhận{% endblock %}
 
 {% block content %}
@@ -7,7 +8,7 @@
     <div class="card shadow-sm text-center">
       <div class="card-body p-4 p-md-5">
         {% if ticket %}
-          <div class="display-5 text-success mb-2"><i class="bi bi-patch-check-fill"></i></div>
+          <div class="display-5 text-success mb-2">{% kmg_icon "award" "sm" %}</div>
           <h1 class="h4 fw-bold">Chứng nhận hợp lệ</h1>
           <p class="text-muted">Giấy chứng nhận này do KMG Club cấp và đã được xác thực.</p>
           <dl class="row text-start mt-4 mb-0">

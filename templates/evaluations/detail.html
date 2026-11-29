@@ -3,7 +3,7 @@
 {% block title %}Phiếu Đánh giá · {{ ev.member.public_name }} — {{ ev.department.name }}{% endblock %}
 
 {% block content %}
-<a href="{% url 'evaluations:hub' %}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Quay lại Cổng Đánh giá &amp; Vinh danh</a>
+<a href="{% url 'evaluations:hub' %}" class="small text-decoration-none">{% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Cổng Đánh giá &amp; Vinh danh</a>
 
 <div class="kmg-card p-4 my-3">
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
@@ -13,9 +13,9 @@
       <p class="text-body-secondary small mb-0">Người soạn: {{ ev.drafted_by.public_name }}{% if ev.finalized_by %} · Người chốt: {{ ev.finalized_by.public_name }} ({{ ev.finalized_at|date:"d/m/Y H:i" }}){% endif %}</p>
     </div>
     {% if ev.status == 'CONFIRMED' %}
-      <span class="badge text-bg-success py-2 px-3"><i class="bi bi-lock-fill me-1"></i>Đã chốt chính thức</span>
+      <span class="badge text-bg-success py-2 px-3">{% kmg_icon "lock" "sm" "me-1" %}Đã chốt chính thức</span>
     {% else %}
-      <span class="badge text-bg-warning py-2 px-3"><i class="bi bi-pencil me-1"></i>Bản nháp (nội bộ Ban)</span>
+      <span class="badge text-bg-warning py-2 px-3">{% kmg_icon "edit" "sm" "me-1" %}Bản nháp (nội bộ Ban)</span>
     {% endif %}
   </div>
 
@@ -81,7 +81,7 @@
     <div class="d-flex gap-2">
       <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Lưu bản nháp</button>
       {% if can_finalize %}
-      <button type="submit" form="finalizeForm" class="btn btn-success btn-sm"><i class="bi bi-lock me-1"></i>Chốt chính thức</button>
+      <button type="submit" form="finalizeForm" class="btn btn-success btn-sm">{% kmg_icon "lock" "sm" "me-1" %}Chốt chính thức</button>
       {% endif %}
     </div>
   </form>
@@ -145,7 +145,7 @@
     {% csrf_token %}
     <input type="hidden" name="action" value="submit_response">
     <textarea name="message" rows="2" class="form-control form-control-sm mb-2" placeholder="Nhập ý kiến phản hồi hoặc câu hỏi trao đổi..." required></textarea>
-    <button class="btn btn-sm btn-outline-primary"><i class="bi bi-send me-1"></i>Gửi phản hồi</button>
+    <button class="btn btn-sm btn-outline-primary">{% kmg_icon "send" "sm" "me-1" %}Gửi phản hồi</button>
   </form>
   {% endif %}
 </div>

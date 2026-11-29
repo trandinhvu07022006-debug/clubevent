@@ -40,9 +40,10 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 
 ## 3. Blocker môi trường & Việc chờ xác nhận
 
-- **GitHub Actions CI (`46145635488` tại `7e7c512`):** Đã đạt xanh cả 3 job `test-sqlite` (706 tests OK, skipped=2), `test-mysql-redis` (706 tests OK, 17 deploy tests OK, coverage 79%, `EVAL ĐẠT`), và `docker-build-check` (success). Đã bổ sung job thứ 4 `playwright-ui-audit` theo phê duyệt `D-03` của Chủ dự án (2026-11-28).
+- **GitHub Actions CI (`46244889858` tại `466535c`):** Đạt **4/4 job xanh**: `test-sqlite`, `test-mysql-redis` (706 tests OK, 17 deploy tests OK, coverage 79%, `EVAL ĐẠT`), `docker-build-check` (kèm diễn tập `BK-04` backup/restore MySQL 8.4 + `media` + `private_vault` + giải mã chat AES-256-GCM + chặn sai khóa `BK-01`), và `playwright-ui-audit` (**280/280** kiểm tra 7 vai trò × Sáng/Tối × `320–1920px`, 0 overflow >2px, 0 JS/asset error, `fcp_median=160.0ms`, `load_median=123.6ms`).
+- **KMG Soft Icons 1.0 (`D-02` đã duyệt 2026-11-29):** Mở rộng `core/icons.py` lên 47 SVG chuẩn (`static/icons/kmg/`), đồng bộ 401 biểu tượng trên 71 template + global shell (`base.html`, `public_nav.html`, `floating_chat.html`, `empty_state.html`).
 - **Ollama Local LLM benchmark:** Phần cứng `RTX 3050 (4 GB VRAM)` sẵn sàng cho mô hình `Q4_K_M` 1.5B–3B, nhưng chưa cài Ollama tại máy dev nên benchmark thực tế giữ trạng thái `BLOCKED`.
-- **Browser screenshot responsive (`320px–1920px`) & UAT 7 vai trò:** Chạy tự động qua GitHub Actions `playwright-ui-audit` trên staging SQLite cô lập (`deployment/playwright_ui_audit.py`), sau đó Chủ dự án/đại diện CLB thực hiện `UAT-05` thực tế trước khi phát hành.
+- **UAT 7 vai trò bởi người dùng thật (`UAT-05`):** Giữ trạng thái `AWAITING_HUMAN_APPROVAL` để đại diện vai trò CLB nghiệm thu trên staging trước khi phát hành.
 
 ---
 
@@ -55,10 +56,10 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 - **Hàng đợi bàn giao còn lại (Chủ dự án / BCN / Môi trường ngoài):**
   - `[D-01]` **ĐÃ DUYỆT (2026-11-28):** Chốt `organization.Department`, `operations.ClubTask`, `organization.MembershipApplication` là nguồn dữ liệu chính thức (`docs/UNIFIED_BUSINESS_SYSTEM_PLAN.md`), giữ nguyên bảng & route cũ.
   - `[D-03]` **ĐÃ DUYỆT (2026-11-28):** Bổ sung job `playwright-ui-audit` vào `.github/workflows/ci.yml` + `deployment/playwright_ui_audit.py` để kiểm thử & chụp screenshot Light/Dark (`320–1920px`) trên staging cô lập trong CI.
-  - `[D-02]` Chủ dự án duyệt gallery KMG Soft Icons (`UI-01`, `UI-04`) sau khi xem screenshot từ CI artifact `playwright-ui-audit-report`.
-  - `[AI-10]` BCN & Ban Chuyên môn duyệt **46 mục tri thức pending** theo danh mục `docs/audit/17_AI_46_KNOWLEDGE_REVIEW_QUEUE.md`.
+  - `[D-02]` **ĐÃ DUYỆT (2026-11-29):** Triển khai đồng bộ 47 KMG Soft Icons 1.0 sang global shell & toàn bộ 71 template (`UI-01`, `UI-04`).
+  - `[AI-10]` BCN & Ban Chuyên môn tự rà soát và duyệt **46 mục tri thức pending** trong `/troly/huan-luyen/` theo `docs/audit/17_AI_46_KNOWLEDGE_REVIEW_QUEUE.md` (giữ `PENDING` theo lựa chọn ngày 2026-11-29).
   - `[UAT-05]` Chủ dự án và đại diện vai trò CLB nghiệm thu người dùng thật trên staging.
-  - `[D-04 / REL-04]` Kiểm tra CI xanh cùng SHA mới nhất (gồm cả `playwright-ui-audit`), diễn tập Docker/MySQL restore (`BK-04`) và Chủ dự án quyết định Go/No-Go trước khi tạo PR hoặc merge `main`.
+  - `[D-04 / REL-03 / REL-04]` Chủ dự án chốt `RPO/RTO` (`REL-02`), phê duyệt tạo PR vào `main` (`REL-03`) và ký Go/No-Go (`REL-04`) trước khi merge hoặc thao tác production.
 
 ---
 

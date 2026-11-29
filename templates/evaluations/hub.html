@@ -13,12 +13,12 @@
 </div>
 
 {% if is_advisor %}
-<div class="alert alert-info small border-0 shadow-sm"><i class="bi bi-shield-lock-fill me-1"></i>Chế độ Cố vấn (chỉ đọc) — chỉ xem tổng hợp tại Cổng Giám sát &amp; Phân tích, không can thiệp phiếu đánh giá cá nhân.</div>
+<div class="alert alert-info small border-0 shadow-sm">{% kmg_icon "shield" "sm" "me-1" %}Chế độ Cố vấn (chỉ đọc) — chỉ xem tổng hợp tại Cổng Giám sát &amp; Phân tích, không can thiệp phiếu đánh giá cá nhân.</div>
 {% endif %}
 
 <!-- Phiếu đánh giá của cá nhân -->
 <div class="kmg-card p-4 mb-4">
-  <h2 class="h5 fw-bold mb-3"><i class="bi bi-person-check me-2"></i>Phiếu Đánh giá Cá nhân của Bạn</h2>
+  <h2 class="h5 fw-bold mb-3">{% kmg_icon "user" "sm" "me-2" %}Phiếu Đánh giá Cá nhân của Bạn</h2>
   <div class="row g-3">
     {% for ev in my_evaluations %}
       <div class="col-md-6">
@@ -45,7 +45,7 @@
 <!-- Khu vực Cán bộ Ban: Lập nháp & Chốt đánh giá trong phạm vi Ban -->
 <div class="kmg-card p-4 mb-4">
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
-    <h2 class="h5 fw-bold mb-0"><i class="bi bi-kanban me-2"></i>Đánh giá Thành viên trong Ban bạn Quản lý</h2>
+    <h2 class="h5 fw-bold mb-0">{% kmg_icon "clipboard-list" "sm" "me-2" %}Đánh giá Thành viên trong Ban bạn Quản lý</h2>
     <span class="badge text-bg-primary">Kỳ hiện tại: {{ current_cycle.code }}</span>
   </div>
   <p class="small text-body-secondary mb-3">Thành viên sinh hoạt ở nhiều Ban sẽ được đánh giá độc lập theo từng Ban. Bạn chỉ soạn và chốt phiếu trong phạm vi Ban mình phụ trách.</p>

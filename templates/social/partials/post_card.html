@@ -1,3 +1,4 @@
+{% load ui %}
 <article class="kmg-card p-3 p-md-4 mb-3">
   <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
     <div class="d-flex align-items-center gap-2">
@@ -13,13 +14,13 @@
         <div class="small text-body-secondary">
           {{ item.created_at|date:"H:i d/m/Y" }} ·
           {% if item.visibility == 'PERSONAL' %}
-            <span class="badge text-bg-dark"><i class="bi bi-lock-fill me-1"></i>{{ item.visibility_label }}</span>
+            <span class="badge text-bg-dark">{% kmg_icon "lock" "sm" "me-1" %}{{ item.visibility_label }}</span>
           {% elif item.visibility == 'DEPARTMENT' %}
-            <span class="badge text-bg-info"><i class="bi bi-diagram-3 me-1"></i>{{ item.department.name|default:item.visibility_label }}</span>
+            <span class="badge text-bg-info">{% kmg_icon "layers" "sm" "me-1" %}{{ item.department.name|default:item.visibility_label }}</span>
           {% elif item.visibility == 'CUSTOM_GROUP' %}
-            <span class="badge text-bg-secondary"><i class="bi bi-people me-1"></i>{{ item.visibility_label }}</span>
+            <span class="badge text-bg-secondary">{% kmg_icon "users" "sm" "me-1" %}{{ item.visibility_label }}</span>
           {% else %}
-            <span class="badge kmg-badge-gold"><i class="bi bi-globe2 me-1"></i>{{ item.visibility_label }}</span>
+            <span class="badge kmg-badge-gold">{% kmg_icon "compass" "sm" "me-1" %}{{ item.visibility_label }}</span>
           {% endif %}
           {% if item.moderation_status == 'HIDDEN' %}
             <span class="badge text-bg-danger ms-1"><i class="bi bi-eye-slash me-1"></i>Đã ẩn</span>
@@ -37,7 +38,7 @@
         {% csrf_token %}
         <input type="hidden" name="action" value="delete_post">
         <input type="hidden" name="post_id" value="{{ item.id }}">
-        <button type="submit" class="btn btn-sm btn-outline-danger" title="Xoá bài viết"><i class="bi bi-trash"></i></button>
+        <button type="submit" class="btn btn-sm btn-outline-danger" title="Xoá bài viết">{% kmg_icon "trash" "sm" %}</button>
       </form>
       {% endif %}
     </div>
@@ -50,7 +51,7 @@
   {% if item.link_url %}
     <div class="mb-2 small">
       <a href="{{ item.link_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">
-        <i class="bi bi-link-45deg me-1"></i>{{ item.link_url|truncatechars:65 }}
+        {% kmg_icon "arrow-right" "sm" "me-1" %}{{ item.link_url|truncatechars:65 }}
       </a>
     </div>
   {% endif %}
@@ -76,7 +77,7 @@
 
   {% if item.shared_post_restricted %}
     <div class="border rounded-3 p-3 mb-3 bg-body-tertiary text-body-secondary small">
-      <i class="bi bi-shield-lock-fill me-1 text-warning"></i>
+      {% kmg_icon "shield" "sm" "me-1 text-warning" %}
       <strong>{{ item.shared_post_placeholder }}</strong>
     </div>
   {% elif item.shared_post_data %}
@@ -119,8 +120,8 @@
               {% if r_code == 'LIKE' %}<i class="bi bi-hand-thumbs-up"></i>
               {% elif r_code == 'LOVE' %}<i class="bi bi-heart"></i>
               {% elif r_code == 'FIRE' %}<i class="bi bi-fire"></i>
-              {% elif r_code == 'CLAP' %}<i class="bi bi-stars"></i>
-              {% else %}<i class="bi bi-music-note"></i>{% endif %}
+              {% elif r_code == 'CLAP' %}{% kmg_icon "sparkles" "sm" %}
+              {% else %}{% kmg_icon "guitar" "sm" %}{% endif %}
               {{ r_label }}
             </button>
           </form>
@@ -145,12 +146,12 @@
       {% endif %}
       {% if item.can_moderate %}
       <button class="btn btn-sm btn-outline-danger py-0 px-2" type="button" data-bs-toggle="collapse" data-bs-target="#modBox{{ item.id }}">
-        <i class="bi bi-shield-check me-1"></i>Kiểm duyệt
+        {% kmg_icon "shield" "sm" "me-1" %}Kiểm duyệt
       </button>
       {% endif %}
     </div>
     {% else %}
-      <span class="badge bg-body-secondary text-body border small"><i class="bi bi-eye me-1"></i>Cố vấn: Chế độ chỉ đọc</span>
+      <span class="badge bg-body-secondary text-body border small">{% kmg_icon "eye" "sm" "me-1" %}Cố vấn: Chế độ chỉ đọc</span>
     {% endif %}
   </div>
 

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Lịch sự kiện tháng {{ month }}/{{ year }}{% endblock %}
 
 {% block content %}
@@ -10,7 +11,7 @@
   <div class="d-flex gap-2 page-header-actions">
     <a href="?y={{ prev.y }}&m={{ prev.m }}" class="btn btn-outline-secondary btn-sm" aria-label="Tháng trước"><i class="bi bi-chevron-left"></i></a>
     <a href="{% url 'events:calendar' %}" class="btn btn-outline-secondary btn-sm">Tháng này</a>
-    <a href="?y={{ next.y }}&m={{ next.m }}" class="btn btn-outline-secondary btn-sm" aria-label="Tháng sau"><i class="bi bi-chevron-right"></i></a>
+    <a href="?y={{ next.y }}&m={{ next.m }}" class="btn btn-outline-secondary btn-sm" aria-label="Tháng sau">{% kmg_icon "chevron-right" "sm" %}</a>
     <a href="{% url 'events:list' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-grid"></i> Dạng lưới</a>
   </div>
 </header>

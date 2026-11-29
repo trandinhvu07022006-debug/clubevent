@@ -26,6 +26,11 @@ class DesignSystemSprint1Tests(TestCase):
         ):
             self.assertIsNotNone(finders.find(static_path), f"Thiếu asset static: {static_path}")
 
+        from core.icons import KMG_SOFT_ICONS
+
+        for key in KMG_SOFT_ICONS:
+            self.assertIsNotNone(finders.find(f"icons/kmg/{key}.svg"), f"Thiếu SVG cho icon {key}")
+
     def test_kmg_icon_templatetag_renders_soft_svg_safely(self):
         tpl = Template('{% load ui %}{% kmg_icon "guitar" "lg" "text-primary" "<script>" %}')
         rendered = tpl.render(Context({}))

@@ -17,7 +17,7 @@
               {% if user.email_verified_at %}
                 <span class="badge bg-success-subtle text-success-emphasis"><i class="bi bi-patch-check"></i> Email đã xác minh</span>
               {% elif user.needs_email_verification %}
-                <a href="{% url 'accounts:verify_email' %}?next={% url 'accounts:profile' %}" class="badge bg-warning-subtle text-warning-emphasis text-decoration-none" title="Bấm để xác minh email"><i class="bi bi-shield-exclamation"></i> Chưa xác minh email</a>
+                <a href="{% url 'accounts:verify_email' %}?next={% url 'accounts:profile' %}" class="badge bg-warning-subtle text-warning-emphasis text-decoration-none" title="Bấm để xác minh email">{% kmg_icon "alert" "sm" %} Chưa xác minh email</a>
               {% endif %}
               <span class="text-xs ms-1">Tham gia từ {{ user.created_at|date:"m/Y" }}</span>
             </p>
@@ -31,8 +31,8 @@
         </div>
 
         <div class="mb-3 d-flex flex-wrap gap-2">
-          <a href="{% url 'accounts:password_change' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-key"></i> Đổi mật khẩu</a>
-          <a href="{% url 'notifications:list' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-bell"></i> Thông báo</a>
+          <a href="{% url 'accounts:password_change' %}" class="btn btn-sm btn-outline-secondary">{% kmg_icon "key" "sm" %} Đổi mật khẩu</a>
+          <a href="{% url 'notifications:list' %}" class="btn btn-sm btn-outline-secondary">{% kmg_icon "bell" "sm" %} Thông báo</a>
         </div>
         <form method="post" enctype="multipart/form-data">
           {% csrf_token %}
@@ -72,7 +72,7 @@
             </div>
             <div class="icon-list-item-right">
               {% if ev.status == 'DONE' %}
-                <a href="{% url 'events:certificate' ev.pk %}" class="btn btn-sm btn-outline-warning text-nowrap"><i class="bi bi-award"></i> Chứng nhận</a>
+                <a href="{% url 'events:certificate' ev.pk %}" class="btn btn-sm btn-outline-warning text-nowrap">{% kmg_icon "award" "sm" %} Chứng nhận</a>
               {% else %}
                 <span class="small text-muted">Chứng nhận có khi sự kiện kết thúc</span>
               {% endif %}

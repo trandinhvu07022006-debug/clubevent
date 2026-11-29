@@ -1,4 +1,5 @@
 {% if request.resolver_match.namespace != 'aiassist' or request.resolver_match.url_name != 'chat' %}
+{% load ui %}
 <!-- Floating Chat Widget -->
 <style>
   #floating-chat-container {
@@ -104,24 +105,24 @@
 <div id="floating-chat-container">
   <button id="floating-chat-btn" class="btn btn-primary rounded-circle d-flex align-items-center justify-content-center"
           type="button" aria-label="Mở Trợ lý KMG" title="Hỏi trợ lý sự kiện">
-    <i class="bi bi-chat-dots-fill fs-5" id="fchat-ico-open"></i>
-    <i class="bi bi-x-lg fs-5 d-none" id="fchat-ico-close"></i>
+    <span id="fchat-ico-open" class="d-inline-flex">{% kmg_icon "message" "md" %}</span>
+    <span id="fchat-ico-close" class="d-inline-flex d-none">{% kmg_icon "close" "md" %}</span>
   </button>
 
   <div id="floating-chat-box" class="card border-0 bg-body d-none">
     <!-- Header -->
     <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center py-2 px-3 border-0">
       <div class="d-flex align-items-center gap-2">
-        <i class="bi bi-robot"></i>
+        {% kmg_icon "sparkles" "sm" %}
         <span class="fw-semibold small">Trợ lý KMG</span>
         <span class="badge bg-white text-primary rounded-pill" style="font-size: 0.65rem;">AI</span>
       </div>
       <div class="d-flex align-items-center gap-1">
         <button type="button" class="btn btn-sm btn-link text-white p-1 text-decoration-none" id="fchat-clear-btn" title="Làm mới hội thoại">
-          <i class="bi bi-arrow-counterclockwise"></i>
+          {% kmg_icon "refresh" "sm" %}
         </button>
         <button type="button" class="btn btn-sm btn-link text-white p-1 text-decoration-none" id="fchat-close-btn" title="Đóng">
-          <i class="bi bi-x-lg"></i>
+          {% kmg_icon "close" "sm" %}
         </button>
       </div>
     </div>
@@ -129,7 +130,7 @@
     <!-- Messages Log -->
     <div class="card-body p-2 d-flex flex-column gap-2 overflow-y-auto" id="fchat-log">
       <div class="fchat-msg fchat-bot">
-        <i class="bi bi-robot text-primary"></i> Chào bạn! Mình là trợ lý sự kiện KMG. Bạn có thể hỏi nhanh về lịch sự kiện, còn vé không, hay cách đăng ký.
+        {% kmg_icon "sparkles" "sm" "text-primary" %} Chào bạn! Mình là trợ lý sự kiện KMG. Bạn có thể hỏi nhanh về lịch sự kiện, còn vé không, hay cách đăng ký.
       </div>
     </div>
 
@@ -147,7 +148,7 @@
         <div class="input-group input-group-sm">
           <input id="fchat-input" class="form-control rounded-start-pill ps-3" placeholder="Nhập câu hỏi..." maxlength="500" autocomplete="off" required>
           <button type="submit" class="btn btn-primary rounded-end-pill px-3" aria-label="Gửi">
-            <i class="bi bi-send-fill"></i>
+            {% kmg_icon "send" "sm" %}
           </button>
         </div>
       </form>
@@ -394,7 +395,7 @@
         headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
         body: JSON.stringify({ action: "clear" }),
       }).then(() => {
-        log.innerHTML = '<div class="fchat-msg fchat-bot"><i class="bi bi-robot text-primary"></i> Chào bạn! Mình là trợ lý sự kiện KMG. Bạn có thể hỏi nhanh về lịch sự kiện, còn vé không, hay cách đăng ký.</div>';
+        log.innerHTML = '<div class="fchat-msg fchat-bot">{% kmg_icon "sparkles" "sm" "text-primary" %} Chào bạn! Mình là trợ lý sự kiện KMG. Bạn có thể hỏi nhanh về lịch sự kiện, còn vé không, hay cách đăng ký.</div>';
       });
     });
   }

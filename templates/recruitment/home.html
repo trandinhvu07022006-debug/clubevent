@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static ui %}
 {% block title %}Tuyển thành viên{% endblock %}
 {% block meta_description %}Tuyển thành viên {{ club.name }} - Ban Chuyên môn và Ban Truyền thông & Sự kiện. Không cần biết chơi nhạc cụ.{% endblock %}
 {% block main_class %}landing{% endblock %}
@@ -9,7 +9,7 @@
   <div class="container">
     <div class="row g-4 align-items-end">
       <div class="col-lg-7">
-        <span class="lp-eyebrow"><i class="bi bi-person-plus"></i> Tuyển thành viên</span>
+        <span class="lp-eyebrow">{% kmg_icon "users" "sm" %} Tuyển thành viên</span>
         <h1 class="mt-2">{% if round %}{{ round.name }}{% else %}Gia nhập {{ profile.short_name }}{% endif %}</h1>
         <p class="lead mb-4">
           {% if round %}Nhận đơn đến <strong>{{ round.closes_at|date:"H:i, d/m/Y" }}</strong>. Không cần biết chơi nhạc cụ - chọn Ban hợp với bạn nhất.
@@ -18,7 +18,7 @@
         </p>
         <div class="d-flex flex-wrap gap-2">
           {% if my_app %}
-            <a href="{% url 'recruitment:my_application' %}" class="btn btn-light btn-lg px-4"><i class="bi bi-file-earmark-text"></i> Xem đơn của tôi - {{ my_app.get_status_display }}</a>
+            <a href="{% url 'recruitment:my_application' %}" class="btn btn-light btn-lg px-4">{% kmg_icon "file-text" "sm" %} Xem đơn của tôi - {{ my_app.get_status_display }}</a>
           {% elif round and not reason %}
             <a href="{% url 'recruitment:apply' %}" class="btn btn-light btn-lg px-4"><i class="bi bi-pencil-square"></i> Nộp đơn ứng tuyển</a>
           {% elif round and not user.is_authenticated %}
@@ -28,7 +28,7 @@
             <p class="mb-2 text-white-50 small">{{ reason }}</p>
             <a href="{% url 'accounts:profile' %}" class="btn btn-light btn-lg px-4"><i class="bi bi-person-vcard"></i> Cập nhật hồ sơ</a>
           {% elif user.is_authenticated and user.is_club_member %}
-            <span class="btn btn-outline-light btn-lg px-4 disabled"><i class="bi bi-check-circle"></i> Bạn đã là thành viên CLB</span>
+            <span class="btn btn-outline-light btn-lg px-4 disabled">{% kmg_icon "check-circle" "sm" %} Bạn đã là thành viên CLB</span>
           {% elif not user.is_authenticated %}
             <a href="{% url 'accounts:register' %}" class="btn btn-light btn-lg px-4">Tạo tài khoản</a>
           {% endif %}
@@ -98,7 +98,7 @@
         <div class="col-sm-6 col-lg-4"><div class="feature"><span class="ico"><i class="bi {{ icon }}"></i></span><h3>{{ title }}</h3><p>{{ desc }}</p></div></div>
       {% endfor %}
     </div>
-    <p class="text-center mt-4 mb-0"><a href="{% url 'pages:about' %}#thanh-tich" class="fw-semibold">Xem thành tích & Ban Quản trị <i class="bi bi-arrow-right"></i></a></p>
+    <p class="text-center mt-4 mb-0"><a href="{% url 'pages:about' %}#thanh-tich" class="fw-semibold">Xem thành tích & Ban Quản trị {% kmg_icon "arrow-right" "sm" %}</a></p>
   </div>
 </section>
 {% endblock %}

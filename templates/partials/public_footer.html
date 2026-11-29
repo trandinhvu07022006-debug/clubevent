@@ -1,4 +1,4 @@
-{% load static %}
+{% load static ui %}
 <footer class="site-footer">
   <div class="container">
     <div class="row g-4">
@@ -12,7 +12,7 @@
         <div class="d-flex flex-column gap-1 small">
           {% if club.email %}<a href="mailto:{{ club.email }}"><i class="bi bi-envelope me-1"></i>{{ club.email }}</a>{% endif %}
           {% if club.facebook %}<a href="{{ club.facebook }}" target="_blank" rel="noopener"><i class="bi bi-facebook me-1"></i>Fanpage</a>{% endif %}
-          {% if club.address %}<span class="text-body-secondary"><i class="bi bi-geo-alt me-1"></i>{{ club.address }}</span>{% endif %}
+          {% if club.address %}<span class="text-body-secondary">{% kmg_icon "map-pin" "sm" "me-1" %}{{ club.address }}</span>{% endif %}
         </div>
       </div>
       <div class="col-6 col-md-4 col-lg-2 offset-lg-1">

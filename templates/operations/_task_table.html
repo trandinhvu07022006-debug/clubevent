@@ -1,3 +1,4 @@
+{% load ui %}
 <div class="table-responsive">
   <table class="table table-sm align-middle mb-0">
     <thead>
@@ -16,7 +17,7 @@
         <td>
           <a href="{% url 'operations:task_detail' t.pk %}" class="fw-semibold text-decoration-none">{{ t.title }}</a>
           <div class="small text-body-secondary">
-            {{ t.get_priority_display }}{% if t.event %} · <i class="bi bi-calendar-event"></i> {{ t.event.name }}{% endif %}
+            {{ t.get_priority_display }}{% if t.event %} · {% kmg_icon "calendar" "sm" %} {{ t.event.name }}{% endif %}
             {% if t.reassignment_needed %} · <span class="text-warning-emphasis fw-semibold">Cần giao lại</span>{% endif %}
           </div>
         </td>

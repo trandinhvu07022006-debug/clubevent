@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Đơn của {{ app.user.full_name|default:app.user.username }}{% endblock %}
 
 {% block content %}
@@ -47,7 +48,7 @@
       <section class="panel mb-3 border border-primary-subtle shadow-sm">
         <div class="panel-head bg-primary-subtle d-flex justify-content-between align-items-center py-2 px-3">
           <h2 class="h6 mb-0 text-primary-emphasis d-flex align-items-center gap-2">
-            <i class="bi bi-stars"></i> Trợ lý AI gợi ý phỏng vấn
+            {% kmg_icon "sparkles" "sm" %} Trợ lý AI gợi ý phỏng vấn
           </h2>
           <span class="badge bg-primary">Điểm: {{ ai_screening.score }}/10</span>
         </div>
@@ -64,13 +65,13 @@
     {% else %}
       <div class="mb-3">
         <a href="?ai=1" class="btn btn-outline-primary btn-sm w-100 shadow-sm">
-          <i class="bi bi-stars"></i> AI đánh giá hồ sơ & gợi ý câu hỏi
+          {% kmg_icon "sparkles" "sm" %} AI đánh giá hồ sơ & gợi ý câu hỏi
         </a>
       </div>
     {% endif %}
 
     <section class="panel">
-      <div class="panel-head"><h2><i class="bi bi-check2-square text-primary"></i> Quyết định</h2></div>
+      <div class="panel-head"><h2>{% kmg_icon "check-circle" "sm" "text-primary" %} Quyết định</h2></div>
       <div class="panel-body">
         {% if form %}
           <form method="post" novalidate>

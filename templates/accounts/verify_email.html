@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Xác minh email · {{ club.name }}{% endblock %}
 
 {% block content %}
@@ -17,7 +18,7 @@
   <div class="col-lg-6 col-md-8">
     <div class="otp-card text-center">
       <div class="dept-icon lg mx-auto mb-3">
-        <i class="bi bi-shield-check"></i>
+        {% kmg_icon "shield" "sm" %}
       </div>
       
       <span class="kicker">Bảo mật tài khoản</span>
@@ -47,7 +48,7 @@
                  inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7"
                  placeholder="••••••" required autofocus>
           <button class="btn btn-primary btn-lg w-100 fw-bold shadow-sm">
-            <i class="bi bi-check2-circle me-1"></i> Xác minh
+            {% kmg_icon "check-circle" "sm" "me-1" %} Xác minh
           </button>
         </form>
       {% endif %}
@@ -64,7 +65,7 @@
       </form>
 
       <div class="alert alert-info d-flex gap-2 text-start p-3 mt-4 mb-0 small rounded-3">
-        <i class="bi bi-shield-lock-fill fs-5 flex-shrink-0 text-primary"></i>
+        {% kmg_icon "shield" "lg" "flex-shrink-0 text-primary" %}
         <div>
           <strong>Vì sao cần xác minh?</strong> Mỗi tài khoản Khách cần xác minh email một lần trước khi đặt vé nhằm đảm bảo nhận thông báo vé và ngăn chặn tình trạng tài khoản ảo gom vé đầu cơ.
         </div>
@@ -72,7 +73,7 @@
 
       <div class="mt-4 pt-2 border-top">
         <a href="{% if next %}{{ next }}{% else %}{% url 'accounts:profile' %}{% endif %}" class="small text-body-secondary text-decoration-none">
-          <i class="bi bi-arrow-left"></i> Quay lại
+          {% kmg_icon "arrow-left" "sm" %} Quay lại
         </a>
       </div>
     </div>

@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Chuyên cần &amp; Khiếu nại — CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="mb-4">
-  <span class="kmg-kicker mb-2"><i class="bi bi-shield-check"></i> Theo dõi chuyên cần &amp; Khiếu nại</span>
+  <span class="kmg-kicker mb-2">{% kmg_icon "shield" "sm" %} Theo dõi chuyên cần &amp; Khiếu nại</span>
   <h1 class="h3 fw-bold mb-1">Trung tâm Chuyên cần &amp; Khiếu nại</h1>
   <p class="text-body-secondary small mb-0">
     Vượt ngưỡng vi phạm (&gt; 3 lần/kỳ) chỉ tạo hồ sơ cảnh báo để Ban Chủ nhiệm xem xét — hệ thống <strong>không bao giờ tự khoá</strong> thành viên.

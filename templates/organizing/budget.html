@@ -11,8 +11,8 @@
       <p class="text-muted mb-0">Thu tính tự động từ vé đã xác nhận; ghi lại từng khoản chi để quyết toán.</p>
     </div>
     <div class="page-header-actions d-flex gap-2">
-      <a href="{% url 'organizing:budget_csv' event.pk %}" class="btn btn-outline-success"><i class="bi bi-filetype-csv"></i> Xuất CSV</a>
-      <a href="{% url 'organizing:expense_create' event.pk %}" class="btn btn-primary fw-bold"><i class="bi bi-plus-lg"></i> Ghi khoản chi</a>
+      <a href="{% url 'organizing:budget_csv' event.pk %}" class="btn btn-outline-success">{% kmg_icon "download" "sm" %} Xuất CSV</a>
+      <a href="{% url 'organizing:expense_create' event.pk %}" class="btn btn-primary fw-bold">{% kmg_icon "plus" "sm" %} Ghi khoản chi</a>
     </div>
   </div>
 </header>
@@ -89,11 +89,11 @@
                 <td class="small">{{ e.paid_by.full_name|default:"-" }}</td>
                 <td class="text-end fw-semibold text-nowrap">{{ e.amount|vnd }}đ</td>
                 <td class="text-end text-nowrap">
-                  <a href="{% url 'organizing:expense_update' e.pk %}" class="btn btn-sm btn-outline-secondary" aria-label="Sửa"><i class="bi bi-pencil"></i></a>
+                  <a href="{% url 'organizing:expense_update' e.pk %}" class="btn btn-sm btn-outline-secondary" aria-label="Sửa">{% kmg_icon "edit" "sm" %}</a>
                   <form method="post" action="{% url 'organizing:expense_delete' e.pk %}" class="d-inline"
                         onsubmit="return confirm('Xoá khoản chi này?')">
                     {% csrf_token %}
-                    <button class="btn btn-sm btn-outline-danger" aria-label="Xoá"><i class="bi bi-trash"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" aria-label="Xoá">{% kmg_icon "trash" "sm" %}</button>
                   </form>
                 </td>
               </tr>

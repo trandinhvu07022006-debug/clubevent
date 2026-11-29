@@ -46,12 +46,12 @@
         <i class="bi bi-circle-half"></i>
       </button>
       <a href="{% url 'events:list' %}" class="btn btn-sm btn-outline-primary fw-semibold">
-        <i class="bi bi-ticket-perforated"></i> Cổng Vé Sự kiện
+        {% kmg_icon "ticket" "sm" %} Cổng Vé Sự kiện
       </a>
       {% if user.is_authenticated %}
         {% if user.has_active_club_access %}
           <a href="{% url 'organization:workspace_home' %}" class="btn btn-sm btn-primary fw-semibold">
-            <i class="bi bi-grid-1x2"></i> Không gian CLB
+            {% kmg_icon "grid" "sm" %} Không gian CLB
           </a>
         {% elif user.club_status == 'SUSPENDED' %}
           <a href="{% url 'accounts:membership_status' %}" class="btn btn-sm btn-warning fw-semibold">
@@ -59,7 +59,7 @@
           </a>
         {% else %}
           <a href="{% url 'organization:apply_membership' %}" class="btn btn-sm btn-primary fw-semibold">
-            <i class="bi bi-stars"></i> Ứng tuyển CLB
+            {% kmg_icon "sparkles" "sm" %} Ứng tuyển CLB
           </a>
         {% endif %}
       {% else %}
@@ -91,7 +91,7 @@
         </p>
         <div class="d-flex flex-wrap gap-3">
           <a href="{% url 'events:list' %}" class="btn btn-warning btn-lg fw-bold px-4 text-dark">
-            <i class="bi bi-calendar2-heart"></i> Xem Show &amp; Đặt Vé
+            {% kmg_icon "calendar" "sm" %} Xem Show &amp; Đặt Vé
           </a>
           {% if user.is_authenticated and user.has_active_club_access %}
             <a href="{% url 'organization:workspace_home' %}" class="btn btn-outline-light btn-lg fw-semibold px-4">
@@ -249,8 +249,8 @@
         <h2 class="h2 kmg-section-title mb-0">Sự kiện Công khai</h2>
       </div>
       <div class="d-flex gap-2">
-        <a href="{% url 'events:calendar' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-calendar3"></i> Lịch tháng</a>
-        <a href="{% url 'events:list' %}" class="btn btn-sm btn-primary fw-semibold">Xem tất cả &amp; Đặt vé <i class="bi bi-arrow-right"></i></a>
+        <a href="{% url 'events:calendar' %}" class="btn btn-sm btn-outline-secondary">{% kmg_icon "calendar" "sm" %} Lịch tháng</a>
+        <a href="{% url 'events:list' %}" class="btn btn-sm btn-primary fw-semibold">Xem tất cả &amp; Đặt vé {% kmg_icon "arrow-right" "sm" %}</a>
       </div>
     </div>
 
@@ -267,7 +267,7 @@
             </h3>
             <p class="small text-body-secondary mb-3 flex-grow-1">{{ ev.description|truncatechars:120|default:"Đêm nhạc và giao lưu mở cửa đón khán giả của KMG Club." }}</p>
             <div class="small text-body-secondary border-top pt-2 d-flex justify-content-between align-items-center">
-              <span><i class="bi bi-clock"></i> {{ ev.starts_at|date:"H:i d/m/Y" }}</span>
+              <span>{% kmg_icon "clock" "sm" %} {{ ev.starts_at|date:"H:i d/m/Y" }}</span>
               <a href="{% url 'events:detail' ev.pk %}" class="fw-bold text-decoration-none">Đặt vé &rarr;</a>
             </div>
           </div>
@@ -315,7 +315,7 @@
             {% if item.skills %}
               <div class="d-flex flex-wrap gap-1">
                 {% for sk in item.skills %}
-                  <span class="badge kmg-badge-gold"><i class="bi bi-patch-check-fill"></i> {{ sk }}</span>
+                  <span class="badge kmg-badge-gold">{% kmg_icon "award" "sm" %} {{ sk }}</span>
                 {% endfor %}
               </div>
             {% endif %}
@@ -336,7 +336,7 @@
           <div class="kmg-card p-4 h-100 d-flex flex-column justify-content-between">
             <div>
               <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="badge text-bg-warning text-dark"><i class="bi bi-star-fill me-1"></i>{{ hon.get_scope_display }}</span>
+                <span class="badge text-bg-warning text-dark">{% kmg_icon "star" "sm" "me-1" %}{{ hon.get_scope_display }}</span>
                 {% if hon.department %}<small class="text-body-secondary">{{ hon.department.name }}</small>{% endif %}
               </div>
               <h3 class="h6 fw-bold mb-1">{{ hon.title }}</h3>
@@ -370,7 +370,7 @@
           </ol>
         </div>
         <a href="{% url 'aiassist:chat' %}" class="btn btn-outline-secondary btn-sm">
-          <i class="bi bi-robot"></i> Hỏi nhanh Trợ lý Sự kiện KMG
+          {% kmg_icon "sparkles" "sm" %} Hỏi nhanh Trợ lý Sự kiện KMG
         </a>
       </div>
 
@@ -406,7 +406,7 @@
               </div>
               <div class="col-12">
                 <button type="submit" class="btn btn-primary fw-bold px-4">
-                  <i class="bi bi-send"></i> Gửi liên hệ tới KMG
+                  {% kmg_icon "send" "sm" %} Gửi liên hệ tới KMG
                 </button>
               </div>
             </div>

@@ -1,6 +1,7 @@
+{% load ui %}
 <div class="text-center py-5 my-4">
   <div class="mb-3 text-secondary">
-    <i class="bi {{ icon|default:'bi-inbox' }}" style="font-size: 3rem; opacity: 0.5;"></i>
+    {% kmg_icon icon|default:'clipboard-list' "xl" "opacity-50" %}
   </div>
   <h5 class="fw-bold mb-2">{{ title }}</h5>
   {% if desc %}

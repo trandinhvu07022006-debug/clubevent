@@ -19,6 +19,7 @@ Hoặc dùng qua component:
 {% include "components/icon.html" with name="sparkles" size="sm" css_class="me-1" %}
 ```
 
-## 3. Lộ trình chuyển đổi (Chờ phê duyệt Gate)
-- **Hiện tại (Sprint 1):** Cho phép xem đối chiếu trực tiếp 30 icon mẫu trên 7 nhóm chức năng tại `/dev/design-system/`.
-- **Sau phê duyệt (Sprint 2):** Thay thế từng nhóm từ Sidebar, Navbar, Buttons, KPI Tiles sang `{% kmg_icon %}` để đạt đồng nhất nét vẽ 100%.
+## 3. Lộ trình chuyển đổi (`D-02` — Đã phê duyệt 2026-11-29)
+- **Single Source of Truth:** 47 biểu tượng SVG nét mềm trong `core/icons.py` (`KMG_SOFT_ICONS`) được đồng bộ xuất ra `static/icons/kmg/<key>.svg` và hỗ trợ ánh xạ tương thích ngược `BI_TO_KMG_ICON`.
+- **Trang đối chiếu:** `/dev/design-system/` hiển thị toàn bộ 47 biểu tượng ở cả 2 chế độ Sáng/Tối.
+- **Triển khai toàn hệ thống:** Sau khi Chủ dự án phê duyệt `D-02` (2026-11-29), đã chuyển đổi các thanh điều hướng (`base.html`, `public_nav.html`), widget chat (`floating_chat.html`), `empty_state.html` và 401 biểu tượng tĩnh trên 71 template sang `{% kmg_icon %}` mà không thay đổi bất kỳ selector JS nào.

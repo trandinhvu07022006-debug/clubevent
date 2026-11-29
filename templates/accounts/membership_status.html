@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Trạng thái Tư cách Thành viên &amp; Khiếu nại — KMG{% endblock %}
 
 {% block content %}
@@ -7,7 +8,7 @@
     <div class="card shadow-sm border-warning mb-4">
       <div class="card-body p-4">
         <div class="d-flex align-items-center gap-3 mb-3">
-          <i class="bi bi-shield-exclamation fs-1 text-warning"></i>
+          {% kmg_icon "alert" "xl" "text-warning" %}
           <div>
             <h1 class="h4 fw-bold mb-1">Cổng thông tin trạng thái Thành viên CLB</h1>
             <p class="text-body-secondary small mb-0">Tài khoản: <strong>{{ user.public_name }}</strong> (@{{ user.username }})</p>
@@ -62,7 +63,7 @@
         </div>
         <div class="col-md-4 d-flex align-items-end">
           <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">
-            <i class="bi bi-send me-1"></i>Gửi khiếu nại chính thức
+            {% kmg_icon "send" "sm" "me-1" %}Gửi khiếu nại chính thức
           </button>
         </div>
       </form>
@@ -71,7 +72,7 @@
 
     {% if my_appeals %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-shield-check me-2"></i>Lịch sử Đơn Khiếu nại của bạn ({{ my_appeals|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">{% kmg_icon "shield" "sm" "me-2" %}Lịch sử Đơn Khiếu nại của bạn ({{ my_appeals|length }})</h2>
       <div class="vstack gap-2">
         {% for ap in my_appeals %}
         <div class="border rounded-3 p-3">

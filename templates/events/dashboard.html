@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static ui %}
 {% block title %}Thống kê{% endblock %}
 
 {% block content %}
@@ -144,7 +144,7 @@
               <td class="text-end">{{ row.revenue|floatformat:0 }}đ</td>
               <td class="text-end">
                 {% if row.rating_avg %}
-                  <i class="bi bi-star-fill star-rating"></i> <span class="fw-bold">{{ row.rating_avg }}</span>
+                  {% kmg_icon "star" "sm" "star-rating" %} <span class="fw-bold">{{ row.rating_avg }}</span>
                   <small class="text-muted">({{ row.rating_count }})</small>
                 {% else %}
                   <span class="text-muted">-</span>

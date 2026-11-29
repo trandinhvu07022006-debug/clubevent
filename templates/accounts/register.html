@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Tạo tài khoản{% endblock %}
 
 
@@ -10,16 +11,16 @@
       <h2 class="fw-bold mt-2 mb-3">Tạo tài khoản để đặt vé</h2>
       <p class="opacity-75 mb-4">Ai cũng tạo được tài khoản để xem lịch, giữ chỗ và nhận vé các sự kiện của {{ club.name }}.</p>
       <ul class="auth-points">
-        <li><i class="bi bi-ticket-perforated"></i><span>Giữ chỗ sự kiện, nhận vé QR ngay trên điện thoại.</span></li>
-        <li><i class="bi bi-qr-code"></i><span>Chuyển khoản một lần cho cả nhóm vé bằng VietQR.</span></li>
+        <li>{% kmg_icon "ticket" "sm" %}<span>Giữ chỗ sự kiện, nhận vé QR ngay trên điện thoại.</span></li>
+        <li>{% kmg_icon "qr" "sm" %}<span>Chuyển khoản một lần cho cả nhóm vé bằng VietQR.</span></li>
         <li><i class="bi bi-alarm"></i><span>Được nhắc lịch qua email trước 24 giờ.</span></li>
       </ul>
       <div class="auth-note mt-4">
-        <i class="bi bi-info-circle"></i>
+        {% kmg_icon "info" "sm" %}
         <span>Tài khoản mới ở vai trò <strong>Khách</strong>. Muốn trở thành <strong>thành viên CLB</strong>, bạn nộp đơn ở mục <em>Tuyển thành viên</em> khi CLB mở đợt tuyển.</span>
       </div>
     </div>
-    <a href="{% url 'recruitment:home' %}" class="small text-white-50">Xem đợt tuyển thành viên <i class="bi bi-arrow-right"></i></a>
+    <a href="{% url 'recruitment:home' %}" class="small text-white-50">Xem đợt tuyển thành viên {% kmg_icon "arrow-right" "sm" %}</a>
   </aside>
 
   <div class="auth-main">

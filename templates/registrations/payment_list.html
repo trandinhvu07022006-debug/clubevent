@@ -70,7 +70,7 @@
                     onsubmit="return confirm('Xác nhận đã nhận {{ g.total|vnd }}đ cho {{ g.tickets|length }} vé của giao dịch {{ g.ref }}?')">
                 {% csrf_token %}
                 <input type="hidden" name="q" value="{{ keyword }}">
-                <button class="btn btn-sm btn-success text-nowrap"><i class="bi bi-check2"></i> Đã nhận tiền</button>
+                <button class="btn btn-sm btn-success text-nowrap">{% kmg_icon "check" "sm" %} Đã nhận tiền</button>
               </form>
             </td>
           </tr>
