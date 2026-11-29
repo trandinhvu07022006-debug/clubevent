@@ -15,8 +15,8 @@
 |---|---|
 | Repository | `https://github.com/trandinhvu07022006-debug/clubevent` |
 | Nhánh làm việc | `feature/mysql-production-readiness` |
-| Commit nền tham chiếu (`HEAD`) | `0b5f68a5afe025c83b854ff98ea519fb5f8c9af2` *(thay đổi `SQL-TASK-01` đang ở working tree, chưa commit/merge để chờ kiểm duyệt)* |
-| CI tham chiếu trước đó | `46246333949` tại commit `01b97c5` |
+| Commit nền tham chiếu (`HEAD`) | `3b4d53b5745f04e0a138a3513addc346ac198ad2` *(bản vá cuối `SQL-TASK-01 — FINAL INTEGRITY PATCH` được commit tiếp trên nhánh này để chạy CI và bàn giao SHA mới)* |
+| CI tham chiếu trước bản vá | `46281605221` (4/4 jobs `success`) tại commit `3b4d53b` *(CI cho commit vá mới sẽ chạy ngay sau khi push lên `feature/mysql-production-readiness`)* |
 | Python | `3.14.7` (`.\venv\Scripts\python.exe`) |
 | Django | `5.2.17` |
 | SQLite | `3.50.4` |
@@ -91,9 +91,9 @@ Chi tiết quy trình tại [SQL_ROLLBACK_GUIDE.md](file:///D:/clubevent/clubeve
 | Production deploy check *(mô phỏng)* | `manage.py check --deploy --settings=config.settings` (`DEBUG=False`, `KMG_ENV=prod`, `USE_HTTPS=True`, `DB_ENGINE=mysql`) | `exit=0`, `0 issues` | — |
 | Backup/Restore & Scheduler | `.\venv\Scripts\python.exe -m unittest deployment/test_backup_restore.py deployment/test_scheduler.py -v` | `Ran 17 tests in 0.213s — OK (skipped=1)` *(symlink Windows)* | `deployment/mysql_backup.py`: `78%` |
 | KMG AI Eval | `.\venv\Scripts\python.exe manage.py evaluate_ai --with-migrate --settings=config.settings_test` | `exit=0` — `EVAL ĐẠT` (`dev 38/38`, `holdout 22/22`, `blind 50/50`, RAG `13/13` & `8/8`, Che PII `6/6`, p50=`0.10ms`, p95=`0.18ms`) | — |
-| Nhóm migration MySQL 8.4 *(chuyên biệt)* | `coverage run ... manage.py test core.test_mysql_migration_matrix core.test_importers_and_migration core.test_phase7_mysql_readiness --settings=config.settings_test --keepdb` | `Ran 34 tests in 22.962s — OK (skipped=1)` *(`DryRunBlockedOnSqliteTests` skip khi engine=`mysql`)* | `deployment/sqlite_to_mysql.py`: **90%** (`1131` stmts, `115` miss); `migrate_sqlite_to_mysql.py`: **100%** (`25/25`) |
-| Toàn bộ test suite trên **SQLite** | `coverage run --omit="*/migrations/*,*/test*.py" manage.py test --settings=config.settings_test` | `Ran 721 tests in 184.671s — OK (skipped=17)` *(test đòi MySQL skip trên SQLite)* | Tổng **78%** (`19,421` stmts, `4,243` miss, `96` file 100%, `--fail-under=78` **ĐẠT**) |
-| Toàn bộ test suite trên **MySQL 8.4.13** | `coverage run ... manage.py test --settings=config.settings_test --noinput` *(trên `test_kmg_ci` tạo mới sạch)* | `Ran 721 tests in 276.270s — OK (skipped=3)` | Tổng **80%** (`19,446` stmts, `3,930` miss, `97` file 100%, `--fail-under=78` **ĐẠT**); `deployment/sqlite_to_mysql.py`: **90%**; `migrate_sqlite_to_mysql.py`: **100%** |
+| Nhóm migration MySQL 8.4 *(chuyên biệt)* | `coverage run ... manage.py test core.test_mysql_migration_matrix core.test_importers_and_migration core.test_phase7_mysql_readiness --settings=config.settings_test --noinput` | `Ran 39 tests in 27.865s — OK (skipped=1)` *(`DryRunBlockedOnSqliteTests` skip khi engine=`mysql`; trước lượt bổ sung 2 subcase cuối)* | `deployment/sqlite_to_mysql.py`: `88%` (`1357` stmts, `166` miss) |
+| Toàn bộ test suite trên **SQLite** *(sau chỉnh sửa mã nguồn cuối)* | `coverage run --omit="*/migrations/*,*/test*.py" manage.py test --settings=config.settings_test` | `Ran 726 tests in 199.306s — OK (skipped=21)` *(`19` test đòi MySQL + `1` Redis + `1` symlink)* | Tổng **78%** (`19,647` stmts, `4,331` miss, `96` file 100%, `--fail-under=78` **ĐẠT**) |
+| Toàn bộ test suite trên **MySQL 8.4.13** *(sau chỉnh sửa mã nguồn cuối)* | `coverage run ... manage.py test --settings=config.settings_test --noinput` *(trên `test_kmg_ci` tạo mới sạch)* | `Ran 726 tests in 270.854s — OK (skipped=3)` | Tổng **80%** (`19,672` stmts, `3,967` miss, `97` file 100%, `--fail-under=78` **ĐẠT**); `deployment/sqlite_to_mysql.py`: **89%** (`1,357` stmts, `152` miss); `migrate_sqlite_to_mysql.py`: **100%** (`25/25`) |
 
 ---
 
@@ -177,4 +177,26 @@ Chi tiết quy trình tại [SQL_ROLLBACK_GUIDE.md](file:///D:/clubevent/clubeve
   - `docs/database/database_inventory.json`
   *(Tổng cộng **16** tệp: 4 tệp sửa đổi từ nhánh nền + 12 tệp tạo mới, gồm 1 file test ma trận, 10 file trong `docs/database/` và 1 báo cáo trong `docs/audit/`)*
 - **Commit message đề xuất:**
-  `sql: complete SQL-TASK-01 MySQL 8.4 audit, migration hardening, and 25-case matrix`
+  `sql: complete SQL-TASK-01 MySQL 8.4 audit, migration hardening, and 25-case matrix` *(đã commit tại `3b4d53b` với message `"Complete SQL-TASK-01 database migration integrity and MySQL integration tests"`, đạt CI `46281605221` 4/4 jobs `success`)*
+
+---
+
+## 10. Bản vá toàn vẹn cuối (`SQL-TASK-01 — FINAL INTEGRITY PATCH`, sau `3b4d53b`)
+
+Các lỗ hổng được phát hiện trong vòng kiểm duyệt sau `3b4d53b` đã được vá triệt để trong [deployment/sqlite_to_mysql.py](file:///D:/clubevent/clubevent/deployment/sqlite_to_mysql.py) và kiểm chứng bằng regression test tại [core/test_mysql_migration_matrix.py](file:///D:/clubevent/clubevent/core/test_mysql_migration_matrix.py):
+
+1. **`SQL-ERR-01` — Không bỏ qua cột nguồn có dữ liệu khi thiếu ở đích:**
+   - Bổ sung `_resolve_source_to_target_columns()` dùng chung cho cả dry-run và execute cùng bảng chính sách tường minh `APPROVED_EXTRA_SOURCE_COLUMN_POLICIES` (`EXCLUDE` / `REMAP`).
+   - Nếu cột nguồn không tồn tại ở MySQL đích, không có chính sách duyệt và có `>= 1` dòng `IS NOT NULL` -> chặn fail-closed ở cả dry-run và execute (`UnmappedSourceColumnWithData`).
+2. **`SQL-ERR-02` — Chuẩn hóa SHA-256 không nhập nhằng ranh giới & kiểu dữ liệu:**
+   - Thay cơ chế nối chuỗi `"|".join(...)` bằng `_canonical_cell_tuple()` (`[col, type_tag, normalized_value]`), `_canonical_row_bytes()` (JSON tuần tự hóa `sort_keys=True, ensure_ascii=False`) và `_update_row_sha256()` (khung độ dài big-endian 8 byte).
+   - Xác minh hai bản ghi `("a|S:b", "c")` và `("a", "b|S:c")` (lẫn cặp `int`/`str`, `None`/`"NULL"`, chuỗi chứa `\n`) cho digest SHA-256 khác biệt hoàn toàn trên cả SQLite và MySQL `8.4.13`.
+3. **`SQL-ERR-03` — Kiểm tra toàn bộ bảng nghiệp vụ đích & chặn tạo database lai:**
+   - Bổ sung `_all_target_business_tables()` và `_find_hybrid_nonempty_tables()` rà soát mọi bảng trên đích, kể cả bảng không tồn tại trong SQLite nguồn (`STATUS_REGENERATE`).
+   - Nếu bảng đích thiếu ở nguồn mà có dữ liệu nghiệp vụ (ngoài bootstrap hợp lệ và ngoài `APPROVED_HYBRID_REGENERATE_TABLES`), chặn cả `allow_nonempty=False` lẫn `allow_nonempty=True` (`HYBRID_TARGET_GUARD` / `HybridTargetDatabaseBlocked`).
+4. **Hàng rào xác minh danh tính & môi trường DB đích trước `EXECUTE`:**
+   - Trước cả khi mở cursor/truy vấn DB đích khi `EXECUTE`, `_validate_target_environment()` kiểm tra ngữ cảnh kiểm thử (`_is_test_execution_context()`) và chặn mọi DB không bắt đầu bằng `test_` hoặc nằm trong `PROTECTED_REAL_DATABASE_NAMES` / `NON_TEST_DATABASE_NAMES` (gồm `clubevent`, `kmg_prod`, `kmg_dev`, `kmg_staging`) và kiểm tra khớp `SELECT DATABASE() == NAME`.
+   - `allow_nonempty=True` tuyệt đối không thể vượt qua hàng rào `TARGET_ENVIRONMENT_GUARD`.
+5. **Xác minh hậu rollback sâu (`_snapshot_target_state` / `_verify_post_rollback_state`):**
+   - Trước transaction chụp đủ số dòng, hash nội dung từng bản ghi chuẩn hóa SHA-256 (`content_hashes`), `fk_orphans`, `finance_totals` và `@@FOREIGN_KEY_CHECKS` trên toàn bộ bảng đích; sau rollback đối chiếu toàn bộ các chiều này vào `report.rollback_verification` và `report.post_rollback_verified`.
+   - Test `SQL-T19`/`T20`/`T23` xác minh bản ghi `FundCategory` (`CANARY-KEEP`) + `User` + `DepartmentMembership` kèm khóa ngoại `user`/`department` và `@@FOREIGN_KEY_CHECKS=1` được bảo toàn nguyên vẹn 100% sau rollback.

@@ -26,6 +26,8 @@ from deployment.sqlite_to_mysql import (
     STATUS_EXCLUDED_APPROVED,
     STATUS_MIGRATE,
     STATUS_REMAP,
+    _canonical_row_bytes,
+    _update_row_sha256,
     backup_sqlite_source,
     run_sqlite_to_mysql_migration,
 )
@@ -637,13 +639,27 @@ class RealMySqlMigrationMatrixTests(TransactionTestCase):
 
     # SQL-T19, SQL-T20, SQL-T23: Real post-INSERT rollback & reconciliation mismatch rollback
     def test_sql_t19_t20_t23_real_rollback_after_insert_preserves_pre_state(self):
-        from accounts.models import User
+        from accounts.models import Role, User
         from finance.models import FundCategory
+        from organization.models import Department, DepartmentMembership, DeptMembershipStatus
+        from organization.services import bootstrap_organization_catalog
         from registrations.models import Ticket
 
-        # Tạo trạng thái trước migration (canary) để chứng minh rollback giữ nguyên 100% trạng thái cũ (SQL-T23)
-        FundCategory.objects.create(code="CANARY-KEEP", name="Giữ nguyên sau rollback", tx_type="INCOME")
+        # Tạo trạng thái có quan hệ FK + nội dung cụ thể trước migration để kiểm chứng rollback sâu (SQL-T23 + Item 5)
+        bootstrap_organization_catalog()
+        canary_fc = FundCategory.objects.create(code="CANARY-KEEP", name="Giữ nguyên sau rollback", tx_type="INCOME")
+        pre_user = User.objects.create_user(username="canary_pre_u", password="StrongPassword!123", role=Role.MEMBER)
+        pre_dept = Department.objects.filter(is_active=True).order_by("id").first()
+        self.assertIsNotNone(pre_dept)
+        pre_dm = DepartmentMembership.objects.create(
+            user=pre_user,
+            department=pre_dept,
+            status=DeptMembershipStatus.ACTIVE,
+            note="Canary pre-rollback",
+        )
         pre_fc_count = FundCategory.objects.count()
+        pre_user_count = User.objects.count()
+        pre_dm_count = DepartmentMembership.objects.count()
 
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             tmp_dir = Path(tmp)
@@ -671,10 +687,19 @@ class RealMySqlMigrationMatrixTests(TransactionTestCase):
             self.assertGreater(observed.get("tickets_written", 0), 0)
             self.assertFalse(rep_t19.ok)
             self.assertTrue(rep_t19.post_rollback_verified)
-            self.assertEqual(User.objects.count(), 0)
+            self.assertTrue(rep_t19.rollback_verification.get("counts_match"))
+            self.assertTrue(rep_t19.rollback_verification.get("content_hashes_match"))
+            self.assertTrue(rep_t19.rollback_verification.get("relationships_intact"))
+            self.assertTrue(rep_t19.rollback_verification.get("foreign_key_checks_restored"))
+            self.assertEqual(User.objects.count(), pre_user_count)
             self.assertEqual(Ticket.objects.count(), 0)
             self.assertEqual(FundCategory.objects.count(), pre_fc_count)
-            self.assertTrue(FundCategory.objects.filter(code="CANARY-KEEP").exists())
+            self.assertEqual(FundCategory.objects.get(pk=canary_fc.pk).name, "Giữ nguyên sau rollback")
+            self.assertEqual(DepartmentMembership.objects.count(), pre_dm_count)
+            pre_dm_after = DepartmentMembership.objects.select_related("user", "department").get(pk=pre_dm.pk)
+            self.assertEqual(pre_dm_after.user.username, "canary_pre_u")
+            self.assertEqual(pre_dm_after.department.code, pre_dept.code)
+            self.assertEqual(pre_dm_after.note, "Canary pre-rollback")
             # Xác minh FOREIGN_KEY_CHECKS đã được khôi phục về 1
             with connection.cursor() as cur:
                 cur.execute("SELECT @@FOREIGN_KEY_CHECKS")
@@ -691,7 +716,8 @@ class RealMySqlMigrationMatrixTests(TransactionTestCase):
             self.assertFalse(rep_t20.ok)
             self.assertEqual(rep_t20.failed_stage, "RECONCILE_FINANCE")
             self.assertTrue(rep_t20.post_rollback_verified)
-            self.assertEqual(User.objects.count(), 0)
+            self.assertTrue(rep_t20.rollback_verification.get("content_hashes_match"))
+            self.assertEqual(User.objects.count(), pre_user_count)
             self.assertTrue(FundCategory.objects.filter(code="CANARY-KEEP").exists())
 
     # SQL-T21
@@ -866,7 +892,255 @@ class RealMySqlMigrationMatrixTests(TransactionTestCase):
             self.assertFalse(rep_hash_err.ok)
             self.assertEqual(rep_hash_err.failed_stage, "RECONCILE_CONTENT_HASH")
             self.assertTrue(rep_hash_err.post_rollback_verified)
+            self.assertTrue(rep_hash_err.rollback_verification.get("content_hashes_match"))
             self.assertEqual(ClubKnowledge.objects.get(pk=701).title, "Legacy KB")
+
+    # SQL-ERR-01: Cột nguồn legacy có dữ liệu nhưng thiếu ở đích
+    def test_sql_err_01_extra_legacy_column_with_data_blocked_unless_approved_policy(self):
+        from finance.models import FundCategory
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            tmp_dir = Path(tmp)
+            now_str = timezone.now().strftime("%Y-%m-%d %H:%M:%S.%f")
+            src = tmp_dir / "legacy_extra_col.sqlite3"
+            con = sqlite3.connect(str(src))
+            con.execute(
+                "CREATE TABLE finance_fundcategory ("
+                "id INTEGER PRIMARY KEY, code TEXT, name TEXT, tx_type TEXT, "
+                "legacy_desc TEXT, is_active INTEGER, display_order INTEGER, created_at TEXT)"
+            )
+            con.execute(
+                "INSERT INTO finance_fundcategory VALUES (801, 'LEG1', 'Quỹ cũ', 'INCOME', 'Dữ liệu legacy quan trọng', 1, 1, ?)",
+                (now_str,),
+            )
+            con.commit()
+            con.close()
+
+            # Không có chính sách -> chặn cả dry-run và execute (không được âm thầm bỏ qua!)
+            rep_dry = run_sqlite_to_mysql_migration(source_sqlite=src, dry_run=True)
+            self.assertFalse(rep_dry.ok)
+            self.assertTrue(any("SQL-ERR-01" in e or "legacy_desc" in e for e in rep_dry.errors), rep_dry.errors)
+
+            rep_exec = run_sqlite_to_mysql_migration(
+                source_sqlite=src, dry_run=False, backup_dir=tmp_dir / "bkp1", allow_nonempty=False
+            )
+            self.assertFalse(rep_exec.ok)
+            self.assertEqual(FundCategory.objects.count(), 0)
+
+            # Khi có chính sách REMAP được phê duyệt -> nạp nguyên vẹn sang `description` & khớp SHA-256
+            with patch.dict(
+                "deployment.sqlite_to_mysql.APPROVED_EXTRA_SOURCE_COLUMN_POLICIES",
+                {("finance_fundcategory", "legacy_desc"): {"action": "REMAP", "target_col": "description", "reason": "Merged field"}},
+            ):
+                rep_remap = run_sqlite_to_mysql_migration(
+                    source_sqlite=src, dry_run=False, backup_dir=tmp_dir / "bkp2", allow_nonempty=False
+                )
+            self.assertTrue(rep_remap.ok, rep_remap.errors)
+            fc = FundCategory.objects.get(pk=801)
+            self.assertEqual(fc.description, "Dữ liệu legacy quan trọng")
+            self.assertTrue(rep_remap.content_reconciliation["finance_fundcategory"]["content_match"])
+
+            # Khi có chính sách EXCLUDE được phê duyệt -> loại trừ có kiểm soát cột dư & ghi nhận audit
+            src_excl = tmp_dir / "legacy_extra_exclude.sqlite3"
+            ce = sqlite3.connect(str(src_excl))
+            ce.execute(
+                "CREATE TABLE finance_fundcategory ("
+                "id INTEGER PRIMARY KEY, code TEXT, name TEXT, tx_type TEXT, "
+                "description TEXT, legacy_note TEXT, is_active INTEGER, display_order INTEGER, created_at TEXT)"
+            )
+            ce.execute(
+                "INSERT INTO finance_fundcategory VALUES (802, 'LEG2', 'Quỹ loại trừ', 'INCOME', 'Mô tả chuẩn', 'Ghi chú bỏ qua', 1, 2, ?)",
+                (now_str,),
+            )
+            ce.commit()
+            ce.close()
+            with patch.dict(
+                "deployment.sqlite_to_mysql.APPROVED_EXTRA_SOURCE_COLUMN_POLICIES",
+                {("finance_fundcategory", "legacy_note"): {"action": "EXCLUDE", "reason": "Deprecated legacy note"}},
+            ):
+                rep_excl = run_sqlite_to_mysql_migration(
+                    source_sqlite=src_excl, dry_run=False, backup_dir=tmp_dir / "bkp3", allow_nonempty=True
+                )
+            self.assertTrue(rep_excl.ok, rep_excl.errors)
+            self.assertEqual(rep_excl.column_policy_actions["finance_fundcategory"][0]["action"], "EXCLUDE")
+            self.assertEqual(FundCategory.objects.get(pk=802).description, "Mô tả chuẩn")
+
+            # Các nhánh chính sách không hợp lệ & cột NULL toàn bộ phát cảnh báo
+            src_null = tmp_dir / "legacy_extra_null.sqlite3"
+            cn = sqlite3.connect(str(src_null))
+            cn.execute(
+                "CREATE TABLE finance_fundcategory ("
+                "id INTEGER PRIMARY KEY, code TEXT, name TEXT, tx_type TEXT, "
+                "description TEXT, empty_legacy TEXT, is_active INTEGER, display_order INTEGER, created_at TEXT)"
+            )
+            cn.execute(
+                "INSERT INTO finance_fundcategory VALUES (803, 'LEG3', 'Quỹ null', 'INCOME', '', NULL, 1, 3, ?)",
+                (now_str,),
+            )
+            cn.commit()
+            cn.close()
+            rep_null_warn = run_sqlite_to_mysql_migration(source_sqlite=src_null, dry_run=True)
+            self.assertTrue(rep_null_warn.ok, rep_null_warn.errors)
+            self.assertTrue(any("empty_legacy" in w for w in rep_null_warn.warnings), rep_null_warn.warnings)
+
+            for bad_pol in (
+                {"action": "REMAP", "target_col": "nonexistent_col"},
+                {"action": "REMAP", "target_col": "code"},
+                {"action": "INVALID_OP"},
+            ):
+                with patch.dict(
+                    "deployment.sqlite_to_mysql.APPROVED_EXTRA_SOURCE_COLUMN_POLICIES",
+                    {("finance_fundcategory", "empty_legacy"): bad_pol},
+                ):
+                    rep_bp = run_sqlite_to_mysql_migration(source_sqlite=src_null, dry_run=True)
+                self.assertFalse(rep_bp.ok)
+
+    # SQL-ERR-02 (MySQL thực tế): Kiểm chứng 2 bản ghi ("a|S:b", "c") và ("a", "b|S:c") cho digest khác nhau
+    def test_sql_err_02_real_mysql_pipe_delimiter_pair_distinct_digests(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            tmp_dir = Path(tmp)
+            now_str = timezone.now().strftime("%Y-%m-%d %H:%M:%S.%f")
+
+            def make_src(fname: str, code_val: str, name_val: str) -> Path:
+                p = tmp_dir / fname
+                c = sqlite3.connect(str(p))
+                c.execute(
+                    "CREATE TABLE finance_fundcategory ("
+                    "id INTEGER PRIMARY KEY, code TEXT, name TEXT, tx_type TEXT, "
+                    "description TEXT, is_active INTEGER, display_order INTEGER, created_at TEXT)"
+                )
+                c.execute(
+                    "INSERT INTO finance_fundcategory VALUES (901, ?, ?, 'INCOME', '', 1, 1, ?)",
+                    (code_val, name_val, now_str),
+                )
+                c.commit()
+                c.close()
+                return p
+
+            s1 = make_src("p1.sqlite3", "a|S:b", "c")
+            s2 = make_src("p2.sqlite3", "a", "b|S:c")
+            r1 = run_sqlite_to_mysql_migration(source_sqlite=s1, dry_run=False, backup_dir=tmp_dir / "b1", allow_nonempty=True)
+            r2 = run_sqlite_to_mysql_migration(source_sqlite=s2, dry_run=False, backup_dir=tmp_dir / "b2", allow_nonempty=True)
+            self.assertTrue(r1.ok, r1.errors)
+            self.assertTrue(r2.ok, r2.errors)
+            d1 = r1.content_reconciliation["finance_fundcategory"]["target_digest"]
+            d2 = r2.content_reconciliation["finance_fundcategory"]["target_digest"]
+            self.assertNotEqual(d1, d2)
+
+    # SQL-ERR-03: Kiểm tra toàn bộ bảng nghiệp vụ đích kể cả bảng thiếu ở nguồn, chặn tạo DB lai
+    def test_sql_err_03_hybrid_target_table_missing_from_source_blocked(self):
+        from events.models import Event, EventStatus
+
+        now = timezone.now()
+        Event.objects.create(
+            name="Sự kiện đã tồn tại ở đích",
+            location="KMA",
+            starts_at=now + timedelta(days=3),
+            register_deadline=now + timedelta(days=2),
+            status=EventStatus.OPEN,
+        )
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            tmp_dir = Path(tmp)
+            src = tmp_dir / "partial_only_fund.sqlite3"
+            con = sqlite3.connect(str(src))
+            con.execute(
+                "CREATE TABLE finance_fundcategory ("
+                "id INTEGER PRIMARY KEY, code TEXT, name TEXT, tx_type TEXT, "
+                "description TEXT, is_active INTEGER, display_order INTEGER, created_at TEXT)"
+            )
+            con.execute(
+                "INSERT INTO finance_fundcategory VALUES (910, 'PART1', 'Nguồn một phần', 'INCOME', '', 1, 1, ?)",
+                (now.strftime("%Y-%m-%d %H:%M:%S.%f"),),
+            )
+            con.commit()
+            con.close()
+
+            # Chặn cả allow_nonempty=False lẫn allow_nonempty=True vì `events_event` không có trong nguồn SQLite
+            rep_no = run_sqlite_to_mysql_migration(
+                source_sqlite=src, dry_run=False, backup_dir=tmp_dir / "b1", allow_nonempty=False
+            )
+            self.assertFalse(rep_no.ok)
+            self.assertIn("events_event", rep_no.failed_tables)
+
+            rep_yes = run_sqlite_to_mysql_migration(
+                source_sqlite=src, dry_run=False, backup_dir=tmp_dir / "b2", allow_nonempty=True
+            )
+            self.assertFalse(rep_yes.ok)
+            self.assertEqual(rep_yes.failed_stage, "HYBRID_TARGET_GUARD")
+            self.assertEqual(rep_yes.error_type, "HybridTargetDatabaseBlocked")
+            self.assertEqual(Event.objects.count(), 1)
+
+    # Hàng rào xác minh danh tính & môi trường DB đích trước EXECUTE
+    def test_target_environment_guard_blocks_real_db_even_with_allow_nonempty(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            tmp_dir = Path(tmp)
+            src = self._copy_master(tmp_dir)
+            # Đảm bảo kết nối hiện tại đang trỏ tới DB kiểm thử cách ly trước khi patch NAME
+            connection.ensure_connection()
+            orig_cfg = dict(connection.settings_dict)
+
+            # 1) DB thật `clubevent` + allow_nonempty=True -> bị chặn trước cả khi mở cursor/query DB
+            with patch.dict(connection.settings_dict, {**orig_cfg, "NAME": "clubevent"}):
+                rep_real = run_sqlite_to_mysql_migration(
+                    source_sqlite=src,
+                    dry_run=False,
+                    backup_dir=tmp_dir / "bkp_real",
+                    allow_nonempty=True,
+                )
+            self.assertFalse(rep_real.ok)
+            self.assertEqual(rep_real.failed_stage, "TARGET_ENVIRONMENT_GUARD")
+            self.assertEqual(rep_real.error_type, "ProtectedDatabaseBlocked")
+
+            # 2) DB tên `test_wrong_target` nhưng SELECT DATABASE() thực là `test_kmg_ci` -> lệch danh tính
+            with patch.dict(connection.settings_dict, {**orig_cfg, "NAME": "test_wrong_target"}):
+                rep_id = run_sqlite_to_mysql_migration(
+                    source_sqlite=src,
+                    dry_run=False,
+                    backup_dir=tmp_dir / "bkp_id",
+                    allow_nonempty=True,
+                )
+            self.assertFalse(rep_id.ok)
+            self.assertEqual(rep_id.failed_stage, "TARGET_ENVIRONMENT_GUARD", rep_id.errors)
+            self.assertEqual(
+                rep_id.error_type,
+                "TargetDatabaseIdentityMismatch",
+                f"env={rep_id.target_env_info} errors={rep_id.errors}",
+            )
+
+            # 3) Kể cả ngoài chế độ test, DB `clubevent` / `KMG_ENV=prod` vẫn bị chặn nếu thiếu xác nhận đặc biệt
+            with (
+                patch("deployment.sqlite_to_mysql._is_test_execution_context", return_value=False),
+                patch.dict(connection.settings_dict, {**orig_cfg, "NAME": "clubevent"}),
+                override_settings(KMG_ENV="prod"),
+            ):
+                rep_prod = run_sqlite_to_mysql_migration(
+                    source_sqlite=src,
+                    dry_run=False,
+                    backup_dir=tmp_dir / "bkp_prod",
+                    allow_nonempty=True,
+                )
+            self.assertFalse(rep_prod.ok)
+            self.assertEqual(rep_prod.failed_stage, "TARGET_ENVIRONMENT_GUARD")
+            self.assertEqual(rep_prod.error_type, "ProtectedDatabaseBlocked")
+
+
+class CanonicalHashCollisionRegressionTests(TestCase):
+    """Kiểm thử hồi quy biểu diễn SHA-256 không nhập nhằng trên mọi backend (`SQL-ERR-02`)."""
+
+    def test_sql_err_02_unambiguous_hash_no_pipe_or_newline_collision(self):
+        def row_digest(cols: list[str], vals: tuple[Any, ...]) -> str:
+            h = hashlib.sha256()
+            _update_row_sha256(h, _canonical_row_bytes(cols, vals, {}))
+            return h.hexdigest()
+
+        d_left = row_digest(["c1", "c2"], ("a|S:b", "c"))
+        d_right = row_digest(["c1", "c2"], ("a", "b|S:c"))
+        self.assertNotEqual(d_left, d_right)
+
+        # Khác biệt kiểu dữ liệu int vs str, None vs "NULL", xuống dòng giữa các trường
+        self.assertNotEqual(row_digest(["c1", "c2"], (123, "x")), row_digest(["c1", "c2"], ("123", "x")))
+        self.assertNotEqual(row_digest(["c1", "c2"], (None, "x")), row_digest(["c1", "c2"], ("NULL", "x")))
+        self.assertNotEqual(row_digest(["c1", "c2"], ("x\ny", "z")), row_digest(["c1", "c2"], ("x", "y\nz")))
 
 
 class DryRunBlockedOnSqliteTests(TestCase):

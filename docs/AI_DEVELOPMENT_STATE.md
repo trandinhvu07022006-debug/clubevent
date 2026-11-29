@@ -5,20 +5,18 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 ---
 
 ## 1. Trạng thái hệ thống hiện tại
-- **Cập nhật lần cuối:** 2026-11-29 (Antigravity — hoàn tất phần triển khai kỹ thuật **KMG SQL ONLY — `SQL-TASK-01` (`SQL-G0`..`SQL-G7` VERIFIED)** trên nhánh `feature/mysql-production-readiness` tại working tree trên nền `0b5f68a`; chờ kiểm duyệt độc lập của ChatGPT & quyết định nghiệm thu của Chủ dự án cho cổng `SQL-G8`; xem [18_SQL_INTEGRITY_REPORT.md](file:///D:/clubevent/clubevent/docs/audit/18_SQL_INTEGRITY_REPORT.md))
+- **Cập nhật lần cuối:** 2026-11-29 (Antigravity — hoàn tất **KMG SQL ONLY — `SQL-TASK-01` + bản vá toàn vẹn cuối `SQL-ERR-01..03`, hàng rào DB đích & xác minh hậu rollback sâu** trên nhánh `feature/mysql-production-readiness`, nền `3b4d53b` / CI xanh `46281605221`; xem [18_SQL_INTEGRITY_REPORT.md](file:///D:/clubevent/clubevent/docs/audit/18_SQL_INTEGRITY_REPORT.md))
 - **Thư mục gốc dự án:** `D:\clubevent\clubevent`
-- **Nhánh Git hiện hành:** `feature/mysql-production-readiness` (nền `0b5f68a5afe025c83b854ff98ea519fb5f8c9af2`).
+- **Nhánh Git hiện hành:** `feature/mysql-production-readiness` (nền `3b4d53b5745f04e0a138a3513addc346ac198ad2`).
 - **Phần cứng dev:** Intel Core i5-12500H (12 nhân / 16 luồng), RAM 16 GB DDR4-3200 (`16,869,548,032` bytes), NVIDIA GeForce RTX 3050 Laptop GPU (**4 GB VRAM**, `4,293,918,720` bytes) + Intel Iris Xe Graphics.
 - **Môi trường kiểm thử:** Python `3.14.7` (`.\venv\Scripts\python.exe`), Django `5.2.17`, SQLite `3.50.4` / `LocMemCache` và **MySQL `8.4.13`** cô lập tại `test_kmg_ci` (`InnoDB`, `utf8mb4_0900_ai_ci`, `PyMySQL 2.2.8`); chưa cài Docker Desktop, Redis Server, Playwright và Ollama tại máy dev Windows. Tuyệt đối cách ly khỏi DB `clubevent` và `db.sqlite3`.
 
-### Kết quả kiểm chứng sau lượt chỉnh sửa mã nguồn cuối cùng (`SQL-TASK-01`)
+### Kết quả kiểm chứng sau bản vá cuối (`SQL-TASK-01 — FINAL INTEGRITY PATCH`)
 - `.\venv\Scripts\python.exe -m compileall -q .`: exit `0`.
 - `.\venv\Scripts\python.exe manage.py check --settings=config.settings_test`: **0 issues (0 silenced)** (exit `0`).
 - `.\venv\Scripts\python.exe manage.py makemigrations --check --dry-run --settings=config.settings_test`: **No changes detected** (exit `0`).
-- `.\venv\Scripts\python.exe manage.py check --deploy --settings=config.settings` *(mô phỏng `DEBUG=False`, `KMG_ENV=prod`, `DB_ENGINE=mysql`, `USE_HTTPS=True`, `ALLOW_DEMO_SEED=False`, biến môi trường tạm)*: **0 issues (0 silenced)** (exit `0`).
-- **SQLite (`config.settings_test`)**: `Ran 721 tests in 184.671s — OK (skipped=17)`; tổng coverage **78%** (`19,421` stmts, `4,243` miss, `96` file đạt 100%, `--fail-under=78` ĐẠT).
-- **MySQL `8.4.13` cô lập (`test_kmg_ci`, tạo mới sạch không `--keepdb`)**: `Ran 721 tests in 276.270s — OK (skipped=3)`; tổng coverage **80%** (`19,446` stmts, `3,930` miss, `97` file đạt 100%, `--fail-under=78` ĐẠT); trong đó `deployment/sqlite_to_mysql.py` đạt **90%** (`1,131` stmts, `115` miss), `core/management/commands/migrate_sqlite_to_mysql.py` đạt **100%** (`25/25`), `deployment/mysql_backup.py` đạt **78%** (`111` stmts, `24` miss).
-- **Nhóm migration SQL chuyên biệt trên MySQL `8.4.13`** (`core.test_mysql_migration_matrix`, `core.test_importers_and_migration`, `core.test_phase7_mysql_readiness` với `--keepdb`): `Ran 34 tests in 22.962s — OK (skipped=1)` *(gồm ma trận `SQL-T01`..`SQL-T25`, rollback thật sau `INSERT`, natural-key mapping, collation `đ`/`d`, đối soát SHA-256)*.
+- **SQLite (`config.settings_test`)**: `Ran 726 tests in 199.306s — OK (skipped=21)`; tổng coverage **78%** (`19,647` stmts, `4,331` miss, `96` file đạt 100%, `--fail-under=78` ĐẠT).
+- **MySQL `8.4.13` cô lập (`test_kmg_ci`, tạo mới sạch không `--keepdb`)**: `Ran 726 tests in 270.854s — OK (skipped=3)`; tổng coverage **80%** (`19,672` stmts, `3,967` miss, `97` file đạt 100%, `--fail-under=78` ĐẠT); trong đó `deployment/sqlite_to_mysql.py` đạt **89%** (`1,357` stmts, `152` miss), `core/management/commands/migrate_sqlite_to_mysql.py` đạt **100%** (`25/25`), `deployment/mysql_backup.py` đạt **78%** (`111` stmts, `24` miss).
 - `.\venv\Scripts\python.exe manage.py evaluate_ai --with-migrate --settings=config.settings_test`: **EVAL ĐẠT** (`dev` **38/38**, `holdout` **22/22**, `blind` **50/50**, RAG `dev` **13/13**, `holdout` **8/8**, Che PII **6/6**, Fallback đạt, Bảo mật & Music/Companion **7/7**, p50=`0.10ms`, p95=`0.18ms`).
 - `.\venv\Scripts\python.exe -m unittest deployment/test_backup_restore.py deployment/test_scheduler.py -v`: **Ran 17 tests in 0.213s — OK (`skipped=1` symlink Windows)**.
 - **Codex CLI:** Bỏ qua theo chỉ đạo trực tiếp của người dùng (`"bỏ qua codex và bạn hoàn thiện nốt công việc còn lại đi"`).

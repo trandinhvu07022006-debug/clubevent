@@ -31,12 +31,16 @@
 | **SQL-T24** | Bảng nguồn rỗng | `test_sql_t24_empty_source_tables_handled_cleanly` | Đồng bộ đúng `0` dòng (gồm xóa bootstrap `pages_clubofficer` nếu nguồn rỗng) | **PASS** |
 | **SQL-T25** | Kiểm tra tài liệu và file | `test_sql_t03_full_real_mysql_migration_and_domain_verification` | Tệp `MEDIA_ROOT`/`PRIVATE_VAULT_ROOT`, SHA-256 và `can_access_document` hợp lệ | **PASS** |
 
-## Kiểm thử Bổ trợ Bổ sung
+## Kiểm thử Bổ trợ Bổ sung & Vá Tính Toàn vẹn (`SQL-ERR-01` .. `SQL-ERR-03`)
 - `test_dry_run_catches_bad_json_decimal_int_datetime_check_and_iv`: Xác nhận dry-run bắt lỗi cú pháp JSON, vượt `DECIMAL(12,0)`, số âm ở cột unsigned, định dạng DateTime sai, vi phạm `CHECK fin_confirmed_independent_checker`, và `iv_nonce` < 12 byte.
 - `test_cli_migrate_sqlite_to_mysql_command_dry_run_execute_and_error`: Xác nhận lệnh CLI `manage.py migrate_sqlite_to_mysql` xuất JSON report và trả `CommandError` khi lỗi.
-- `test_legacy_sqlite_missing_json_default_cols_and_reconcile_mismatch_branches`: Xác nhận từ chối fail-closed nếu thiếu cột bắt buộc không có model default (`aiassist_clubknowledge.source_note`), nạp thành công nếu chỉ thiếu cột có model default (kể cả `JSONField`), và kích hoạt rollback ở `RECONCILE_CONTENT_HASH` khi nội dung đích bị biến đổi trước commit.
+- `test_legacy_sqlite_missing_json_default_cols_and_reconcile_mismatch_branches`: Xác nhận từ chối fail-closed nếu thiếu cột bắt buộc không có model default (`aiassist_clubknowledge.source_note`), nạp thành công nếu chỉ thiếu cột có model default (kể cả `JSONField`), kích hoạt rollback ở `RECONCILE_CONTENT_HASH` khi nội dung đích bị biến đổi trước commit và kiểm tra `rollback_verification`.
+- `test_sql_err_01_extra_legacy_column_with_data_blocked_unless_approved_policy`: Chặn cột nguồn legacy có dữ liệu nhưng thiếu ở MySQL đích (`SQL-ERR-01`); xác minh chính sách `REMAP` và `EXCLUDE` được phê duyệt và chặn chính sách sai.
+- `test_sql_err_02_real_mysql_pipe_delimiter_pair_distinct_digests` & `CanonicalHashCollisionRegressionTests.test_sql_err_02_unambiguous_hash_no_pipe_or_newline_collision`: Xác nhận hai bản ghi `("a|S:b", "c")` và `("a", "b|S:c")` (cùng cặp int/str, None/`"NULL"`, `\n`) tạo digest SHA-256 phân biệt tuyệt đối bằng `_canonical_row_bytes` (JSON chuẩn hóa kèm mã kiểu + độ dài 8-byte).
+- `test_sql_err_03_hybrid_target_table_missing_from_source_blocked`: Kiểm tra toàn bộ bảng nghiệp vụ đích kể cả bảng thiếu ở nguồn SQLite (`events_event`); chặn ghi đè/tạo database lai cả khi bật `allow_nonempty=True` (`HYBRID_TARGET_GUARD`).
+- `test_target_environment_guard_blocks_real_db_even_with_allow_nonempty`: Chặn thao tác EXECUTE vào `clubevent` / DB thật / lệch `SELECT DATABASE()` / `KMG_ENV=prod` trước cả khi truy vấn bảng dữ liệu, không cho `allow_nonempty=True` vượt hàng rào.
 - `DryRunBlockedOnSqliteTests.test_dry_run_on_non_mysql_marks_blocked_no_mysql`: Xác nhận trên SQLite không báo sai rằng schema MySQL đã đạt (`BLOCKED_NO_MYSQL`).
 
-## Tổng hợp kết quả thực thi sau chỉnh sửa cuối
-- Bộ test SQLite (`config.settings_test`): `721` tests OK (`skipped=17` bài test đòi MySQL thật), coverage tổng `78%`.
-- Bộ test MySQL `8.4.13` (`test_kmg_ci`, tạo mới sạch không `--keepdb`): `721` tests OK (`skipped=3`), coverage tổng `80%`, `deployment/sqlite_to_mysql.py` đạt `90%`, `core/management/commands/migrate_sqlite_to_mysql.py` đạt `100%`.
+## Tổng hợp kết quả thực thi sau bản vá cuối cùng (`SQL-TASK-01 — FINAL INTEGRITY PATCH`)
+- Bộ test SQLite (`config.settings_test`): `726` tests OK (`skipped=21`), coverage tổng `78%`.
+- Bộ test MySQL `8.4.13` (`test_kmg_ci`, tạo mới sạch không `--keepdb`): `726` tests OK (`skipped=3`), coverage tổng `80%`, `deployment/sqlite_to_mysql.py` đạt `89%` (`1,357` stmts, `152` miss), `core/management/commands/migrate_sqlite_to_mysql.py` đạt `100%`.
