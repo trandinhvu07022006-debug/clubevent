@@ -15,22 +15,27 @@
 
 ## Cổng nghiệm thu
 
-| Cổng | Trạng thái | Commit / bằng chứng | Tồn đọng | Người xác nhận |
+Mốc kiểm thử đầy đủ `f5be5e8eb7e7105a1bb3227009ffb40ccef28605`. [CI 46373828130](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46373828130)
+
+| Cổng | Trạng thái | Commit và bằng chứng | Tồn đọng | Người xác nhận |
 |---|---|---|---|---|
-| DATA-G0 | VERIFIED | `6149c2a`, CI 46362589111 và phê duyệt đóng ở `6abb598`. | — | ChatGPT, Chủ dự án |
-| DATA-G1 | VERIFIED | Manifest và test đối chiếu 112 bảng với Django và schema sạch. | Nguồn dữ liệu thật đang AWAITING_DATA. | Codex |
-| DATA-G2 | VERIFIED | Hợp đồng và 10 mẫu CSV/XLSX, test header/kiểu/enum/định danh. | Chủ sở hữu nguồn thật chờ xác nhận. | Codex |
-| DATA-G3 | LOCAL_PASS | Hàng rào DB cách ly, token, idempotency và rollback sau ghi. | Bằng chứng CI theo nhánh. | Codex |
-| DATA-G4 | LOCAL_PASS | Smoke lặp và medium với dữ liệu tổng hợp. Xem báo cáo đối soát. | Full staging chờ địa điểm cách ly phù hợp. | Codex |
-| DATA-G5 | AWAITING_CI | Bộ test trên nhánh và CI MySQL/Redis có ngưỡng coverage chính xác. | CI nhánh và coverage sau push. | Codex |
-| DATA-G6 | AWAITING_INDEPENDENT_REVIEW | Tài liệu TASK 02, manifest và kết quả đối soát. | ChatGPT review độc lập, Chủ dự án quyết định cuối. | ChatGPT / Chủ dự án |
+| DATA-G0 | VERIFIED | `6149c2a`, CI 46362589111 và hồ sơ chủ dự án phê duyệt đóng ở `6abb598`. | — | ChatGPT và Chủ dự án |
+| DATA-G1 | VERIFIED | `f5be5e8` · Manifest và test đối chiếu 112 bảng với Django và schema sạch. | Nguồn thật ở AWAITING_DATA. | Codex |
+| DATA-G2 | VERIFIED | `f5be5e8` · Hợp đồng, ánh xạ, 10 mẫu CSV/XLSX và test header, kiểu, enum, định danh. | Chủ sở hữu thực tế của từng nguồn chờ xác nhận. | Codex |
+| DATA-G3 | PASS | `f5be5e8` · Hàng rào đích cách ly, phê duyệt theo trạng thái, idempotency và rollback sau khi ghi. Bộ hồi quy SQLite/MySQL đều đạt. | — | Codex |
+| DATA-G4 | PASS | `f5be5e8` · Smoke, smoke lặp và medium trên ba database MySQL 8.4.13 cách ly. [Đối soát](../database/data_readiness/DATA_RECONCILIATION_REPORT.md) | Full staging SKIP theo giới hạn hạ tầng. | Codex |
+| DATA-G5 | PASS | `f5be5e8` · 4/4 job. SQLite chạy 753 test (29 skip). MySQL 8.4 + Redis chạy 753 test (1 skip). Coverage toàn hệ thống 80%, migration 90,72% (1.271/1.401 dòng) và importer 91,36% (518/567 dòng). [CI 46373828130](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46373828130) | — | Codex |
+| DATA-G6 | AWAITING_INDEPENDENT_REVIEW | `f5be5e8` · Hồ sơ, manifest, ma trận, kết quả đối soát và quy trình rollback. [Danh sách 30 tệp TASK 02](https://github.com/trandinhvu07022006-debug/clubevent/compare/6abb5981e6eeb2263aeecb69ac16102628d9cc37...f5be5e8eb7e7105a1bb3227009ffb40ccef28605) | ChatGPT kiểm duyệt độc lập và Chủ dự án quyết định nghiệm thu. | ChatGPT và Chủ dự án |
 
-## Kiểm thử cục bộ
+## Kiểm thử và đối soát
 
-Django system check đạt, kiểm tra migration báo không có thay đổi. Bộ importer chạy 29 test trên cả hai hệ quản trị. SQLite bỏ qua 3 test dành riêng cho MySQL; MySQL 8.4.13 chạy đủ 29 test. Coverage importer trên MySQL đạt 91,36% (518/567 dòng).
+- **PASS** Django system check và kiểm tra không phát sinh migration. Bộ hồi quy importer và Phase 7 có 33 test trên mỗi hệ, SQLite skip 3 ca dành riêng cho MySQL. Coverage importer ở lượt MySQL cục bộ đạt 91,36% (518/567 dòng).
+- **PASS** CI đầy đủ 4/4 job, gồm SQLite, MySQL 8.4 + Redis 7, Docker và Playwright. Hai test Phase 7 từng kỳ vọng ghi một phần và ghi ở dry-run đã được cập nhật để xác minh lô lỗi không ghi, execute cần phê duyệt, bổ nhiệm có actor và chạy lại giữ nguyên số bản ghi. [CI 46373828130](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46373828130)
+- **PASS** Qua hai lượt của mỗi quy mô có 10 dòng hợp lệ, gồm 5 dòng tạo mới, 0 cập nhật và 5 dòng bỏ qua. Cả 5 dòng đã ghi đều khớp nội dung nguồn. Lô lỗi có 1 dòng sai và 1 dòng trùng bị từ chối. Thử lỗi sau ghi rollback 1 dòng đã hoàn tất trong 2 lần thử và còn 0 bản ghi. File, checksum, ACL, khóa ngoại và maker-checker đạt. [Báo cáo đối soát](../database/data_readiness/DATA_RECONCILIATION_REPORT.md)
+- **SKIP** Full staging theo điều kiện hạ tầng của chỉ thị. 23 nhóm nguồn đề xuất chưa có nguồn thật được duyệt. [Manifest](../database/data_readiness/data_source_manifest.json)
 
 ## Bàn giao
 
-Mã importer, CLI và workflow ở `organization/importers.py`, `organization/management/commands/kmg_import_org.py` và `.github/workflows/ci.yml`. Hồi quy ở `core/test_importers_and_migration.py` và `core/test_operational_data_readiness.py`. Tài liệu bàn giao và công cụ diễn tập tại `docs/database/data_readiness/`.
+Mã triển khai ở `organization/importers.py` và `organization/management/commands/kmg_import_org.py`. Ba tệp hồi quy ở `core/`. Ngưỡng CI ở `.github/workflows/ci.yml`. Hồ sơ và mẫu tổng hợp ở `docs/database/data_readiness/`. [Danh sách 30 tệp TASK 02](https://github.com/trandinhvu07022006-debug/clubevent/compare/6abb5981e6eeb2263aeecb69ac16102628d9cc37...f5be5e8eb7e7105a1bb3227009ffb40ccef28605)
 
-Quyết định còn chờ Chủ dự án là duyệt nguồn thật, đầu mối quản trị, quy tắc xung đột và giới hạn quyền của từng nguồn nghiệp vụ. Các bảng legacy giữ tương thích theo D-01. [Kết quả đối soát](../database/data_readiness/DATA_RECONCILIATION_REPORT.md) · [CI của nhánh](https://github.com/trandinhvu07022006-debug/clubevent/actions?query=branch%3Afeature%2Fsql-task-02-data-readiness)
+ChatGPT kiểm duyệt độc lập DATA-G6. Chủ dự án xác nhận nguồn và đầu mối quản trị, các khóa và chính sách xung đột theo từng nguồn, giới hạn quyền sử dụng và quyết định nghiệm thu phạm vi cách ly. DATA-G6 giữ trạng thái `AWAITING_INDEPENDENT_REVIEW`. [Manifest](../database/data_readiness/data_source_manifest.json)

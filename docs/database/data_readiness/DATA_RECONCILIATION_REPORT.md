@@ -1,6 +1,6 @@
 # Báo cáo đối soát dữ liệu tổng hợp
 
-Smoke, smoke lặp và medium chạy trên ba DB MySQL 8.4.13 tạm khác nhau. Dùng `bootstrap_kmg`, `seed_kmg`, `seed_staging` và seed 2026 qua hàng rào đích cách ly. Dữ liệu và kết quả đều thuộc fixture tổng hợp. Hai lượt smoke cho cùng số đếm, kết quả nhập và tổng tài chính. Số đếm là số thực tế do seeder trả về.
+Smoke, smoke lặp và medium chạy trên ba DB MySQL 8.4.13 tạm khác nhau. Dùng `bootstrap_kmg`, `seed_kmg`, `seed_staging` và seed 2026 qua hàng rào đích cách ly. Dữ liệu và kết quả đều thuộc fixture tổng hợp. Hai lượt smoke cho cùng kết quả đối soát tổng hợp. Số đếm là số thực tế do seeder trả về.
 
 | Chỉ số | Smoke | Medium |
 |---|---:|---:|
@@ -17,13 +17,16 @@ Smoke, smoke lặp và medium chạy trên ba DB MySQL 8.4.13 tạm khác nhau. 
 | Dòng không hợp lệ / trùng bị từ chối trong lô thử lỗi | 1 / 1 | 1 / 1 |
 | Dòng hoàn tất bị rollback / dòng đã thử ghi | 1 / 2 | 1 / 2 |
 | Dòng còn tồn tại sau rollback | 0 | 0 |
-| Sổ cái được đối chiếu / đã CONFIRMED | 28 / 18 | 84 / 64 |
+| Giao dịch trong sổ cái | 28 | 84 |
+| Đã xác nhận / chờ duyệt / bị từ chối | 18 / 8 / 2 | 64 / 12 / 8 |
+| Giao dịch điều chỉnh | 1 | 5 |
+| Ca rời CLB / khóa tài khoản / thu hồi quyền / duyệt gia hạn | 1 / 1 / 1 / 1 | 1 / 1 / 1 / 1 |
 | Thu / chi / số dư (đồng tổng hợp) | 24.690.000 / 14.490.000 / 10.200.000 | 62.530.000 / 91.380.000 / −28.850.000 |
 | Sai lệch sổ cái / vi phạm maker-checker | 0 / 0 | 0 / 0 |
 | Tham chiếu file / checksum Vault kiểm tra | 4 / 4 | 4 / 4 |
 | File thiếu / sai ACL / FK mồ côi được phát hiện | 0 / 0 / 0 | 0 / 0 / 0 |
 
-Kiểm tra phân quyền xác minh tài khoản nhập mới là MEMBER, chưa xác minh, không có quyền nhóm/trực tiếp và không có mật khẩu sử dụng được. Quyết định bổ nhiệm được tạo qua service và đối soát actor, Ban, chức vụ, nhiệm kỳ cùng ngày kết thúc. Test hồi quy xác minh giữ nguyên quan hệ Ban và quyền của hồ sơ hiện hữu.
+Kiểm tra phân quyền xác minh tài khoản nhập mới là MEMBER, chưa xác minh, không có quyền nhóm/trực tiếp và không có mật khẩu sử dụng được. Quyết định bổ nhiệm được tạo qua service và đối soát actor, Ban, chức vụ, nhiệm kỳ cùng ngày kết thúc. Test hồi quy xác minh giữ nguyên quan hệ Ban và quyền của hồ sơ hiện hữu. Diễn tập xác minh quyết định thu hồi quyền và người duyệt gia hạn qua các service nghiệp vụ. Các lớp tài liệu công khai, nội bộ và mật đều có bản ghi trong fixture. Full staging được ghi SKIP theo điều kiện hạ tầng của chỉ thị.
 
 Để chạy lại, tạo DB MySQL 8.4 tạm bắt đầu bằng `test_` trên server loopback riêng; cấu hình biến kiểm thử `KMG_TEST_DB_*` cho tiến trình. Đặt `KMG_TEST_DB_NAME` và `KMG_TEST_DB_TEST_NAME` cùng tên DB tạm. Công cụ kiểm tra danh tính và DB trống trước khi chạy `migrate` trong cùng tiến trình Django test settings. Dùng `KMG_REHEARSAL_SCALE=smoke` hoặc `medium`.
 

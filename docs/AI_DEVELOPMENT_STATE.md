@@ -6,10 +6,10 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 ## 1. Trạng thái hệ thống hiện tại
 
-- **Cập nhật lần cuối:** 2026-11-30. `SQL-TASK-02` đã triển khai và đang xác minh CI trên nhánh riêng. `SQL-TASK-01 / SQL-G8` đã đóng tại mốc được duyệt.
-- **Nhánh SQL hiện tại:** `feature/codex-sql-final-safety-gate`. [CI của nhánh](https://github.com/trandinhvu07022006-debug/clubevent/actions?query=branch%3Afeature%2Fcodex-sql-final-safety-gate).
-- GitHub Actions đạt **4/4 job** tại commit `6149c2a`. SQLite chạy 735 test (27 skip). MySQL 8.4.13 + Redis chạy 735 test (1 skip), coverage toàn hệ thống **80%** và coverage `deployment/sqlite_to_mysql.py` **90,72%** (1.271/1.401 dòng). Docker và Playwright đều đạt. [CI 46362589111](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46362589111)
-- Commit test `78676cf` đạt 735 test cục bộ trên SQLite (28 skip, coverage tổng 78%) và MySQL 8.4.13 (3 skip, coverage tổng 80%). Coverage `deployment/sqlite_to_mysql.py` đạt **90,72%** (1.271/1.401 dòng, 130 chưa được test).
+- **Cập nhật lần cuối:** 2026-11-30. Codex bàn giao `SQL-TASK-02` để ChatGPT kiểm duyệt độc lập. `SQL-TASK-01 / SQL-G8` đã đóng tại mốc được duyệt.
+- **Nhánh SQL hiện tại:** `feature/sql-task-02-data-readiness`.
+- GitHub Actions TASK 02 đạt **4/4 job** tại `f5be5e8`. SQLite chạy 753 test (29 skip). MySQL 8.4 + Redis chạy 753 test (1 skip). Coverage toàn hệ thống 80%, migration 90,72% (1.271/1.401 dòng) và importer 91,36% (518/567 dòng). [CI 46373828130](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46373828130)
+- **Baseline TASK 01:** `6149c2a`, 735 test, coverage toàn hệ thống 80% và migration 90,72% (1.271/1.401 dòng). [CI 46362589111](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46362589111)
 - **Môi trường kiểm thử:** `config.settings_test`, SQLite tạm và MySQL 8.4.13 cách ly với dữ liệu tổng hợp.
 - **Thư mục gốc dự án:** `D:\clubevent\clubevent`.
 - **Phần cứng dev:** Intel Core i5-12500H (12 nhân / 16 luồng), RAM 16 GB DDR4-3200, NVIDIA GeForce RTX 3050 Laptop GPU (4 GB VRAM) và Intel Iris Xe Graphics.
@@ -44,7 +44,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 - Nhánh riêng `feature/sql-task-02-data-readiness` từ mốc `6149c2a`, kế thừa hồ sơ đóng `6abb598`. Quyết định D-01 và mốc TASK 01 được bảo toàn.
 - Kiểm kê 112 bảng, 23 nhóm nguồn và 10 mẫu tổng hợp CSV/XLSX. Nguồn nghiệp vụ thật ở `AWAITING_DATA`.
 - Importer kiểm tra nguồn, lập kế hoạch chỉ đọc, ràng buộc phê duyệt với manifest và đối soát giao dịch. Diễn tập smoke, smoke lặp và medium trên MySQL tạm.
-- Đang chờ kết quả CI của nhánh và kiểm duyệt độc lập. [Báo cáo TASK 02](audit/19_SQL_DATA_READINESS_REPORT.md) · [Đối soát](database/data_readiness/DATA_RECONCILIATION_REPORT.md)
+- DATA-G0 đến DATA-G5 đã có bằng chứng. DATA-G6 chờ ChatGPT kiểm duyệt và Chủ dự án phê duyệt. Full staging SKIP theo điều kiện hạ tầng. [Báo cáo TASK 02](audit/19_SQL_DATA_READINESS_REPORT.md) · [Đối soát](database/data_readiness/DATA_RECONCILIATION_REPORT.md) · [CI 46373828130](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46373828130)
 
 - **KMG Soft Icons 1.0 (`D-02` đã duyệt 2026-11-29):** Mở rộng `core/icons.py` lên 47 SVG chuẩn (`static/icons/kmg/`), đồng bộ 401 biểu tượng trên 71 template + global shell (`base.html`, `public_nav.html`, `floating_chat.html`, `empty_state.html`).
 - **Ollama Local LLM benchmark:** Phần cứng `RTX 3050 (4 GB VRAM)` sẵn sàng cho mô hình `Q4_K_M` 1.5B–3B, nhưng chưa cài Ollama tại máy dev nên benchmark thực tế giữ trạng thái `BLOCKED`.
@@ -56,10 +56,10 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
-| .github/workflows/ci.yml, organization/importers.py, organization/management/commands/kmg_import_org.py, core/test_importers_and_migration.py, core/test_operational_data_readiness.py, core/test_phase7_mysql_readiness.py, docs/IMPORT_GUIDE.md, docs/PRODUCTION_DATA_CHECKLIST.md, docs/database/data_readiness/, docs/audit/19_SQL_DATA_READINESS_REPORT.md, docs/AI_DEVELOPMENT_STATE.md | Codex | feature/sql-task-02-data-readiness | SQL-TASK-02 | 2026-11-30 |
+| — | — | — | — | — |
 
 - **Hàng đợi bàn giao còn lại (Chủ dự án / BCN / Môi trường ngoài):**
-  - `SQL-TASK-02` **ĐANG XÁC MINH:** CI và kiểm duyệt độc lập. Nguồn thật ở `AWAITING_DATA`.
+  - `SQL-TASK-02 / DATA-G6` **AWAITING_INDEPENDENT_REVIEW:** chờ ChatGPT kiểm duyệt độc lập và Chủ dự án nghiệm thu phạm vi kiểm thử cách ly. Nguồn thật ở `AWAITING_DATA`.
   - `[D-01]` **ĐÃ DUYỆT (2026-11-28):** Chốt `organization.Department`, `operations.ClubTask`, `organization.MembershipApplication` là nguồn dữ liệu chính thức (`docs/UNIFIED_BUSINESS_SYSTEM_PLAN.md`), giữ nguyên bảng & route cũ.
   - `[D-03]` **ĐÃ DUYỆT (2026-11-28):** Bổ sung job `playwright-ui-audit` vào `.github/workflows/ci.yml` + `deployment/playwright_ui_audit.py` để kiểm thử & chụp screenshot Light/Dark (`320–1920px`) trên staging cô lập trong CI.
   - `[D-02]` **ĐÃ DUYỆT (2026-11-29):** Triển khai đồng bộ 47 KMG Soft Icons 1.0 sang global shell & toàn bộ 71 template (`UI-01`, `UI-04`).
