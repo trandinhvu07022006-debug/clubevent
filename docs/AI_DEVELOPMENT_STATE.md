@@ -6,9 +6,9 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 ## 1. Trạng thái hệ thống hiện tại
 
-- **Cập nhật lần cuối:** 2026-11-30. `SQL-TASK-01 — FINAL ACCEPTANCE` đã đạt CI và bàn giao `SQL-G8`.
+- **Cập nhật lần cuối:** 2026-11-30. `SQL-TASK-01` đã đóng và `SQL-G8` đã được nghiệm thu trong môi trường kiểm thử cách ly.
 - **Nhánh SQL hiện tại:** `feature/codex-sql-final-safety-gate`. [CI của nhánh](https://github.com/trandinhvu07022006-debug/clubevent/actions?query=branch%3Afeature%2Fcodex-sql-final-safety-gate).
-- GitHub Actions đạt **4/4 job** tại commit `8d16038`. SQLite chạy 735 test (27 skip). MySQL 8.4.13 + Redis chạy 735 test (1 skip), coverage toàn hệ thống **80%** và coverage `deployment/sqlite_to_mysql.py` **90,72%** (1401 dòng, 130 chưa được test). Docker và Playwright đều đạt. [CI 46361557592](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46361557592)
+- GitHub Actions đạt **4/4 job** tại commit `6149c2a`. SQLite chạy 735 test (27 skip). MySQL 8.4.13 + Redis chạy 735 test (1 skip), coverage toàn hệ thống **80%** và coverage `deployment/sqlite_to_mysql.py` **90,72%** (1.271/1.401 dòng). Docker và Playwright đều đạt. [CI 46362589111](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46362589111)
 - Commit test `78676cf` đạt 735 test cục bộ trên SQLite (28 skip, coverage tổng 78%) và MySQL 8.4.13 (3 skip, coverage tổng 80%). Coverage `deployment/sqlite_to_mysql.py` đạt **90,72%** (1.271/1.401 dòng, 130 chưa được test).
 - **Môi trường kiểm thử:** `config.settings_test`, SQLite tạm và MySQL 8.4.13 cách ly với dữ liệu tổng hợp.
 - **Thư mục gốc dự án:** `D:\clubevent\clubevent`.
@@ -32,10 +32,11 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 ## 3. Blocker môi trường & Việc chờ xác nhận
 
-### SQL-TASK-01 — FINAL ACCEPTANCE ngày 2026-11-30
+### SQL-TASK-01 — Đã nghiệm thu và đóng ngày 2026-11-30
 
-- ChatGPT đã kiểm duyệt và Chủ dự án đã chấp nhận các bản sửa tại `3208527`. Bộ test FINAL ACCEPTANCE đã đạt CI và bàn giao Chủ dự án nghiệm thu `SQL-G8`.
+- Ngày 2026-11-30, ChatGPT nghiệm thu kỹ thuật commit `6149c2a`. Chủ dự án phê duyệt đóng `SQL-TASK-01` và `SQL-G8` trong phạm vi kiểm thử cách ly. [Commit nghiệm thu](https://github.com/trandinhvu07022006-debug/clubevent/commit/6149c2a351dab141865896f0d3418402435fc82b).
 - Sáu test bổ sung bao phủ lỗi `SELECT DATABASE()`, FK không đọc được trước ghi và sau rollback, cùng các nhánh lỗi nguồn và điều kiện đích. Nhóm 48 test liên quan đạt trên cả hai hệ quản trị, SQLite 26 skip và MySQL 1 skip.
+- Phạm vi `SQL-TASK-01` được khóa tại commit đã nghiệm thu. Việc merge `main`, deploy production và chuyển đổi cơ sở dữ liệu vận hành cần phê duyệt riêng. Công việc SQL tiếp theo chờ chỉ thị `SQL-TASK-02` từ ChatGPT.
 - Bằng chứng và danh sách test ở [báo cáo SQL](audit/18_SQL_INTEGRITY_REPORT.md) và [ma trận SQL](database/SQL_TEST_MATRIX.md). Diễn tập pilot, `UAT-05` và `REL-04` theo quy trình phát hành.
 
 - **KMG Soft Icons 1.0 (`D-02` đã duyệt 2026-11-29):** Mở rộng `core/icons.py` lên 47 SVG chuẩn (`static/icons/kmg/`), đồng bộ 401 biểu tượng trên 71 template + global shell (`base.html`, `public_nav.html`, `floating_chat.html`, `empty_state.html`).
@@ -48,10 +49,10 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
-| *(Không có file bị khóa)* | — | `feature/codex-sql-final-safety-gate` | FINAL ACCEPTANCE đã bàn giao SQL-G8 | Đã giải phóng 2026-11-30 |
+| *(Không có file bị khóa)* | — | `feature/codex-sql-final-safety-gate` | Hồ sơ đóng SQL-TASK-01 đã được xác nhận | Đã giải phóng 2026-11-30 |
 
 - **Hàng đợi bàn giao còn lại (Chủ dự án / BCN / Môi trường ngoài):**
-  - `SQL-TASK-01 / SQL-G8` **CHỜ NGHIỆM THU (`AWAITING_FINAL_ACCEPTANCE`):** ChatGPT đã kiểm duyệt `3208527`. CI xác minh bộ test bổ sung và coverage mô-đun 90,72%. Chờ Chủ dự án nghiệm thu. [CI 46361557592](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46361557592)
+  - `SQL-TASK-02` **CHỜ CHỈ THỊ:** Chờ ChatGPT giao nhiệm vụ tiếp theo.
   - `[D-01]` **ĐÃ DUYỆT (2026-11-28):** Chốt `organization.Department`, `operations.ClubTask`, `organization.MembershipApplication` là nguồn dữ liệu chính thức (`docs/UNIFIED_BUSINESS_SYSTEM_PLAN.md`), giữ nguyên bảng & route cũ.
   - `[D-03]` **ĐÃ DUYỆT (2026-11-28):** Bổ sung job `playwright-ui-audit` vào `.github/workflows/ci.yml` + `deployment/playwright_ui_audit.py` để kiểm thử & chụp screenshot Light/Dark (`320–1920px`) trên staging cô lập trong CI.
   - `[D-02]` **ĐÃ DUYỆT (2026-11-29):** Triển khai đồng bộ 47 KMG Soft Icons 1.0 sang global shell & toàn bộ 71 template (`UI-01`, `UI-04`).
