@@ -41,10 +41,6 @@
 - `test_target_environment_guard_blocks_real_db_even_with_allow_nonempty`: Chặn thao tác EXECUTE vào `clubevent` / DB thật / lệch `SELECT DATABASE()` / `KMG_ENV=prod` trước cả khi truy vấn bảng dữ liệu, không cho `allow_nonempty=True` vượt hàng rào.
 - `DryRunBlockedOnSqliteTests.test_dry_run_on_non_mysql_marks_blocked_no_mysql`: Xác nhận trên SQLite không báo sai rằng schema MySQL đã đạt (`BLOCKED_NO_MYSQL`).
 
-## Tổng hợp kết quả thực thi sau bản vá cuối cùng (`SQL-TASK-01 — FINAL INTEGRITY PATCH`)
-- Bộ test SQLite (`config.settings_test`): `726` tests OK (`skipped=21`), coverage tổng `78%`.
-- Bộ test MySQL `8.4.13` (`test_kmg_ci`, tạo mới sạch không `--keepdb`): `726` tests OK (`skipped=3`), coverage tổng `80%`, `deployment/sqlite_to_mysql.py` đạt `89%` (`1,357` stmts, `152` miss), `core/management/commands/migrate_sqlite_to_mysql.py` đạt `100%`.
-
 ## Kiểm thử FINAL SAFETY GATE (2026-11-30)
 
 | Hồi quy | Kết quả |
@@ -53,4 +49,17 @@
 | `test_file_references_block_dry_run_and_execute_before_writes` | Tệp thiếu hoặc nằm ngoài kho làm dry-run, EXECUTE và CLI trả lỗi. Đích giữ 0 bản ghi người dùng. |
 | `test_execute_requires_foreign_key_checks_enabled` | Phiên MySQL có `FOREIGN_KEY_CHECKS=0` bị chặn trước khi ghi. |
 
-Bộ test liên quan đạt 42 test trên SQLite (21 skip) và MySQL 8.4.13 (1 skip) với dữ liệu tổng hợp trên DB cách ly.
+## Kiểm thử FINAL ACCEPTANCE (2026-11-30)
+
+| Hồi quy | Kết quả |
+|---|---|
+| `test_target_identity_query_fails_closed` | Lỗi driver, không có dòng, dòng thiếu cột, tên NULL hoặc tên rỗng chặn dry-run và EXECUTE trước khi ghi. |
+| `test_execute_rejects_missing_and_unisolated_target_names` | Tên đích trống hoặc đích chưa cách ly bị chặn trước khi gửi truy vấn MySQL. |
+| `test_dry_run_reports_unsupported_mysql_version_and_session_mode` | Metadata MySQL cũ bị chặn. Phiên bản 8.0 và thiếu SQL strict hiện cảnh báo theo hợp đồng hiện hành. |
+| `test_execute_fails_safely_when_foreign_key_state_cannot_be_read_before_writes` | Lỗi đọc FK trước hoặc ngay trong transaction chặn ghi, phân biệt nhánh chưa có transaction với rollback đã xác minh. |
+| `test_rollback_restores_data_but_reports_unverified_when_fk_query_is_unavailable` | Tiêm lỗi sau INSERT. Dữ liệu đích trở lại trạng thái trước ghi khi đọc FK hậu rollback bị lỗi hoặc trả NULL. Báo cáo đánh dấu chưa xác minh và truy vấn độc lập xác nhận FK = 1. |
+| `test_dry_run_reports_unreadable_source_and_sqlite_fk_violations` | Dry-run báo lỗi khi SQLite chỉ đọc không mở được hoặc `foreign_key_check` thất bại. |
+
+Commit test `78676cf` đạt 735 test cục bộ trên SQLite (28 skip, coverage tổng 78%) và MySQL 8.4.13 (3 skip, coverage tổng 80%). Coverage `deployment/sqlite_to_mysql.py` đạt **90,72%** (1.271/1.401 dòng, 130 chưa được test).
+
+CI mới nhất đã xác minh là [CI 46357192543](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46357192543) đạt **4/4 job** tại commit `3208527`. SQLite chạy 729 test (22 skip). MySQL 8.4.13 + Redis chạy 729 test (1 skip), coverage toàn hệ thống **80%** và coverage `deployment/sqlite_to_mysql.py` **87,15%** (1401 dòng, 180 chưa được test). Docker và Playwright đều đạt. CI cho commit `78676cf` chờ push.
