@@ -1,0 +1,154 @@
+"""Rehearse approved synthetic imports on a freshly migrated isolated database."""
+from decimal import Decimal
+import hashlib
+from io import StringIO
+import json
+import os
+from pathlib import Path
+from unittest.mock import patch
+
+from django.apps import apps
+from django.core.management import call_command
+from django.db import connection, IntegrityError
+from django.db.models import FileField
+
+from accounts.models import Role, User
+from finance.models import AdjustmentDirection, FinancialTransaction, TransactionStatus, TransactionType
+from finance.services import compute_club_fund_summary
+from organization.importers import _target_identity, run_org_import
+from organization.models import ClubMembership
+from programs.models import DocumentVersion
+from programs.services import can_access_document
+
+ROOT = Path(__file__).resolve().parent
+
+
+def require(condition, code):
+    if not condition:
+        raise RuntimeError(code)
+
+
+def verify_finance():
+    credit, debit, violations = Decimal(0), Decimal(0), 0
+    entries = FinancialTransaction.objects.filter(status=TransactionStatus.CONFIRMED)
+    for kind, direction, amount, maker, checker, when in entries.values_list(
+        "tx_type", "adjustment_direction", "amount", "created_by_id", "approved_by_id", "approved_at"
+    ):
+        violations += int(not checker or checker == maker or when is None)
+        if kind == TransactionType.INCOME or (kind, direction) == (TransactionType.ADJUSTMENT, AdjustmentDirection.CREDIT):
+            credit += amount
+        if kind == TransactionType.EXPENSE or (kind, direction) == (TransactionType.ADJUSTMENT, AdjustmentDirection.DEBIT):
+            debit += amount
+    actual = compute_club_fund_summary()
+    expected = (int(credit), int(debit), int(credit - debit))
+    require((actual["confirmed_income"], actual["confirmed_expense"], actual["net_club_balance"]) == expected,
+            "FINANCE_CONTENT_MISMATCH")
+    require(violations == 0, "MAKER_CHECKER_VIOLATION")
+    return {"record_count": FinancialTransaction.objects.count(), "checked_confirmed": entries.count(),
+            "maker_checker_violations": violations, "misreconciled": 0, "income": expected[0],
+            "expense": expected[1], "net": expected[2]}
+
+
+def verify_files(actor, guest):
+    checked, missing = 0, 0
+    for model in apps.get_models():
+        for field in model._meta.concrete_fields:
+            if isinstance(field, FileField):
+                for name in model.objects.exclude(**{field.name: ""}).exclude(**{field.name + "__isnull": True}).values_list(field.name, flat=True):
+                    checked += 1
+                    missing += int(not field.storage.exists(name))
+    require(missing == 0, "MISSING_FILES")
+    docs = 0
+    for version in DocumentVersion.objects.select_related("document"):
+        with version.file.open("rb") as file:
+            checksum = hashlib.file_digest(file, "sha256").hexdigest()
+        require(checksum == version.checksum_sha256, "VAULT_CHECKSUM_MISMATCH")
+        require(can_access_document(actor, version.document) and not can_access_document(guest, version.document), "VAULT_ACL_MISMATCH")
+        docs += 1
+    require(docs > 0, "NO_VAULT_FIXTURES")
+    return {"refs": checked, "missing": missing, "vault_checksums": docs, "acl_mismatches": 0}
+
+
+def import_templates(actor):
+    counts = {key: 0 for key in ("valid", "created", "updated", "skipped", "rejected", "duplicates", "rolled_back", "reconciled")}
+    for pass_no in (0, 1):
+        for kind in ("structure", "members", "appointments", "skills", "history"):
+            options = {"kind": kind, "file_path": ROOT / "templates" / (kind + ".csv"),
+                       "actor": actor if kind == "appointments" else None}
+            preview = run_org_import(**options)
+            require(preview.ok, "TEMPLATE_DRY_RUN_REJECTED:" + kind + ":" + str(preview.errors))
+            result = run_org_import(**options, dry_run=False, approval_token=preview.approval_token)
+            require(result.ok, "TEMPLATE_EXECUTION_REJECTED:" + kind + ":" + str(result.errors))
+            require(result.created == (1 if pass_no == 0 else 0), "PASSES_NOT_IDEMPOTENT")
+            counts["valid"] += result.total_rows
+            for key in counts.keys() - {"valid"}:
+                counts[key] += getattr(result, key)
+    user = User.objects.get(username="syn_template_member")
+    require(not user.is_superuser and not user.is_staff and not user.has_usable_password() and user.role == Role.MEMBER,
+            "UNEXPECTED_IMPORTED_AUTHORITY")
+    require(not user.groups.exists() and not user.user_permissions.exists(), "UNEXPECTED_IMPORTED_AUTHORITY")
+    return counts
+
+
+def fault_rehearsal():
+    from tempfile import TemporaryDirectory
+
+    with TemporaryDirectory() as directory:
+        path = Path(directory) / "synthetic-faults.csv"
+        path.write_text("username,full_name,joined_at\nsyn_undo_a,Fixture A,2026-01-01\nsyn_undo_b,Fixture B,2026-01-01\n", encoding="utf-8")
+        preview = run_org_import(kind="members", file_path=path)
+        require(preview.ok, "FAULT_FIXTURE_INVALID")
+
+        from organization.services import record_lifecycle_event
+
+        def injected(**kwargs):
+            if kwargs["user"].username == "syn_undo_b":
+                require(ClubMembership.objects.filter(user__username__startswith="syn_undo_").count() == 2, "FAULT_NOT_AFTER_WRITE")
+                raise IntegrityError("synthetic rollback marker")
+            return record_lifecycle_event(**kwargs)
+
+        with patch("organization.importers.record_lifecycle_event", side_effect=injected):
+            result = run_org_import(kind="members", file_path=path, dry_run=False, approval_token=preview.approval_token)
+        require(not result.ok and result.rolled_back == 1 and result.attempted == 2, "ROLLBACK_NOT_REPORTED")
+        require(not User.objects.filter(username__startswith="syn_undo_").exists(), "ROLLBACK_NOT_ATOMIC")
+        path.write_text("username,full_name,joined_at\nsyn_invalid,Fixture,2026-02-30\n", encoding="utf-8")
+        invalid = run_org_import(kind="members", file_path=path)
+        require(not invalid.ok and invalid.rejected == 1 and not invalid.approval_token, "INVALID_ROW_ACCEPTED")
+        path.write_text("username,full_name,joined_at\nsyn_dup,Fixture,2026-01-01\nsyn_dup,Fixture,2026-01-01\n", encoding="utf-8")
+        duplicate = run_org_import(kind="members", file_path=path)
+        require(not duplicate.ok and duplicate.duplicates == 1 and not duplicate.approval_token, "DUPLICATE_ACCEPTED")
+        return {"attempts": result.attempted, "completed_rows_rolled_back": result.rolled_back,
+                "writes_remaining": 0, "invalid_rejected": invalid.rejected,
+                "duplicates_rejected": duplicate.duplicates}
+
+
+def run():
+    require(connection.vendor == "mysql", "ISOLATED_MYSQL_REQUIRED")
+    _target_identity()
+    scale = os.environ.get("KMG_REHEARSAL_SCALE", "smoke")
+    require(scale in ("smoke", "medium"), "UNAPPROVED_REHEARSAL_SCALE")
+    require(not connection.introspection.table_names(), "FRESH_DATABASE_REQUIRED")
+    call_command("migrate", interactive=False, verbosity=0)
+    require(not User.objects.exists(), "FRESH_DATABASE_REQUIRED")
+    output = StringIO()
+    call_command("bootstrap_kmg", stdout=output)
+    if os.environ.get("KMG_REHEARSAL_BOOTSTRAP_ONLY") != "1":
+        call_command("seed_kmg", stdout=output)
+    output = StringIO()
+    call_command("seed_staging", seed=2026, scale=scale, stdout=output)
+    payload = json.loads(output.getvalue())
+    actor = User.objects.create_superuser(username="syn_rehearsal_actor", email="syn_rehearsal_actor@example.invalid")
+    guest = User.objects.create_user(username="syn_rehearsal_guest", role=Role.GUEST)
+    imports = import_templates(actor)
+    fault = fault_rehearsal()
+    connection.check_constraints()
+    finance = verify_finance()
+    files = verify_files(actor, guest)
+    report = {"synthetic": True, "seed": 2026, "scale": scale, "staging": payload["counts"], "imports": imports,
+              "rollback": fault, "finance": finance, "files": files, "confirmed_fk_orphans": 0,
+              "data_access_changes_outside_policy": 0}
+    print("SQL_TASK_02=" + json.dumps(report, ensure_ascii=False, sort_keys=True))
+
+
+if __name__ == "__main__":
+    run()

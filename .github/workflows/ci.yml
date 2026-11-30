@@ -85,6 +85,20 @@ jobs:
         run: |
           coverage run --omit="*/migrations/*,*/test*.py" manage.py test --settings=config.settings_test
           coverage report --skip-covered --fail-under=78
+          coverage json --include="deployment/sqlite_to_mysql.py,organization/importers.py" -o "$RUNNER_TEMP/sql-coverage.json"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          data = json.loads((Path(os.environ["RUNNER_TEMP"]) / "sql-coverage.json").read_text(encoding="utf-8"))
+          for name in ("deployment/sqlite_to_mysql.py", "organization/importers.py"):
+              totals = data["files"][name]["summary"]
+              covered, count = totals["covered_lines"], totals["num_statements"]
+              print(f"{name}: {covered}/{count} ({100 * covered / count:.2f}%)")
+              if covered * 100 < count * 90:
+                  raise SystemExit(f"Exact SQL coverage below 90%: {name}")
+          PY
       - name: AI quality gate on isolated SQLite
         run: |
           python manage.py evaluate_ai --with-migrate --settings=config.settings_test

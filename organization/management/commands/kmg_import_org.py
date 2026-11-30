@@ -1,43 +1,64 @@
-"""Lệnh nhập dữ liệu tổ chức, thành viên, chức vụ, kỹ năng và lịch sử từ CSV hoặc Excel."""
-from __future__ import annotations
-
+"""Kiểm tra và nhập dữ liệu tổ chức KMG từ CSV/XLSX vào đích cách ly."""
+import getpass
 import json
+import sys
+from contextlib import ExitStack
 from pathlib import Path
 
-from django.core.management.base import BaseCommand
+from django.contrib.auth import authenticate
+from django.core.management.base import BaseCommand, CommandError
 
-from organization.importers import SUPPORTED_KINDS, run_org_import
+from organization.importers import ImportReport, SUPPORTED_KINDS, run_org_import
 
 
 class Command(BaseCommand):
-    help = "Nhập danh mục/hồ sơ thành viên KMG từ CSV hoặc Excel (.xlsx) hỗ trợ dry-run và chống trùng."
+    help = "Dry-run nhập dữ liệu tổ chức. Thực thi cần --execute và token từ báo cáo đã duyệt."
 
     def add_arguments(self, parser):
         parser.add_argument("--kind", required=True, choices=SUPPORTED_KINDS)
-        parser.add_argument("--file", required=True, help="Đường dẫn tới tệp .csv hoặc .xlsx")
-        parser.add_argument("--dry-run", action="store_true", help="Kiểm tra toàn bộ và rollback sau khi xác thực")
-        parser.add_argument("--update-existing", action="store_true", help="Cập nhật bản ghi an toàn nếu đã tồn tại")
-        parser.add_argument("--approve-by", default="", help="Username Admin/Chủ nhiệm phê duyệt (bắt buộc cho appointments)")
-        parser.add_argument("--report-json", default="", help="Ghi báo cáo chi tiết ra JSON")
+        parser.add_argument("--file", required=True)
+        mode = parser.add_mutually_exclusive_group()
+        mode.add_argument("--execute", action="store_true")
+        mode.add_argument("--dry-run", action="store_true")
+        parser.add_argument("--approval", default="", help="Token từ dry-run được người vận hành phê duyệt")
+        parser.add_argument("--update-existing", action="store_true")
+        parser.add_argument("--approve-by", default="", help="Tài khoản xác thực trực tiếp cho lô bổ nhiệm")
+        parser.add_argument("--report-json", default="")
 
     def handle(self, *args, **options):
-        report = run_org_import(
-            kind=options["kind"],
-            file_path=options["file"],
-            dry_run=options["dry_run"],
-            update_existing=options["update_existing"],
-            approve_by_username=options["approve_by"],
-        )
-        payload = report.as_dict()
-        if options["report_json"]:
-            out_path = Path(options["report_json"])
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-            out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        mode = "DRY-RUN" if report.dry_run else "COMMIT"
-        self.stdout.write(
-            f"[{mode}] kind={report.kind} total={report.total_rows} "
-            f"created={report.created} updated={report.updated} "
-            f"skipped={report.skipped} errors={len(report.errors)}"
-        )
-        for err in report.errors[:20]:
-            self.stderr.write(f"  - Dòng {err['row']}: {err['error']}")
+        with ExitStack() as stack:
+            destination = options["report_json"]
+            output = None
+            if destination:
+                path = Path(destination)
+                if path.resolve() == Path(options["file"]).resolve():
+                    raise CommandError("REPORT_PATH_CONFLICT")
+                try:
+                    output = stack.enter_context(path.open("x", encoding="utf-8"))
+                except OSError:
+                    raise CommandError("REPORT_WRITE_FAILED") from None
+            kind = options["kind"]
+            actor = None
+            if kind == "appointments" and options["approve_by"] and sys.stdin.isatty():
+                try:
+                    password = getpass.getpass("Mật khẩu tài khoản phê duyệt: ")
+                except (EOFError, OSError):
+                    password = ""
+                if password:
+                    actor = authenticate(username=options["approve_by"], password=password)
+            if kind == "appointments" and actor is None:
+                report = ImportReport(kind, not options["execute"])
+                report.add_error(0, "APPROVER_REQUIRED")
+            else:
+                report = run_org_import(
+                    kind=kind, file_path=options["file"], dry_run=not options["execute"],
+                    update_existing=options["update_existing"], approval_token=options["approval"],
+                    approve_by_username=options["approve_by"], actor=actor,
+                )
+            payload = json.dumps(report.as_dict(), ensure_ascii=False, indent=2)
+            if output:
+                output.write(payload)
+            else:
+                self.stdout.write(payload)
+            if not report.ok:
+                raise CommandError("IMPORT_VALIDATION_FAILED")

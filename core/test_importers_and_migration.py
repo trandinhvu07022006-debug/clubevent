@@ -78,169 +78,158 @@ class OrganizationImportersCoverageTests(TestCase):
         cls.dept = Department.objects.first()
         cls.skill = Skill.objects.first()
 
-    def test_tabular_readers_and_report_dict(self):
-        rep = ImportReport(kind="members", file_path="x.csv", dry_run=True, total_rows=1, created=1)
-        self.assertEqual(rep.as_dict()["error_count"], 0)
+    def execute_import(self, kind, path, **options):
+        preview = run_org_import(kind=kind, file_path=path, **options)
+        self.assertTrue(preview.ok, preview.errors)
+        result = run_org_import(
+            kind=kind, file_path=path, dry_run=False, approval_token=preview.approval_token, **options
+        )
+        self.assertTrue(result.ok, result.errors)
+        return result
 
+    def test_tabular_readers_and_report_dict(self):
+        rep = ImportReport(kind="members", dry_run=True, total_rows=1, created=1)
+        self.assertEqual(rep.as_dict()["error_count"], 0)
         with tempfile.TemporaryDirectory() as tmp:
             tmp_dir = Path(tmp)
             with self.assertRaises(CommandError):
                 read_tabular_file(tmp_dir / "missing.csv")
-
             bad_ext = tmp_dir / "bad.txt"
             bad_ext.write_text("hi", encoding="utf-8")
             with self.assertRaises(CommandError):
                 read_tabular_file(bad_ext)
-
             empty_csv = tmp_dir / "empty.csv"
             empty_csv.write_text("", encoding="utf-8")
-            self.assertEqual(read_tabular_file(empty_csv), [])
-
+            with self.assertRaisesRegex(CommandError, "MISSING_HEADER"):
+                read_tabular_file(empty_csv)
             xlsx_path = _write_minimal_xlsx_with_shared_strings(tmp_dir / "test.xlsx")
-            rows = _read_xlsx_stdlib(xlsx_path)
-            self.assertEqual(rows, [{"department_code": "TEST_XLSX", "department_name": "Ban Test XLSX"}])
-
-            with self.assertRaises(CommandError):
-                run_org_import(kind="invalid_kind", file_path=empty_csv)
-
+            self.assertEqual(_read_xlsx_stdlib(xlsx_path), [{"department_code": "TEST_XLSX", "department_name": "Ban Test XLSX"}])
+            invalid = run_org_import(kind="invalid_kind", file_path=empty_csv)
+            self.assertEqual(invalid.errors, [{"row": 0, "field": "", "code": "UNSUPPORTED_KIND"}])
         self.assertIsNotNone(_parse_dt("2026-05-01"))
         self.assertIsNotNone(_parse_dt("2026-05-01T10:30:00"))
         self.assertIsNone(_parse_dt(""))
 
     def test_import_structure_create_update_skip_and_errors(self):
         with tempfile.TemporaryDirectory() as tmp:
-            p = _write_csv(
-                Path(tmp) / "structure.csv",
-                [
-                    "department_code",
-                    "department_name",
-                    "slug",
-                    "short_description",
-                    "skill_category_code",
-                    "skill_category_name",
-                    "skill_code",
-                    "skill_name",
-                ],
-                [
-                    ["", "Missing Code", "missing", "", "", "", "", ""],
-                    ["NEW_DEPT", "Ban Mới", self.dept.slug, "Dup slug", "", "", "", ""],
-                    ["NEW_DEPT", "Ban Mới", "ban-moi-imp", "Mô tả", "NEW_CAT", "Nhóm Mới", "NEW_SK", "Kỹ năng Mới"],
-                ],
-            )
+            headers = ["department_code", "department_name", "slug", "short_description",
+                       "skill_category_code", "skill_category_name", "skill_code", "skill_name"]
+            good = ["NEW_DEPT", "Ban Mới", "ban-moi-imp", "Mô tả", "NEW_CAT", "Nhóm Mới", "NEW_SK", "Kỹ năng Mới"]
+            p = _write_csv(Path(tmp) / "structure.csv", headers, [
+                ["", "Missing Code", "missing", "", "", "", "", ""],
+                ["CONFLICT_DEPT", "Ban Trùng", self.dept.slug, "Dup slug", "", "", "", ""],
+                good,
+            ])
             r1 = run_org_import(kind="structure", file_path=p)
-            self.assertEqual(r1.created, 1)
+            self.assertEqual(r1.created, 0)
+            self.assertEqual(r1.planned["created"], 1)
             self.assertEqual(len(r1.errors), 2)
+            self.assertFalse(Department.objects.filter(code="NEW_DEPT").exists())
+            _write_csv(p, headers, [good])
+            self.assertEqual(self.execute_import("structure", p).created, 1)
             self.assertTrue(SkillCategory.objects.filter(code="NEW_CAT").exists())
             self.assertTrue(Skill.objects.filter(code="NEW_SK").exists())
-
-            p_upd = _write_csv(
-                Path(tmp) / "structure_upd.csv",
-                ["department_code", "department_name", "slug", "short_description"],
-                [["NEW_DEPT", "Ban Mới Cập Nhật", "ban-moi-imp", "Mô tả mới"]],
-            )
-            r2 = run_org_import(kind="structure", file_path=p_upd, update_existing=True)
-            self.assertEqual(r2.updated, 1)
-            r3 = run_org_import(kind="structure", file_path=p_upd, update_existing=False)
-            self.assertEqual(r3.skipped, 1)
+            p_upd = _write_csv(Path(tmp) / "structure_upd.csv", headers[:4],
+                               [["NEW_DEPT", "Ban Mới Cập Nhật", "ban-moi-imp", "Mô tả mới"]])
+            self.assertEqual(self.execute_import("structure", p_upd, update_existing=True).updated, 1)
+            self.assertEqual(self.execute_import("structure", p_upd).skipped, 1)
 
     def test_import_members_validation_update_and_skip(self):
         with tempfile.TemporaryDirectory() as tmp:
-            p = _write_csv(
-                Path(tmp) / "members.csv",
-                ["username", "full_name", "email", "mssv", "phone", "department_code", "role", "affiliation", "membership_status"],
-                [
-                    ["", "No Username", "", "", "", "", "", "", ""],
-                    ["u_ok1", "User Ok 1", "ok1@example.com", "AT200101", "0901111222", self.dept.code, "MEMBER", "KMA", "ACTIVE"],
-                    ["u_dup_email", "Dup Email", "ok1@example.com", "", "", "", "", "KMA", "ACTIVE"],
-                    ["u_dup_mssv", "Dup MSSV", "u2@example.com", "AT200101", "", "", "", "KMA", "ACTIVE"],
-                    ["u_bad_dept", "Bad Dept", "u3@example.com", "", "", "NO_DEPT", "", "KMA", "ACTIVE"],
-                    ["u_bad_phone", "Bad Phone", "u4@example.com", "", "---", "", "", "KMA", "ACTIVE"],
-                    ["u_bad_aff", "Bad Aff", "u5@example.com", "", "", "", "", "INVALID", "ACTIVE"],
-                    ["u_bad_status", "Bad Status", "u6@example.com", "", "", "", "", "KMA", "INVALID"],
-                ],
-            )
+            headers = ["username", "full_name", "email", "mssv", "phone", "department_code", "role",
+                       "affiliation", "membership_status", "joined_at"]
+            good = ["u_ok1", "User Ok 1", "ok1@example.com", "AT200101", "0901111222",
+                    self.dept.code, "MEMBER", "KMA", "ACTIVE", "2026-01-01"]
+            p = _write_csv(Path(tmp) / "members.csv", headers, [
+                ["", "No Username"], good,
+                ["u_dup_email", "Dup Email", "ok1@example.com"],
+                ["u_dup_mssv", "Dup MSSV", "u2@example.com", "AT200101"],
+                ["u_bad_dept", "Bad Dept", "u3@example.com", "", "", "NO_DEPT"],
+                ["u_bad_phone", "Bad Phone", "u4@example.com", "", "---"],
+                ["u_bad_aff", "Bad Aff", "u5@example.com", "", "", "", "", "INVALID"],
+                ["u_bad_status", "Bad Status", "u6@example.com", "", "", "", "", "KMA", "INVALID"],
+            ])
             r1 = run_org_import(kind="members", file_path=p)
-            self.assertEqual(r1.created, 1)
+            self.assertEqual(r1.created, 0)
+            self.assertEqual(r1.planned["created"], 1)
             self.assertEqual(len(r1.errors), 7)
-
-            # Duplicate against DB + update_existing + skip
+            self.assertFalse(User.objects.filter(username="u_ok1").exists())
+            _write_csv(p, headers, [good])
+            self.assertEqual(self.execute_import("members", p).created, 1)
             dept2 = Department.objects.exclude(pk=self.dept.pk).first()
-            p2 = _write_csv(
-                Path(tmp) / "members2.csv",
-                ["username", "full_name", "display_name", "school", "email", "mssv", "phone", "department_code"],
-                [
-                    ["u_db_email", "DB Email", "", "", "ok1@example.com", "", "", ""],
-                    ["u_db_mssv", "DB MSSV", "", "", "other@example.com", "AT200101", "", ""],
-                    ["u_db_phone", "DB Phone", "", "", "other2@example.com", "", "0901111222", ""],
-                    ["u_ok1", "User Ok 1 Updated", "Disp 1", "KMA", "", "", "", dept2.code],
-                ],
-            )
+            headers2 = ["username", "full_name", "display_name", "school", "email", "mssv", "phone", "department_code"]
+            good_update = ["u_ok1", "User Ok 1 Updated", "Disp 1", "KMA", "", "", "", dept2.code]
+            p2 = _write_csv(Path(tmp) / "members2.csv", headers2, [
+                ["u_db_email", "DB Email", "", "", "ok1@example.com"],
+                ["u_db_mssv", "DB MSSV", "", "", "other@example.com", "AT200101"],
+                ["u_db_phone", "DB Phone", "", "", "other2@example.com", "", "0901111222"],
+                good_update,
+            ])
             r2 = run_org_import(kind="members", file_path=p2, update_existing=True)
-            self.assertEqual(r2.updated, 1)
+            self.assertEqual(r2.updated, 0)
+            self.assertEqual(r2.planned["updated"], 1)
             self.assertEqual(len(r2.errors), 3)
-
-            r3 = run_org_import(kind="members", file_path=p2, update_existing=False)
-            self.assertEqual(r3.skipped, 1)
+            _write_csv(p2, headers2, [good_update])
+            self.assertEqual(self.execute_import("members", p2, update_existing=True).updated, 1)
+            self.assertEqual(self.execute_import("members", p2).skipped, 1)
+            self.assertFalse(User.objects.get(username="u_ok1").department_memberships.filter(department=dept2).exists())
 
     def test_import_skills_appointments_and_history(self):
-        member = User.objects.create_user(
-            username="imp_member",
-            password="Password123!",
-            email="imp_member@example.com",
-            role=Role.MEMBER,
-        )
+        from organization.models import ClubMembership, DepartmentMembership
+        member = User.objects.create_user(username="imp_member", email="imp_member@example.com", role=Role.MEMBER)
+        ClubMembership.objects.create(user=member, member_code="SYN-IMP")
+        DepartmentMembership.objects.create(user=member, department=self.dept)
         with tempfile.TemporaryDirectory() as tmp:
-            p_sk = _write_csv(
-                Path(tmp) / "skills.csv",
-                ["username_or_email", "skill_code", "proficiency", "verified_by"],
-                [
-                    ["nobody", self.skill.code, "INTERMEDIATE", ""],
-                    ["imp_member@example.com", "NO_SUCH_SKILL", "INTERMEDIATE", ""],
-                    ["imp_member", self.skill.code, "BAD_PROF", ""],
-                    ["imp_member", self.skill.code, "ADVANCED", "imp_admin"],
-                ],
-            )
+            folder = Path(tmp)
+            headers = ["username_or_email", "skill_code", "proficiency", "verified_by"]
+            skill = ["imp_member", self.skill.code, "ADVANCED", ""]
+            p_sk = _write_csv(folder / "skills.csv", headers, [
+                ["nobody", self.skill.code], ["imp_member@example.com", "NO_SUCH_SKILL"],
+                ["imp_member", self.skill.code, "BAD_PROF"], skill,
+            ])
             rs1 = run_org_import(kind="skills", file_path=p_sk)
-            self.assertEqual(rs1.created, 1)
+            self.assertEqual(rs1.planned["created"], 1)
+            self.assertEqual(rs1.created, 0)
             self.assertEqual(len(rs1.errors), 3)
-            rs2 = run_org_import(kind="skills", file_path=p_sk, update_existing=True)
-            self.assertEqual(rs2.updated, 1)
-            rs3 = run_org_import(kind="skills", file_path=p_sk, update_existing=False)
-            self.assertEqual(rs3.skipped, 1)
+            _write_csv(p_sk, headers, [skill])
+            self.assertEqual(self.execute_import("skills", p_sk).created, 1)
+            _write_csv(p_sk, headers, [skill[:2] + ["MASTER", ""]])
+            self.assertEqual(self.execute_import("skills", p_sk, update_existing=True).updated, 1)
+            self.assertEqual(self.execute_import("skills", p_sk).skipped, 1)
 
-            p_appt = _write_csv(
-                Path(tmp) / "appts.csv",
-                ["username", "position_code", "department_code", "ends_at"],
-                [
-                    ["nobody", PositionCode.DEPUTY_HEAD, self.dept.code, ""],
-                    ["imp_member", "BAD_POS", self.dept.code, ""],
-                    ["imp_member", PositionCode.DEPUTY_HEAD, "BAD_DEPT", ""],
-                    ["imp_member", PositionCode.DEPUTY_HEAD, self.dept.code, ""],
-                ],
-            )
-            # Non-admin approver must be rejected (IMP-02)
-            with self.assertRaises(CommandError):
-                run_org_import(kind="appointments", file_path=p_appt, approve_by_username="imp_member")
-
-            ra = run_org_import(kind="appointments", file_path=p_appt, approve_by_username="imp_admin")
-            self.assertEqual(ra.created, 1)
+            headers = ["username", "position_code", "department_code", "term_label", "ends_at"]
+            appointment = ["imp_member", PositionCode.DEPUTY_HEAD, self.dept.code, "SYN-TERM", ""]
+            p_appt = _write_csv(folder / "appts.csv", headers, [
+                ["nobody", PositionCode.DEPUTY_HEAD, self.dept.code, "SYN-TERM"],
+                ["imp_member", "BAD_POS", self.dept.code, "SYN-TERM"],
+                ["imp_member", PositionCode.DEPUTY_HEAD, "BAD_DEPT", "SYN-TERM"],
+                appointment,
+            ])
+            unauthorized = run_org_import(kind="appointments", file_path=p_appt, approve_by_username="imp_member")
+            self.assertEqual(unauthorized.errors[0]["code"], "APPROVER_REQUIRED")
+            ra = run_org_import(kind="appointments", file_path=p_appt, actor=self.admin)
+            self.assertEqual(ra.planned["created"], 1)
+            self.assertEqual(ra.created, 0)
             self.assertEqual(len(ra.errors), 3)
+            _write_csv(p_appt, headers, [appointment])
+            self.assertEqual(self.execute_import("appointments", p_appt, actor=self.admin).created, 1)
+            self.assertEqual(self.execute_import("appointments", p_appt, actor=self.admin).skipped, 1)
 
-            p_hist = _write_csv(
-                Path(tmp) / "history.csv",
-                ["username", "event_type", "title", "department_code", "note"],
-                [
-                    ["nobody", LifecycleEventType.JOINED_DEPT, "Title", "", ""],
-                    ["imp_member", "BAD_EVT", "Title", "", ""],
-                    ["imp_member", LifecycleEventType.JOINED_DEPT, "Title", "BAD_DEPT", ""],
-                    ["imp_member", LifecycleEventType.JOINED_DEPT, "Mốc nhập lịch sử", self.dept.code, "Ghi chú"],
-                ],
-            )
+            headers = ["username", "event_type", "title", "department_code", "note", "occurred_at"]
+            history = ["imp_member", LifecycleEventType.JOINED_DEPT, "Mốc nhập lịch sử", self.dept.code, "Ghi chú", "2026-01-01"]
+            p_hist = _write_csv(folder / "history.csv", headers, [
+                ["nobody", LifecycleEventType.JOINED_DEPT, "Title"],
+                ["imp_member", "BAD_EVT", "Title"],
+                ["imp_member", LifecycleEventType.JOINED_DEPT, "Title", "BAD_DEPT"],
+                history,
+            ])
             rh1 = run_org_import(kind="history", file_path=p_hist)
-            self.assertEqual(rh1.created, 1)
+            self.assertEqual(rh1.planned["created"], 1)
+            self.assertEqual(rh1.created, 0)
             self.assertEqual(len(rh1.errors), 3)
-            rh2 = run_org_import(kind="history", file_path=p_hist)
-            self.assertEqual(rh2.skipped, 1)
+            _write_csv(p_hist, headers, [history])
+            self.assertEqual(self.execute_import("history", p_hist).created, 1)
+            self.assertEqual(self.execute_import("history", p_hist).skipped, 1)
 
 
 class SqliteToMysqlCoverageTests(TestCase):

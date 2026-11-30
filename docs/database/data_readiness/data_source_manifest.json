@@ -1,0 +1,2444 @@
+{
+  "baseline": "6149c2a351dab141865896f0d3418402435fc82b",
+  "baseline_ci": 46362589111,
+  "canonical_models": [
+    "organization.Department",
+    "operations.ClubTask",
+    "organization.MembershipApplication"
+  ],
+  "sources": [
+    {
+      "source_id": "APP-ACCOUNTS",
+      "owner": "Đầu mối nghiệp vụ app accounts (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "HIGH_PII",
+        "HIGH_SECRET",
+        "LOW_INTERNAL",
+        "MEDIUM_AUDIT"
+      ],
+      "targets": [
+        {
+          "table": "accounts_accountstatushistory",
+          "model": "accounts.AccountStatusHistory",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "accounts_auditlog",
+          "model": "accounts.AuditLog",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "accounts_emailotp",
+          "model": "accounts.EmailOTP",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "accounts_emailverificationtoken",
+          "model": "accounts.EmailVerificationToken",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "accounts_otpverificationchallenge",
+          "model": "accounts.OTPVerificationChallenge",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "accounts_user_groups",
+          "model": "accounts.User_groups",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "accounts_user_user_permissions",
+          "model": "accounts.User_user_permissions",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "accounts_userprofile",
+          "model": "accounts.UserProfile",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "accounts_usersession",
+          "model": "accounts.UserSession",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-AIASSIST",
+      "owner": "Đầu mối nghiệp vụ app aiassist (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "LOW_INTERNAL"
+      ],
+      "targets": [
+        {
+          "table": "aiassist_aiinteractionlog",
+          "model": "aiassist.AIInteractionLog",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "aiassist_aipromptprofile",
+          "model": "aiassist.AIPromptProfile",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "aiassist_clubknowledge",
+          "model": "aiassist.ClubKnowledge",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "aiassist_musiclearningprofile",
+          "model": "aiassist.MusicLearningProfile",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "aiassist_musicpracticelog",
+          "model": "aiassist.MusicPracticeLog",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-AUTH",
+      "owner": "Đầu mối nghiệp vụ app auth (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "LOW_INTERNAL",
+        "SYSTEM_META"
+      ],
+      "targets": [
+        {
+          "table": "auth_group",
+          "model": "auth.Group",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "auth_group_permissions",
+          "model": "auth.Group_permissions",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "auth_permission",
+          "model": "auth.Permission",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-DJANGO",
+      "owner": "Đầu mối nghiệp vụ app django (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "HIGH_SECRET",
+        "MEDIUM_AUDIT",
+        "SYSTEM_META"
+      ],
+      "targets": [
+        {
+          "table": "django_admin_log",
+          "model": "admin.LogEntry",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "django_content_type",
+          "model": "contenttypes.ContentType",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "django_migrations",
+          "model": "migrations.Migration",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "django_session",
+          "model": "sessions.Session",
+          "key": [
+            "session_key"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-EVALUATIONS",
+      "owner": "Đầu mối nghiệp vụ app evaluations (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "HIGH_CONFIDENTIAL",
+        "LOW_INTERNAL"
+      ],
+      "targets": [
+        {
+          "table": "evaluations_evaluationcriterionscore",
+          "model": "evaluations.EvaluationCriterionScore",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "evaluations_evaluationcycle",
+          "model": "evaluations.EvaluationCycle",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "evaluations_evaluationresponse",
+          "model": "evaluations.EvaluationResponse",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "evaluations_memberevaluation",
+          "model": "evaluations.MemberEvaluation",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "evaluations_memberrecognition",
+          "model": "evaluations.MemberRecognition",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-EVENTS",
+      "owner": "Đầu mối nghiệp vụ app events (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "LOW_PUBLIC"
+      ],
+      "targets": [
+        {
+          "table": "events_event",
+          "model": "events.Event",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "events_tickettype",
+          "model": "events.TicketType",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-FEEDBACK",
+      "owner": "Đầu mối nghiệp vụ app feedback (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "LOW_INTERNAL"
+      ],
+      "targets": [
+        {
+          "table": "feedback_feedback",
+          "model": "feedback.Feedback",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "feedback_feedbacksummary",
+          "model": "feedback.FeedbackSummary",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-FINANCE",
+      "owner": "Đầu mối nghiệp vụ app finance (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "HIGH_FINANCIAL",
+        "LOW_INTERNAL"
+      ],
+      "targets": [
+        {
+          "table": "finance_financialtransaction",
+          "model": "finance.FinancialTransaction",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "finance_fundcategory",
+          "model": "finance.FundCategory",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "finance_membercontribution",
+          "model": "finance.MemberContribution",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-NOTIFICATIONS",
+      "owner": "Đầu mối nghiệp vụ app notifications (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "LOW_INTERNAL"
+      ],
+      "targets": [
+        {
+          "table": "notifications_notification",
+          "model": "notifications.Notification",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "notifications_notificationpreference",
+          "model": "notifications.NotificationPreference",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "notifications_pushsubscription",
+          "model": "notifications.PushSubscription",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "notifications_scheduledreminder",
+          "model": "notifications.ScheduledReminder",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-OPERATIONS",
+      "owner": "Đầu mối nghiệp vụ app operations (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "HIGH_CONFIDENTIAL",
+        "LOW_INTERNAL"
+      ],
+      "targets": [
+        {
+          "table": "operations_appeal",
+          "model": "operations.Appeal",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "operations_clubannouncement",
+          "model": "operations.ClubAnnouncement",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "operations_clubeventprofile",
+          "model": "operations.ClubEventProfile",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "operations_clubtask",
+          "model": "operations.ClubTask",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "operations_clubtaskassignee",
+          "model": "operations.ClubTaskAssignee",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "operations_disciplinecase",
+          "model": "operations.DisciplineCase",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "operations_eventattendance",
+          "model": "operations.EventAttendance",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "operations_eventattendancehistory",
+          "model": "operations.EventAttendanceHistory",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "operations_eventdepartmentrole",
+          "model": "operations.EventDepartmentRole",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "operations_taskextensionrequest",
+          "model": "operations.TaskExtensionRequest",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "operations_taskreview",
+          "model": "operations.TaskReview",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "operations_tasksubmission",
+          "model": "operations.TaskSubmission",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-ORGANIZATION",
+      "owner": "Đầu mối nghiệp vụ app organization (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "LOW_INTERNAL",
+        "MEDIUM_PII"
+      ],
+      "targets": [
+        {
+          "table": "organization_membershipapplication",
+          "model": "organization.MembershipApplication",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organization_permission",
+          "model": "organization.Permission",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organization_permissiongrant",
+          "model": "organization.PermissionGrant",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organization_permissiongrant_custom_permissions",
+          "model": "organization.PermissionGrant_custom_permissions",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organization_policyversion",
+          "model": "organization.PolicyVersion",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organization_position",
+          "model": "organization.Position",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organization_positionpermission",
+          "model": "organization.PositionPermission",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organization_resourceaccessrule",
+          "model": "organization.ResourceAccessRule",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organization_resourceaccessrule_allowed_positions",
+          "model": "organization.ResourceAccessRule_allowed_positions",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organization_resourceaccessrule_allowed_users",
+          "model": "organization.ResourceAccessRule_allowed_users",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-ORGANIZING",
+      "owner": "Đầu mối nghiệp vụ app organizing (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "HIGH_FINANCIAL",
+        "LOW_INTERNAL"
+      ],
+      "targets": [
+        {
+          "table": "organizing_department",
+          "model": "organizing.Department",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organizing_department_members",
+          "model": "organizing.Department_members",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organizing_eventpostmortem",
+          "model": "organizing.EventPostMortem",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organizing_expense",
+          "model": "organizing.Expense",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organizing_task",
+          "model": "organizing.Task",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-PAGES",
+      "owner": "Đầu mối nghiệp vụ app pages (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "LOW_PUBLIC"
+      ],
+      "targets": [
+        {
+          "table": "pages_clubofficer",
+          "model": "pages.ClubOfficer",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-PROGRAMS",
+      "owner": "Đầu mối nghiệp vụ app programs (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "HIGH_ACL",
+        "HIGH_CONFIDENTIAL",
+        "HIGH_PRIVATE_VAULT",
+        "LOW_INTERNAL",
+        "MEDIUM_AUDIT"
+      ],
+      "targets": [
+        {
+          "table": "programs_confidentialdocument",
+          "model": "programs.ConfidentialDocument",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "programs_confidentialdocument_recommended_skills",
+          "model": "programs.ConfidentialDocument_recommended_skills",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "programs_departmentproposal",
+          "model": "programs.DepartmentProposal",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "programs_departmentshowcaseitem",
+          "model": "programs.DepartmentShowcaseItem",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "programs_documentaccesslog",
+          "model": "programs.DocumentAccessLog",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "programs_documentaclentry",
+          "model": "programs.DocumentACLEntry",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "programs_documentcategory",
+          "model": "programs.DocumentCategory",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "programs_documentversion",
+          "model": "programs.DocumentVersion",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "programs_practiceparticipant",
+          "model": "programs.PracticeParticipant",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "programs_practicesession",
+          "model": "programs.PracticeSession",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "programs_proposalcomment",
+          "model": "programs.ProposalComment",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "programs_proposalreview",
+          "model": "programs.ProposalReview",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "programs_trainingcourse",
+          "model": "programs.TrainingCourse",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "programs_trainingenrollment",
+          "model": "programs.TrainingEnrollment",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-PUBLIC",
+      "owner": "Đầu mối nghiệp vụ app public (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "MEDIUM_PII"
+      ],
+      "targets": [
+        {
+          "table": "public_portal_contactsubmission",
+          "model": "public_portal.ContactSubmission",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-RECRUITMENT",
+      "owner": "Đầu mối nghiệp vụ app recruitment (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "LOW_INTERNAL",
+        "MEDIUM_PII"
+      ],
+      "targets": [
+        {
+          "table": "recruitment_application",
+          "model": "recruitment.Application",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "recruitment_recruitmentround",
+          "model": "recruitment.RecruitmentRound",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "recruitment_recruitmentround_departments",
+          "model": "recruitment.RecruitmentRound_departments",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-REGISTRATIONS",
+      "owner": "Đầu mối nghiệp vụ app registrations (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "LOW_INTERNAL"
+      ],
+      "targets": [
+        {
+          "table": "registrations_ticket",
+          "model": "registrations.Ticket",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "registrations_tickettransfer",
+          "model": "registrations.TicketTransfer",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "registrations_waitlistentry",
+          "model": "registrations.WaitlistEntry",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "APP-SOCIAL",
+      "owner": "Đầu mối nghiệp vụ app social (chờ xác nhận)",
+      "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "HIGH_CONFIDENTIAL",
+        "HIGH_CRYPTO_KEY",
+        "HIGH_ENCRYPTED_CONTENT",
+        "HIGH_PRIVATE_VAULT",
+        "LOW_INTERNAL"
+      ],
+      "targets": [
+        {
+          "table": "social_chatattachment",
+          "model": "social.ChatAttachment",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "social_chatmessage",
+          "model": "social.ChatMessage",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "social_chatreaction",
+          "model": "social.ChatReaction",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "social_conversation",
+          "model": "social.Conversation",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "social_conversationmember",
+          "model": "social.ConversationMember",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "social_messageabusereport",
+          "model": "social.MessageAbuseReport",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "social_musicplaylist",
+          "model": "social.MusicPlaylist",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "social_musicshare",
+          "model": "social.MusicShare",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "social_playlistitem",
+          "model": "social.PlaylistItem",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "social_socialcomment",
+          "model": "social.SocialComment",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "social_socialcomment_mentioned_users",
+          "model": "social.SocialComment_mentioned_users",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "social_socialmoderationlog",
+          "model": "social.SocialModerationLog",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "social_socialpost",
+          "model": "social.SocialPost",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "social_socialpostattachment",
+          "model": "social.SocialPostAttachment",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "social_socialpostaudiencemember",
+          "model": "social.SocialPostAudienceMember",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "social_socialreaction",
+          "model": "social.SocialReaction",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "social_socialreport",
+          "model": "social.SocialReport",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "ORG-APPOINTMENTS",
+      "owner": "Ban Chủ nhiệm / Quản trị viên máy chủ",
+      "provided_by": "Đầu mối nghiệp vụ cung cấp bản đã duyệt",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "LOW_INTERNAL"
+      ],
+      "targets": [
+        {
+          "table": "organization_appointment",
+          "model": "organization.Appointment",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "ORG-HISTORY",
+      "owner": "Ban Nhân sự",
+      "provided_by": "Đầu mối nghiệp vụ cung cấp bản đã duyệt",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "LOW_INTERNAL"
+      ],
+      "targets": [
+        {
+          "table": "organization_memberlifecycleevent",
+          "model": "organization.MemberLifecycleEvent",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "ORG-MEMBERS",
+      "owner": "Ban Nhân sự / Ban Chủ nhiệm",
+      "provided_by": "Đầu mối nghiệp vụ cung cấp bản đã duyệt",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "HIGH_PII_AUTH",
+        "LOW_INTERNAL"
+      ],
+      "targets": [
+        {
+          "table": "accounts_user",
+          "model": "accounts.User",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organization_clubmembership",
+          "model": "organization.ClubMembership",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organization_departmentmembership",
+          "model": "organization.DepartmentMembership",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "ORG-SKILLS",
+      "owner": "Ban Chuyên môn",
+      "provided_by": "Đầu mối nghiệp vụ cung cấp bản đã duyệt",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "LOW_INTERNAL"
+      ],
+      "targets": [
+        {
+          "table": "organization_userskill",
+          "model": "organization.UserSkill",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    },
+    {
+      "source_id": "ORG-STRUCTURE",
+      "owner": "Ban Chủ nhiệm / Ban Chuyên môn",
+      "provided_by": "Đầu mối nghiệp vụ cung cấp bản đã duyệt",
+      "version": "sql-task-02/v1",
+      "updated_at": "2026-11-30",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "LOW_INTERNAL"
+      ],
+      "targets": [
+        {
+          "table": "organization_department",
+          "model": "organization.Department",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organization_skill",
+          "model": "organization.Skill",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "organization_skillcategory",
+          "model": "organization.SkillCategory",
+          "key": [
+            "id"
+          ]
+        }
+      ],
+      "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
+    }
+  ],
+  "tables": [
+    {
+      "table": "accounts_accountstatushistory",
+      "model": "accounts.AccountStatusHistory",
+      "classification": "HISTORICAL",
+      "source_id": "APP-ACCOUNTS",
+      "sensitivity": "MEDIUM_AUDIT",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn lịch sử. Chỉ nhận nguồn có thời điểm và khóa đối chiếu."
+    },
+    {
+      "table": "accounts_auditlog",
+      "model": "accounts.AuditLog",
+      "classification": "HISTORICAL",
+      "source_id": "APP-ACCOUNTS",
+      "sensitivity": "MEDIUM_AUDIT",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn lịch sử. Chỉ nhận nguồn có thời điểm và khóa đối chiếu."
+    },
+    {
+      "table": "accounts_emailotp",
+      "model": "accounts.EmailOTP",
+      "classification": "EXCLUDED",
+      "source_id": "APP-ACCOUNTS",
+      "sensitivity": "HIGH_SECRET",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Chứng thực/quyền hệ thống hoặc KMG AI nằm ngoài gói import."
+    },
+    {
+      "table": "accounts_emailverificationtoken",
+      "model": "accounts.EmailVerificationToken",
+      "classification": "EXCLUDED",
+      "source_id": "APP-ACCOUNTS",
+      "sensitivity": "HIGH_SECRET",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Chứng thực/quyền hệ thống hoặc KMG AI nằm ngoài gói import."
+    },
+    {
+      "table": "accounts_otpverificationchallenge",
+      "model": "accounts.OTPVerificationChallenge",
+      "classification": "EXCLUDED",
+      "source_id": "APP-ACCOUNTS",
+      "sensitivity": "HIGH_SECRET",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Chứng thực/quyền hệ thống hoặc KMG AI nằm ngoài gói import."
+    },
+    {
+      "table": "accounts_user",
+      "model": "accounts.User",
+      "classification": "RESTRICTED",
+      "source_id": "ORG-MEMBERS",
+      "sensitivity": "HIGH_PII_AUTH",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "accounts_user_groups",
+      "model": "accounts.User_groups",
+      "classification": "EXCLUDED",
+      "source_id": "APP-ACCOUNTS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Chứng thực/quyền hệ thống hoặc KMG AI nằm ngoài gói import."
+    },
+    {
+      "table": "accounts_user_user_permissions",
+      "model": "accounts.User_user_permissions",
+      "classification": "EXCLUDED",
+      "source_id": "APP-ACCOUNTS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Chứng thực/quyền hệ thống hoặc KMG AI nằm ngoài gói import."
+    },
+    {
+      "table": "accounts_userprofile",
+      "model": "accounts.UserProfile",
+      "classification": "RESTRICTED",
+      "source_id": "APP-ACCOUNTS",
+      "sensitivity": "HIGH_PII",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "accounts_usersession",
+      "model": "accounts.UserSession",
+      "classification": "EXCLUDED",
+      "source_id": "APP-ACCOUNTS",
+      "sensitivity": "HIGH_SECRET",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Chứng thực/quyền hệ thống hoặc KMG AI nằm ngoài gói import."
+    },
+    {
+      "table": "aiassist_aiinteractionlog",
+      "model": "aiassist.AIInteractionLog",
+      "classification": "EXCLUDED",
+      "source_id": "APP-AIASSIST",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Chứng thực/quyền hệ thống hoặc KMG AI nằm ngoài gói import."
+    },
+    {
+      "table": "aiassist_aipromptprofile",
+      "model": "aiassist.AIPromptProfile",
+      "classification": "EXCLUDED",
+      "source_id": "APP-AIASSIST",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Chứng thực/quyền hệ thống hoặc KMG AI nằm ngoài gói import."
+    },
+    {
+      "table": "aiassist_clubknowledge",
+      "model": "aiassist.ClubKnowledge",
+      "classification": "EXCLUDED",
+      "source_id": "APP-AIASSIST",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Chứng thực/quyền hệ thống hoặc KMG AI nằm ngoài gói import."
+    },
+    {
+      "table": "aiassist_musiclearningprofile",
+      "model": "aiassist.MusicLearningProfile",
+      "classification": "EXCLUDED",
+      "source_id": "APP-AIASSIST",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Chứng thực/quyền hệ thống hoặc KMG AI nằm ngoài gói import."
+    },
+    {
+      "table": "aiassist_musicpracticelog",
+      "model": "aiassist.MusicPracticeLog",
+      "classification": "EXCLUDED",
+      "source_id": "APP-AIASSIST",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Chứng thực/quyền hệ thống hoặc KMG AI nằm ngoài gói import."
+    },
+    {
+      "table": "auth_group",
+      "model": "auth.Group",
+      "classification": "MASTER",
+      "source_id": "APP-AUTH",
+      "sensitivity": "SYSTEM_META",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu mã danh mục canonical trước khi tạo."
+    },
+    {
+      "table": "auth_group_permissions",
+      "model": "auth.Group_permissions",
+      "classification": "EXCLUDED",
+      "source_id": "APP-AUTH",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Chứng thực/quyền hệ thống hoặc KMG AI nằm ngoài gói import."
+    },
+    {
+      "table": "auth_permission",
+      "model": "auth.Permission",
+      "classification": "MASTER",
+      "source_id": "APP-AUTH",
+      "sensitivity": "SYSTEM_META",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu mã danh mục canonical trước khi tạo."
+    },
+    {
+      "table": "django_admin_log",
+      "model": "admin.LogEntry",
+      "classification": "DERIVED",
+      "source_id": "APP-DJANGO",
+      "sensitivity": "MEDIUM_AUDIT",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Hệ thống tái tạo qua migrations, tác vụ, notification hoặc workflow."
+    },
+    {
+      "table": "django_content_type",
+      "model": "contenttypes.ContentType",
+      "classification": "DERIVED",
+      "source_id": "APP-DJANGO",
+      "sensitivity": "SYSTEM_META",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Hệ thống tái tạo qua migrations, tác vụ, notification hoặc workflow."
+    },
+    {
+      "table": "django_migrations",
+      "model": "migrations.Migration",
+      "classification": "DERIVED",
+      "source_id": "APP-DJANGO",
+      "sensitivity": "SYSTEM_META",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Hệ thống tái tạo qua migrations, tác vụ, notification hoặc workflow."
+    },
+    {
+      "table": "django_session",
+      "model": "sessions.Session",
+      "classification": "EXCLUDED",
+      "source_id": "APP-DJANGO",
+      "sensitivity": "HIGH_SECRET",
+      "reconciliation_key": [
+        "session_key"
+      ],
+      "policy": "Chứng thực/quyền hệ thống hoặc KMG AI nằm ngoài gói import."
+    },
+    {
+      "table": "evaluations_evaluationcriterionscore",
+      "model": "evaluations.EvaluationCriterionScore",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-EVALUATIONS",
+      "sensitivity": "HIGH_CONFIDENTIAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "evaluations_evaluationcycle",
+      "model": "evaluations.EvaluationCycle",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-EVALUATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "evaluations_evaluationresponse",
+      "model": "evaluations.EvaluationResponse",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-EVALUATIONS",
+      "sensitivity": "HIGH_CONFIDENTIAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "evaluations_memberevaluation",
+      "model": "evaluations.MemberEvaluation",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-EVALUATIONS",
+      "sensitivity": "HIGH_CONFIDENTIAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "evaluations_memberrecognition",
+      "model": "evaluations.MemberRecognition",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-EVALUATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "events_event",
+      "model": "events.Event",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-EVENTS",
+      "sensitivity": "LOW_PUBLIC",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "events_tickettype",
+      "model": "events.TicketType",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-EVENTS",
+      "sensitivity": "LOW_PUBLIC",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "feedback_feedback",
+      "model": "feedback.Feedback",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-FEEDBACK",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "feedback_feedbacksummary",
+      "model": "feedback.FeedbackSummary",
+      "classification": "DERIVED",
+      "source_id": "APP-FEEDBACK",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Hệ thống tái tạo qua migrations, tác vụ, notification hoặc workflow."
+    },
+    {
+      "table": "finance_financialtransaction",
+      "model": "finance.FinancialTransaction",
+      "classification": "RESTRICTED",
+      "source_id": "APP-FINANCE",
+      "sensitivity": "HIGH_FINANCIAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "finance_fundcategory",
+      "model": "finance.FundCategory",
+      "classification": "RESTRICTED",
+      "source_id": "APP-FINANCE",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "finance_membercontribution",
+      "model": "finance.MemberContribution",
+      "classification": "RESTRICTED",
+      "source_id": "APP-FINANCE",
+      "sensitivity": "HIGH_FINANCIAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "notifications_notification",
+      "model": "notifications.Notification",
+      "classification": "DERIVED",
+      "source_id": "APP-NOTIFICATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Hệ thống tái tạo qua migrations, tác vụ, notification hoặc workflow."
+    },
+    {
+      "table": "notifications_notificationpreference",
+      "model": "notifications.NotificationPreference",
+      "classification": "DERIVED",
+      "source_id": "APP-NOTIFICATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Hệ thống tái tạo qua migrations, tác vụ, notification hoặc workflow."
+    },
+    {
+      "table": "notifications_pushsubscription",
+      "model": "notifications.PushSubscription",
+      "classification": "DERIVED",
+      "source_id": "APP-NOTIFICATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Hệ thống tái tạo qua migrations, tác vụ, notification hoặc workflow."
+    },
+    {
+      "table": "notifications_scheduledreminder",
+      "model": "notifications.ScheduledReminder",
+      "classification": "DERIVED",
+      "source_id": "APP-NOTIFICATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Hệ thống tái tạo qua migrations, tác vụ, notification hoặc workflow."
+    },
+    {
+      "table": "operations_appeal",
+      "model": "operations.Appeal",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-OPERATIONS",
+      "sensitivity": "HIGH_CONFIDENTIAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "operations_clubannouncement",
+      "model": "operations.ClubAnnouncement",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-OPERATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "operations_clubeventprofile",
+      "model": "operations.ClubEventProfile",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-OPERATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "operations_clubtask",
+      "model": "operations.ClubTask",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-OPERATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "operations_clubtaskassignee",
+      "model": "operations.ClubTaskAssignee",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-OPERATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "operations_disciplinecase",
+      "model": "operations.DisciplineCase",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-OPERATIONS",
+      "sensitivity": "HIGH_CONFIDENTIAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "operations_eventattendance",
+      "model": "operations.EventAttendance",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-OPERATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "operations_eventattendancehistory",
+      "model": "operations.EventAttendanceHistory",
+      "classification": "HISTORICAL",
+      "source_id": "APP-OPERATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn lịch sử. Chỉ nhận nguồn có thời điểm và khóa đối chiếu."
+    },
+    {
+      "table": "operations_eventdepartmentrole",
+      "model": "operations.EventDepartmentRole",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-OPERATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "operations_taskextensionrequest",
+      "model": "operations.TaskExtensionRequest",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-OPERATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "operations_taskreview",
+      "model": "operations.TaskReview",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-OPERATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "operations_tasksubmission",
+      "model": "operations.TaskSubmission",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-OPERATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "organization_appointment",
+      "model": "organization.Appointment",
+      "classification": "RESTRICTED",
+      "source_id": "ORG-APPOINTMENTS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "organization_clubmembership",
+      "model": "organization.ClubMembership",
+      "classification": "OPERATIONAL",
+      "source_id": "ORG-MEMBERS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "organization_department",
+      "model": "organization.Department",
+      "classification": "MASTER",
+      "source_id": "ORG-STRUCTURE",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu mã danh mục canonical trước khi tạo."
+    },
+    {
+      "table": "organization_departmentmembership",
+      "model": "organization.DepartmentMembership",
+      "classification": "OPERATIONAL",
+      "source_id": "ORG-MEMBERS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "organization_memberlifecycleevent",
+      "model": "organization.MemberLifecycleEvent",
+      "classification": "HISTORICAL",
+      "source_id": "ORG-HISTORY",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn lịch sử. Chỉ nhận nguồn có thời điểm và khóa đối chiếu."
+    },
+    {
+      "table": "organization_membershipapplication",
+      "model": "organization.MembershipApplication",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-ORGANIZATION",
+      "sensitivity": "MEDIUM_PII",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "organization_permission",
+      "model": "organization.Permission",
+      "classification": "RESTRICTED",
+      "source_id": "APP-ORGANIZATION",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "organization_permissiongrant",
+      "model": "organization.PermissionGrant",
+      "classification": "RESTRICTED",
+      "source_id": "APP-ORGANIZATION",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "organization_permissiongrant_custom_permissions",
+      "model": "organization.PermissionGrant_custom_permissions",
+      "classification": "RESTRICTED",
+      "source_id": "APP-ORGANIZATION",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "organization_policyversion",
+      "model": "organization.PolicyVersion",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-ORGANIZATION",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "organization_position",
+      "model": "organization.Position",
+      "classification": "MASTER",
+      "source_id": "APP-ORGANIZATION",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu mã danh mục canonical trước khi tạo."
+    },
+    {
+      "table": "organization_positionpermission",
+      "model": "organization.PositionPermission",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-ORGANIZATION",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "organization_resourceaccessrule",
+      "model": "organization.ResourceAccessRule",
+      "classification": "RESTRICTED",
+      "source_id": "APP-ORGANIZATION",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "organization_resourceaccessrule_allowed_positions",
+      "model": "organization.ResourceAccessRule_allowed_positions",
+      "classification": "RESTRICTED",
+      "source_id": "APP-ORGANIZATION",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "organization_resourceaccessrule_allowed_users",
+      "model": "organization.ResourceAccessRule_allowed_users",
+      "classification": "RESTRICTED",
+      "source_id": "APP-ORGANIZATION",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "organization_skill",
+      "model": "organization.Skill",
+      "classification": "MASTER",
+      "source_id": "ORG-STRUCTURE",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu mã danh mục canonical trước khi tạo."
+    },
+    {
+      "table": "organization_skillcategory",
+      "model": "organization.SkillCategory",
+      "classification": "MASTER",
+      "source_id": "ORG-STRUCTURE",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu mã danh mục canonical trước khi tạo."
+    },
+    {
+      "table": "organization_userskill",
+      "model": "organization.UserSkill",
+      "classification": "MASTER",
+      "source_id": "ORG-SKILLS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu mã danh mục canonical trước khi tạo."
+    },
+    {
+      "table": "organizing_department",
+      "model": "organizing.Department",
+      "classification": "LEGACY",
+      "source_id": "APP-ORGANIZING",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Giữ tương thích và kiểm kê. Đối chiếu khóa tường minh nếu có đề xuất hợp nhất."
+    },
+    {
+      "table": "organizing_department_members",
+      "model": "organizing.Department_members",
+      "classification": "LEGACY",
+      "source_id": "APP-ORGANIZING",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Giữ tương thích và kiểm kê. Đối chiếu khóa tường minh nếu có đề xuất hợp nhất."
+    },
+    {
+      "table": "organizing_eventpostmortem",
+      "model": "organizing.EventPostMortem",
+      "classification": "LEGACY",
+      "source_id": "APP-ORGANIZING",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Giữ tương thích và kiểm kê. Đối chiếu khóa tường minh nếu có đề xuất hợp nhất."
+    },
+    {
+      "table": "organizing_expense",
+      "model": "organizing.Expense",
+      "classification": "LEGACY",
+      "source_id": "APP-ORGANIZING",
+      "sensitivity": "HIGH_FINANCIAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Giữ tương thích và kiểm kê. Đối chiếu khóa tường minh nếu có đề xuất hợp nhất."
+    },
+    {
+      "table": "organizing_task",
+      "model": "organizing.Task",
+      "classification": "LEGACY",
+      "source_id": "APP-ORGANIZING",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Giữ tương thích và kiểm kê. Đối chiếu khóa tường minh nếu có đề xuất hợp nhất."
+    },
+    {
+      "table": "pages_clubofficer",
+      "model": "pages.ClubOfficer",
+      "classification": "LEGACY",
+      "source_id": "APP-PAGES",
+      "sensitivity": "LOW_PUBLIC",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Giữ tương thích và kiểm kê. Đối chiếu khóa tường minh nếu có đề xuất hợp nhất."
+    },
+    {
+      "table": "programs_confidentialdocument",
+      "model": "programs.ConfidentialDocument",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-PROGRAMS",
+      "sensitivity": "HIGH_CONFIDENTIAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "programs_confidentialdocument_recommended_skills",
+      "model": "programs.ConfidentialDocument_recommended_skills",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-PROGRAMS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "programs_departmentproposal",
+      "model": "programs.DepartmentProposal",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-PROGRAMS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "programs_departmentshowcaseitem",
+      "model": "programs.DepartmentShowcaseItem",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-PROGRAMS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "programs_documentaccesslog",
+      "model": "programs.DocumentAccessLog",
+      "classification": "HISTORICAL",
+      "source_id": "APP-PROGRAMS",
+      "sensitivity": "MEDIUM_AUDIT",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn lịch sử. Chỉ nhận nguồn có thời điểm và khóa đối chiếu."
+    },
+    {
+      "table": "programs_documentaclentry",
+      "model": "programs.DocumentACLEntry",
+      "classification": "RESTRICTED",
+      "source_id": "APP-PROGRAMS",
+      "sensitivity": "HIGH_ACL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "programs_documentcategory",
+      "model": "programs.DocumentCategory",
+      "classification": "RESTRICTED",
+      "source_id": "APP-PROGRAMS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "programs_documentversion",
+      "model": "programs.DocumentVersion",
+      "classification": "RESTRICTED",
+      "source_id": "APP-PROGRAMS",
+      "sensitivity": "HIGH_PRIVATE_VAULT",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "programs_practiceparticipant",
+      "model": "programs.PracticeParticipant",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-PROGRAMS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "programs_practicesession",
+      "model": "programs.PracticeSession",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-PROGRAMS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "programs_proposalcomment",
+      "model": "programs.ProposalComment",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-PROGRAMS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "programs_proposalreview",
+      "model": "programs.ProposalReview",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-PROGRAMS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "programs_trainingcourse",
+      "model": "programs.TrainingCourse",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-PROGRAMS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "programs_trainingenrollment",
+      "model": "programs.TrainingEnrollment",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-PROGRAMS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "public_portal_contactsubmission",
+      "model": "public_portal.ContactSubmission",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-PUBLIC",
+      "sensitivity": "MEDIUM_PII",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "recruitment_application",
+      "model": "recruitment.Application",
+      "classification": "LEGACY",
+      "source_id": "APP-RECRUITMENT",
+      "sensitivity": "MEDIUM_PII",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Giữ tương thích và kiểm kê. Đối chiếu khóa tường minh nếu có đề xuất hợp nhất."
+    },
+    {
+      "table": "recruitment_recruitmentround",
+      "model": "recruitment.RecruitmentRound",
+      "classification": "LEGACY",
+      "source_id": "APP-RECRUITMENT",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Giữ tương thích và kiểm kê. Đối chiếu khóa tường minh nếu có đề xuất hợp nhất."
+    },
+    {
+      "table": "recruitment_recruitmentround_departments",
+      "model": "recruitment.RecruitmentRound_departments",
+      "classification": "LEGACY",
+      "source_id": "APP-RECRUITMENT",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Giữ tương thích và kiểm kê. Đối chiếu khóa tường minh nếu có đề xuất hợp nhất."
+    },
+    {
+      "table": "registrations_ticket",
+      "model": "registrations.Ticket",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-REGISTRATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "registrations_tickettransfer",
+      "model": "registrations.TicketTransfer",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-REGISTRATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "registrations_waitlistentry",
+      "model": "registrations.WaitlistEntry",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-REGISTRATIONS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "social_chatattachment",
+      "model": "social.ChatAttachment",
+      "classification": "RESTRICTED",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "HIGH_PRIVATE_VAULT",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "social_chatmessage",
+      "model": "social.ChatMessage",
+      "classification": "RESTRICTED",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "HIGH_ENCRYPTED_CONTENT",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "social_chatreaction",
+      "model": "social.ChatReaction",
+      "classification": "RESTRICTED",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "social_conversation",
+      "model": "social.Conversation",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "HIGH_CRYPTO_KEY",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "social_conversationmember",
+      "model": "social.ConversationMember",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "social_messageabusereport",
+      "model": "social.MessageAbuseReport",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "HIGH_CONFIDENTIAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "social_musicplaylist",
+      "model": "social.MusicPlaylist",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "social_musicshare",
+      "model": "social.MusicShare",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "social_playlistitem",
+      "model": "social.PlaylistItem",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "social_socialcomment",
+      "model": "social.SocialComment",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "social_socialcomment_mentioned_users",
+      "model": "social.SocialComment_mentioned_users",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "social_socialmoderationlog",
+      "model": "social.SocialModerationLog",
+      "classification": "HISTORICAL",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn lịch sử. Chỉ nhận nguồn có thời điểm và khóa đối chiếu."
+    },
+    {
+      "table": "social_socialpost",
+      "model": "social.SocialPost",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "social_socialpostattachment",
+      "model": "social.SocialPostAttachment",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "social_socialpostaudiencemember",
+      "model": "social.SocialPostAudienceMember",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "social_socialreaction",
+      "model": "social.SocialReaction",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "social_socialreport",
+      "model": "social.SocialReport",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-SOCIAL",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    }
+  ],
+  "templates": [
+    {
+      "file": "structure.csv",
+      "kind": "structure",
+      "synthetic": true,
+      "version": "v1",
+      "sha256": "be4bfb4fdc44b3bfcebc8ae0a2a380d50054ab3c7ab1955abcc687e8817c00da"
+    },
+    {
+      "file": "structure.xlsx",
+      "kind": "structure",
+      "synthetic": true,
+      "version": "v1",
+      "sha256": "cd24b36199eabdb1bd5969391ce13fdc4ae59d8c085ffe733db8891687729591"
+    },
+    {
+      "file": "members.csv",
+      "kind": "members",
+      "synthetic": true,
+      "version": "v1",
+      "sha256": "d4eabc91776729e6da4422f72b22a737bd7597fc3d7af192d579ade729875afd"
+    },
+    {
+      "file": "members.xlsx",
+      "kind": "members",
+      "synthetic": true,
+      "version": "v1",
+      "sha256": "bbc327cded8c172523e7428cca50b237865ff075c7b38e72def410e41e5801ad"
+    },
+    {
+      "file": "appointments.csv",
+      "kind": "appointments",
+      "synthetic": true,
+      "version": "v1",
+      "sha256": "d535214fe65347d9c932ad264c294973d655931e79a20329eb8f21e8d6b49dd4"
+    },
+    {
+      "file": "appointments.xlsx",
+      "kind": "appointments",
+      "synthetic": true,
+      "version": "v1",
+      "sha256": "f1d3a14c1ef104b891fe4a68f8039a12e4a2506a3a4d9a205b2cc1632b376c2e"
+    },
+    {
+      "file": "skills.csv",
+      "kind": "skills",
+      "synthetic": true,
+      "version": "v1",
+      "sha256": "0c02ca19afdb14f26c08b9a2a87162ccb9a28dc15e7ceb1cdbd7066455404532"
+    },
+    {
+      "file": "skills.xlsx",
+      "kind": "skills",
+      "synthetic": true,
+      "version": "v1",
+      "sha256": "afed014bcabb2e2ccaafefe6533934cffc87f80067f361e088465572d32460f1"
+    },
+    {
+      "file": "history.csv",
+      "kind": "history",
+      "synthetic": true,
+      "version": "v1",
+      "sha256": "225ba192baf176584098277345c8dd7cf99a7b2c9ca5180538a5c16a0107f08d"
+    },
+    {
+      "file": "history.xlsx",
+      "kind": "history",
+      "synthetic": true,
+      "version": "v1",
+      "sha256": "dffac0ace985407f400617bbbe631a59dbc96ed6b5cd5dd79482db15a53da50a"
+    }
+  ]
+}
