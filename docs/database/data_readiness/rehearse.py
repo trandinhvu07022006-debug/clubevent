@@ -1,4 +1,5 @@
 """Rehearse approved synthetic imports on a freshly migrated isolated database."""
+from datetime import timedelta
 from decimal import Decimal
 import hashlib
 from io import StringIO
@@ -11,13 +12,20 @@ from django.apps import apps
 from django.core.management import call_command
 from django.db import connection, IntegrityError
 from django.db.models import FileField
+from django.utils import timezone
 
 from accounts.models import Role, User
+from accounts.services import set_account_lock_state
 from finance.models import AdjustmentDirection, FinancialTransaction, TransactionStatus, TransactionType
 from finance.services import compute_club_fund_summary
 from organization.importers import _target_identity, run_org_import
-from organization.models import ClubMembership
-from programs.models import DocumentVersion
+from operations.models import ClubTask, ExtensionStatus, TaskReview, TaskSubmission
+from operations.services import request_task_extension, review_task_extension
+from organization.models import (
+    Appointment, ClubMembership, ClubMembershipStatus, GrantBundleCode, PermissionGrant, PositionCode, UserSkill,
+)
+from organization.services import approve_club_member, mark_member_left_club, revoke_permission_grant
+from programs.models import ConfidentialDocument, DocumentClassification, DocumentVersion, PracticeSession, TrainingCourse
 from programs.services import can_access_document
 
 ROOT = Path(__file__).resolve().parent
@@ -30,6 +38,11 @@ def require(condition, code):
 
 def verify_finance():
     credit, debit, violations = Decimal(0), Decimal(0), 0
+    states = {state.value: FinancialTransaction.objects.filter(status=state).count() for state in TransactionStatus}
+    require(all(states[key] for key in (TransactionStatus.PENDING_APPROVAL, TransactionStatus.CONFIRMED,
+                                         TransactionStatus.REJECTED)), "FINANCE_FIXTURE_STATUS_MISSING")
+    adjustments = FinancialTransaction.objects.filter(tx_type=TransactionType.ADJUSTMENT).count()
+    require(adjustments > 0, "FINANCE_ADJUSTMENT_FIXTURE_MISSING")
     entries = FinancialTransaction.objects.filter(status=TransactionStatus.CONFIRMED)
     for kind, direction, amount, maker, checker, when in entries.values_list(
         "tx_type", "adjustment_direction", "amount", "created_by_id", "approved_by_id", "approved_at"
@@ -45,11 +58,54 @@ def verify_finance():
             "FINANCE_CONTENT_MISMATCH")
     require(violations == 0, "MAKER_CHECKER_VIOLATION")
     return {"record_count": FinancialTransaction.objects.count(), "checked_confirmed": entries.count(),
+            "statuses": states, "adjustments": adjustments,
             "maker_checker_violations": violations, "misreconciled": 0, "income": expected[0],
             "expense": expected[1], "net": expected[2]}
 
 
+def verify_operational_fixtures(actor):
+    member = User.objects.get(username="thanhvien_daban")
+    head = User.objects.get(username="truongban_kt")
+    position_codes = set(Appointment.objects.filter(is_active=True).values_list("position__code", flat=True))
+    require({PositionCode.CHAIRMAN, PositionCode.DEPT_HEAD, PositionCode.DEPUTY_HEAD, PositionCode.ADVISOR}
+            <= position_codes and actor.is_server_admin, "GOVERNANCE_FIXTURE_MISSING")
+
+    task = ClubTask.objects.get(created_by=head, assignees__user=member, title__contains="line mixer B204")
+    deadline = task.deadline + timedelta(days=1)
+    extension = request_task_extension(actor=member, task=task, requested_deadline=deadline, reason="Synthetic extension")
+    review_task_extension(actor=head, extension_request=extension, approved=True, review_note="Synthetic review")
+    task.refresh_from_db()
+    extension.refresh_from_db()
+    require(extension.status == ExtensionStatus.APPROVED and extension.requested_by_id != extension.reviewed_by_id
+            and task.deadline == deadline, "EXTENSION_NOT_RECONCILED")
+
+    exiting = User.objects.create_user(username="syn_rehearsal_exit", role=Role.GUEST, email_verified_at=timezone.now())
+    approve_club_member(actor, exiting, [task.department])
+    left = mark_member_left_club(actor, exiting, as_alumni=False, reason="Synthetic exit")
+    locked = User.objects.create_user(username="syn_rehearsal_locked", role=Role.GUEST, email_verified_at=timezone.now())
+    approve_club_member(actor, locked, [task.department])
+    set_account_lock_state(actor, locked, True, reason="Synthetic account lock")
+    locked.refresh_from_db()
+    grant = PermissionGrant.objects.get(grantee__username="phoban_cm_uyquyen", bundle_code=GrantBundleCode.BUNDLE_TRAINING_CONTENT)
+    grantor = User.objects.get(username="truongban_cm")
+    revoke_permission_grant(actor=grantor, grant=grant, reason="Synthetic permission revocation")
+    grant.refresh_from_db()
+    require(left.status == ClubMembershipStatus.LEFT and locked.is_locked and not grant.is_active
+            and grant.revoked_by_id == grantor.pk and grant.revoked_at is not None, "LIFECYCLE_NOT_RECONCILED")
+
+    memberships = set(ClubMembership.objects.values_list("status", flat=True))
+    require({ClubMembershipStatus.ACTIVE, ClubMembershipStatus.SUSPENDED, ClubMembershipStatus.LEFT} <= memberships,
+            "MEMBERSHIP_FIXTURE_MISSING")
+    require(UserSkill.objects.filter(user=member).exists() and TrainingCourse.objects.exists()
+            and PracticeSession.objects.exists() and TaskSubmission.objects.exists() and TaskReview.objects.exists(),
+            "LEARNING_OR_TASK_FIXTURE_MISSING")
+    return {"left": 1, "locked": 1, "grant_revoked": 1, "extension_approved": 1}
+
+
 def verify_files(actor, guest):
+    classifications = set(ConfidentialDocument.objects.values_list("classification", flat=True))
+    require({DocumentClassification.PUBLIC, DocumentClassification.CLUB_INTERNAL, DocumentClassification.RESTRICTED}
+            <= classifications, "DOCUMENT_CLASSIFICATION_FIXTURE_MISSING")
     checked, missing = 0, 0
     for model in apps.get_models():
         for field in model._meta.concrete_fields:
@@ -132,8 +188,7 @@ def run():
     require(not User.objects.exists(), "FRESH_DATABASE_REQUIRED")
     output = StringIO()
     call_command("bootstrap_kmg", stdout=output)
-    if os.environ.get("KMG_REHEARSAL_BOOTSTRAP_ONLY") != "1":
-        call_command("seed_kmg", stdout=output)
+    call_command("seed_kmg", stdout=output)
     output = StringIO()
     call_command("seed_staging", seed=2026, scale=scale, stdout=output)
     payload = json.loads(output.getvalue())
@@ -141,11 +196,12 @@ def run():
     guest = User.objects.create_user(username="syn_rehearsal_guest", role=Role.GUEST)
     imports = import_templates(actor)
     fault = fault_rehearsal()
+    operational = verify_operational_fixtures(actor)
     connection.check_constraints()
     finance = verify_finance()
     files = verify_files(actor, guest)
     report = {"synthetic": True, "seed": 2026, "scale": scale, "staging": payload["counts"], "imports": imports,
-              "rollback": fault, "finance": finance, "files": files, "confirmed_fk_orphans": 0,
+              "rollback": fault, "operations": operational, "finance": finance, "files": files, "confirmed_fk_orphans": 0,
               "data_access_changes_outside_policy": 0}
     print("SQL_TASK_02=" + json.dumps(report, ensure_ascii=False, sort_keys=True))
 

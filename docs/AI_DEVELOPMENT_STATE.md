@@ -56,7 +56,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
-| .github/workflows/ci.yml, organization/importers.py, organization/management/commands/kmg_import_org.py, core/test_importers_and_migration.py, core/test_operational_data_readiness.py, docs/database/data_readiness/, docs/audit/19_SQL_DATA_READINESS_REPORT.md, docs/AI_DEVELOPMENT_STATE.md | Codex | feature/sql-task-02-data-readiness | SQL-TASK-02 | 2026-11-30 |
+| .github/workflows/ci.yml, organization/importers.py, organization/management/commands/kmg_import_org.py, core/test_importers_and_migration.py, core/test_operational_data_readiness.py, core/test_phase7_mysql_readiness.py, docs/IMPORT_GUIDE.md, docs/PRODUCTION_DATA_CHECKLIST.md, docs/database/data_readiness/, docs/audit/19_SQL_DATA_READINESS_REPORT.md, docs/AI_DEVELOPMENT_STATE.md | Codex | feature/sql-task-02-data-readiness | SQL-TASK-02 | 2026-11-30 |
 
 - **Hàng đợi bàn giao còn lại (Chủ dự án / BCN / Môi trường ngoài):**
   - `SQL-TASK-02` **ĐANG XÁC MINH:** CI và kiểm duyệt độc lập. Nguồn thật ở `AWAITING_DATA`.
