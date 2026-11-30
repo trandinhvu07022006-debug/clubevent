@@ -590,6 +590,36 @@ class SqliteBackupGuardAndNaturalKeyTests(TestCase):
             finally:
                 reader.close()
 
+    def test_dry_run_reports_unreadable_source_and_sqlite_fk_violations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "source.sqlite3"
+            conn = sqlite3.connect(src)
+            try:
+                conn.executescript(
+                    "PRAGMA foreign_keys = OFF;"
+                    "CREATE TABLE parent (id INTEGER PRIMARY KEY);"
+                    "CREATE TABLE child (parent_id INTEGER REFERENCES parent(id));"
+                    "INSERT INTO child (parent_id) VALUES (99);"
+                )
+            finally:
+                conn.close()
+
+            with patch(
+                "deployment.sqlite_to_mysql._open_sqlite_readonly",
+                side_effect=sqlite3.OperationalError("test: source unavailable"),
+            ):
+                unreadable = run_sqlite_to_mysql_migration(source_sqlite=src)
+            self.assertFalse(unreadable.ok)
+            self.assertEqual(unreadable.failed_stage, "SOURCE_READONLY")
+            self.assertEqual(unreadable.error_type, "OperationalError")
+            self.assertEqual(unreadable.target_rows, {})
+
+            invalid = run_sqlite_to_mysql_migration(source_sqlite=src)
+            self.assertFalse(invalid.ok)
+            self.assertEqual(invalid.failed_stage, "SOURCE_INTEGRITY")
+            self.assertIn("foreign_key_check", invalid.errors[0])
+            self.assertEqual(invalid.target_rows, {})
+
     def test_backup_inside_repo_rejected_and_session_excluded(self):
         from deployment.sqlite_to_mysql import (
             REPO_ROOT,

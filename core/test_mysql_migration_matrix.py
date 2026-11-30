@@ -18,11 +18,12 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.core.files.base import ContentFile
-from django.db import connection
+from django.db import OperationalError, connection
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 
 from deployment.sqlite_to_mysql import (
+    MigrationAbortError,
     STATUS_BLOCKED_UNKNOWN,
     STATUS_EXCLUDED_APPROVED,
     STATUS_MIGRATE,
@@ -1178,6 +1179,207 @@ class RealMySqlMigrationMatrixTests(TransactionTestCase):
             self.assertFalse(rep_prod.ok)
             self.assertEqual(rep_prod.failed_stage, "TARGET_ENVIRONMENT_GUARD")
             self.assertEqual(rep_prod.error_type, "ProtectedDatabaseBlocked")
+
+
+    def test_target_identity_query_fails_closed(self):
+        from accounts.models import User
+
+        responses = {
+            "driver error": None,
+            "no row": "SELECT NULL WHERE FALSE",
+            "short row": "SELECT DATABASE()",
+            "missing name": "SELECT NULL, VERSION(), @@sql_mode, 1, 'utf8mb4', 'utf8mb4_0900_ai_ci'",
+            "blank name": "SELECT ' ', VERSION(), @@sql_mode, 1, 'utf8mb4', 'utf8mb4_0900_ai_ci'",
+        }
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            tmp_dir = Path(tmp)
+            src = self._copy_master(tmp_dir)
+            connection.ensure_connection()
+            for mode in ("DRY_RUN", "EXECUTE"):
+                for index, (label, response) in enumerate(responses.items()):
+                    with self.subTest(mode=mode, response=label):
+                        statements = []
+
+                        def intercept_identity(execute, sql, params, many, context):
+                            statements.append(sql)
+                            if not sql.startswith("SELECT DATABASE(),"):
+                                return execute(sql, params, many, context)
+                            if response is None:
+                                raise OperationalError("test: target identity lookup unavailable")
+                            return execute(response, None, many, context)
+
+                        with connection.execute_wrapper(intercept_identity):
+                            report = run_sqlite_to_mysql_migration(
+                                source_sqlite=src,
+                                dry_run=mode == "DRY_RUN",
+                                backup_dir=tmp_dir / f"identity-{index}",
+                                allow_nonempty=True,
+                            )
+                        self.assertFalse(report.ok)
+                        self.assertEqual(report.failed_stage, "TARGET_ENVIRONMENT_GUARD")
+                        self.assertEqual(report.error_type, "TargetIdentityUnverified")
+                        self.assertFalse(report.target_env_info["identity_verified"])
+                        self.assertFalse(report.target_env_info["target_isolated"])
+                        self.assertEqual(report.target_rows, {})
+                        self.assertTrue(any(sql.startswith("SELECT DATABASE(),") for sql in statements))
+                        self.assertTrue(all(sql.startswith(("SELECT ", "SHOW ")) for sql in statements))
+                        self.assertEqual(User.objects.count(), 0)
+
+    def test_execute_rejects_missing_and_unisolated_target_names(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            tmp_dir = Path(tmp)
+            src = self._copy_master(tmp_dir)
+            connection.ensure_connection()
+            for name, reason in [
+                ("", "TargetIdentityUnverified"),
+                ("migration_copy", "TargetIsolationNotVerified"),
+            ]:
+                with (
+                    self.subTest(name=name),
+                    patch.dict(connection.settings_dict, {"NAME": name}),
+                    self.assertNumQueries(0),
+                ):
+                    report = run_sqlite_to_mysql_migration(
+                        source_sqlite=src,
+                        dry_run=False,
+                        backup_dir=tmp_dir / "backups",
+                        allow_nonempty=True,
+                        confirm_isolated_target=name,
+                    )
+                    self.assertFalse(report.ok)
+                    self.assertEqual(report.failed_stage, "TARGET_ENVIRONMENT_GUARD")
+                    self.assertEqual(report.error_type, reason)
+                    self.assertFalse(report.target_env_info["identity_verified"])
+
+    def test_dry_run_reports_unsupported_mysql_version_and_session_mode(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            src = self._copy_master(Path(tmp))
+            for version in ("5.7.44", "8.0.40"):
+                with self.subTest(version=version):
+
+                    def replace_server_metadata(execute, sql, params, many, context):
+                        if sql.startswith("SELECT DATABASE(),"):
+                            return execute(
+                                "SELECT DATABASE(), %s, '', @@FOREIGN_KEY_CHECKS, "
+                                "@@character_set_database, @@collation_database",
+                                (version,),
+                                many,
+                                context,
+                            )
+                        return execute(sql, params, many, context)
+
+                    with connection.execute_wrapper(replace_server_metadata):
+                        report = run_sqlite_to_mysql_migration(source_sqlite=src)
+                    self.assertEqual(report.target_env_info["mysql_version"], version)
+                    self.assertTrue(any("STRICT_TRANS_TABLES" in warning for warning in report.warnings))
+                    if version.startswith("5."):
+                        self.assertFalse(report.ok)
+                        self.assertEqual(report.failed_stage, "TARGET_VALIDATION")
+                        self.assertTrue(any("5.7.44" in error for error in report.errors))
+                    else:
+                        self.assertTrue(report.ok, report.errors)
+                        self.assertEqual(report.mysql_schema_status, "VERIFIED")
+                        self.assertTrue(any("8.0.40" in warning for warning in report.warnings))
+
+    def test_execute_fails_safely_when_foreign_key_state_cannot_be_read_before_writes(self):
+        from accounts.models import User
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            tmp_dir = Path(tmp)
+            src = self._copy_master(tmp_dir)
+            for inside_atomic in (False, True):
+                with self.subTest(inside_atomic=inside_atomic):
+                    failed_queries = []
+
+                    def intercept_fk(execute, sql, params, many, context):
+                        if sql == "SELECT @@FOREIGN_KEY_CHECKS" and connection.in_atomic_block == inside_atomic:
+                            if not failed_queries:
+                                failed_queries.append(sql)
+                                if inside_atomic:
+                                    return execute("SELECT NULL", None, many, context)
+                                raise OperationalError("test: initial FK state unavailable")
+                        return execute(sql, params, many, context)
+
+                    with connection.execute_wrapper(intercept_fk):
+                        report = run_sqlite_to_mysql_migration(
+                            source_sqlite=src, dry_run=False, backup_dir=tmp_dir / "backups"
+                        )
+                    self.assertEqual(len(failed_queries), 1)
+                    self.assertFalse(report.ok)
+                    self.assertEqual(report.failed_stage, "PRE_EXECUTION_STATE")
+                    self.assertEqual(
+                        report.error_type,
+                        "ForeignKeyChecksUnverified" if inside_atomic else "PreStateSnapshotError",
+                    )
+                    if inside_atomic:
+                        self.assertIs(report.post_rollback_verified, True)
+                    else:
+                        self.assertIsNone(report.post_rollback_verified)
+                    self.assertEqual(report.target_rows, {})
+                    self.assertEqual(User.objects.count(), 0)
+
+    def test_rollback_restores_data_but_reports_unverified_when_fk_query_is_unavailable(self):
+        from accounts.models import User
+        from registrations.models import Ticket
+
+        canary = User.objects.create_user(username="rollback-fk-canary")
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            tmp_dir = Path(tmp)
+            src = self._copy_master(tmp_dir)
+            for late_error, invalid_row in [
+                (RuntimeError, False),
+                (MigrationAbortError, False),
+                (RuntimeError, True),
+            ]:
+                with self.subTest(late_error=late_error.__name__, invalid_row=invalid_row):
+                    fault_armed = False
+                    observed_queries = []
+
+                    def abort_after_insert(conn, report):
+                        nonlocal fault_armed
+                        self.assertGreater(Ticket.objects.count(), 0)
+                        self.assertFalse(User.objects.filter(username=canary.username).exists())
+                        fault_armed = True
+                        if late_error is MigrationAbortError:
+                            report.errors.append("test: reconciliation requested rollback after insert")
+                        raise late_error("test: abort after inserts")
+
+                    def intercept_fk(execute, sql, params, many, context):
+                        if fault_armed and sql == "SELECT @@FOREIGN_KEY_CHECKS":
+                            self.assertFalse(connection.in_atomic_block)
+                            observed_queries.append(sql)
+                            if invalid_row:
+                                return execute("SELECT NULL", None, many, context)
+                            raise OperationalError("test: post-rollback FK state unavailable")
+                        return execute(sql, params, many, context)
+
+                    with (
+                        patch("deployment.sqlite_to_mysql._post_write_verification_hook", side_effect=abort_after_insert),
+                        connection.execute_wrapper(intercept_fk),
+                    ):
+                        report = run_sqlite_to_mysql_migration(
+                            source_sqlite=src,
+                            dry_run=False,
+                            backup_dir=tmp_dir / "backups",
+                            allow_nonempty=True,
+                        )
+                    self.assertTrue(fault_armed)
+                    self.assertEqual(len(observed_queries), 1)
+                    self.assertFalse(report.ok)
+                    self.assertEqual(report.error_type, late_error.__name__)
+                    self.assertIs(report.post_rollback_verified, False)
+                    if invalid_row:
+                        self.assertIsNone(report.rollback_verification["foreign_key_checks_after"])
+                        self.assertFalse(report.rollback_verification["foreign_key_checks_restored"])
+                        self.assertTrue(report.rollback_verification["content_hashes_match"])
+                    else:
+                        self.assertFalse(report.rollback_verification["verified"])
+                        self.assertIn("OperationalError", report.rollback_verification["verification_error"])
+                    self.assertEqual(list(User.objects.values_list("pk", "username")), [(canary.pk, canary.username)])
+                    self.assertEqual(Ticket.objects.count(), 0)
+                    with connection.cursor() as cur:
+                        cur.execute("SELECT @@FOREIGN_KEY_CHECKS")
+                        self.assertEqual(cur.fetchone(), (1,))
 
 
 class CanonicalHashCollisionRegressionTests(TestCase):
