@@ -7,8 +7,9 @@ from pathlib import Path
 
 from django.contrib.auth import authenticate
 from django.core.management.base import BaseCommand, CommandError
+from django.db import DatabaseError
 
-from organization.importers import ImportReport, SUPPORTED_KINDS, run_org_import
+from organization.importers import ImportReport, RowError, SUPPORTED_KINDS, _target_identity, run_org_import
 
 
 class Command(BaseCommand):
@@ -39,16 +40,22 @@ class Command(BaseCommand):
                     raise CommandError("REPORT_WRITE_FAILED") from None
             kind = options["kind"]
             actor = None
+            auth_error = "APPROVER_REQUIRED"
             if kind == "appointments" and options["approve_by"] and sys.stdin.isatty():
                 try:
+                    _target_identity()
                     password = getpass.getpass("Mật khẩu tài khoản phê duyệt: ")
+                    if password:
+                        actor = authenticate(username=options["approve_by"], password=password)
+                except RowError as exc:
+                    auth_error = exc.code
+                except DatabaseError:
+                    auth_error = "TARGET_IDENTITY_UNVERIFIED"
                 except (EOFError, OSError):
-                    password = ""
-                if password:
-                    actor = authenticate(username=options["approve_by"], password=password)
+                    pass
             if kind == "appointments" and actor is None:
                 report = ImportReport(kind, not options["execute"])
-                report.add_error(0, "APPROVER_REQUIRED")
+                report.add_error(0, auth_error)
             else:
                 report = run_org_import(
                     kind=kind, file_path=options["file"], dry_run=not options["execute"],

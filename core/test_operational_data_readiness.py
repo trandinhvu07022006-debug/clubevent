@@ -313,3 +313,20 @@ class OperationalDataReadinessTests(TestCase):
                     result = run_org_import(kind="members", file_path=path)
                 transaction_open.assert_not_called()
             self.assertEqual(result.errors, [{"row": 0, "field": "", "code": "TARGET_NOT_ISOLATED"}])
+
+    def test_cli_appointment_checks_target_before_authenticating(self):
+        module = "organization.management.commands.kmg_import_org"
+        with self.source(["username", "position_code"], [["syn_guard", "DEPUTY_HEAD"]]) as path:
+            stdout = StringIO()
+            with (
+                patch.dict(connection.settings_dict, {"NAME": "clubevent"}),
+                patch(module + ".sys.stdin.isatty", return_value=True),
+                patch(module + ".getpass.getpass") as password_prompt,
+                patch(module + ".authenticate") as authenticate,
+                self.assertRaisesRegex(CommandError, "IMPORT_VALIDATION_FAILED"),
+            ):
+                call_command("kmg_import_org", kind="appointments", file=str(path),
+                             approve_by="syn_guard", stdout=stdout)
+            password_prompt.assert_not_called()
+            authenticate.assert_not_called()
+            self.assertEqual(json.loads(stdout.getvalue())["errors"][0]["code"], "TARGET_NOT_ISOLATED")
