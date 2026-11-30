@@ -6,9 +6,9 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 ## 1. Trạng thái hệ thống hiện tại
 
-- **Cập nhật lần cuối:** 2026-11-30. `SQL-TASK-01 — FINAL ACCEPTANCE` đã kiểm thử cục bộ.
+- **Cập nhật lần cuối:** 2026-11-30. `SQL-TASK-01 — FINAL ACCEPTANCE` đã đạt CI và bàn giao `SQL-G8`.
 - **Nhánh SQL hiện tại:** `feature/codex-sql-final-safety-gate`. [CI của nhánh](https://github.com/trandinhvu07022006-debug/clubevent/actions?query=branch%3Afeature%2Fcodex-sql-final-safety-gate).
-- CI mới nhất đã xác minh là [CI 46357192543](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46357192543) đạt **4/4 job** tại commit `3208527`. SQLite chạy 729 test (22 skip). MySQL 8.4.13 + Redis chạy 729 test (1 skip), coverage toàn hệ thống **80%** và coverage `deployment/sqlite_to_mysql.py` **87,15%** (1401 dòng, 180 chưa được test). Docker và Playwright đều đạt.
+- GitHub Actions đạt **4/4 job** tại commit `8d16038`. SQLite chạy 735 test (27 skip). MySQL 8.4.13 + Redis chạy 735 test (1 skip), coverage toàn hệ thống **80%** và coverage `deployment/sqlite_to_mysql.py` **90,72%** (1401 dòng, 130 chưa được test). Docker và Playwright đều đạt. [CI 46361557592](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46361557592)
 - Commit test `78676cf` đạt 735 test cục bộ trên SQLite (28 skip, coverage tổng 78%) và MySQL 8.4.13 (3 skip, coverage tổng 80%). Coverage `deployment/sqlite_to_mysql.py` đạt **90,72%** (1.271/1.401 dòng, 130 chưa được test).
 - **Môi trường kiểm thử:** `config.settings_test`, SQLite tạm và MySQL 8.4.13 cách ly với dữ liệu tổng hợp.
 - **Thư mục gốc dự án:** `D:\clubevent\clubevent`.
@@ -34,7 +34,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 ### SQL-TASK-01 — FINAL ACCEPTANCE ngày 2026-11-30
 
-- ChatGPT đã kiểm duyệt và Chủ dự án đã chấp nhận các bản sửa tại `3208527`. Commit nghiệm thu bổ sung đã đạt kiểm thử cục bộ, chờ CI và Chủ dự án nghiệm thu `SQL-G8`.
+- ChatGPT đã kiểm duyệt và Chủ dự án đã chấp nhận các bản sửa tại `3208527`. Bộ test FINAL ACCEPTANCE đã đạt CI và bàn giao Chủ dự án nghiệm thu `SQL-G8`.
 - Sáu test bổ sung bao phủ lỗi `SELECT DATABASE()`, FK không đọc được trước ghi và sau rollback, cùng các nhánh lỗi nguồn và điều kiện đích. Nhóm 48 test liên quan đạt trên cả hai hệ quản trị, SQLite 26 skip và MySQL 1 skip.
 - Bằng chứng và danh sách test ở [báo cáo SQL](audit/18_SQL_INTEGRITY_REPORT.md) và [ma trận SQL](database/SQL_TEST_MATRIX.md). Diễn tập pilot, `UAT-05` và `REL-04` theo quy trình phát hành.
 
@@ -48,10 +48,10 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
-| *(Không có file bị khóa)* | — | `feature/codex-sql-final-safety-gate` | FINAL ACCEPTANCE đã kiểm thử cục bộ | Đã giải phóng 2026-11-30 |
+| *(Không có file bị khóa)* | — | `feature/codex-sql-final-safety-gate` | FINAL ACCEPTANCE đã bàn giao SQL-G8 | Đã giải phóng 2026-11-30 |
 
 - **Hàng đợi bàn giao còn lại (Chủ dự án / BCN / Môi trường ngoài):**
-  - `SQL-TASK-01 / SQL-G8` **CHỜ CI VÀ NGHIỆM THU:** ChatGPT đã kiểm duyệt `3208527`. Commit test `78676cf` đạt coverage mô-đun 90,72% cục bộ, chờ CI trên nhánh và Chủ dự án nghiệm thu.
+  - `SQL-TASK-01 / SQL-G8` **CHỜ NGHIỆM THU (`AWAITING_FINAL_ACCEPTANCE`):** ChatGPT đã kiểm duyệt `3208527`. CI xác minh bộ test bổ sung và coverage mô-đun 90,72%. Chờ Chủ dự án nghiệm thu. [CI 46361557592](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46361557592)
   - `[D-01]` **ĐÃ DUYỆT (2026-11-28):** Chốt `organization.Department`, `operations.ClubTask`, `organization.MembershipApplication` là nguồn dữ liệu chính thức (`docs/UNIFIED_BUSINESS_SYSTEM_PLAN.md`), giữ nguyên bảng & route cũ.
   - `[D-03]` **ĐÃ DUYỆT (2026-11-28):** Bổ sung job `playwright-ui-audit` vào `.github/workflows/ci.yml` + `deployment/playwright_ui_audit.py` để kiểm thử & chụp screenshot Light/Dark (`320–1920px`) trên staging cô lập trong CI.
   - `[D-02]` **ĐÃ DUYỆT (2026-11-29):** Triển khai đồng bộ 47 KMG Soft Icons 1.0 sang global shell & toàn bộ 71 template (`UI-01`, `UI-04`).

@@ -62,4 +62,6 @@
 
 Commit test `78676cf` đạt 735 test cục bộ trên SQLite (28 skip, coverage tổng 78%) và MySQL 8.4.13 (3 skip, coverage tổng 80%). Coverage `deployment/sqlite_to_mysql.py` đạt **90,72%** (1.271/1.401 dòng, 130 chưa được test).
 
-CI mới nhất đã xác minh là [CI 46357192543](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46357192543) đạt **4/4 job** tại commit `3208527`. SQLite chạy 729 test (22 skip). MySQL 8.4.13 + Redis chạy 729 test (1 skip), coverage toàn hệ thống **80%** và coverage `deployment/sqlite_to_mysql.py` **87,15%** (1401 dòng, 180 chưa được test). Docker và Playwright đều đạt. CI cho commit `78676cf` chờ push.
+GitHub Actions đạt **4/4 job** tại commit `8d16038`. SQLite chạy 735 test (27 skip). MySQL 8.4.13 + Redis chạy 735 test (1 skip), coverage toàn hệ thống **80%** và coverage `deployment/sqlite_to_mysql.py` **90,72%** (1401 dòng, 130 chưa được test). Docker và Playwright đều đạt. [CI 46361557592](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46361557592)
+
+ChatGPT đã kiểm duyệt và Chủ dự án đã chấp nhận các bản sửa tại `3208527`. Bộ test FINAL ACCEPTANCE đã đạt CI và bàn giao Chủ dự án nghiệm thu `SQL-G8`.

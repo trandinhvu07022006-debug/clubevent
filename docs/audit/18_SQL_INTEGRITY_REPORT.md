@@ -15,8 +15,8 @@
 |---|---|
 | Repository | `trandinhvu07022006-debug/clubevent` |
 | Nhánh | `feature/codex-sql-final-safety-gate` |
-| Commit kiểm thử FINAL ACCEPTANCE | `78676cfd6485e7e17f6801a888da7ba1db5f05ff` (cục bộ, chờ CI) |
-| CI mới nhất đã xác minh | [CI 46357192543](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46357192543) (4/4 job thành công) |
+| Commit bổ sung bộ test | `78676cfd6485e7e17f6801a888da7ba1db5f05ff` |
+| CI xác minh FINAL ACCEPTANCE | [CI 46361557592](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46361557592) (4/4 job tại `8d16038`) |
 | Nền đã được kiểm duyệt | `3208527`, [CI 46357192543](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46357192543) |
 | Môi trường kiểm thử | `config.settings_test`, SQLite tạm, MySQL 8.4.13 (InnoDB, `utf8mb4_0900_ai_ci`) và Redis 7 trong CI. Dữ liệu tổng hợp. |
 
@@ -77,7 +77,7 @@ Chi tiết quy trình tại [SQL_ROLLBACK_GUIDE.md](file:///D:/clubevent/clubeve
 
 ## 5. Kết quả kiểm thử FINAL ACCEPTANCE
 
-CI mới nhất đã xác minh là [CI 46357192543](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46357192543) đạt **4/4 job** tại commit `3208527`. SQLite chạy 729 test (22 skip). MySQL 8.4.13 + Redis chạy 729 test (1 skip), coverage toàn hệ thống **80%** và coverage `deployment/sqlite_to_mysql.py` **87,15%** (1401 dòng, 180 chưa được test). Docker và Playwright đều đạt.
+GitHub Actions đạt **4/4 job** tại commit `8d16038`. SQLite chạy 735 test (27 skip). MySQL 8.4.13 + Redis chạy 735 test (1 skip), coverage toàn hệ thống **80%** và coverage `deployment/sqlite_to_mysql.py` **90,72%** (1401 dòng, 130 chưa được test). Docker và Playwright đều đạt. [CI 46361557592](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46361557592)
 
 Commit test `78676cf` đạt 735 test cục bộ trên SQLite (28 skip, coverage tổng 78%) và MySQL 8.4.13 (3 skip, coverage tổng 80%). Coverage `deployment/sqlite_to_mysql.py` đạt **90,72%** (1.271/1.401 dòng, 130 chưa được test).
 
@@ -86,7 +86,7 @@ Commit test `78676cf` đạt 735 test cục bộ trên SQLite (28 skip, coverage
 | Django system check | 0 vấn đề |
 | Test chuyên biệt | 48 test mỗi hệ quản trị, SQLite 26 skip và MySQL 1 skip |
 | Ngưỡng coverage mô-đun | 90,72%, đạt yêu cầu tối thiểu 90% |
-| CI cho commit test `78676cf` | Chờ push lên nhánh để chạy |
+| CI xác minh bộ test nghiệm thu | [CI 46361557592](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46361557592) đạt 4/4 tại `8d16038` |
 
 ---
 
@@ -107,7 +107,7 @@ Commit test `78676cf` đạt 735 test cục bộ trên SQLite (28 skip, coverage
 
 ## 7. Phạm vi nghiệm thu
 
-ChatGPT đã kiểm duyệt và Chủ dự án đã chấp nhận các bản sửa tại `3208527`. Commit nghiệm thu bổ sung đã đạt kiểm thử cục bộ, chờ CI và Chủ dự án nghiệm thu `SQL-G8`. Diễn tập pilot, `UAT-05` và quyết định `REL-04` được theo dõi trong [hồ sơ trạng thái](../AI_DEVELOPMENT_STATE.md).
+ChatGPT đã kiểm duyệt và Chủ dự án đã chấp nhận các bản sửa tại `3208527`. Bộ test FINAL ACCEPTANCE đã đạt CI và bàn giao Chủ dự án nghiệm thu `SQL-G8`. Diễn tập pilot, `UAT-05` và quyết định `REL-04` được theo dõi trong [hồ sơ trạng thái](../AI_DEVELOPMENT_STATE.md).
 
 ---
 
@@ -122,16 +122,16 @@ ChatGPT đã kiểm duyệt và Chủ dự án đã chấp nhận các bản s�
 | `SQL-G4` | Migration thành công trên MySQL cách ly | **VERIFIED** | `78676cf` | MySQL `8.4.13` (`test_kmg_ci`) | [core/test_mysql_migration_matrix.py](file:///D:/clubevent/clubevent/core/test_mysql_migration_matrix.py) | `SQL-T01`..`SQL-T25` đạt toàn phần |
 | `SQL-G5` | Đối soát nội dung & phân quyền đạt | **VERIFIED** | `78676cf` | MySQL `8.4.13` (`test_kmg_ci`) | [deployment/sqlite_to_mysql.py](file:///D:/clubevent/clubevent/deployment/sqlite_to_mysql.py) | Khớp 100% SHA-256 từng bản ghi, FK orphan = 0, tài chính, ACL, crypto, file |
 | `SQL-G6` | Rollback thật được kiểm chứng | **VERIFIED** | `78676cf` | MySQL `8.4.13` (`test_kmg_ci`) | [SQL_ROLLBACK_GUIDE.md](file:///D:/clubevent/clubevent/docs/database/SQL_ROLLBACK_GUIDE.md) | `SQL-T19`/`T20`/`T23` rollback sau `INSERT`, giữ nguyên dữ liệu trước migration |
-| `SQL-G7` | Suite & coverage đạt yêu cầu | **VERIFIED** | `78676cf` | SQLite + MySQL `8.4.13` (`test_kmg_ci`) | Output mục 5 ở trên | Bộ test đầy đủ cục bộ đạt, coverage mô-đun 90,72%. CI mới cho commit `78676cf` chờ push. |
-| `SQL-G8` | Nghiệm thu cuối | **AWAITING_CI** | `78676cf` | Kiểm thử cục bộ cách ly | [Ma trận SQL](../database/SQL_TEST_MATRIX.md) | Chờ CI trên commit nghiệm thu và Chủ dự án phê duyệt. |
+| `SQL-G7` | Suite & coverage đạt yêu cầu | **VERIFIED** | `78676cf` | SQLite + MySQL `8.4.13` (`test_kmg_ci`) | Output mục 5 ở trên | Coverage mô-đun đạt 90,72%. [CI 46361557592](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46361557592) đạt 4/4 job. |
+| `SQL-G8` | Nghiệm thu cuối | **AWAITING_FINAL_ACCEPTANCE** | `8d16038` | SQLite và MySQL cách ly trong CI | [CI 46361557592](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46361557592) · [Ma trận SQL](../database/SQL_TEST_MATRIX.md) | ChatGPT đã kiểm duyệt `3208527`. Chủ dự án nghiệm thu phần kiểm thử bổ sung. |
 
-ChatGPT đã kiểm duyệt và Chủ dự án đã chấp nhận các bản sửa tại `3208527`. Commit nghiệm thu bổ sung đã đạt kiểm thử cục bộ, chờ CI và Chủ dự án nghiệm thu `SQL-G8`.
+ChatGPT đã kiểm duyệt và Chủ dự án đã chấp nhận các bản sửa tại `3208527`. Bộ test FINAL ACCEPTANCE đã đạt CI và bàn giao Chủ dự án nghiệm thu `SQL-G8`.
 
 ---
 
 ## 9. Bằng chứng bàn giao SQL-G8
 
-- Commit test `78676cfd6485e7e17f6801a888da7ba1db5f05ff` trên `feature/codex-sql-final-safety-gate`. Bằng chứng CI trước vòng bổ sung là [CI 46357192543](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46357192543).
+- Commit test `78676cfd6485e7e17f6801a888da7ba1db5f05ff` trên `feature/codex-sql-final-safety-gate`. CI xác minh bộ test này tại commit `8d16038`. [CI 46361557592](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46361557592) · [CI của nhánh](https://github.com/trandinhvu07022006-debug/clubevent/actions?query=branch%3Afeature%2Fcodex-sql-final-safety-gate).
 - Hai tệp test bổ sung là [core/test_mysql_migration_matrix.py](../../core/test_mysql_migration_matrix.py) và [core/test_importers_and_migration.py](../../core/test_importers_and_migration.py).
 - SQLite và MySQL chạy trên môi trường kiểm thử cô lập. Khác biệt một bảng trong kiểm kê schema sạch là `sqlite_sequence`, bảng hệ thống riêng của SQLite.
 - [Hồ sơ trạng thái](../AI_DEVELOPMENT_STATE.md) · [Ma trận SQL](../database/SQL_TEST_MATRIX.md)
