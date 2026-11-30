@@ -300,7 +300,23 @@ class SqliteToMysqlCoverageTests(TestCase):
 
             fake_conn = MagicMock()
             fake_conn.vendor = "mysql"
+            fake_conn.settings_dict = {
+                "NAME": "test_kmg_ci",
+                "HOST": "127.0.0.1",
+                "PORT": "3306",
+                "USER": "kmg",
+            }
             fake_conn.cursor.return_value = fake_cursor
+
+            def base_fetchone():
+                sql = fake_cursor.execute.call_args[0][0]
+                if "SELECT DATABASE()" in sql:
+                    return ("test_kmg_ci", "8.4.13", "STRICT_TRANS_TABLES", 1, "utf8mb4", "utf8mb4_0900_ai_ci")
+                if "SELECT @@FOREIGN_KEY_CHECKS" in sql:
+                    return (1,)
+                return (1,)
+
+            fake_cursor.fetchone.side_effect = base_fetchone
 
             # 0) Execute without backup_dir rejected
             with patch("deployment.sqlite_to_mysql.connections", {"default": fake_conn}):
@@ -321,7 +337,6 @@ class SqliteToMysqlCoverageTests(TestCase):
                 ("finance_fundcategory",),
                 ("finance_financialtransaction",),
             ]
-            fake_cursor.fetchone.return_value = (1,)
             with patch("deployment.sqlite_to_mysql.connections", {"default": fake_conn}):
                 rep_nonempty = run_sqlite_to_mysql_migration(
                     source_sqlite=src, dry_run=False, backup_dir=bdir / "b2", allow_nonempty=False
@@ -339,7 +354,6 @@ class SqliteToMysqlCoverageTests(TestCase):
                 return []
 
             fake_cursor.fetchall.side_effect = fetchall_mismatch
-            fake_cursor.fetchone.return_value = (1,)
             atomic_cm = MagicMock()
             with (
                 patch("deployment.sqlite_to_mysql.connections", {"default": fake_conn}),
@@ -362,6 +376,8 @@ class SqliteToMysqlCoverageTests(TestCase):
 
             def fetchone_side_effect():
                 sql = fake_cursor.execute.call_args[0][0]
+                if "SELECT DATABASE()" in sql:
+                    return ("test_kmg_ci", "8.4.13", "STRICT_TRANS_TABLES", 1, "utf8mb4", "utf8mb4_0900_ai_ci")
                 if "LEFT JOIN" in sql:
                     return (0,)
                 if "MIN(id)" in sql:
@@ -417,9 +433,22 @@ class SqliteToMysqlCoverageTests(TestCase):
                     ]
                 return []
 
+            def dry_fetchone():
+                sql = fake_cursor.execute.call_args[0][0]
+                if "SELECT DATABASE()" in sql:
+                    return ("test_kmg_ci", "8.4.13", "STRICT_TRANS_TABLES", 1, "utf8mb4", "utf8mb4_0900_ai_ci")
+                return (1,)
+
             fake_cursor.fetchall.side_effect = fetchall_side_effect
+            fake_cursor.fetchone.side_effect = dry_fetchone
             fake_conn = MagicMock()
             fake_conn.vendor = "mysql"
+            fake_conn.settings_dict = {
+                "NAME": "test_kmg_ci",
+                "HOST": "127.0.0.1",
+                "PORT": "3306",
+                "USER": "kmg",
+            }
             fake_conn.cursor.return_value = fake_cursor
 
             with patch("deployment.sqlite_to_mysql.connections", {"default": fake_conn}):
@@ -542,6 +571,25 @@ class MysqlBackupSecurityTests(TestCase):
 
 
 class SqliteBackupGuardAndNaturalKeyTests(TestCase):
+    def test_migration_source_opens_read_only_with_uri_characters(self):
+        from deployment.sqlite_to_mysql import _open_sqlite_readonly
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "test #snapshot.sqlite3"
+            writer = sqlite3.connect(source)
+            try:
+                writer.execute("CREATE TABLE source (id INTEGER)")
+                writer.commit()
+            finally:
+                writer.close()
+            reader = _open_sqlite_readonly(source)
+            try:
+                self.assertEqual(reader.execute("SELECT COUNT(*) FROM source").fetchone()[0], 0)
+                with self.assertRaises(sqlite3.OperationalError):
+                    reader.execute("INSERT INTO source VALUES (1)")
+            finally:
+                reader.close()
+
     def test_backup_inside_repo_rejected_and_session_excluded(self):
         from deployment.sqlite_to_mysql import (
             REPO_ROOT,

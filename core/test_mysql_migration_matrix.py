@@ -349,6 +349,10 @@ class RealMySqlMigrationMatrixTests(TransactionTestCase):
         if res.returncode != 0:
             raise RuntimeError(f"Builder failed: {res.stderr}\n{res.stdout}")
 
+    def setUp(self):
+        super().setUp()
+        self.enterContext(self._with_storage())
+
     @classmethod
     def tearDownClass(cls):
         cls._master_tmp.cleanup()
@@ -379,6 +383,57 @@ class RealMySqlMigrationMatrixTests(TransactionTestCase):
             self.assertEqual(rep.table_inventory.get("django_content_type"), STATUS_REMAP)
             self.assertEqual(rep.table_inventory.get("auth_permission"), STATUS_REMAP)
             self.assertEqual(rep.table_inventory.get("organizing_department_members"), STATUS_MIGRATE)
+            self.assertEqual(User.objects.count(), 0)
+
+    def test_file_references_block_dry_run_and_execute_before_writes(self):
+        from accounts.models import User
+        from django.core.management import call_command, CommandError
+        from io import StringIO
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            tmp_dir = Path(tmp)
+            src = self._copy_master(tmp_dir)
+            vault = tmp_dir / "vault"
+            vault.mkdir()
+            (tmp_dir / "outside.pdf").write_bytes(b"fixture")
+            with sqlite3.connect(src) as sq:
+                sq.execute("UPDATE programs_documentversion SET file = ?", ("../outside.pdf",))
+            sq.close()
+            with override_settings(MEDIA_ROOT=tmp_dir / "media", PRIVATE_VAULT_ROOT=vault):
+                dry = run_sqlite_to_mysql_migration(source_sqlite=src)
+                executed = run_sqlite_to_mysql_migration(
+                    source_sqlite=src, dry_run=False, backup_dir=tmp_dir / "backups"
+                )
+                with self.assertRaises(CommandError):
+                    call_command("migrate_sqlite_to_mysql", source=str(src), stdout=StringIO())
+            for report in (dry, executed):
+                self.assertFalse(report.ok)
+                self.assertEqual(report.failed_stage, "SOURCE_FILE_REFERENCES", report.errors)
+                self.assertEqual(report.error_type, "UnavailableSourceFiles")
+                self.assertIn("programs_documentversion.file", report.media_reconciliation["missing_referenced_files"])
+                self.assertNotIn("outside.pdf", str(report.as_dict()))
+                self.assertEqual(report.target_rows, {})
+            self.assertEqual(User.objects.count(), 0)
+
+    def test_execute_requires_foreign_key_checks_enabled(self):
+        from accounts.models import User
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            tmp_dir = Path(tmp)
+            src = self._copy_master(tmp_dir)
+            with connection.cursor() as cur:
+                cur.execute("SET FOREIGN_KEY_CHECKS = 0")
+                try:
+                    report = run_sqlite_to_mysql_migration(
+                        source_sqlite=src, dry_run=False, backup_dir=tmp_dir / "backups"
+                    )
+                    cur.execute("SELECT @@FOREIGN_KEY_CHECKS")
+                    self.assertEqual(cur.fetchone()[0], 0)
+                finally:
+                    cur.execute("SET FOREIGN_KEY_CHECKS = 1")
+            self.assertFalse(report.ok)
+            self.assertEqual(report.failed_stage, "PRE_EXECUTION_STATE", report.errors)
+            self.assertEqual(report.error_type, "ForeignKeyChecksUnverified")
             self.assertEqual(User.objects.count(), 0)
 
     # SQL-T03, SQL-T11, SQL-T12, SQL-T13, SQL-T15, SQL-T16, SQL-T22, SQL-T25

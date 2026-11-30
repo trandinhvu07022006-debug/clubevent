@@ -1,46 +1,27 @@
-# AGENTS.md — Quy chuẩn phối hợp Antigravity & OpenAI Codex (`clubevent`)
+# AGENTS.md — Quy trình cộng tác KMG giữa ChatGPT và Codex (`clubevent`)
 
-Tài liệu này được đọc tự động bởi **cả Antigravity và OpenAI Codex CLI** tại `D:\clubevent\clubevent`.
+## 1. Khi bắt đầu nhiệm vụ
 
-## 1. Bắt buộc khi bắt đầu mỗi phiên làm việc
-Trước khi lập kế hoạch, phân tích sâu hoặc chỉnh sửa bất kỳ file nào, **cả Antigravity và Codex BẮT BUỘC phải đọc**:
-1. `AGENTS.md` (file này)
-2. `docs/AI_DEVELOPMENT_STATE.md` (trạng thái dự án, bảng khóa file đang sửa, hàng đợi bàn giao và nhật ký review chéo)
-
-Khi kết thúc công việc hoặc bàn giao sang Agent kia, Agent vừa thực thi phải cập nhật lại `docs/AI_DEVELOPMENT_STATE.md`.
+Đọc `AGENTS.md`, `docs/AI_DEVELOPMENT_STATE.md` và các tài liệu liên quan. Tự xác định tiến độ, phạm vi và tiêu chí hoàn thành từ hồ sơ dự án. Chỉ hỏi Chủ dự án về thông tin hoặc quyết định còn thiếu.
 
 ## 2. Phân công vai trò
-- **Antigravity (Môi trường phát triển chính):**
-  - Thực thi phát triển tính năng Django (`accounts`, `events`, `organizing`, `registrations`, `feedback`, `aiassist`, `organization`, `social`, `programs`, `evaluations`, `operations`, `recruitment`).
-  - Chỉnh sửa template/static UI, tạo migration, chạy kiểm thử toàn cục, kiểm tra trình duyệt, quản lý nhánh Git và tích hợp bản cuối.
-- **OpenAI Codex CLI (Chuyên gia phối hợp):**
-  - Phản biện kiến trúc, rà soát bảo mật/race-condition/bất biến (`INV-*`), review chéo thay đổi qua `codex exec review`.
-  - Phân tích hoặc đề xuất sửa lỗi ở chế độ chỉ đọc (`codex exec -s read-only`), hoặc xử lý module độc lập trên Git worktree tách biệt (`--worktree`).
 
-## 3. Quy tắc chống xung đột — Single-Writer (Cấm sửa trùng file)
-1. **Không bao giờ để hai Agent đồng thời chỉnh sửa cùng một file.**
-2. Trước khi chỉnh sửa bất kỳ file nào, Agent cầm quyền ghi **phải ghi tên file, tên Agent (`antigravity` hoặc `codex`) và nhánh làm việc** vào mục **Bảng Khoá File Đang Hoạt Động** trong `docs/AI_DEVELOPMENT_STATE.md`.
-3. Khi Antigravity gọi Codex CLI trên cùng thư mục `D:\clubevent\clubevent`:
-   - Dùng `-s read-only` cho phân tích/tư vấn và `codex exec review` cho review chéo.
-   - Nếu cần Codex trực tiếp sửa mã nguồn song song, bắt buộc chạy trên **Git worktree riêng (`codex exec --worktree`)** với phạm vi file tách biệt hoàn toàn khỏi danh sách Antigravity đang khóa; sau đó Antigravity review diff rồi mới gộp.
-4. Sau khi hoàn tất và kiểm thử xong, Agent phải xóa khóa của mình khỏi `docs/AI_DEVELOPMENT_STATE.md`.
+- **Codex** triển khai chính, tự kiểm thử và sửa lỗi trong phạm vi được giao.
+- **ChatGPT** lập kế hoạch và kiểm duyệt độc lập dựa trên bản bàn giao.
+- **Chủ dự án** phê duyệt cuối cùng.
 
-## 4. Quy trình Bàn giao — Review Chéo — Kiểm thử (4 bước)
-1. **Bàn giao (Handoff):** Kiểm tra `docs/AI_DEVELOPMENT_STATE.md` không có xung đột file, ghi nhận nhiệm vụ vào bảng bàn giao với phạm vi file rõ ràng và tiêu chí hoàn thành.
-2. **Thực thi trên nhánh riêng:**
-   - Làm việc trên nhánh feature/fix riêng hoặc worktree riêng. **Tuyệt đối không push trực tiếp lên `main`.**
-   - Không đọc, in, hay sửa giá trị bí mật trong `.env`, `.env.production*`.
-   - Codex chỉ xác thực bằng tài khoản ChatGPT chính thức (`forced_login_method = "chatgpt"` trong `~/.codex/config.toml`), **không dùng `OPENAI_API_KEY` trả phí**, không dùng token phiên nội bộ hoặc cách xác thực không chính thức.
-3. **Review chéo (Cross-Review):**
-   - Sau khi Agent chính (thường là Antigravity) hoàn tất thay đổi chưa commit hoặc trên nhánh feature, gọi Codex chạy review chéo:
-     - `codex exec review --uncommitted` (review thay đổi đang làm)
-     - hoặc `codex exec review --base main` (review toàn bộ nhánh so với `main`)
-   - Nếu Codex đề xuất sửa đổi trên worktree/patch, Antigravity phải đọc diff, xác minh không phá vỡ bất biến hệ thống rồi mới áp dụng.
-4. **Kiểm thử bắt buộc trước khi kết luận:**
-   - Kiểm tra cấu hình: `.\venv\Scripts\python.exe manage.py check`
-   - Chạy test liên quan và/hoặc toàn bộ suite: `.\venv\Scripts\python.exe manage.py test --keepdb`
-   - Nếu sửa `aiassist`, chạy thêm: `.\venv\Scripts\python.exe manage.py evaluate_ai`
-   - Lưu ý: `config/settings.py` tự động xóa `AI_API_KEY` khi chạy `test`; mọi test AI phải chạy offline/mock an toàn.
+## 3. Single-Writer
+
+1. Mỗi working tree chỉ có một AI được ghi. Khi checkout hiện tại có công việc đang diễn ra, Codex dùng worktree riêng.
+2. Trước khi sửa, ghi danh sách tệp, AI phụ trách và nhánh vào bảng khóa trong `docs/AI_DEVELOPMENT_STATE.md`.
+3. Sau khi kiểm thử và cập nhật bàn giao, giải phóng khóa thuộc nhiệm vụ.
+
+## 4. Triển khai, kiểm thử và bàn giao
+
+1. Giữ đúng phạm vi được giao và làm việc trên nhánh riêng. Việc merge `main`, deploy production, thao tác dữ liệu thật hoặc mở rộng quyền cần phê duyệt của Chủ dự án.
+2. Giữ bí mật trong `.env` và `.env.production*`. Codex xác thực bằng tài khoản ChatGPT chính thức và giữ thông tin đăng nhập ngoài nội dung bàn giao.
+3. Chạy `manage.py check --settings=config.settings_test` và các test liên quan với DB/cache cách ly. Nếu thay đổi `aiassist`, chạy thêm `manage.py evaluate_ai` ở cấu hình test.
+4. Cập nhật `docs/AI_DEVELOPMENT_STATE.md` và báo cáo kiểm thử. Bàn giao commit SHA, CI, danh sách thay đổi, kết quả test, lỗi tồn đọng và vấn đề cần phê duyệt cho ChatGPT kiểm duyệt độc lập.
 
 ## 5. Bất biến kỹ thuật của Clubevent & KMG AI cần bảo toàn
 - **Môi trường Python:** Luôn dùng `.\venv\Scripts\python.exe` tại `D:\clubevent\clubevent`.

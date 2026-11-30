@@ -200,3 +200,11 @@ Các lỗ hổng được phát hiện trong vòng kiểm duyệt sau `3b4d53b` 
 5. **Xác minh hậu rollback sâu (`_snapshot_target_state` / `_verify_post_rollback_state`):**
    - Trước transaction chụp đủ số dòng, hash nội dung từng bản ghi chuẩn hóa SHA-256 (`content_hashes`), `fk_orphans`, `finance_totals` và `@@FOREIGN_KEY_CHECKS` trên toàn bộ bảng đích; sau rollback đối chiếu toàn bộ các chiều này vào `report.rollback_verification` và `report.post_rollback_verified`.
    - Test `SQL-T19`/`T20`/`T23` xác minh bản ghi `FundCategory` (`CANARY-KEEP`) + `User` + `DepartmentMembership` kèm khóa ngoại `user`/`department` và `@@FOREIGN_KEY_CHECKS=1` được bảo toàn nguyên vẹn 100% sau rollback.
+
+## 11. SQL-TASK-01 — FINAL SAFETY GATE (2026-11-30)
+
+- **Nguồn và đích:** SQLite được mở qua URI chỉ đọc, kể cả tên tệp có ký tự dành riêng trong URI. MySQL ghi chỉ sau khi xác minh danh tính đích, môi trường cách ly và `FOREIGN_KEY_CHECKS=1`.
+- **Kho tệp:** Dry-run và EXECUTE chặn tham chiếu thiếu, không truy cập được hoặc nằm ngoài kho. Kết quả lỗi có mã `SOURCE_FILE_REFERENCES`, bảng/cột và số lượng. Hồi quy kiểm tra lệnh quản trị trả lỗi và đích giữ 0 bản ghi người dùng.
+- **Rollback:** Đối soát vẫn kiểm tra số dòng, hash nội dung, FK mồ côi, số liệu tài chính và trạng thái `FOREIGN_KEY_CHECKS` trước/sau. Test tích hợp mới xác minh phiên bắt đầu với FK đang tắt bị từ chối trước khi ghi.
+- **Kết quả chạy cục bộ:** `manage.py check --settings=config.settings_test` không báo vấn đề. `makemigrations --check --dry-run` không có thay đổi. Ba module `core.test_importers_and_migration`, `core.test_mysql_migration_matrix` và `core.test_phase7_mysql_readiness` đạt 42 test trên SQLite (21 skip) và MySQL 8.4.13 (1 skip) với dữ liệu tổng hợp cách ly. [CI của nhánh](https://github.com/trandinhvu07022006-debug/clubevent/actions?query=branch%3Afeature%2Fcodex-sql-final-safety-gate).
+- **Phê duyệt:** Chờ ChatGPT kiểm duyệt độc lập và Chủ dự án nghiệm thu `SQL-G8`. Bài diễn tập và dữ liệu ở phần này thuộc môi trường kiểm thử.

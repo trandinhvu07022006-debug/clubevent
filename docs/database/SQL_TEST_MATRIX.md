@@ -44,3 +44,13 @@
 ## Tổng hợp kết quả thực thi sau bản vá cuối cùng (`SQL-TASK-01 — FINAL INTEGRITY PATCH`)
 - Bộ test SQLite (`config.settings_test`): `726` tests OK (`skipped=21`), coverage tổng `78%`.
 - Bộ test MySQL `8.4.13` (`test_kmg_ci`, tạo mới sạch không `--keepdb`): `726` tests OK (`skipped=3`), coverage tổng `80%`, `deployment/sqlite_to_mysql.py` đạt `89%` (`1,357` stmts, `152` miss), `core/management/commands/migrate_sqlite_to_mysql.py` đạt `100%`.
+
+## Kiểm thử FINAL SAFETY GATE (2026-11-30)
+
+| Hồi quy | Kết quả |
+|---|---|
+| `test_migration_source_opens_read_only_with_uri_characters` | Đọc được tệp SQLite có dấu `#`, thao tác ghi bị từ chối. |
+| `test_file_references_block_dry_run_and_execute_before_writes` | Tệp thiếu hoặc nằm ngoài kho làm dry-run, EXECUTE và CLI trả lỗi. Đích giữ 0 bản ghi người dùng. |
+| `test_execute_requires_foreign_key_checks_enabled` | Phiên MySQL có `FOREIGN_KEY_CHECKS=0` bị chặn trước khi ghi. |
+
+Bộ test liên quan đạt 42 test trên SQLite (21 skip) và MySQL 8.4.13 (1 skip) với dữ liệu tổng hợp trên DB cách ly.

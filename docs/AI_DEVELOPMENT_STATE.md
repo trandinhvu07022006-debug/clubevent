@@ -1,11 +1,12 @@
 # AI Development State — Clubevent & KMG AI
 
-Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI Codex CLI**. Các Agent phải đọc file này cùng `AGENTS.md` trước khi làm việc và cập nhật khi bàn giao.
+Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ dự án**. Các Agent phải đọc file này cùng `AGENTS.md` trước khi làm việc và cập nhật khi bàn giao.
 
 ---
 
 ## 1. Trạng thái hệ thống hiện tại
-- **Cập nhật lần cuối:** 2026-11-29 (Antigravity — hoàn tất **KMG SQL ONLY — `SQL-TASK-01` + bản vá toàn vẹn cuối `SQL-ERR-01..03`, hàng rào DB đích & xác minh hậu rollback sâu** trên nhánh `feature/mysql-production-readiness`, nền `3b4d53b` / CI xanh `46281605221`; xem [18_SQL_INTEGRITY_REPORT.md](file:///D:/clubevent/clubevent/docs/audit/18_SQL_INTEGRITY_REPORT.md))
+- **Cập nhật lần cuối:** 2026-11-30 (Codex — SQL-TASK-01 FINAL SAFETY GATE đã kiểm thử cục bộ trên `feature/codex-sql-final-safety-gate`, chờ kiểm duyệt độc lập).
+- **Mốc triển khai trước:** 2026-11-29 (Antigravity — hoàn tất **KMG SQL ONLY — `SQL-TASK-01` + bản vá toàn vẹn cuối `SQL-ERR-01..03`, hàng rào DB đích & xác minh hậu rollback sâu** trên nhánh `feature/mysql-production-readiness`, nền `3b4d53b` / CI xanh `46281605221`; xem [18_SQL_INTEGRITY_REPORT.md](file:///D:/clubevent/clubevent/docs/audit/18_SQL_INTEGRITY_REPORT.md))
 - **Thư mục gốc dự án:** `D:\clubevent\clubevent`
 - **Nhánh Git hiện hành:** `feature/mysql-production-readiness` (nền `3b4d53b5745f04e0a138a3513addc346ac198ad2`).
 - **Phần cứng dev:** Intel Core i5-12500H (12 nhân / 16 luồng), RAM 16 GB DDR4-3200 (`16,869,548,032` bytes), NVIDIA GeForce RTX 3050 Laptop GPU (**4 GB VRAM**, `4,293,918,720` bytes) + Intel Iris Xe Graphics.
@@ -39,6 +40,21 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 
 ## 3. Blocker môi trường & Việc chờ xác nhận
 
+### SQL-TASK-01 — FINAL SAFETY GATE ngày 2026-11-30
+
+- Codex triển khai trên `feature/codex-sql-final-safety-gate`, tách worktree khỏi checkout đang có thay đổi. Kế thừa bản vá kiểm tra danh tính và xác minh rollback của mã SQL đang làm trên nền `a2b12f8`.
+- Dry-run và EXECUTE đều lỗi `SOURCE_FILE_REFERENCES` với tệp tham chiếu thiếu, không truy cập được hoặc nằm ngoài kho. Báo cáo nêu bảng/cột và số lượng. SQLite nguồn chỉ mở bằng URI `mode=ro`. EXECUTE yêu cầu `FOREIGN_KEY_CHECKS=1` trước và trong transaction.
+- Dữ liệu tổng hợp, DB cách ly. `manage.py check` đạt, `makemigrations --check --dry-run` trả `No changes detected`; 42 test SQLite đạt (21 skip), 42 test MySQL 8.4.13 đạt (1 skip). [CI của nhánh](https://github.com/trandinhvu07022006-debug/clubevent/actions?query=branch%3Afeature%2Fcodex-sql-final-safety-gate).
+- Bàn giao ChatGPT kiểm duyệt độc lập. Chủ dự án quyết định nghiệm thu `SQL-G8` sau review. Diễn tập pilot, `UAT-05` và quyết định `REL-04` thuộc giai đoạn phát hành.
+
+### Diễn tập cục bộ ngày 2026-11-30
+
+- Codex rà soát kỹ thuật trên nền `a2b12f8`, gồm mã chuyển đổi và test đang sửa cục bộ. Ba module kiểm thử chuyển đổi chạy 39 test trên mỗi hệ quản trị, SQLite `OK (skipped=19)` và MySQL `8.4.13` `OK (skipped=1)`. MySQL chạy bằng instance tạm riêng trên loopback.
+- `db.sqlite3` vượt qua `PRAGMA quick_check` và đang ở `aiassist.0004`. Đã cập nhật schema trên bản sao, không còn migration chờ trên bản sao. Dry-run xác minh 778 dòng và ghi 0 dòng. Lượt nạp thử ghi 273 dòng, khớp nội dung 22/22 bảng có dữ liệu nạp, 0 khóa ngoại mồ côi, 0 sai lệch ACL, đủ 5/5 tham chiếu tệp theo SHA-256. Kích thước và thời điểm sửa `db.sqlite3` gốc giữ nguyên.
+- Sao lưu và khôi phục DB cùng kho tệp sang đích tạm riêng thành công với ba khóa kiểm thử độc lập. Số dòng và checksum khớp trên 112/112 bảng, SHA-256 tệp khớp. Thời gian đo cục bộ là 0,53 giây sao lưu và 6,30 giây khôi phục. Bản sao này có 0 tin nhắn mã hóa để kiểm tra giải mã.
+- Điểm cần xử lý trước khi chuyển dữ liệu vận hành: báo cáo dry-run vẫn có thể trả `ok=true` khi `missing_referenced_files` có phần tử. Trong diễn tập, Codex kiểm tra riêng và chỉ nạp khi danh sách này trống. Bản vá cục bộ giới hạn quyền ghi của lệnh vào DB cách ly, cần thống nhất cách đưa DB diễn tập đã đối soát vào quy trình phát hành.
+- `SQL-G8` chờ chủ dự án nghiệm thu. Cần lặp lại diễn tập trên hạ tầng pilot thật để xác minh SLA và thu kết quả `UAT-05` trước `REL-04`.
+
 - **GitHub Actions CI (`46246333949` tại `01b97c5`):** Đạt **4/4 job xanh**: `test-sqlite`, `test-mysql-redis` (706 tests OK, 17 deploy tests OK, coverage 79%, `EVAL ĐẠT`), `docker-build-check` (kèm diễn tập `BK-04` backup/restore MySQL 8.4 + `media` + `private_vault` + giải mã chat AES-256-GCM + chặn sai khóa `BK-01`), và `playwright-ui-audit` (**280/280** kiểm tra 7 vai trò × Sáng/Tối × `320–1920px`, 0 overflow >2px, 0 zero-box SVG, 0 JS/asset error, `fcp_median=184.0ms`, `load_median=155.6ms`, `load_max=549.9ms`, artifact `15304795120`).
 - **KMG Soft Icons 1.0 (`D-02` đã duyệt 2026-11-29):** Mở rộng `core/icons.py` lên 47 SVG chuẩn (`static/icons/kmg/`), đồng bộ 401 biểu tượng trên 71 template + global shell (`base.html`, `public_nav.html`, `floating_chat.html`, `empty_state.html`).
 - **Ollama Local LLM benchmark:** Phần cứng `RTX 3050 (4 GB VRAM)` sẵn sàng cho mô hình `Q4_K_M` 1.5B–3B, nhưng chưa cài Ollama tại máy dev nên benchmark thực tế giữ trạng thái `BLOCKED`.
@@ -46,11 +62,11 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 
 ---
 
-## 4. Trạng thái môi trường phối hợp Antigravity ↔ Codex & Khóa File
+## 4. Phối hợp KMG và khóa tệp
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
-| *(Không có file bị khóa)* | — | `feature/mysql-production-readiness` | Đã hoàn thành triển khai kỹ thuật `SQL-TASK-01` (`SQL-G0`..`SQL-G7` VERIFIED) và giải phóng khóa | Đã giải phóng 2026-11-29 |
+| *(Không có file bị khóa)* | — | `feature/codex-sql-final-safety-gate` | Đã kiểm thử FINAL SAFETY GATE và bàn giao kiểm duyệt độc lập | Đã giải phóng 2026-11-30 |
 
 - **Hàng đợi bàn giao còn lại (Chủ dự án / BCN / Môi trường ngoài):**
   - `[SQL-TASK-01 / SQL-G8]` **CHỜ NGHIỆM THU (`AWAITING_APPROVAL`):** ChatGPT kiểm duyệt độc lập & Chủ dự án nghiệm thu kết quả kiểm toán SQL + công cụ `deployment/sqlite_to_mysql.py` theo [18_SQL_INTEGRITY_REPORT.md](file:///D:/clubevent/clubevent/docs/audit/18_SQL_INTEGRITY_REPORT.md) và bộ tài liệu [docs/database/](file:///D:/clubevent/clubevent/docs/database/DATABASE_INVENTORY.md).
