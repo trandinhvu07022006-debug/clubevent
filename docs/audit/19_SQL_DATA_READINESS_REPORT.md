@@ -24,8 +24,8 @@ Mốc kiểm thử đầy đủ `f5be5e8eb7e7105a1bb3227009ffb40ccef28605`. [CI 
 | DATA-G2 | VERIFIED | `f5be5e8` · Hợp đồng, ánh xạ, 10 mẫu CSV/XLSX và test header, kiểu, enum, định danh. | Chủ sở hữu thực tế của từng nguồn chờ xác nhận. | Codex |
 | DATA-G3 | PASS | `f5be5e8` · Hàng rào đích cách ly, phê duyệt theo trạng thái, idempotency và rollback sau khi ghi. Bộ hồi quy SQLite/MySQL đều đạt. | — | Codex |
 | DATA-G4 | PASS | `f5be5e8` · Smoke, smoke lặp và medium trên ba database MySQL 8.4.13 cách ly. [Đối soát](../database/data_readiness/DATA_RECONCILIATION_REPORT.md) | Full staging SKIP theo giới hạn hạ tầng. | Codex |
-| DATA-G5 | PASS | `f5be5e8` · 4/4 job. SQLite chạy 753 test (29 skip). MySQL 8.4 + Redis chạy 753 test (1 skip). Coverage toàn hệ thống 80%, migration 90,72% (1.271/1.401 dòng) và importer 91,36% (518/567 dòng). [CI 46373828130](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46373828130) | — | Codex |
-| DATA-G6 | AWAITING_INDEPENDENT_REVIEW | `f5be5e8` · Hồ sơ, manifest, ma trận, kết quả đối soát và quy trình rollback. [Danh sách 30 tệp TASK 02](https://github.com/trandinhvu07022006-debug/clubevent/compare/6abb5981e6eeb2263aeecb69ac16102628d9cc37...f5be5e8eb7e7105a1bb3227009ffb40ccef28605) | ChatGPT kiểm duyệt độc lập và Chủ dự án quyết định nghiệm thu. | ChatGPT và Chủ dự án |
+| DATA-G5 | PASS | `67e052a` · 4/4 job. SQLite 757 test (29 skip), MySQL 8.4 + Redis 757 test (1 skip). Coverage toàn hệ thống 80%, migration 90,72% (1.271/1.401 dòng), importer 91,57% (554/605 dòng). [CI 46616926752](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46616926752) | — | Codex |
+| DATA-G6 | CLOSED | `67e052a` · Chủ dự án chấp thuận nghiệm thu kỹ thuật ngày 2026-12-01. [CI 46616926752](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46616926752) | Nguồn thật chuyển sang giai đoạn chuẩn bị TASK 03. | Chủ dự án |
 
 ## Kiểm thử và đối soát
 
@@ -38,7 +38,7 @@ Mốc kiểm thử đầy đủ `f5be5e8eb7e7105a1bb3227009ffb40ccef28605`. [CI 
 
 Mã triển khai ở `organization/importers.py` và `organization/management/commands/kmg_import_org.py`. Ba tệp hồi quy ở `core/`. Ngưỡng CI ở `.github/workflows/ci.yml`. Hồ sơ và mẫu tổng hợp ở `docs/database/data_readiness/`. [Danh sách 30 tệp TASK 02](https://github.com/trandinhvu07022006-debug/clubevent/compare/6abb5981e6eeb2263aeecb69ac16102628d9cc37...f5be5e8eb7e7105a1bb3227009ffb40ccef28605)
 
-ChatGPT kiểm duyệt độc lập DATA-G6. Chủ dự án xác nhận nguồn và đầu mối quản trị, các khóa và chính sách xung đột theo từng nguồn, giới hạn quyền sử dụng và quyết định nghiệm thu phạm vi cách ly. DATA-G6 giữ trạng thái `AWAITING_INDEPENDENT_REVIEW`. [Manifest](../database/data_readiness/data_source_manifest.json)
+Chủ dự án chấp thuận đóng DATA-G6 trong phạm vi nghiệm thu kỹ thuật. Việc xác nhận nguồn, đầu mối và quyền sử dụng nguồn thật tiếp tục theo SQL-TASK-03. [Manifest](../database/data_readiness/data_source_manifest.json)
 
 ## Rà soát DATA-ERR-01 và DATA-ERR-02 ngày 2026-12-01
 
@@ -46,5 +46,5 @@ ChatGPT kiểm duyệt độc lập DATA-G6. Chủ dự án xác nhận nguồn 
 - `DATA-ERR-02` đối soát hồ sơ tạo mới và cập nhật bằng cách đọc lại từ cơ sở dữ liệu sau khi ghi toàn lô. Kiểm tra họ tên, tên hiển thị, trường/đơn vị, định danh, liên kết CLB và Ban, và mốc lịch sử phát sinh khi tạo hồ sơ. Hồ sơ hiện hữu chỉ sửa họ tên, tên hiển thị và trường/đơn vị theo chế độ cập nhật. Hai trường tùy chọn để trống giữ giá trị cũ. Bất kỳ sai lệch nào đều rollback lô.
 - Manifest dùng chính sách `org-v3`. Token phát hành theo chính sách trước trả `STALE_APPROVAL` và cần dry-run lại.
 - Django system check đạt và migration drift bằng 0 trên SQLite và MySQL 8.4.13. Nhóm importer và migration SQLite chạy 61 ca, skip 28 ca theo backend. Diễn tập MySQL smoke và medium đều đạt. [Đối soát ngày 2026-12-01](../database/data_readiness/DATA_RECONCILIATION_REPORT.md#đối-soát-data-err-02-ngày-2026-12-01)
-- GitHub xác nhận cả bốn job ở SHA mốc `499a3985bc750787cfc878211a6aa1a9d56680f0`. Run ở SHA bàn giao chờ xác nhận push. [CI mốc 46374745081](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46374745081)
-- DATA-G6 chờ kiểm duyệt độc lập sau khi bổ sung bằng chứng CI của SHA bàn giao.
+- GitHub xác nhận cả bốn job tại `67e052aaa69de53f6950eb6e95d2ada6e5bad1b0`. SQLite 757 test (29 skip), MySQL 8.4 + Redis 757 test (1 skip). Coverage toàn hệ thống 80%, migration 90,72% (1.271/1.401 dòng), importer 91,57% (554/605 dòng). [CI 46616926752](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46616926752)
+- Ngày 2026-12-01, Chủ dự án chấp thuận nghiệm thu kỹ thuật TASK 01 và TASK 02, đóng TASK 02 và DATA-G6 tại `67e052a`. [CI 46616926752](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46616926752)

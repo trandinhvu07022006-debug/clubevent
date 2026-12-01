@@ -32,3 +32,7 @@ Commit kiểm thử `f5be5e8eb7e7105a1bb3227009ffb40ccef28605`. [CI 46373828130]
 | DATA-ERR-01 | Một định danh, cặp đồng nhất, cặp xung đột, không tìm thấy, kết quả mơ hồ và lô lẫn dòng hợp lệ với dòng lỗi | `test_skills_requires_matching_paired_user_identifiers`, `test_appointments_requires_matching_paired_user_identifiers`, `test_history_requires_matching_paired_user_identifiers` |
 | DATA-ERR-02 | Sai lệch hồ sơ, liên kết CLB/Ban hoặc mốc lịch sử sau ghi. Rollback cả lô sau sai lệch ở dòng đã xử lý. | `test_persisted_member_and_related_field_mismatches_roll_back_entire_batch` |
 | DATA-ERR-02 | Ô cập nhật trống giữ giá trị cũ, sai lệch ở hồ sơ cập nhật rollback cả cập nhật và tạo mới | `test_corruption_of_preserved_profile_field_rolls_back_update_and_creation`, `rehearse.py` |
+
+## Kết quả CI tại mốc đóng TASK 02
+
+Commit `67e052aaa69de53f6950eb6e95d2ada6e5bad1b0`, 4/4 job đạt. SQLite 757 test (29 skip), MySQL 8.4 + Redis 757 test (1 skip). Coverage toàn hệ thống 80%, migration 90,72% (1.271/1.401 dòng), importer 91,57% (554/605 dòng). [CI 46616926752](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46616926752)
