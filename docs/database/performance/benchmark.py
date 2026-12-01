@@ -1,5 +1,5 @@
 """Benchmark synthetic workloads on a dedicated, loopback MySQL test database."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from http.client import HTTPConnection
@@ -9,6 +9,7 @@ from math import ceil
 import os
 from pathlib import Path
 import platform
+import re
 from socketserver import ThreadingMixIn
 from threading import Barrier, Lock, Thread
 from time import perf_counter, process_time
@@ -32,6 +33,7 @@ from organization.importers import _target_identity
 from organization.models import Department
 from organization.permissions import PermissionEngine
 from programs import services as vault
+from programs.models import AclPermissionLevel, ConfidentialDocument, DocumentACLEntry
 from social.crypto import encrypt_message_text, generate_wrapped_dek, unwrap_dek
 from social.models import ChatMessage, Conversation, ConversationMember, ConversationType
 from social.services import list_conversations_for_user
@@ -91,7 +93,7 @@ def counts():
     from registrations.models import Ticket
     return {model._meta.label: model.objects.count() for model in (
         User, Department, Event, Ticket, ClubTask, EventAttendance, FinancialTransaction,
-        Conversation, ConversationMember, ChatMessage, Notification,
+        Conversation, ConversationMember, ChatMessage, Notification, ConfidentialDocument, DocumentACLEntry,
     )}
 
 
@@ -189,6 +191,20 @@ def measure(operation, iterations=24, count_queries=True):
     if report["mysql_digest_delta"]["statements"] <= 0:
         raise RuntimeError("Missing Performance Schema samples for this workload")
     return report
+
+
+def query_profile(operation):
+    primary_tables = Counter()
+
+    def track(execute, sql, params, many, context):
+        match = re.search(r"\b(?:FROM|UPDATE|INTO)\s+[`\"]?(\w+)", sql, re.IGNORECASE)
+        primary_tables[match[1] if match else "(other)"] += 1
+        return execute(sql, params, many, context)
+
+    with connection.execute_wrapper(track):
+        if not operation():
+            raise RuntimeError("Query profile operation was unsuccessful")
+    return dict(primary_tables)
 
 
 def load_users(operation_factory, users, max_workers=16, repeats=3, count_queries=True):
@@ -375,7 +391,7 @@ def http_probe(event_path):
             thread.join(timeout=3)
 
 
-def benchmark(metadata):
+def benchmark(metadata, *, workspace_only=False):
     member = User.objects.get(username="thanhvien_daban")
     admin = User.objects.filter(role="ADMIN").order_by("pk").first()
     if admin is None:
@@ -406,6 +422,13 @@ def benchmark(metadata):
             return vault.count_accessible_documents(member)
         return len(vault.filter_accessible_documents(member))
 
+    def visible_document_ids():
+        actor = User.objects.get(pk=member.pk)
+        if hasattr(vault, "_iter_accessible_document_ids"):
+            return sorted(vault._iter_accessible_document_ids(actor))
+        documents = ConfidentialDocument.objects.filter(is_archived=False).select_related("department")
+        return sorted(doc.pk for doc in documents if vault.can_access_document(actor, doc, AclPermissionLevel.VIEW))
+
     services = {
         "workspace_document_count": lambda: {"count": visible_documents()},
         "inbox": lambda: list_conversations_for_user(member),
@@ -413,11 +436,27 @@ def benchmark(metadata):
         "finance": compute_club_fund_summary,
         "ai_internal_finance": lambda: query_finance_summary(admin),
     }
+    if workspace_only:
+        services = {name: services[name] for name in ("workspace_document_count", "inbox")}
+        targets = {name: targets[name] for name in ("workspace_home", "dashboard", "inbox", "events", "finance_hub")}
     start_status = status()
     service_stats = {name: measure(lambda action=operation: bool(action())) for name, operation in services.items()}
     request_stats = {name: measure(lambda client=client, path=path: client.get(path).status_code == 200)
                      for name, (client, path) in targets.items()}
     events = targets["events"][1]
+    workspace_client, workspace_path = targets["workspace_home"]
+    ids = visible_document_ids()
+    count = visible_documents()
+    if count != len(ids):
+        raise RuntimeError("Workspace count disagrees with the visible document IDs")
+    workspace = {
+        "environment": metadata, "dataset": counts(), "service": service_stats, "request": request_stats,
+        "visible_document_count": count, "visible_document_ids": ids, "http_loopback": http_probe(events),
+        "vault_query_profile": query_profile(services["workspace_document_count"]),
+        "workspace_query_profile": query_profile(lambda: workspace_client.get(workspace_path).status_code == 200),
+    }
+    if workspace_only:
+        return workspace
     users = [int(level) for level in os.getenv("KMG_PERF_LOAD", "10,25,50,100").split(",") if level]
     if any(level not in (10, 25, 50, 100, 200) for level in users):
         raise ValueError("Unexpected load level")
@@ -438,9 +477,7 @@ def benchmark(metadata):
     public_result = [(row["id"], row["has_unread"], row["member_count"]) for row in chat]
     sample_conversation = chat[0]["id"]
     return {
-        "environment": metadata, "dataset": counts(), "service": service_stats, "request": request_stats,
-        "http_loopback": http_probe(events), "load_inbox_request": loads,
-        "visible_document_count": visible_documents(),
+        **workspace, "load_inbox_request": loads,
         "inbox_output": dict(count=len(chat), hash=sha256(json.dumps(public_result).encode()).hexdigest()),
         "mysql_global_before": start_status, "mysql_global_after": status(), "index_audit": indexes(),
         "plans": {
@@ -484,7 +521,7 @@ def run():
         scale = os.getenv("KMG_PERF_SCALE", "medium")
         print("PERF_SEED=" + json.dumps(seed(scale), sort_keys=True))
         return
-    if mode != "measure":
+    if mode not in ("measure", "measure_workspace"):
         raise ValueError("Unknown benchmark mode")
     cache_url = os.getenv("KMG_PERF_REDIS_URL", "")
     cache_config = settings.CACHES
@@ -510,7 +547,8 @@ def run():
         cache.set("health", "synthetic", timeout=20)
         if cache.get("health") != "synthetic":
             raise RuntimeError("Benchmark cache round-trip failed")
-        print("PERF_RESULT=" + json.dumps(benchmark(configuration), sort_keys=True))
+        result = benchmark(configuration, workspace_only=(mode == "measure_workspace"))
+        print("PERF_RESULT=" + json.dumps(result, sort_keys=True))
 
 
 if __name__ == "__main__":

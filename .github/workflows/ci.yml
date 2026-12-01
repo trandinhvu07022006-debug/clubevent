@@ -119,10 +119,11 @@ jobs:
         run: |
           set -euo pipefail
           PERF_DIR="$RUNNER_TEMP/sql-task-04"
-          BASELINE="7d06ff537b576ec85f119485f71384d519350324"
+          BASELINE="ed22e044d0982a44ad88240d21c14661ce8e77c9"
           mkdir -p "$PERF_DIR"
           git fetch --no-tags --depth=1 origin "$BASELINE"
           git worktree add --detach "$RUNNER_TEMP/sql-perf-baseline" "$BASELINE"
+          printf 'baseline=%s\ncandidate=%s\n' "$BASELINE" "$GITHUB_SHA" > "$PERF_DIR/revisions.txt"
           python - <<'PY'
           import pymysql
 
@@ -155,6 +156,8 @@ jobs:
           KMG_PERF_MODE=setup KMG_PERF_SCALE=medium bench | tee "$PERF_DIR/seed.log"
           (cd "$RUNNER_TEMP/sql-perf-baseline" && bench) > "$PERF_DIR/before.log"
           bench > "$PERF_DIR/after.log"
+          KMG_PERF_MODE=measure_workspace bench > "$PERF_DIR/after_repeat.log"
+          (cd "$RUNNER_TEMP/sql-perf-baseline" && KMG_PERF_MODE=measure_workspace bench) > "$PERF_DIR/before_repeat.log"
           python - "$PERF_DIR" <<'PY'
           import json
           from pathlib import Path
@@ -162,7 +165,7 @@ jobs:
 
           root = Path(sys.argv[1])
           workload = {}
-          for label in ("before", "after"):
+          for label in ("before", "after", "after_repeat", "before_repeat"):
               log = (root / f"{label}.log").read_text(encoding="utf-8")
               payload = next(line.removeprefix("PERF_RESULT=") for line in log.splitlines()
                              if line.startswith("PERF_RESULT="))
@@ -171,35 +174,59 @@ jobs:
               print(label + " " + json.dumps({
                   "environment": doc["environment"],
                   "dataset": doc["dataset"],
-                  "inbox": doc["inbox_output"],
+                  "inbox": doc.get("inbox_output"),
                   "service": doc["service"]["inbox"],
                   "request": doc["request"]["inbox"],
+                  "controls": {name: doc["request"][name] for name in ("dashboard", "events", "finance_hub")},
+                  "vault": doc["service"]["workspace_document_count"],
                   "workspace": doc["request"]["workspace_home"],
                   "visible_document_count": doc["visible_document_count"],
+                  "visible_document_ids": doc["visible_document_ids"],
+                  "vault_query_profile": doc["vault_query_profile"],
+                  "workspace_query_profile": doc["workspace_query_profile"],
                   "http_events": doc["http_loopback"],
-                  "load": doc["load_inbox_request"],
-                  "plans": {key: value["actual"] for key, value in doc["plans"].items()},
-                  "index_audit": {key: value for key, value in doc["index_audit"].items()
+                  "load": doc.get("load_inbox_request", []),
+                  "plans": {key: value["actual"] for key, value in doc.get("plans", {}).items()},
+                  "index_audit": {key: value for key, value in doc.get("index_audit", {}).items()
                                   if key not in ("table_indexes", "prefix_overlap_candidates")},
-                  "prefix_overlap_count": len(doc["index_audit"]["prefix_overlap_candidates"]),
-                  "prefix_overlap_sample": doc["index_audit"]["prefix_overlap_candidates"][:4],
               }, sort_keys=True))
           before, after = workload["before"], workload["after"]
-          assert before["dataset"] == after["dataset"]
-          assert before["environment"] == after["environment"] and after["environment"]["redis_version"]
           assert before["inbox_output"] == after["inbox_output"]
-          assert before["visible_document_count"] == after["visible_document_count"]
-          assert after["request"]["workspace_home"]["median_queries"] < before["request"]["workspace_home"]["median_queries"]
-          assert after["service"]["inbox"]["median_queries"] < before["service"]["inbox"]["median_queries"]
-          before_rows = before["service"]["inbox"]["mysql_digest_delta"]["rows_examined"]
-          after_rows = after["service"]["inbox"]["mysql_digest_delta"]["rows_examined"]
-          assert before_rows > 0 and after_rows > 0, "Missing measured inbox rows examined"
-          assert after_rows * 10 <= before_rows * 11, "Inbox rows examined regressed"
+          old_indexes, new_indexes = (result["index_audit"] for result in (before, after))
+          assert {key: value for key, value in old_indexes.items() if key != "table_indexes"} == {
+              key: value for key, value in new_indexes.items() if key != "table_indexes"
+          }
+          assert [(row["table"], row["indexes"]) for row in old_indexes["table_indexes"]] == [
+              (row["table"], row["indexes"]) for row in new_indexes["table_indexes"]
+          ]
+          for suffix in ("", "_repeat"):
+              baseline, candidate = workload["before" + suffix], workload["after" + suffix]
+              assert baseline["dataset"] == candidate["dataset"] == before["dataset"]
+              assert baseline["environment"] == candidate["environment"] == before["environment"]
+              assert candidate["environment"]["redis_version"]
+              assert baseline["visible_document_ids"] == candidate["visible_document_ids"] == before["visible_document_ids"]
+              assert baseline["visible_document_count"] == candidate["visible_document_count"] == len(before["visible_document_ids"])
+              for endpoint in ("dashboard", "events", "finance_hub", "inbox"):
+                  assert baseline["request"][endpoint]["median_queries"] == candidate["request"][endpoint]["median_queries"], endpoint
+              assert baseline["service"]["inbox"]["median_queries"] == candidate["service"]["inbox"]["median_queries"] == 5
+              before_rows = baseline["service"]["inbox"]["mysql_digest_delta"]["rows_examined"]
+              after_rows = candidate["service"]["inbox"]["mysql_digest_delta"]["rows_examined"]
+              assert before_rows > 0 and after_rows > 0, "Missing measured inbox rows examined"
+              assert after_rows * 10 <= before_rows * 11, "Inbox rows examined regressed"
+              before_workspace = baseline["request"]["workspace_home"]
+              after_workspace = candidate["request"]["workspace_home"]
+              assert after_workspace["median_queries"] <= 100 < before_workspace["median_queries"]
+              before_vault = baseline["service"]["workspace_document_count"]
+              after_vault = candidate["service"]["workspace_document_count"]
+              assert after_vault["median_queries"] <= 8 < before_vault["median_queries"]
+              for old, new in ((before_workspace, after_workspace), (before_vault, after_vault)):
+                  assert 0 < new["mysql_digest_delta"]["rows_examined"] <= old["mysql_digest_delta"]["rows_examined"]
           for result in workload.values():
               assert all(item["errors"] == item["timeouts"] == 0
                          for group in ("service", "request") for item in result[group].values())
+              assert result["http_loopback"]["errors"] == result["http_loopback"]["timeouts"] == 0
               assert all(item["errors"] == item["timeouts"] == 0
-                         for entry in result["load_inbox_request"] for item in entry["rounds"])
+                         for entry in result.get("load_inbox_request", []) for item in entry["rounds"])
           PY
       - uses: actions/upload-artifact@v4
         if: always() && github.ref == 'refs/heads/feature/sql-task-04-mysql-performance'

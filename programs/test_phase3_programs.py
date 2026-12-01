@@ -22,9 +22,12 @@ import tempfile
 from datetime import timedelta
 
 from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -37,7 +40,7 @@ from notifications.models import (
     ReminderTargetType,
     ScheduledReminder,
 )
-from operations.models import ClubEventApprovalStatus
+from operations.models import ClubEventApprovalStatus, ClubTask, ClubTaskAssignee
 from operations.services import create_and_assign_task, run_proactive_operations_cycle
 from organization.models import (
     Appointment,
@@ -83,10 +86,12 @@ from .models import (
     TrainingEnrollmentStatus,
 )
 from .services import (
+    _iter_accessible_document_ids,
     break_glass_document_access,
     can_access_document,
     convert_proposal_to_course,
     convert_proposal_to_event,
+    count_accessible_documents,
     create_confidential_document,
     create_department_showcase_item,
     create_practice_session,
@@ -263,22 +268,166 @@ class Phase3Base(TestCase):
 # ===========================================================================
 @override_settings(PRIVATE_VAULT_ROOT=TEST_VAULT_TMPDIR.name)
 class ConfidentialVaultAndAclTests(Phase3Base):
-    def test_workspace_document_count_matches_vault_view_policy(self):
-        from programs.services import count_accessible_documents, filter_accessible_documents
-
-        for offset, classification in enumerate(DocumentClassification.values, 1):
-            ConfidentialDocument.objects.create(
-                code=f"SYNTHETIC-VAULT-{offset}", title="Synthetic vault document",
-                owner=self.chairman, department=self.dept_cm, classification=classification,
-            )
-        ConfidentialDocument.objects.create(
-            code="SYNTHETIC-ARCHIVED", title="Synthetic archive", owner=self.chairman,
-            classification=DocumentClassification.PUBLIC, is_archived=True,
+    def _vault_doc(self, code, classification=DocumentClassification.RESTRICTED, **fields):
+        defaults = {"owner": self.head_cm, "department": self.dept_tt}
+        return ConfidentialDocument.objects.create(
+            code=code, title=code, classification=classification, **(defaults | fields),
         )
-        for actor in (self.chairman, self.member_guitar, self.member_tt, self.advisor):
+
+    def _workspace_reference_ids(self, actor):
+        return {
+            doc.pk for doc in ConfidentialDocument.objects.filter(is_archived=False).select_related("department")
+            if can_access_document(actor, doc, AclPermissionLevel.VIEW)
+        }
+
+    def _assert_workspace_view_ids(self, actor):
+        expected = self._workspace_reference_ids(actor)
+        self.assertEqual(set(_iter_accessible_document_ids(actor)), expected)
+        return expected
+
+    def test_workspace_document_ids_match_vault_view_policy(self):
+        club_docs = {}
+        department_docs = {}
+        for classification in DocumentClassification.values:
+            club_docs[classification] = self._vault_doc(f"CLUB-{classification}", classification, department=None).pk
+            department_docs[classification] = self._vault_doc(
+                f"DEPT-{classification}", classification, department=self.dept_cm, owner=self.member_tt,
+            ).pk
+        owned = self._vault_doc("OWNED", DocumentClassification.HIGHLY_RESTRICTED, owner=self.member_guitar)
+        archived = self._vault_doc("ARCHIVED", DocumentClassification.PUBLIC, is_archived=True)
+
+        now = timezone.now()
+        task = ClubTask.objects.create(department=self.dept_cm, title="ACL task", deadline=now)
+        ClubTaskAssignee.objects.create(task=task, user=self.member_guitar)
+        ClubTaskAssignee.objects.create(task=task, user=self.member_no_guitar, is_active=False)
+        scenarios = (
+            ("USER", AclSubjectType.USER, {"user": self.member_guitar}),
+            ("POSITION", AclSubjectType.POSITION, {"position": self.deputy_cm_appt.position,
+                                                  "position_department": self.dept_cm}),
+            ("POSITION-ALL", AclSubjectType.POSITION, {"position": self.deputy_cm_appt.position}),
+            ("POSITION-WRONG-DEPT", AclSubjectType.POSITION, {"position": self.deputy_cm_appt.position,
+                                                             "position_department": self.dept_tt}),
+            ("TASK", AclSubjectType.TASK, {"task": task}),
+            ("DEPARTMENT", AclSubjectType.DEPARTMENT, {"department": self.dept_cm}),
+            ("EXPIRED", AclSubjectType.USER, {"user": self.member_guitar, "expires_at": now}),
+            ("FUTURE", AclSubjectType.USER, {"user": self.member_guitar, "expires_at": now + timedelta(days=1)}),
+            ("REVOKED", AclSubjectType.USER, {"user": self.member_guitar, "revoked_at": now}),
+            ("INACTIVE", AclSubjectType.USER, {"user": self.member_guitar, "is_active": False}),
+        )
+        ids = {}
+        for label, subject, fields in scenarios:
+            for classification in (DocumentClassification.RESTRICTED, DocumentClassification.HIGHLY_RESTRICTED):
+                doc = self._vault_doc(f"{label}-{classification}", classification)
+                DocumentACLEntry.objects.create(
+                    document=doc, subject_type=subject, permission_level=AclPermissionLevel.VIEW, **fields,
+                )
+                ids[label, classification] = doc.pk
+        advisor_acl = self._vault_doc("ADVISOR-USER", DocumentClassification.HIGHLY_RESTRICTED)
+        DocumentACLEntry.objects.create(document=advisor_acl, subject_type=AclSubjectType.USER, user=self.advisor)
+        ClubTaskAssignee.objects.create(task=task, user=self.advisor)
+
+        locked = self._make_member("p3_vault_locked", "ACL locked", self.dept_cm, "8020")
+        User.objects.filter(pk=locked.pk).update(is_locked=True)
+        suspended = self._make_member("p3_vault_suspended", "ACL suspended", self.dept_cm, "8021")
+        ClubMembership.objects.filter(user=suspended).update(status=ClubMembershipStatus.SUSPENDED)
+        guest = self._make_user("p3_vault_guest", "ACL guest", role=Role.GUEST)
+
+        results = {}
+        for actor in (self.server_admin, self.chairman, self.vice_fin, self.vice_event, self.head_cm,
+                      self.deputy_cm, self.member_guitar, self.member_no_guitar, self.member_tt,
+                      self.advisor, locked, suspended, guest):
             with self.subTest(role=actor.username):
-                listing = filter_accessible_documents(_fresh(actor))
-                self.assertEqual(count_accessible_documents(_fresh(actor)), len(listing))
+                results[actor.pk] = self._assert_workspace_view_ids(_fresh(actor))
+                self.assertNotIn(archived.pk, results[actor.pk])
+        self.assertEqual(self._assert_workspace_view_ids(AnonymousUser()), set())
+        for denied in (locked, suspended, guest):
+            self.assertEqual(results[denied.pk], set())
+
+        restricted = DocumentClassification.RESTRICTED
+        highly_restricted = DocumentClassification.HIGHLY_RESTRICTED
+        member_docs = results[self.member_guitar.pk]
+        self.assertEqual(count_accessible_documents(_fresh(self.member_guitar)), len(member_docs))
+        self.assertIn(owned.pk, member_docs)
+        for label in ("USER", "FUTURE", "TASK", "DEPARTMENT"):
+            self.assertIn(ids[label, restricted], member_docs)
+        for label in ("EXPIRED", "REVOKED", "INACTIVE"):
+            self.assertNotIn(ids[label, restricted], member_docs)
+        self.assertIn(ids["USER", highly_restricted], member_docs)
+        self.assertNotIn(ids["TASK", highly_restricted], member_docs)
+        self.assertNotIn(ids["DEPARTMENT", highly_restricted], member_docs)
+        self.assertNotIn(ids["TASK", restricted], results[self.member_no_guitar.pk])
+        self.assertNotIn(ids["TASK", restricted], results[self.advisor.pk])
+        self.assertIn(advisor_acl.pk, results[self.advisor.pk])
+        self.assertIn(club_docs[restricted], results[self.vice_fin.pk])
+        self.assertNotIn(club_docs[restricted], results[self.vice_event.pk])
+        self.assertIn(club_docs[highly_restricted], results[self.chairman.pk])
+        self.assertNotIn(department_docs[highly_restricted], results[self.chairman.pk])
+        self.assertIn(department_docs[highly_restricted], results[self.head_cm.pk])
+        deputy_docs = results[self.deputy_cm.pk]
+        self.assertIn(department_docs[restricted], deputy_docs)
+        self.assertNotIn(department_docs[highly_restricted], deputy_docs)
+        self.assertIn(ids["POSITION", restricted], deputy_docs)
+        self.assertIn(ids["POSITION-ALL", restricted], deputy_docs)
+        self.assertNotIn(ids["POSITION-WRONG-DEPT", restricted], deputy_docs)
+        self.assertNotIn(ids["POSITION", highly_restricted], deputy_docs)
+
+    def test_workspace_document_scan_rereads_revocations_and_lifecycle_links(self):
+        actor = _fresh(self.member_guitar)
+        membership = DepartmentMembership.objects.get(user=actor, department=self.dept_cm)
+        revoked_doc = self._vault_doc("REVOKE-NEXT")
+        membership_doc = self._vault_doc("BOUND-MEMBERSHIP")
+        term_doc = self._vault_doc("BOUND-TERM")
+        revoked = DocumentACLEntry.objects.create(document=revoked_doc, subject_type=AclSubjectType.USER, user=actor)
+        DocumentACLEntry.objects.create(
+            document=membership_doc, subject_type=AclSubjectType.USER, user=actor, bound_dept_membership=membership,
+        )
+        DocumentACLEntry.objects.create(
+            document=term_doc, subject_type=AclSubjectType.USER, user=actor, bound_appointment=self.deputy_cm_appt,
+        )
+        self.assertEqual(self._assert_workspace_view_ids(actor), {revoked_doc.pk, membership_doc.pk, term_doc.pk})
+
+        now = timezone.now()
+        DocumentACLEntry.objects.filter(pk=revoked.pk).update(revoked_at=now)
+        DepartmentMembership.objects.filter(pk=membership.pk).update(status=DeptMembershipStatus.TRANSFERRED)
+        DepartmentMembership.objects.create(user=actor, department=self.dept_kt, status=DeptMembershipStatus.ACTIVE)
+        Appointment.objects.filter(pk=self.deputy_cm_appt.pk).update(ends_at=now - timedelta(seconds=1))
+        self.assertEqual(self._assert_workspace_view_ids(actor), set())
+
+    def test_workspace_acl_queries_are_constant_for_5_45_and_150_documents(self):
+        task = ClubTask.objects.create(department=self.dept_cm, title="ACL scaling", deadline=timezone.now())
+        ClubTaskAssignee.objects.create(task=task, user=self.member_guitar)
+        previous = 0
+        query_counts = []
+        reference_query_counts = []
+        for size in (5, 45, 150):
+            codes = [f"SCALE-{index}" for index in range(previous, size)]
+            ConfidentialDocument.objects.bulk_create([
+                ConfidentialDocument(
+                    code=code, title="ACL scaling", classification=DocumentClassification.RESTRICTED,
+                    department=self.dept_tt, owner=self.head_cm,
+                )
+                for code in codes
+            ])
+            document_ids = ConfidentialDocument.objects.filter(code__in=codes).values_list("pk", flat=True)
+            DocumentACLEntry.objects.bulk_create([
+                DocumentACLEntry(document_id=doc_id, subject_type=AclSubjectType.TASK, task=task)
+                for doc_id in document_ids
+            ])
+            with self.subTest(documents=size):
+                actor = _fresh(self.member_guitar)
+                reference_actor = _fresh(self.member_guitar)
+                with CaptureQueriesContext(connection) as queries:
+                    self.assertEqual(count_accessible_documents(actor), size)
+                query_counts.append(len(queries))
+                with CaptureQueriesContext(connection) as reference_queries:
+                    expected = self._workspace_reference_ids(reference_actor)
+                reference_query_counts.append(len(reference_queries))
+                self.assertEqual(set(_iter_accessible_document_ids(actor)), expected)
+            previous = size
+        self.assertEqual(query_counts, [query_counts[0]] * 3)
+        self.assertLessEqual(query_counts[0], 8)
+        self.assertLess(reference_query_counts[0], reference_query_counts[1])
+        self.assertLess(reference_query_counts[1], reference_query_counts[2])
 
     def test_inv01_skill_does_not_grant_acl_and_sec01_private_vault(self):
         secret_bytes = b"Top Secret Guitar Chord Progressions for Liveshow 2026"

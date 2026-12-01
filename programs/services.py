@@ -12,8 +12,11 @@ Tầng Nghiệp vụ Phase 3 (`programs.services`):
 """
 from __future__ import annotations
 
+from collections import defaultdict
+from collections.abc import Iterator
 from datetime import timedelta
 from decimal import Decimal
+from functools import cached_property, partial
 import hashlib
 import mimetypes
 import os
@@ -151,17 +154,19 @@ _LEVEL_RANK = {
 }
 
 
-def _is_pure_advisor(actor: User) -> bool:
+def _is_pure_advisor(actor: User, *, _preloaded: dict | None = None) -> bool:
     if not actor or not getattr(actor, "is_authenticated", False) or not actor.pk:
         return False
     if getattr(actor, "is_server_admin", False):
         return False
-    cm = actor.club_membership_record
-    active_dept_ids = PermissionEngine.get_active_department_ids(actor)
+    cm = _preloaded["cm"] if _preloaded is not None else actor.club_membership_record
+    active_dept_ids = (
+        _preloaded["active_dept_ids"] if _preloaded is not None else PermissionEngine.get_active_department_ids(actor)
+    )
     is_active_member = bool(
         cm and cm.status == ClubMembershipStatus.ACTIVE and bool(active_dept_ids)
     )
-    appts = PermissionEngine.get_active_appointments(actor)
+    appts = _preloaded["appointments"] if _preloaded is not None else PermissionEngine.get_active_appointments(actor)
     club_pos = {a.position.code for a in appts if a.scope_type == ScopeType.CLUB}
     exec_pos = {
         PositionCode.CHAIRMAN,
@@ -174,27 +179,32 @@ def _is_pure_advisor(actor: User) -> bool:
     return PositionCode.ADVISOR in club_pos and not has_exec
 
 
-def _is_active_club_actor(actor: User) -> bool:
+def _is_active_club_actor(actor: User, *, _preloaded: dict | None = None) -> bool:
     if not actor or not getattr(actor, "is_authenticated", False) or not actor.pk:
         return False
     if actor.is_locked or actor.account_status == AccountStatus.LOCKED:
         return False
     if getattr(actor, "is_server_admin", False):
         return True
-    cm = actor.club_membership_record
+    cm = _preloaded["cm"] if _preloaded is not None else actor.club_membership_record
     if cm and cm.status == ClubMembershipStatus.SUSPENDED:
         return False
     if cm and cm.status in (ClubMembershipStatus.ALUMNI, ClubMembershipStatus.LEFT):
-        appts = PermissionEngine.get_active_appointments(actor)
+        appts = _preloaded["appointments"] if _preloaded is not None else PermissionEngine.get_active_appointments(actor)
         return bool(appts)
-    active_depts = PermissionEngine.get_active_department_ids(actor)
+    active_depts = (
+        _preloaded["active_dept_ids"] if _preloaded is not None else PermissionEngine.get_active_department_ids(actor)
+    )
     if cm and cm.status == ClubMembershipStatus.ACTIVE and active_depts:
         return True
-    return bool(PermissionEngine.get_active_appointments(actor))
+    appts = _preloaded["appointments"] if _preloaded is not None else PermissionEngine.get_active_appointments(actor)
+    return bool(appts)
 
 
-def _has_position_in_club(actor: User, pos_code: str, department: Department | None = None) -> bool:
-    appts = PermissionEngine.get_active_appointments(actor)
+def _has_position_in_club(
+    actor: User, pos_code: str, department: Department | None = None, *, appointments: list[Appointment] | None = None,
+) -> bool:
+    appts = appointments if appointments is not None else PermissionEngine.get_active_appointments(actor)
     for a in appts:
         if a.position.code != pos_code:
             continue
@@ -284,30 +294,95 @@ def validate_and_prepare_vault_file(uploaded_file) -> dict:
     }
 
 
+def _active_document_acl_entries(entries):
+    return (
+        entries.filter(is_active=True, revoked_at__isnull=True)
+        .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()))
+    )
+
+
+class _WorkspaceDocumentAccess:
+    """Permission snapshot owned by a single Workspace document scan."""
+
+    def __init__(self, actor: User):
+        self.actor = actor
+        self._permissions: dict[tuple[str, int | None], bool] = {}
+
+    @cached_property
+    def preloaded(self) -> dict:
+        return {
+            "cm": getattr(self.actor, "club_membership_record", None),
+            "active_dept_ids": PermissionEngine.get_active_department_ids(self.actor),
+            "appointments": PermissionEngine.get_active_appointments(self.actor),
+            "grants": PermissionEngine.get_active_grants(self.actor),
+        }
+
+    @cached_property
+    def is_active(self) -> bool:
+        return _is_active_club_actor(self.actor, _preloaded=self.preloaded)
+
+    @cached_property
+    def is_pure_advisor(self) -> bool:
+        return _is_pure_advisor(self.actor, _preloaded=self.preloaded)
+
+    def authorize(self, permission_code: str, department: Department | None = None) -> bool:
+        key = (permission_code, department.pk if department is not None else None)
+        if key not in self._permissions:
+            self._permissions[key] = PermissionEngine.authorize(
+                self.actor, permission_code, department=department, _preloaded=self.preloaded,
+            )
+        return self._permissions[key]
+
+    @cached_property
+    def assigned_task_ids(self) -> set[int]:
+        return set(ClubTaskAssignee.objects.filter(
+            user=self.actor, is_active=True,
+        ).order_by().values_list("task_id", flat=True))
+
+    @cached_property
+    def acl_by_document(self) -> dict[int, list[DocumentACLEntry]]:
+        candidates = (
+            Q(subject_type=AclSubjectType.USER, user=self.actor)
+            | Q(subject_type=AclSubjectType.POSITION,
+                position_id__in={appt.position_id for appt in self.preloaded["appointments"]})
+            | Q(subject_type=AclSubjectType.TASK, task_id__in=self.assigned_task_ids)
+            | Q(subject_type=AclSubjectType.DEPARTMENT, department_id__in=self.preloaded["active_dept_ids"])
+        )
+        entries = (
+            _active_document_acl_entries(DocumentACLEntry.objects)
+            .filter(candidates, document__is_archived=False).order_by()
+            .select_related("bound_dept_membership", "bound_appointment")
+            .only(
+                "document", "subject_type", "user", "position", "position_department", "task",
+                "department", "permission_level", "bound_dept_membership__status",
+                "bound_appointment__is_active", "bound_appointment__ended_at", "bound_appointment__ends_at",
+            )
+        )
+        by_document = defaultdict(list)
+        for entry in entries.iterator(chunk_size=200):
+            by_document[entry.document_id].append(entry)
+        return by_document
+
+
 def _matching_acl_rank(
     actor: User,
     document: ConfidentialDocument,
     *,
     only_user_entries: bool = False,
+    context: _WorkspaceDocumentAccess | None = None,
 ) -> int:
     """
     Đánh giá mức quyền cao nhất từ các bản ghi `DocumentACLEntry` đang hiệu lực.
     KHÔNG BAO GIỜ đọc `UserSkill` (`INV-01`).
     """
-    now = timezone.now()
-    entries = list(
-        document.acl_entries.select_related(
-            "bound_dept_membership",
-            "bound_appointment__position",
+    entries = (
+        context.acl_by_document.get(document.pk, ())
+        if context is not None else _active_document_acl_entries(
+            document.acl_entries.select_related("bound_dept_membership", "bound_appointment__position")
         )
-        .filter(is_active=True, revoked_at__isnull=True)
-        .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
     )
-    if not entries:
-        return 0
-
-    active_depts = None
-    active_appts = None
+    active_depts = context.preloaded["active_dept_ids"] if context is not None else None
+    active_appts = context.preloaded["appointments"] if context is not None else None
     max_rank = 0
 
     for entry in entries:
@@ -335,9 +410,10 @@ def _matching_acl_rank(
                     matched = True
                     break
         elif entry.subject_type == AclSubjectType.TASK and entry.task_id:
-            matched = ClubTaskAssignee.objects.filter(
-                task_id=entry.task_id, user_id=actor.id, is_active=True
-            ).exists()
+            matched = (
+                entry.task_id in context.assigned_task_ids if context is not None
+                else ClubTaskAssignee.objects.filter(task_id=entry.task_id, user_id=actor.id, is_active=True).exists()
+            )
         elif entry.subject_type == AclSubjectType.DEPARTMENT and entry.department_id:
             if active_depts is None:
                 active_depts = PermissionEngine.get_active_department_ids(actor)
@@ -366,7 +442,15 @@ def can_access_document(
       hoặc thành viên đích danh trong `USER` ACL (bao gồm Break-Glass còn hiệu lực).
       Phó ban & Phó CN dù có gói quản lý tài liệu vẫn bị CHẶN nếu không có tên trong `USER` ACL!
     """
-    if not _is_active_club_actor(actor):
+    return _can_access_document(actor, document, required_level)
+
+
+def _can_access_document(
+    actor: User, document: ConfidentialDocument, required_level: str, *,
+    context: _WorkspaceDocumentAccess | None = None,
+) -> bool:
+    is_active = context.is_active if context is not None else _is_active_club_actor(actor)
+    if not is_active:
         return False
 
     req_rank = _LEVEL_RANK.get(required_level, 2)
@@ -374,7 +458,9 @@ def can_access_document(
         return True
 
     # Cố vấn thuần túy (`INV-04`): Hard Read-Only, không bao giờ có quyền MANAGE; chỉ xem PUBLIC/CLUB_INTERNAL hoặc USER ACL.
-    if _is_pure_advisor(actor):
+    is_pure_advisor = context.is_pure_advisor if context is not None else _is_pure_advisor(actor)
+    acl_rank = partial(_matching_acl_rank, actor, document, context=context)
+    if is_pure_advisor:
         if req_rank >= _LEVEL_RANK[AclPermissionLevel.MANAGE]:
             return False
         if document.classification in (
@@ -382,83 +468,83 @@ def can_access_document(
             DocumentClassification.CLUB_INTERNAL,
         ):
             return True
-        acl_rank = _matching_acl_rank(actor, document, only_user_entries=True)
-        return acl_rank >= req_rank
+        return acl_rank(only_user_entries=True) >= req_rank
+
+    appointments = context.preloaded["appointments"] if context is not None else None
+    has_position = partial(_has_position_in_club, actor, appointments=appointments)
+    authorize = context.authorize if context is not None else partial(PermissionEngine.authorize, actor)
 
     cls = document.classification
     is_owner = bool(document.owner_id and document.owner_id == actor.id)
     is_dept_head_here = bool(
         document.department_id
-        and _has_position_in_club(actor, PositionCode.DEPT_HEAD, document.department)
+        and has_position(PositionCode.DEPT_HEAD, document.department)
     )
-    is_club_chair = _has_position_in_club(actor, PositionCode.CHAIRMAN)
+    is_club_chair = has_position(PositionCode.CHAIRMAN)
 
     # Mức 5: Tuyệt mật (`HIGHLY_RESTRICTED`) — trần cứng nghiêm ngặt nhất
     if cls == DocumentClassification.HIGHLY_RESTRICTED:
         if is_owner or is_dept_head_here or (document.department_id is None and is_club_chair):
             return True
-        user_acl_rank = _matching_acl_rank(actor, document, only_user_entries=True)
-        return user_acl_rank >= req_rank
+        return acl_rank(only_user_entries=True) >= req_rank
 
     # Mức 4: Tài liệu mật theo ACL (`RESTRICTED`)
     if cls == DocumentClassification.RESTRICTED:
         if is_owner or is_dept_head_here:
             return True
         if document.department_id is None and (
-            is_club_chair or PermissionEngine.authorize(actor, "club.document.manage_confidential")
+            is_club_chair or authorize("club.document.manage_confidential")
         ):
             return True
-        if document.department_id and _has_position_in_club(
-            actor, PositionCode.DEPUTY_HEAD, document.department
-        ):
-            if PermissionEngine.authorize(
-                actor, "dept.document.manage", department=document.department
-            ):
+        if document.department_id and has_position(PositionCode.DEPUTY_HEAD, document.department):
+            if authorize("dept.document.manage", department=document.department):
                 return True
-        acl_rank = _matching_acl_rank(actor, document, only_user_entries=False)
-        return acl_rank >= req_rank
+        return acl_rank() >= req_rank
 
     # Mức 3: Nội bộ Ban (`DEPT_INTERNAL`)
     if cls == DocumentClassification.DEPT_INTERNAL:
         if is_owner or is_dept_head_here or is_club_chair:
             return True
-        if PermissionEngine.authorize(actor, "club.document.manage_confidential"):
+        if authorize("club.document.manage_confidential"):
             return True
         if document.department_id:
-            if PermissionEngine.authorize(
-                actor, "dept.document.manage", department=document.department
-            ):
+            if authorize("dept.document.manage", department=document.department):
                 return True
             if (
                 req_rank <= _LEVEL_RANK[AclPermissionLevel.DOWNLOAD]
-                and document.department_id in PermissionEngine.get_active_department_ids(actor)
+                and document.department_id in (
+                    context.preloaded["active_dept_ids"]
+                    if context is not None else PermissionEngine.get_active_department_ids(actor)
+                )
             ):
                 return True
-        return _matching_acl_rank(actor, document, only_user_entries=False) >= req_rank
+        return acl_rank() >= req_rank
 
     # Mức 1 & 2: `PUBLIC` / `CLUB_INTERNAL`
     if is_owner or is_dept_head_here or is_club_chair:
         return True
-    if PermissionEngine.authorize(actor, "club.document.manage_confidential"):
+    if authorize("club.document.manage_confidential"):
         return True
-    if document.department_id and PermissionEngine.authorize(
-        actor, "dept.document.manage", department=document.department
-    ):
+    if document.department_id and authorize("dept.document.manage", department=document.department):
         return True
     if req_rank <= _LEVEL_RANK[AclPermissionLevel.DOWNLOAD]:
         return True
-    return _matching_acl_rank(actor, document, only_user_entries=False) >= req_rank
+    return acl_rank() >= req_rank
+
+
+def _iter_accessible_document_ids(actor: User) -> Iterator[int]:
+    documents = ConfidentialDocument.objects.filter(is_archived=False).order_by().select_related("department").only(
+        "classification", "owner", "department__id",
+    )
+    context = _WorkspaceDocumentAccess(actor)
+    for document in documents.iterator(chunk_size=200):
+        if _can_access_document(actor, document, AclPermissionLevel.VIEW, context=context):
+            yield document.pk
 
 
 def count_accessible_documents(actor: User) -> int:
     """Count non-archived documents using the same VIEW policy as the vault listing."""
-    documents = ConfidentialDocument.objects.filter(is_archived=False).select_related("department").only(
-        "classification", "owner", "department",
-    )
-    return sum(
-        can_access_document(actor, document, required_level=AclPermissionLevel.VIEW)
-        for document in documents.iterator(chunk_size=200)
-    )
+    return sum(1 for _ in _iter_accessible_document_ids(actor))
 
 
 def filter_accessible_documents(
