@@ -47,6 +47,21 @@ SMS_API_KEY = ""
 SMS_WEBHOOK_URL = ""
 ALLOW_DEMO_SEED = True
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+_test_redis_url = os.environ.get("KMG_TEST_REDIS_URL", "")
+if _test_redis_url:
+    from urllib.parse import urlsplit as _urlsplit
+
+    from django.core.exceptions import ImproperlyConfigured as _ImproperlyConfigured
+
+    _test_redis_endpoint = _urlsplit(_test_redis_url)
+    if (_test_redis_endpoint.scheme, _test_redis_endpoint.hostname, _test_redis_endpoint.path) != ("redis", "127.0.0.1", "/1"):
+        raise _ImproperlyConfigured("KMG_TEST_REDIS_URL requires loopback Redis database 1")
+    CACHES = {"default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": _test_redis_url,
+        "KEY_PREFIX": "kmg-test",
+        "OPTIONS": {"socket_timeout": 5, "socket_connect_timeout": 5},
+    }}
 if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":
     DATABASES["default"]["NAME"] = _test_root / "base.sqlite3"
     DATABASES["default"]["TEST"] = {"NAME": _test_root / "test.sqlite3"}

@@ -1,0 +1,42 @@
+# Baseline hiệu năng MySQL
+
+Mốc `7d06ff537b576ec85f119485f71384d519350324` đạt CI 4/4 và 757 test Django. Coverage tổng 80%, migration 90,72%, importer 91,57%. TASK 01 và 02 đã đóng. TASK 03 tạm hoãn ở AWAITING_DATA. [CI baseline 46662474055](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46662474055)
+
+## Điều kiện đo và cách chạy
+
+Dùng server MySQL tạm loopback, một DB rỗng có tiền tố `test_kmg_perf_` và tên trùng `KMG_TEST_DB_NAME` / `KMG_TEST_DB_TEST_NAME`. Cấu hình `config.settings_test` với biến `KMG_TEST_DB_*` riêng. Script xác minh phiên bản MySQL 8.4, đúng tên DB đang chọn, UUID server, FK checks, charset và Performance Schema trước mọi thao tác seed. Phép thử CI dùng Redis loopback DB 2 có key prefix riêng và kiểm tra PING, phiên bản cùng cache round-trip. Redis DB 1 dành cho regression suite.
+
+Đặt biến `KMG_PERF_SCRIPT` trỏ đến đường dẫn tuyệt đối của `benchmark.py` ở nhánh TASK 04. Đặt `KMG_PERF_MODE=setup` và `KMG_PERF_SCALE=smoke` hoặc `medium` cho lần seed trên DB rỗng. Đặt lại `KMG_PERF_MODE=measure` rồi chạy cùng lệnh ở checkout baseline và checkout tối ưu với cùng DB, Python và cấu hình. Đặt `KMG_PERF_REDIS_URL=redis://127.0.0.1:6379/2` khi dùng Redis tạm. Trình đo yêu cầu `AI_PROVIDER=mock` từ test settings.
+
+```sh
+python manage.py shell --settings=config.settings_test -c 'import os,runpy; runpy.run_path(os.environ["KMG_PERF_SCRIPT"], run_name="__main__")'
+```
+
+Dữ liệu dùng bootstrap, seed_kmg và seed_staging seed 2026, thêm 24 hội thoại hai thành viên với tin nhắn tổng hợp có mã hóa. Các lượt trước/sau dùng cùng lô DB. Mỗi thao tác đơn có 4 lượt warm-up và 24 mẫu, percentile theo nearest-rank. Rows examined là chênh lệch tổng digest của schema thử trong 24 mẫu, gồm chi phí truy vấn telemetry nhỏ. Thời gian bao gồm xử lý Python theo từng tầng. Bộ đếm cache và DB đo riêng theo quy trình.
+
+## Smoke Windows, MySQL 8.4.13 và LocMemCache
+
+Host 16 luồng logic, Python 3.14.7, MySQL InnoDB `utf8mb4_0900_ai_ci`, READ COMMITTED, buffer pool 128 MiB, max_connections 151, CONN_MAX_AGE=0. 57 tài khoản, 9 sự kiện, 120 vé, 35 ClubTask, 83 lượt điểm danh, 28 giao dịch, 30 hội thoại, 227 tin nhắn và 224 thông báo sau khi gộp seed. Số chuẩn là SQL/request, thời gian ms, throughput thao tác/giây. Smoke này dùng để nhận diện truy vấn tốn chi phí.
+
+| Tầng và thao tác | SQL trung vị | P50 | P95 | P99 | Ops/s | Rows examined/24 | Lỗi / timeout |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Service ai_internal_finance | 9 | 6.263 | 7.413 | 7.431 | 156.54 | 7537 | 0 / 0 |
+| Service finance | 9 | 5.901 | 7.513 | 7.584 | 163.09 | 7537 | 0 / 0 |
+| Service inbox | 31 | 24.288 | 27.6 | 27.712 | 41.05 | 8367 | 0 / 0 |
+| Service permissions | 3 | 4.023 | 4.6 | 4.695 | 247.28 | 2609 | 0 / 0 |
+| Django attendance_hub | 35 | 47.413 | 50.974 | 51.964 | 20.98 | 7215 | 0 / 0 |
+| Django dashboard | 23 | 23.88 | 27.211 | 27.738 | 40.98 | 4097 | 0 / 0 |
+| Django department | 276 | 353.632 | 399.832 | 463.711 | 2.79 | 25928 | 0 / 0 |
+| Django evaluation_hub | 44 | 56.481 | 60.314 | 62.894 | 17.58 | 6328 | 0 / 0 |
+| Django events | 3 | 7.923 | 9.049 | 9.199 | 124.36 | 2986 | 0 / 0 |
+| Django finance_hub | 30 | 36.415 | 42.208 | 43.359 | 26.43 | 14179 | 0 / 0 |
+| Django history | 7 | 26.004 | 29.676 | 33.493 | 37.45 | 17378 | 0 / 0 |
+| Django inbox | 125 | 135.955 | 154.75 | 176.36 | 7.19 | 23567 | 0 / 0 |
+| Django members | 10 | 14.667 | 15.634 | 19.17 | 67.81 | 5337 | 0 / 0 |
+| Django notifications | 14 | 14.854 | 16.514 | 16.653 | 66.67 | 4585 | 0 / 0 |
+| Django task_list | 56 | 82.07 | 100.939 | 118.003 | 11.74 | 8724 | 0 / 0 |
+| Django tickets | 12 | 15.368 | 19.382 | 20.242 | 63.07 | 3611 | 0 / 0 |
+| Django workspace_home | 464 | 587.356 | 684.758 | 750.393 | 1.66 | 46896 | 0 / 0 |
+| HTTP loopback events | — | 39.02 | 64.066 | 65.649 | 21.88 | 3036 | 0 / 0 |
+
+Budget UAT 30 / 45 / 4 tương ứng Dashboard, workspace_home, events:list kiểm tra trên các fixture gốc. Số SQL workspace trên smoke này cao do Vault và số lượng dữ liệu khác fixture chuẩn. [Ma trận truy vấn](QUERY_INVENTORY.md)

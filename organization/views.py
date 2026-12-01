@@ -209,7 +209,7 @@ def workspace_home(request):
         TrainingEnrollment,
         TrainingEnrollmentStatus,
     )
-    from programs.services import filter_accessible_documents
+    from programs.services import count_accessible_documents
 
     upcoming_window = timezone.now() - timedelta(hours=2)
     my_enrollments = list(
@@ -230,7 +230,7 @@ def workspace_home(request):
         )
         .order_by("session__starts_at")[:4]
     )
-    accessible_docs_count = len(filter_accessible_documents(actor))
+    accessible_docs_count = count_accessible_documents(actor)
 
     # Phase 4 — Mạng xã hội Nội bộ, Nhắn tin Bảo mật & Playlist Âm nhạc
     from social.models import ConversationMember, MusicPlaylist, MusicShare

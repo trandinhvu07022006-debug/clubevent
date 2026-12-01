@@ -450,6 +450,17 @@ def can_access_document(
     return _matching_acl_rank(actor, document, only_user_entries=False) >= req_rank
 
 
+def count_accessible_documents(actor: User) -> int:
+    """Count non-archived documents using the same VIEW policy as the vault listing."""
+    documents = ConfidentialDocument.objects.filter(is_archived=False).select_related("department").only(
+        "classification", "owner", "department",
+    )
+    return sum(
+        can_access_document(actor, document, required_level=AclPermissionLevel.VIEW)
+        for document in documents.iterator(chunk_size=200)
+    )
+
+
 def filter_accessible_documents(
     actor: User,
     *,

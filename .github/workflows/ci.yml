@@ -103,6 +103,91 @@ jobs:
         run: |
           python manage.py evaluate_ai --with-migrate --settings=config.settings_test
 
+      - name: Compare synthetic SQL benchmark on MySQL 8.4 and Redis
+        if: github.ref == 'refs/heads/feature/sql-task-04-mysql-performance'
+        env:
+          KMG_TEST_DB_ENGINE: mysql
+          KMG_TEST_DB_NAME: test_kmg_perf_ci
+          KMG_TEST_DB_TEST_NAME: test_kmg_perf_ci
+          KMG_TEST_DB_HOST: 127.0.0.1
+          KMG_TEST_DB_PORT: "3306"
+          KMG_TEST_DB_USER: root
+          KMG_TEST_DB_PASSWORD: ""
+          KMG_PERF_REDIS_URL: redis://127.0.0.1:6379/2
+          KMG_ENV: dev
+        run: |
+          set -euo pipefail
+          PERF_DIR="$RUNNER_TEMP/sql-task-04"
+          BASELINE="7d06ff537b576ec85f119485f71384d519350324"
+          mkdir -p "$PERF_DIR"
+          git fetch --no-tags --depth=1 origin "$BASELINE"
+          git worktree add --detach "$RUNNER_TEMP/sql-perf-baseline" "$BASELINE"
+          python - <<'PY'
+          import pymysql
+
+          with pymysql.connect(host="127.0.0.1", user="root", port=3306, connect_timeout=5) as conn, conn.cursor() as cursor:
+              cursor.execute("SELECT VERSION(), DATABASE()")
+              version, database = cursor.fetchone()
+              if not version.startswith("8.4.") or database is not None:
+                  raise SystemExit("Expected dedicated MySQL 8.4 service")
+              cursor.execute("CREATE DATABASE test_kmg_perf_ci CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
+          PY
+          export KMG_PERF_SCRIPT="$GITHUB_WORKSPACE/docs/database/performance/benchmark.py"
+          bench() {
+            python manage.py shell --settings=config.settings_test -c \
+              'import os, runpy; runpy.run_path(os.environ["KMG_PERF_SCRIPT"], run_name="__main__")'
+          }
+          KMG_PERF_MODE=setup KMG_PERF_SCALE=medium bench | tee "$PERF_DIR/seed.log"
+          (cd "$RUNNER_TEMP/sql-perf-baseline" && bench) > "$PERF_DIR/before.log"
+          bench > "$PERF_DIR/after.log"
+          python - "$PERF_DIR" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+
+          root = Path(sys.argv[1])
+          workload = {}
+          for label in ("before", "after"):
+              log = (root / f"{label}.log").read_text(encoding="utf-8")
+              payload = next(line.removeprefix("PERF_RESULT=") for line in log.splitlines()
+                             if line.startswith("PERF_RESULT="))
+              doc = json.loads(payload)
+              workload[label] = doc
+              print(label + " " + json.dumps({
+                  "environment": doc["environment"],
+                  "dataset": doc["dataset"],
+                  "inbox": doc["inbox_output"],
+                  "service": doc["service"]["inbox"],
+                  "request": doc["request"]["inbox"],
+                  "workspace": doc["request"]["workspace_home"],
+                  "visible_document_count": doc["visible_document_count"],
+                  "http_events": doc["http_loopback"],
+                  "load": doc["load_inbox_request"],
+                  "plans": {key: value["actual"] for key, value in doc["plans"].items()},
+                  "index_audit": {key: value for key, value in doc["index_audit"].items()
+                                  if key != "table_indexes"},
+              }, sort_keys=True))
+          before, after = workload["before"], workload["after"]
+          assert before["dataset"] == after["dataset"]
+          assert before["environment"] == after["environment"] and after["environment"]["redis_version"]
+          assert before["inbox_output"] == after["inbox_output"]
+          assert before["visible_document_count"] == after["visible_document_count"]
+          assert after["request"]["workspace_home"]["median_queries"] < before["request"]["workspace_home"]["median_queries"]
+          assert after["service"]["inbox"]["median_queries"] < before["service"]["inbox"]["median_queries"]
+          for result in workload.values():
+              assert all(item["errors"] == item["timeouts"] == 0
+                         for group in ("service", "request") for item in result[group].values())
+              assert all(item["errors"] == item["timeouts"] == 0
+                         for entry in result["load_inbox_request"] for item in entry["rounds"])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && github.ref == 'refs/heads/feature/sql-task-04-mysql-performance'
+        with:
+          name: sql-task-04-benchmark
+          path: ${{ runner.temp }}/sql-task-04
+          retention-days: 14
+
+
   test-sqlite:
     runs-on: ubuntu-latest
     steps:

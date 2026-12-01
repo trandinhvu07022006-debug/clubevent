@@ -263,6 +263,23 @@ class Phase3Base(TestCase):
 # ===========================================================================
 @override_settings(PRIVATE_VAULT_ROOT=TEST_VAULT_TMPDIR.name)
 class ConfidentialVaultAndAclTests(Phase3Base):
+    def test_workspace_document_count_matches_vault_view_policy(self):
+        from programs.services import count_accessible_documents, filter_accessible_documents
+
+        for offset, classification in enumerate(DocumentClassification.values, 1):
+            ConfidentialDocument.objects.create(
+                code=f"SYNTHETIC-VAULT-{offset}", title="Synthetic vault document",
+                owner=self.chairman, department=self.dept_cm, classification=classification,
+            )
+        ConfidentialDocument.objects.create(
+            code="SYNTHETIC-ARCHIVED", title="Synthetic archive", owner=self.chairman,
+            classification=DocumentClassification.PUBLIC, is_archived=True,
+        )
+        for actor in (self.chairman, self.member_guitar, self.member_tt, self.advisor):
+            with self.subTest(role=actor.username):
+                listing = filter_accessible_documents(_fresh(actor))
+                self.assertEqual(count_accessible_documents(_fresh(actor)), len(listing))
+
     def test_inv01_skill_does_not_grant_acl_and_sec01_private_vault(self):
         secret_bytes = b"Top Secret Guitar Chord Progressions for Liveshow 2026"
         doc, ver = create_confidential_document(
