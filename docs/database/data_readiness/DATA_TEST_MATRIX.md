@@ -14,7 +14,7 @@
 
 Bộ test nằm trong `core/test_operational_data_readiness.py`, `core/test_importers_and_migration.py` và `core/test_phase7_mysql_readiness.py`. [Báo cáo kết quả](DATA_RECONCILIATION_REPORT.md)
 
-## Kết quả nghiệm thu kỹ thuật
+## Kết quả CI trước bản vá cuối
 
 | Kiểm tra | Kết quả |
 |---|---|

@@ -15,7 +15,7 @@
 
 ## Cổng nghiệm thu
 
-Mốc kiểm thử đầy đủ `f5be5e8eb7e7105a1bb3227009ffb40ccef28605`. [CI 46373828130](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46373828130)
+Mốc nghiệm thu kỹ thuật và đóng TASK 02 là `67e052aaa69de53f6950eb6e95d2ada6e5bad1b0`. CI đạt 4/4. [CI 46616926752](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46616926752)
 
 | Cổng | Trạng thái | Commit và bằng chứng | Tồn đọng | Người xác nhận |
 |---|---|---|---|---|
@@ -27,7 +27,7 @@ Mốc kiểm thử đầy đủ `f5be5e8eb7e7105a1bb3227009ffb40ccef28605`. [CI 
 | DATA-G5 | PASS | `67e052a` · 4/4 job. SQLite 757 test (29 skip), MySQL 8.4 + Redis 757 test (1 skip). Coverage toàn hệ thống 80%, migration 90,72% (1.271/1.401 dòng), importer 91,57% (554/605 dòng). [CI 46616926752](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46616926752) | — | Codex |
 | DATA-G6 | CLOSED | `67e052a` · Chủ dự án chấp thuận nghiệm thu kỹ thuật ngày 2026-12-01. [CI 46616926752](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46616926752) | Nguồn thật chuyển sang giai đoạn chuẩn bị TASK 03. | Chủ dự án |
 
-## Kiểm thử và đối soát
+## Kiểm thử và đối soát trước bản vá cuối
 
 - **PASS** Django system check và kiểm tra không phát sinh migration. Bộ hồi quy importer và Phase 7 có 33 test trên mỗi hệ, SQLite skip 3 ca dành riêng cho MySQL. Coverage importer ở lượt MySQL cục bộ đạt 91,36% (518/567 dòng).
 - **PASS** CI đầy đủ 4/4 job, gồm SQLite, MySQL 8.4 + Redis 7, Docker và Playwright. Hai test Phase 7 từng kỳ vọng ghi một phần và ghi ở dry-run đã được cập nhật để xác minh lô lỗi không ghi, execute cần phê duyệt, bổ nhiệm có actor và chạy lại giữ nguyên số bản ghi. [CI 46373828130](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46373828130)
@@ -36,9 +36,9 @@ Mốc kiểm thử đầy đủ `f5be5e8eb7e7105a1bb3227009ffb40ccef28605`. [CI 
 
 ## Bàn giao
 
-Mã triển khai ở `organization/importers.py` và `organization/management/commands/kmg_import_org.py`. Ba tệp hồi quy ở `core/`. Ngưỡng CI ở `.github/workflows/ci.yml`. Hồ sơ và mẫu tổng hợp ở `docs/database/data_readiness/`. [Danh sách 30 tệp TASK 02](https://github.com/trandinhvu07022006-debug/clubevent/compare/6abb5981e6eeb2263aeecb69ac16102628d9cc37...f5be5e8eb7e7105a1bb3227009ffb40ccef28605)
+Mã triển khai ở `organization/importers.py` và `organization/management/commands/kmg_import_org.py`. Ba tệp hồi quy ở `core/`. Ngưỡng CI ở `.github/workflows/ci.yml`. Hồ sơ và mẫu tổng hợp ở `docs/database/data_readiness/`. [Thay đổi TASK 02 tại mốc đóng](https://github.com/trandinhvu07022006-debug/clubevent/compare/6abb5981e6eeb2263aeecb69ac16102628d9cc37...67e052aaa69de53f6950eb6e95d2ada6e5bad1b0)
 
-Chủ dự án chấp thuận đóng DATA-G6 trong phạm vi nghiệm thu kỹ thuật. Việc xác nhận nguồn, đầu mối và quyền sử dụng nguồn thật tiếp tục theo SQL-TASK-03. [Manifest](../database/data_readiness/data_source_manifest.json)
+Chủ dự án chấp thuận đóng DATA-G6 trong phạm vi nghiệm thu kỹ thuật. SQL-TASK-03 đã bàn giao bộ Excel và xác minh tương thích cả năm importer bằng dữ liệu tổng hợp trên MySQL cách ly. Nguồn thật tiếp tục ở `AWAITING_DATA`. [Bộ biểu mẫu TASK 03](../database/real_data_preparation/README.md) · [Báo cáo tương thích](../database/real_data_preparation/IMPORTER_COMPATIBILITY_REPORT.md)
 
 ## Rà soát DATA-ERR-01 và DATA-ERR-02 ngày 2026-12-01
 

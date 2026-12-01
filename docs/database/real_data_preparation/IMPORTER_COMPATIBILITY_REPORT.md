@@ -20,6 +20,10 @@
 - **Dữ liệu đã lưu.** Tên tiếng Việt và emoji giữ nguyên. MSSV `000001`, SĐT `0900000001` và mã thành viên `000001` giữ số 0 đầu. Hồ sơ mới ở quyền MEMBER, chưa xác minh và dùng mật khẩu không khả dụng. Quan hệ Ban, kỹ năng tự khai, actor bổ nhiệm và mốc lịch sử được đọc lại. Mốc `2026-01-01T09:00:00+07:00` được lưu dưới dạng `2026-01-01T02:00:00+00:00` trong metadata. Kiểm tra khóa ngoại đạt.
 - **Cấu hình.** Django system check có 0 vấn đề và kiểm tra migration không phát sinh thay đổi.
 
+## Kiểm tra lại trước bàn giao nhánh
+
+Trên MySQL 8.4.13 cách ly mới, chạy lại cả 10 workbook ở mốc nội dung `38f1914`. Kiểm tra import xác nhận năm mẫu trống có 0 dòng. Mỗi mẫu minh họa dự kiến tạo một dòng ở dry-run, tạo và đối soát đúng một dòng khi execute, rồi bỏ qua dòng đó với lần phê duyệt tiếp theo. Tổng cộng 5 dòng được ghi và đối soát, 5 dòng được bỏ qua khi chạy lại. Django system check đạt, migration drift bằng 0. Kiểm tra nội dung file xác nhận mẫu trống chỉ có header và mẫu minh họa khớp các fixture tổng hợp đã nghiệm thu.
+
 ## Lặp lại kiểm thử
 
 Dùng MySQL 8.4 tạm riêng trên loopback với DB rỗng bắt đầu bằng `test_`. Đặt `KMG_TEST_DB_NAME` và `KMG_TEST_DB_TEST_NAME` cùng trỏ đến DB thử đã xác minh. Migrate và bootstrap trong cấu hình `config.settings_test`. Dry-run cả năm bản trống. Với bản minh họa, dùng thứ tự cơ cấu, thành viên, kỹ năng, bổ nhiệm, lịch sử. Duyệt và thực thi từng file bằng token của đúng dry-run, rồi lặp từng file bằng token mới. Bổ nhiệm cần tài khoản tổng hợp có quyền theo quy trình hiện hành. [Bộ workbook](README.md) · [Quy trình importer](../data_readiness/IMPORT_WORKFLOW.md)

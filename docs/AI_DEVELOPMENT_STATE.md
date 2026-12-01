@@ -48,9 +48,9 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 ### SQL-TASK-03 — Chuẩn bị dữ liệu thực tế
 
-- Nhánh `feature/sql-task-03-real-data-preparation` kế thừa baseline `67e052a` qua commit đóng TASK 02 `2457451`. Giai đoạn chuẩn bị đã bàn giao, trạng thái `AWAITING_DATA`.
+- Nhánh `feature/sql-task-03-real-data-preparation` kế thừa baseline `67e052a` qua commit đóng TASK 02 `2883836`. Giai đoạn chuẩn bị đã bàn giao, trạng thái `AWAITING_DATA`.
 - Hoàn thiện 5 workbook trống, 5 workbook minh họa tổng hợp, hướng dẫn 45 cột, ma trận 23 nhóm nguồn, kênh lưu trữ và ma trận quyền theo mức nhạy cảm.
-- Excel mở read-only 10/10 file. MySQL 8.4.13 cách ly đọc đủ 10 file. Mẫu trống cho 0 dòng. Mẫu minh họa ghi và đối soát 5 dòng, lần hai bỏ qua 5. Django check đạt và migration drift bằng 0. [Bộ hồ sơ TASK 03](database/real_data_preparation/README.md) · [Báo cáo tương thích](database/real_data_preparation/IMPORTER_COMPATIBILITY_REPORT.md)
+- Excel mở read-only 10/10 file. MySQL 8.4.13 cách ly đọc đủ 10 file. Mẫu trống cho 0 dòng. Mẫu minh họa ghi và đối soát 5 dòng, lần hai bỏ qua 5. Django check đạt và migration drift bằng 0. Lượt kiểm tra trước bàn giao lặp lại kết quả trên MySQL cách ly mới. [Bộ hồ sơ TASK 03](database/real_data_preparation/README.md) · [Báo cáo tương thích](database/real_data_preparation/IMPORTER_COMPATIBILITY_REPORT.md)
 - Chờ Chủ dự án xác nhận đầu mối, kênh bàn giao, quyền truy cập, thời hạn lưu và phạm vi sử dụng trước khi tiếp nhận dữ liệu thực tế.
 
 - **KMG Soft Icons 1.0 (`D-02` đã duyệt 2026-11-29):** Mở rộng `core/icons.py` lên 47 SVG chuẩn (`static/icons/kmg/`), đồng bộ 401 biểu tượng trên 71 template + global shell (`base.html`, `public_nav.html`, `floating_chat.html`, `empty_state.html`).
