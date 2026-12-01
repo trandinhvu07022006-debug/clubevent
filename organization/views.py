@@ -23,6 +23,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.models import User
 from accounts.services import resolve_post_login_url
+from evaluations.analytics import can_view_club_analytics
 
 from .forms import MembershipApplicationForm, UserSkillDeclareForm
 from .models import (
@@ -209,7 +210,6 @@ def workspace_home(request):
         TrainingEnrollment,
         TrainingEnrollmentStatus,
     )
-    from programs.services import filter_accessible_documents
 
     upcoming_window = timezone.now() - timedelta(hours=2)
     my_enrollments = list(
@@ -230,33 +230,26 @@ def workspace_home(request):
         )
         .order_by("session__starts_at")[:4]
     )
-    accessible_docs_count = len(filter_accessible_documents(actor))
+    from social.models import ConversationMember, MusicShare
 
-    # Phase 4 — Mạng xã hội Nội bộ, Nhắn tin Bảo mật & Playlist Âm nhạc
-    from social.models import ConversationMember, MusicPlaylist, MusicShare
-    from social.services import list_visible_posts
-
-    recent_social_posts = list_visible_posts(actor, scope="ALL", limit=3)
     active_chat_count = ConversationMember.objects.filter(
         user=actor, left_at__isnull=True
     ).count()
-    my_playlist_count = MusicPlaylist.objects.filter(owner=actor).count()
     received_music_gifts_count = MusicShare.objects.filter(
         recipient=actor, is_saved_to_playlist=False
     ).count()
 
-    # Phase 5 — Quỹ & Đánh giá cá nhân
-    from evaluations.models import MemberEvaluation
-    from finance.models import MemberContribution
-
-    my_contributions_count = MemberContribution.objects.filter(member=actor).count()
-    my_evaluations_count = MemberEvaluation.objects.filter(member=actor, status="CONFIRMED").count()
+    can_view_analytics = can_view_club_analytics(actor) or any(
+        PermissionEngine.authorize(actor, "dept.progress.view_summary", department=dept) for dept in all_depts
+    )
 
     return render(
         request,
         "organization/workspace_home.html",
         {
             "actor_ctx": ctx,
+            "can_view_analytics": can_view_analytics,
+            "can_view_internal_events": PermissionEngine.authorize(actor, "club.event.view_internal"),
             "my_depts": my_depts,
             "other_depts": other_depts,
             "my_skills": my_skills,
@@ -269,13 +262,8 @@ def workspace_home(request):
             "open_discipline_cases": open_discipline_cases,
             "my_enrollments": my_enrollments,
             "my_practices": my_practices,
-            "accessible_docs_count": accessible_docs_count,
-            "recent_social_posts": recent_social_posts,
             "active_chat_count": active_chat_count,
-            "my_playlist_count": my_playlist_count,
             "received_music_gifts_count": received_music_gifts_count,
-            "my_contributions_count": my_contributions_count,
-            "my_evaluations_count": my_evaluations_count,
         },
     )
 
