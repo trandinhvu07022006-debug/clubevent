@@ -21,6 +21,7 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.core.wsgi import get_wsgi_application
 from django.db import connection, connections
+from django.db.models import Count
 from django.test import Client, override_settings
 from django.urls import reverse
 
@@ -77,6 +78,8 @@ def seed(scale):
         nonce, ciphertext = encrypt_message_text(dek=dek, plaintext="Synthetic PERF",
                                                    conversation_id=conversation.pk, sender_id=peer.pk)
         ChatMessage.objects.create(conversation=conversation, sender=peer, ciphertext=ciphertext, iv_nonce=nonce)
+    busiest = Conversation.objects.annotate(total_messages=Count("messages")).order_by("-total_messages", "pk").first()
+    ConversationMember.objects.get_or_create(conversation=busiest, user=member)
     return json.loads(output.getvalue().splitlines()[-1])["counts"]
 
 
@@ -247,19 +250,27 @@ def plan(sql, params):
     return {"estimated": estimated, "actual": actual}
 
 
-def inbox_plan(actor):
-    captured = []
+def inbox_plans(actor):
+    captured = {"memberships": [], "messages": []}
 
     def select(execute, sql, params, many, context):
-        if sql.lstrip().upper().startswith("SELECT ") and "FROM `social_conversationmember`" in sql:
-            captured.append((sql, params))
+        if sql.lstrip().upper().startswith("SELECT "):
+            for key, table in (("memberships", "social_conversationmember"), ("messages", "social_chatmessage")):
+                if f"FROM {connection.ops.quote_name(table)}" in sql:
+                    captured[key].append((sql, params))
         return execute(sql, params, many, context)
 
     with connection.execute_wrapper(select):
         list_conversations_for_user(actor)
-    if not captured:
-        raise RuntimeError("Inbox query not captured")
-    return plan(*captured[0])
+    if not all(captured.values()):
+        raise RuntimeError("Inbox queries not captured for the benchmark persona")
+    plans = {"inbox_memberships": plan(*captured["memberships"][0])}
+    if "GROUP BY" in captured["messages"][0][0]:
+        plans["inbox_latest_ids"] = plan(*captured["messages"][0])
+        plans["inbox_latest_senders"] = plan(*captured["messages"][1])
+    else:
+        plans["inbox_legacy_message"] = plan(*captured["messages"][0])
+    return plans
 
 
 def indexes():
@@ -426,7 +437,7 @@ def benchmark(metadata):
         "inbox_output": dict(count=len(chat), hash=sha256(json.dumps(public_result).encode()).hexdigest()),
         "mysql_global_before": start_status, "mysql_global_after": status(), "index_audit": indexes(),
         "plans": {
-            "inbox_memberships": inbox_plan(member),
+            **inbox_plans(member),
             "inbox_latest": plan("SELECT id, sender_id FROM social_chatmessage WHERE conversation_id=%s ORDER BY id DESC LIMIT 1", [sample_conversation]),
             "notifications": plan("SELECT id FROM notifications_notification WHERE user_id=%s AND is_read=0 ORDER BY created_at DESC LIMIT 20", [member.pk]),
             "events": plan("SELECT id FROM events_event WHERE visibility=%s ORDER BY starts_at LIMIT 9", ["PUBLIC"]),

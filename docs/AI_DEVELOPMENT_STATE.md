@@ -63,7 +63,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
-| docs/AI_DEVELOPMENT_STATE.md, docs/database/performance/, docs/audit/20_SQL_PERFORMANCE_REPORT.md, social/services.py, social/test_mysql_performance.py, programs/services.py, programs/test_phase3_programs.py, organization/views.py, core/test_mysql_performance.py, config/settings_test.py, .github/workflows/ci.yml | Codex | feature/sql-task-04-mysql-performance | SQL-TASK-04 | 2026-12-01 |
+| docs/AI_DEVELOPMENT_STATE.md, docs/database/performance/, docs/audit/20_SQL_PERFORMANCE_REPORT.md, social/services.py, social/test_mysql_performance.py, programs/services.py, programs/test_phase3_programs.py, organization/views.py, core/test_mysql_performance.py, core/test_rate_limit_concurrency.py, config/settings_test.py, .github/workflows/ci.yml | Codex | feature/sql-task-04-mysql-performance | SQL-TASK-04 | 2026-12-01 |
 
 - **Hàng đợi bàn giao còn lại (Chủ dự án / BCN / Môi trường ngoài):**
   - `SQL-TASK-03` **AWAITING_DATA:** chờ Chủ dự án cung cấp dữ liệu và phê duyệt phạm vi sử dụng.

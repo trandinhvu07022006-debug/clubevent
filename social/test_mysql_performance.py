@@ -44,12 +44,12 @@ class InboxQueryBudgetTests(TestCase):
         return rows, len(queries)
 
     def test_inbox_query_count_constant_and_unread_uses_latest_id(self):
-        empty = self.make_conversation()
-        single, small_count = self.inbox()
-        self.assertEqual([(row["id"], row["has_unread"]) for row in single], [(empty.pk, False)])
-
         unread = self.make_conversation()
         self.message(unread, self.peer)
+        single, small_count = self.inbox()
+        self.assertEqual([(row["id"], row["has_unread"]) for row in single], [(unread.pk, True)])
+
+        empty = self.make_conversation()
         own_latest = self.make_conversation()
         self.message(own_latest, self.peer)
         self.message(own_latest, self.actor)
@@ -63,7 +63,7 @@ class InboxQueryBudgetTests(TestCase):
 
         rows, large_count = self.inbox()
         self.assertEqual([(row["id"], row["has_unread"]) for row in rows], [
-            (read.pk, False), (own_latest.pk, False), (unread.pk, True), (empty.pk, False),
+            (read.pk, False), (own_latest.pk, False), (empty.pk, False), (unread.pk, True),
         ])
         self.assertTrue(all(row["member_count"] == 2 for row in rows))
         self.assertEqual(large_count, small_count)

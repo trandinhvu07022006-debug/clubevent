@@ -37,7 +37,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
 from django.core.validators import URLValidator
 from django.db import IntegrityError, transaction
-from django.db.models import OuterRef, Q, Subquery
+from django.db.models import Max, Q
 from django.utils import timezone
 from PIL import Image, UnidentifiedImageError
 
@@ -1255,19 +1255,23 @@ def list_conversations_for_user(actor: User) -> list[dict]:
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Bạn không có quyền truy cập Nhắn tin nội bộ.")
 
-    latest_message = ChatMessage.objects.filter(conversation_id=OuterRef("conversation_id")).order_by("-pk")
     memberships = list(
         ConversationMember.objects.select_related(
             "conversation", "conversation__department"
         )
         .filter(user=actor, left_at__isnull=True)
-        .annotate(
-            latest_message_pk=Subquery(latest_message.values("pk")[:1]),
-            latest_sender_pk=Subquery(latest_message.values("sender_id")[:1]),
-        )
         .order_by("-conversation__last_message_at", "-conversation__created_at")
     )
     conv_ids = [m.conversation_id for m in memberships]
+    latest_message_ids = list(
+        ChatMessage.objects.filter(conversation_id__in=conv_ids).order_by()
+        .values("conversation_id").annotate(latest_id=Max("id")).values_list("latest_id", flat=True)
+    )
+    latest_by_conversation = {
+        conversation_id: (message_id, sender_id)
+        for conversation_id, message_id, sender_id in ChatMessage.objects.filter(pk__in=latest_message_ids)
+        .values_list("conversation_id", "id", "sender_id")
+    }
     all_peers = (
         ConversationMember.objects.select_related("user")
         .filter(conversation_id__in=conv_ids, left_at__isnull=True)
@@ -1288,10 +1292,11 @@ def list_conversations_for_user(actor: User) -> list[dict]:
             display_title = c.title or c.get_conv_type_display()
             peer_user = peers[0] if len(peers) == 1 else None
 
-        has_unread = (
-            m.latest_message_pk is not None
-            and (m.last_read_message_id is None or m.latest_message_pk > m.last_read_message_id)
-            and m.latest_sender_pk != actor.id
+        latest = latest_by_conversation.get(c.id)
+        has_unread = bool(
+            latest
+            and (m.last_read_message_id is None or latest[0] > m.last_read_message_id)
+            and latest[1] != actor.id
         )
         items.append(
             {

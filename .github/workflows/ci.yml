@@ -177,6 +177,9 @@ jobs:
           assert before["visible_document_count"] == after["visible_document_count"]
           assert after["request"]["workspace_home"]["median_queries"] < before["request"]["workspace_home"]["median_queries"]
           assert after["service"]["inbox"]["median_queries"] < before["service"]["inbox"]["median_queries"]
+          before_rows = before["service"]["inbox"]["mysql_digest_delta"]["rows_examined"]
+          after_rows = after["service"]["inbox"]["mysql_digest_delta"]["rows_examined"]
+          assert after_rows * 10 <= before_rows * 11, "Inbox rows examined regressed"
           for result in workload.values():
               assert all(item["errors"] == item["timeouts"] == 0
                          for group in ("service", "request") for item in result[group].values())
