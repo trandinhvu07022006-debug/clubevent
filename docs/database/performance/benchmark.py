@@ -186,6 +186,8 @@ def measure(operation, iterations=24, count_queries=True):
     report = metrics(samples, perf_counter() - wall, process_time() - cpu)
     db_after = digest_totals()
     report["mysql_digest_delta"] = {key: db_after[key] - db_before[key] for key in db_before}
+    if report["mysql_digest_delta"]["statements"] <= 0:
+        raise RuntimeError("Missing Performance Schema samples for this workload")
     return report
 
 
@@ -211,7 +213,7 @@ def load_users(operation_factory, users, max_workers=16, repeats=3, count_querie
 
         def run(index):
             try:
-                operation = operation_factory()
+                operation = operation_factory(index)
                 if not operation():
                     raise RuntimeError("Load warm-up failed")
                 barrier.wait()
@@ -416,17 +418,22 @@ def benchmark(metadata):
     request_stats = {name: measure(lambda client=client, path=path: client.get(path).status_code == 200)
                      for name, (client, path) in targets.items()}
     events = targets["events"][1]
-    token = user.cookies[settings.SESSION_COOKIE_NAME].value
-
-    def inbox_worker():
-        clone = Client(raise_request_exception=True)
-        clone.cookies[settings.SESSION_COOKIE_NAME] = token
-        return lambda: clone.get(targets["inbox"][1]).status_code == 200
-
     users = [int(level) for level in os.getenv("KMG_PERF_LOAD", "10,25,50,100").split(",") if level]
     if any(level not in (10, 25, 50, 100, 200) for level in users):
         raise ValueError("Unexpected load level")
-    loads = [load_users(inbox_worker, level) for level in users]
+    worker_limit = 16
+    tokens = []
+    for _ in range(min(max(users, default=0), worker_limit)):
+        worker = Client(raise_request_exception=True)
+        worker.force_login(member)
+        tokens.append(worker.cookies[settings.SESSION_COOKIE_NAME].value)
+
+    def inbox_worker(index):
+        clone = Client(raise_request_exception=True)
+        clone.cookies[settings.SESSION_COOKIE_NAME] = tokens[index]
+        return lambda: clone.get(targets["inbox"][1]).status_code == 200
+
+    loads = [load_users(inbox_worker, level, max_workers=worker_limit) for level in users]
     chat = list_conversations_for_user(member)
     public_result = [(row["id"], row["has_unread"], row["member_count"]) for row in chat]
     sample_conversation = chat[0]["id"]

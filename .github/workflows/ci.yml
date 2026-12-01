@@ -132,6 +132,20 @@ jobs:
               if not version.startswith("8.4.") or database is not None:
                   raise SystemExit("Expected dedicated MySQL 8.4 service")
               cursor.execute("CREATE DATABASE test_kmg_perf_ci CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
+              cursor.execute("""UPDATE performance_schema.setup_consumers SET ENABLED='YES'
+                                WHERE NAME IN ('global_instrumentation', 'thread_instrumentation',
+                                               'events_statements_current', 'statements_digest')""")
+              cursor.execute("""UPDATE performance_schema.setup_instruments SET ENABLED='YES', TIMED='YES'
+                                WHERE NAME LIKE 'statement/%'""")
+              cursor.execute("TRUNCATE TABLE performance_schema.events_statements_summary_by_digest")
+          with pymysql.connect(host="127.0.0.1", user="root", port=3306, database="test_kmg_perf_ci",
+                               connect_timeout=5) as conn, conn.cursor() as cursor:
+              cursor.execute("SELECT 1")
+              cursor.execute("""SELECT COALESCE(SUM(COUNT_STAR), 0)
+                                FROM performance_schema.events_statements_summary_by_digest
+                                WHERE SCHEMA_NAME=DATABASE()""")
+              if cursor.fetchone()[0] <= 0:
+                  raise SystemExit("Missing statement instrumentation in the dedicated database")
           PY
           export KMG_PERF_SCRIPT="$GITHUB_WORKSPACE/docs/database/performance/benchmark.py"
           bench() {
@@ -179,6 +193,7 @@ jobs:
           assert after["service"]["inbox"]["median_queries"] < before["service"]["inbox"]["median_queries"]
           before_rows = before["service"]["inbox"]["mysql_digest_delta"]["rows_examined"]
           after_rows = after["service"]["inbox"]["mysql_digest_delta"]["rows_examined"]
+          assert before_rows > 0 and after_rows > 0, "Missing measured inbox rows examined"
           assert after_rows * 10 <= before_rows * 11, "Inbox rows examined regressed"
           for result in workload.values():
               assert all(item["errors"] == item["timeouts"] == 0
