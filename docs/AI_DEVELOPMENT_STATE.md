@@ -6,7 +6,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 ## 1. Trạng thái hệ thống hiện tại
 
-- **Cập nhật lần cuối:** 2026-12-01. SQL-TASK-04 bàn giao tại PERF-G7 để ChatGPT kiểm duyệt. TASK 01/02 đã đóng và TASK 03 tạm hoãn ở AWAITING_DATA.
+- **Cập nhật lần cuối:** 2026-12-02. Bản vá PERF-ERR-01 của SQL-TASK-04 bàn giao tại PERF-G7. TASK 01/02 đã đóng và TASK 03 tạm hoãn ở AWAITING_DATA.
 - **Nhánh SQL hiện tại:** `feature/sql-task-04-mysql-performance`.
 - GitHub Actions TASK 02 đạt **4/4 job** tại `67e052a`. SQLite 757 test (29 skip), MySQL 8.4 + Redis 757 test (1 skip). Coverage toàn hệ thống 80%, migration 90,72% (1.271/1.401 dòng), importer 91,57% (554/605 dòng). [CI 46616926752](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46616926752)
 - **Baseline TASK 01:** `6149c2a`, 735 test, coverage toàn hệ thống 80% và migration 90,72% (1.271/1.401 dòng). [CI 46362589111](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46362589111)
@@ -55,8 +55,8 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 ### SQL-TASK-04 — MySQL Performance & Scalability
 
-- Nhánh `feature/sql-task-04-mysql-performance` kế thừa baseline `7d06ff5`. Bản mã kiểm thử `16ef603` đã kiểm chứng benchmark và bộ hồi quy 766 test Django trên mỗi backend. Mốc `91d5a35` đạt CI 4/4. [CI 46687777682](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46687777682)
-- Inbox service 32 → 5 query. Workspace medium 1.313 → 555 query. Kiểm toán 112 bảng theo schema và chạy 200 virtual users trên medium với tối đa 16 request thật. [CI 46683455007](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46683455007) · [CI nhánh TASK 04](https://github.com/trandinhvu07022006-debug/clubevent/actions?query=branch%3Afeature%2Fsql-task-04-mysql-performance) · [Báo cáo TASK 04](audit/20_SQL_PERFORMANCE_REPORT.md)
+- Nhánh `feature/sql-task-04-mysql-performance` kế thừa baseline `7d06ff5`. ChatGPT chấp nhận Inbox, concurrency, index audit và benchmark medium tại baseline bản vá `ed22e04`, CI 4/4 với 766 test Django. [CI 46693164994](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46693164994)
+- PERF-ERR-01 ở commit mã `4507d436e646dc15e4d78af9a9fad4fd4e660cdb`. Quyền tài liệu nạp trong lượt đếm Workspace và dùng chung chính sách VIEW theo đối tượng. A/B MySQL cách ly ghi Workspace medium 555 → 86 truy vấn với cùng 30 ID. Profile fixture 5/45/150 tài liệu giữ 7 truy vấn. CI đối chiếu lại Workspace và các luồng đối chứng trên MySQL + Redis. [CI nhánh TASK 04](https://github.com/trandinhvu07022006-debug/clubevent/actions?query=branch%3Afeature%2Fsql-task-04-mysql-performance) · [Báo cáo TASK 04](audit/20_SQL_PERFORMANCE_REPORT.md)
 - PERF-G7 chờ ChatGPT kiểm duyệt độc lập. Giới hạn còn lại là full/200 Windows và benchmark staging qua reverse proxy.
 
 - **KMG Soft Icons 1.0 (`D-02` đã duyệt 2026-11-29):** Mở rộng `core/icons.py` lên 47 SVG chuẩn (`static/icons/kmg/`), đồng bộ 401 biểu tượng trên 71 template + global shell (`base.html`, `public_nav.html`, `floating_chat.html`, `empty_state.html`).
