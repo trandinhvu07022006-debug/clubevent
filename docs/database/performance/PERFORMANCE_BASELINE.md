@@ -40,3 +40,41 @@ Host 16 luồng logic, Python 3.14.7, MySQL InnoDB `utf8mb4_0900_ai_ci`, READ CO
 | HTTP loopback events | — | 39.02 | 64.066 | 65.649 | 21.88 | 3036 | 0 / 0 |
 
 Budget UAT 30 / 45 / 4 tương ứng Dashboard, workspace_home, events:list kiểm tra trên các fixture gốc. Số SQL workspace trên smoke này cao do Vault và số lượng dữ liệu khác fixture chuẩn. [Ma trận truy vấn](QUERY_INVENTORY.md)
+
+## Medium cục bộ trước tối ưu
+
+Máy Windows Intel Core i5-12500H có 12 lõi, 16 luồng và 15,71 GiB RAM. MySQL 8.4.13 và LocMem trên cùng cấu hình smoke, Django 5.2.17, Python 3.14.7. Dữ liệu sau gộp có 205 tài khoản, 18 sự kiện, 600 vé, 163 ClubTask, 611 lượt điểm danh, 84 giao dịch, 30 hội thoại, 4.027 tin nhắn và 2.074 thông báo. Các lượt đo Redis trong CI được ghi riêng vì môi trường và fixture hội thoại stress khác phép đo Windows đầu tiên.
+
+| Django request | SQL trung vị | P50 ms | P95 ms | P99 ms | Ops/s | Rows examined/24 |
+|---|---:|---:|---:|---:|---:|---:|
+| attendance_hub | 35 | 51,979 | 68,664 | 73,68 | 18,4 | 8.655 |
+| dashboard | 23 | 28,67 | 58,56 | 64,867 | 26,32 | 4.368 |
+| department | 611 | 866,956 | 941,892 | 1.001,852 | 1,15 | 52.425 |
+| evaluation_hub | 44 | 55,323 | 65,204 | 76,779 | 17,48 | 6.328 |
+| events | 3 | 9,44 | 10,961 | 11,942 | 104,01 | 3.898 |
+| finance_hub | 30 | 40,013 | 42,203 | 44,104 | 24,87 | 36.643 |
+| history | 7 | 28,291 | 31,11 | 34,37 | 35,04 | 133.778 |
+| inbox | 191 | 203,011 | 233,617 | 233,714 | 4,78 | 45.311 |
+| members | 10 | 16,376 | 17,721 | 18,24 | 60,06 | 9.729 |
+| notifications | 14 | 14,699 | 16,398 | 19,18 | 66,69 | 4.585 |
+| task_list | 56 | 82,716 | 114,817 | 119,965 | 11,67 | 9.372 |
+| tickets | 12 | 13,437 | 14,588 | 15,821 | 74,49 | 3.611 |
+| workspace_home | 1.313 | 1.854,945 | 2.686,525 | 3.167,046 | 0,51 | 133.032 |
+
+## Full cục bộ với bản tối ưu
+
+Full seed 2026 tạo 120 thành viên staging, 500 khách, 2.500 vé, 150 tài liệu và 50.000 log. Sau khi gộp bootstrap và các fixture, DB có 635 tài khoản, 43 sự kiện, 643 ClubTask, 3.011 điểm danh, 304 giao dịch, 20.027 tin nhắn và 10.074 thông báo. Môi trường Windows MySQL 8.4.13 dùng LocMem như phép đo cục bộ.
+
+| Tầng | SQL trung vị | P50 ms | P95 ms | P99 ms | Ops/s | Rows examined/24 |
+|---|---:|---:|---:|---:|---:|---:|
+| Service inbox | 5 | 8,62 | 10,69 | 11,33 | 110,06 | 10.604 |
+| Django workspace_home | 1.569 | 2.082,91 | 2.234,77 | 2.264,79 | 0,48 | 225.622 |
+| HTTP loopback events | — | 48,08 | 62,17 | 68,05 | 19,61 | 4.792 |
+
+Các phép đo tải đơn full có 0 lỗi và 0 timeout. MySQL đạt tối đa 2 kết nối trong lượt tải đơn. Tiến trình đo đạt peak RSS 125,2 MiB. Plan gom tin cuối vẫn trả 28 khóa từ covering index skip scan trên tập 20.027 tin.
+
+Bài full/200 Windows trước đó vượt timeout 60 giây chờ worker. Báo cáo tải ghi trạng thái BLOCKED cho phép thử này. Tải đơn full dùng riêng bản tối ưu để quan sát độ lớn dữ liệu. [Kết quả tải](LOAD_TEST_REPORT.md)
+
+## Môi trường A/B trong CI
+
+Runner Linux AMD EPYC 7763 64-Core Processor, 4 vCPU báo bởi hệ điều hành, 15,61 GiB RAM. Python 3.12.16, Django 5.2.19, MySQL 8.4.13, Redis 7.4.12. Buffer pool 128 MiB, max_connections 151, CONN_MAX_AGE=0. Hai lượt dùng cùng DB medium, cùng Redis chuyên dụng, cùng danh mục endpoint và số worker. Các phép đo ghi 0 timeout và lỗi ở các luồng service/request đã xác nhận. [CI 46687777682](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46687777682) · [Artifact benchmark](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46687777682/artifacts/15512462099)

@@ -13,3 +13,11 @@
 Test bổ sung dùng TransactionTestCase, hai session DB, barrier có timeout, session lock timeout giới hạn và đóng kết nối trong finally. SQLite chạy các ca hiện hữu và skip các ca khóa InnoDB riêng.
 
 Test cửa sổ rate-limit mô phỏng đồng hồ trong unit test LocMem. Ca tích hợp Redis xác minh đồng hồ server, hết hạn cửa sổ và thao tác chỉ kiểm tra giữ nguyên ngân sách.
+
+## Kết quả cục bộ
+
+MySQL 8.4.13 đạt 28 test trong bộ chọn lọc gồm các ca InnoDB mới, RC1, Phase 6, tài chính và UAT. Kịch bản 50 worker đạt 30/30 vé, check-in đạt 200/200. SQLite chạy 17 test cho nhóm Vault, hội thoại và UAT, 6 skip dành cho InnoDB. Lượt cuối cho inbox và rate-limit SQLite đạt 6 ca, 2 skip dành cho Redis. Django check đạt và không phát sinh migration.
+
+## Kết quả CI
+
+CI 766 test Django mỗi backend, SQLite skip 36 và MySQL skip 1. Coverage toàn hệ thống 80%, migration 90,72% và importer 91,57%. Không có test thất bại. Test giữ ngưỡng Dashboard ≤ 30, workspace_home ≤ 45 và events:list ≤ 4 theo fixture hiện hành. Kiểm tra workload 200 virtual users trong CI là bài tải medium tách riêng khỏi các test tính toàn vẹn transaction. [CI 46687777682](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46687777682)
