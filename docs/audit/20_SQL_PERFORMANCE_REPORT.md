@@ -6,13 +6,13 @@ Baseline ban đầu `7d06ff5` đạt CI 4/4 với 757 test. Baseline bản vá P
 |---|---|---|
 | PERF-G0 | PASS | MySQL 8.4.13, InnoDB utf8mb4, Redis 7.4.12 loopback. [Baseline](../database/performance/PERFORMANCE_BASELINE.md) |
 | PERF-G1 | PASS | Đo smoke, medium A/B và full tải đơn theo seed 2026. [Điều kiện và lệnh](../database/performance/PERFORMANCE_BASELINE.md) |
-| PERF-G2 | PASS | Inbox bỏ N+1 theo mốc đã kiểm duyệt. PERF-ERR-01 đo Workspace medium 555 → 86 truy vấn cục bộ, cùng 30 ID. [A/B](../database/performance/QUERY_OPTIMIZATION_REPORT.md) |
+| PERF-G2 | PASS | Inbox bỏ N+1 theo mốc đã kiểm duyệt. PERF-ERR-01 đo Workspace medium 555 → 86 truy vấn trong cả hai cặp A/B CI, cùng 30 ID. [A/B](../database/performance/QUERY_OPTIMIZATION_REPORT.md) |
 | PERF-G3 | PASS | 112 bảng, 468 index, 255 FK và 3 giao prefix cần quan sát. [Index audit](../database/performance/INDEX_AUDIT.md) |
 | PERF-G4 | PASS | Tính toàn vẹn với vé cuối, tài chính, quyền, RSVP, deadlock và timeout. [Ma trận](../database/performance/CONCURRENCY_TEST_MATRIX.md) |
 | PERF-G5 | PASS medium | 10/25/50/100/200 request mô phỏng, peak 16 request đồng thời và các session của cùng tài khoản tổng hợp. Full/200 Windows và staging qua proxy còn BLOCKED. [Tải](../database/performance/LOAD_TEST_REPORT.md) |
-| PERF-G6 | Bằng chứng CI | Baseline `ed22e04` đạt 4/4. Bản vá giữ budget UAT 30/45/4, full suite và quality gate. Artifact của bản vá ghi SHA hai checkout, tập ID, profile và số liệu A/B. [CI nhánh TASK 04](https://github.com/trandinhvu07022006-debug/clubevent/actions?query=branch%3Afeature%2Fsql-task-04-mysql-performance) |
+| PERF-G6 | PASS | `af48c49` đạt 4/4, 768 test Django trên mỗi backend. SQLite skip 36 và MySQL skip 1. Coverage 81%, migration 90,72% và importer 91,57%. Budget UAT 30/45/4 và các kiểm tra bảo mật đều đạt. [CI 46704332588](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46704332588) |
 | PERF-G7 | AWAITING_INDEPENDENT_REVIEW | Bàn giao ChatGPT kiểm duyệt. [Rollback](../database/performance/PERFORMANCE_ROLLBACK_GUIDE.md) |
 
-Workspace nạp dữ liệu quyền trong lượt đếm, dùng cùng chính sách VIEW với kiểm tra theo tài liệu. Service đếm Vault giảm 475 → 6 truy vấn trong phép đo cục bộ. Bộ fixture 5/45/150 tài liệu giữ 7 truy vấn mỗi lượt. Bản vá dùng schema và index hiện hành. Trang chi tiết Ban thuộc quy trình Vault riêng và nằm ngoài phạm vi bản vá. [Profile ACL, lệnh đo và đối chứng](../database/performance/QUERY_OPTIMIZATION_REPORT.md)
+Workspace nạp dữ liệu quyền trong lượt đếm, dùng cùng chính sách VIEW với kiểm tra theo tài liệu. Service đếm Vault giảm 475 → 6 truy vấn. Bộ fixture 5/45/150 tài liệu giữ 7 truy vấn mỗi lượt trên cả SQLite và MySQL. Trong CI, hai cặp đo xác nhận Workspace P95 1.043,50 → 262,66 ms và 1.066,73 → 253,96 ms. Bản vá dùng schema và index hiện hành. Trang chi tiết Ban thuộc quy trình Vault riêng và nằm ngoài phạm vi bản vá. [Profile ACL, lệnh đo và đối chứng](../database/performance/QUERY_OPTIMIZATION_REPORT.md) · [Artifact benchmark](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46704332588/artifacts/15517643827)
 
 Rollback bản vá bằng revert commit mã trên nhánh tính năng, rồi chạy lại đối chiếu ACL, budget UAT và bộ hồi quy. [Hướng dẫn rollback](../database/performance/PERFORMANCE_ROLLBACK_GUIDE.md)

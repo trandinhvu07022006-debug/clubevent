@@ -51,7 +51,7 @@ Profile nhóm truy vấn theo bảng đầu tiên xuất hiện trong câu SQL. 
 | 45 | 362 | 7 |
 | 150 | 1.202 | 7 |
 
-Các số 5/45/150 đo trong fixture hồi quy SQLite với actor mới mỗi phép đo, gồm truy vấn đọc tư cách CLB. Test chạy trên cả hai backend trong CI, yêu cầu số truy vấn ngang nhau ở ba mức và tối đa 8. Test thứ hai đối chiếu tập ID cho năm phân loại và các vai trò, quyền sở hữu, ACL USER/POSITION/TASK/DEPARTMENT, thời hạn và thu hồi. Test vòng đời kiểm tra lượt đếm mới sau khi thu hồi ACL, chuyển Ban hoặc bổ nhiệm hết hạn.
+Các số 5/45/150 được xác nhận trên SQLite và MySQL 8.4.13 cách ly với actor mới mỗi phép đo, gồm truy vấn đọc tư cách CLB. Test chạy trên cả hai backend trong CI, yêu cầu số truy vấn ngang nhau ở ba mức và tối đa 8. Test thứ hai đối chiếu tập ID cho năm phân loại và các vai trò, quyền sở hữu, ACL USER/POSITION/TASK/DEPARTMENT, thời hạn và thu hồi. Test vòng đời kiểm tra lượt đếm mới sau khi thu hồi ACL, chuyển Ban hoặc bổ nhiệm hết hạn.
 
 ### A/B cục bộ trên cùng MySQL
 
@@ -67,4 +67,20 @@ Windows, Intel i5-12500H 16 luồng logic, RAM 15,71 GiB, MySQL 8.4.13, Django 5
 | Request Inbox | 165 → 165 | 440,58 → 204,65 | 46.339 → 46.374 |
 | HTTP WSGI loopback sự kiện | — | 66,75 → 66,24 | 3.915 → 3.918 |
 
-Mốc cục bộ ghi nhận độ trễ biến động ở cả các luồng đối chứng có cùng số SQL. Kết quả chính dựa trên giảm số truy vấn và số hàng MySQL đọc ở Workspace. CI chạy cặp trước → sau và đo lặp các luồng Workspace, Dashboard, Sự kiện, Finance và Inbox theo thứ tự sau → trước, trên cùng runner MySQL + Redis. CI kiểm tra tập ID và môi trường trùng khớp, giữ số SQL đối chứng, áp mục tiêu Workspace medium ≤100 và ghi SHA hai checkout trong `revisions.txt` của artifact. Dùng `KMG_PERF_MODE=measure_workspace` với [lệnh benchmark](PERFORMANCE_BASELINE.md) để lặp phép đo tập trung. [CI nhánh TASK 04](https://github.com/trandinhvu07022006-debug/clubevent/actions?query=branch%3Afeature%2Fsql-task-04-mysql-performance)
+Mốc cục bộ ghi nhận độ trễ biến động ở cả các luồng đối chứng có cùng số SQL. Dùng `KMG_PERF_MODE=measure_workspace` với [lệnh benchmark](PERFORMANCE_BASELINE.md) để lặp phép đo tập trung.
+
+### Xác nhận A/B trên CI 46704332588
+
+Runner AMD EPYC 7763, 4 vCPU, RAM 15,61 GiB, Python 3.12.16, Django 5.2.19, MySQL 8.4.13 và Redis 7.4.12. CI dùng cùng DB medium, chạy lần lượt baseline rồi bản vá, sau đó đo lặp theo thứ tự bản vá rồi baseline. Các giá trị trong bảng luôn ghi baseline → bản vá.
+
+| Luồng | SQL cả hai cặp | P95 ms cặp đầu | P95 ms cặp đảo |
+|---|---:|---:|---:|
+| Service đếm Vault | 475 → 6 | 785,90 → 12,51 | 787,66 → 10,29 |
+| Request Workspace | 555 → 86 | 1.043,50 → 262,66 | 1.066,73 → 253,96 |
+| Dashboard | 23 → 23 | 33,57 → 32,71 | 35,19 → 37,16 |
+| Danh sách sự kiện | 3 → 3 | 12,27 → 13,04 | 12,45 → 13,36 |
+| Finance hub | 30 → 30 | 68,89 → 59,18 | 60,61 → 59,05 |
+| Request Inbox | 165 → 165 | 240,15 → 238,98 | 241,12 → 236,60 |
+| HTTP WSGI loopback sự kiện | — | 28,98 → 26,05 | 25,61 → 28,48 |
+
+Workspace đọc 82.799 → 50.175 hàng trong 24 mẫu, và 82.888 → 50.175 ở cặp đảo. Tập 30 ID giữ nguyên qua cả bốn lượt. Dashboard và HTTP loopback đổi chiều biến động giữa hai cặp. Sự kiện Django tăng P95 dưới 1 ms ở cả hai cặp, với 3 truy vấn và số hàng đọc bằng nhau ở cặp đảo. Chi phí SQL của các luồng đối chứng giữ nguyên về số truy vấn. CI ghi 0 lỗi và timeout. `revisions.txt` trong artifact lưu cả hai SHA. [CI 46704332588](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46704332588) · [Artifact benchmark](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46704332588/artifacts/15517643827)
