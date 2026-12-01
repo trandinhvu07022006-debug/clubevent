@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 import platform
 from socketserver import ThreadingMixIn
-from threading import Barrier, Thread
+from threading import Barrier, Lock, Thread
 from time import perf_counter, process_time
 from urllib.parse import urlsplit
 from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
@@ -190,7 +190,21 @@ def load_users(operation_factory, users, max_workers=16, repeats=3, count_querie
     workers = min(users, max_workers)
     per_run = []
     for _ in range(repeats):
-        barrier = Barrier(workers + 1, timeout=45)
+        start = []
+        barrier = Barrier(workers + 1, action=lambda: start.append((perf_counter(), process_time())), timeout=45)
+        lock = Lock()
+        active = peak = 0
+
+        def in_flight(operation):
+            nonlocal active, peak
+            with lock:
+                active += 1
+                peak = max(peak, active)
+            try:
+                return sample(operation, count_queries)
+            finally:
+                with lock:
+                    active -= 1
 
         def run(index):
             try:
@@ -198,7 +212,7 @@ def load_users(operation_factory, users, max_workers=16, repeats=3, count_querie
                 if not operation():
                     raise RuntimeError("Load warm-up failed")
                 barrier.wait()
-                return [sample(operation, count_queries) for _ in range(index, users, workers)]
+                return [in_flight(operation) for _ in range(index, users, workers)]
             except BaseException:
                 barrier.abort()
                 raise
@@ -209,9 +223,10 @@ def load_users(operation_factory, users, max_workers=16, repeats=3, count_querie
         with ThreadPoolExecutor(max_workers=workers) as executor:
             futures = [executor.submit(run, idx) for idx in range(workers)]
             barrier.wait()
-            wall, cpu = perf_counter(), process_time()
             samples = [entry for future in futures for entry in future.result(timeout=60)]
+            wall, cpu = start[0]
             per_run.append(metrics(samples, perf_counter() - wall, process_time() - cpu))
+            per_run[-1]["peak_requests_in_flight"] = peak
         after = status()
         per_run[-1]["mysql_global_delta"] = {
             key: after.get(key, 0) - before.get(key, 0)
@@ -282,6 +297,7 @@ def indexes():
         for item in catalog[table].values()
     )]
     duplicates = []
+    prefix_overlaps = []
     for table, table_indexes in catalog.items():
         seen = {}
         for name, parts in table_indexes.items():
@@ -289,6 +305,14 @@ def indexes():
             if code in seen:
                 duplicates.append((table, seen[code], name))
             seen[code] = name
+            if parts[:3] == [1, "BTREE", "YES"]:
+                longer = next((
+                    other for other, candidate in table_indexes.items()
+                    if candidate[1:3] == parts[1:3] and len(candidate[3]) > len(parts[3])
+                    and candidate[3][:len(parts[3])] == parts[3]
+                ), None)
+                if longer:
+                    prefix_overlaps.append((table, name, longer))
     from django.apps import apps
     from django.db.migrations.executor import MigrationExecutor
     mismatches = [
@@ -305,7 +329,7 @@ def indexes():
     ]
     return dict(tables=len(tables), total=sum(x["indexes"] for x in table_report), fk_count=len(keys),
                 fk_gaps=gaps, exact_duplicates=duplicates, unmatched_model_indexes=mismatches,
-                pending_migrations=pending, table_indexes=table_report)
+                pending_migrations=pending, table_indexes=table_report, prefix_overlap_candidates=prefix_overlaps)
 
 
 class QuietHandler(WSGIRequestHandler):
@@ -411,6 +435,30 @@ def benchmark(metadata):
     }
 
 
+def host_resources():
+    if platform.system() == "Windows":
+        from ctypes import Structure, byref, c_uint32, c_uint64, sizeof, windll
+        from winreg import HKEY_LOCAL_MACHINE, OpenKey, QueryValueEx
+
+        class Memory(Structure):
+            _fields_ = [("length", c_uint32), ("load", c_uint32)] + [
+                (name, c_uint64) for name in ("physical", "available", "pagefile", "pagefile_available",
+                                               "virtual", "virtual_available", "extended")
+            ]
+
+        ram = Memory()
+        ram.length = sizeof(ram)
+        capacity = ram.physical if windll.kernel32.GlobalMemoryStatusEx(byref(ram)) else None
+        with OpenKey(HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
+            model, _ = QueryValueEx(key, "ProcessorNameString")
+    else:
+        capacity = os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
+        cpu = Path("/proc/cpuinfo").read_text(encoding="utf-8")
+        model = next((line.split(":", 1)[1].strip() for line in cpu.splitlines() if line.startswith("model name")),
+                     platform.machine())
+    return {"cpu_model": model.strip(), "ram_gib": round(capacity / 2**30, 2) if capacity else None}
+
+
 def run():
     configuration = verify()
     mode = os.getenv("KMG_PERF_MODE", "measure")
@@ -425,7 +473,10 @@ def run():
     redis_version = None
     if cache_url:
         endpoint = urlsplit(cache_url)
-        if endpoint.scheme != "redis" or endpoint.hostname != "127.0.0.1" or endpoint.path != "/2":
+        if (
+            (endpoint.scheme, endpoint.hostname, endpoint.path) != ("redis", "127.0.0.1", "/2")
+            or endpoint.query or endpoint.fragment
+        ):
             raise RuntimeError("Use a dedicated loopback Redis database for benchmarking")
         from redis import Redis
         with Redis.from_url(cache_url, socket_timeout=5, socket_connect_timeout=5) as client:
@@ -435,7 +486,7 @@ def run():
         cache_config = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": cache_url,
                                     "KEY_PREFIX": "kmg-task04", "OPTIONS": {"socket_timeout": 5, "socket_connect_timeout": 5}}}
     configuration.update(python=platform.python_version(), system=platform.system(), cpu_logical=os.cpu_count(),
-                         django=get_version(), redis_version=redis_version,
+                         django=get_version(), redis_version=redis_version, **host_resources(),
                          connection_max_age=connection.settings_dict["CONN_MAX_AGE"], cache=cache_config["default"]["BACKEND"])
     with override_settings(CACHES=cache_config):
         cache.set("health", "synthetic", timeout=20)

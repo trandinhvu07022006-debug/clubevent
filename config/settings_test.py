@@ -54,7 +54,10 @@ if _test_redis_url:
     from django.core.exceptions import ImproperlyConfigured as _ImproperlyConfigured
 
     _test_redis_endpoint = _urlsplit(_test_redis_url)
-    if (_test_redis_endpoint.scheme, _test_redis_endpoint.hostname, _test_redis_endpoint.path) != ("redis", "127.0.0.1", "/1"):
+    if (
+        (_test_redis_endpoint.scheme, _test_redis_endpoint.hostname, _test_redis_endpoint.path) != ("redis", "127.0.0.1", "/1")
+        or _test_redis_endpoint.query or _test_redis_endpoint.fragment
+    ):
         raise _ImproperlyConfigured("KMG_TEST_REDIS_URL requires loopback Redis database 1")
     CACHES = {"default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",

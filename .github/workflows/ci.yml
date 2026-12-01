@@ -114,6 +114,7 @@ jobs:
           KMG_TEST_DB_USER: root
           KMG_TEST_DB_PASSWORD: ""
           KMG_PERF_REDIS_URL: redis://127.0.0.1:6379/2
+          KMG_PERF_LOAD: "10,25,50,100,200"
           KMG_ENV: dev
         run: |
           set -euo pipefail
@@ -165,7 +166,9 @@ jobs:
                   "load": doc["load_inbox_request"],
                   "plans": {key: value["actual"] for key, value in doc["plans"].items()},
                   "index_audit": {key: value for key, value in doc["index_audit"].items()
-                                  if key != "table_indexes"},
+                                  if key not in ("table_indexes", "prefix_overlap_candidates")},
+                  "prefix_overlap_count": len(doc["index_audit"]["prefix_overlap_candidates"]),
+                  "prefix_overlap_sample": doc["index_audit"]["prefix_overlap_candidates"][:4],
               }, sort_keys=True))
           before, after = workload["before"], workload["after"]
           assert before["dataset"] == after["dataset"]
