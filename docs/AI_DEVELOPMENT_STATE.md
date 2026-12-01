@@ -6,8 +6,8 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 ## 1. Trạng thái hệ thống hiện tại
 
-- **Cập nhật lần cuối:** 2026-12-02. Bản vá PERF-ERR-01 của SQL-TASK-04 bàn giao tại PERF-G7. TASK 01/02 đã đóng và TASK 03 tạm hoãn ở AWAITING_DATA.
-- **Nhánh SQL hiện tại:** `feature/sql-task-04-mysql-performance`.
+- **Cập nhật lần cuối:** 2026-12-02. Chủ dự án đã đóng SQL-TASK-04 và PERF-G7. TASK 01/02 đã đóng và TASK 03 tạm hoãn ở AWAITING_DATA. SQL-TASK-05 đang triển khai.
+- **Nhánh SQL hiện tại:** `feature/sql-task-05-disaster-recovery`.
 - GitHub Actions TASK 02 đạt **4/4 job** tại `67e052a`. SQLite 757 test (29 skip), MySQL 8.4 + Redis 757 test (1 skip). Coverage toàn hệ thống 80%, migration 90,72% (1.271/1.401 dòng), importer 91,57% (554/605 dòng). [CI 46616926752](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46616926752)
 - **Baseline TASK 01:** `6149c2a`, 735 test, coverage toàn hệ thống 80% và migration 90,72% (1.271/1.401 dòng). [CI 46362589111](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46362589111)
 - **Môi trường kiểm thử:** `config.settings_test`, SQLite tạm và MySQL 8.4.13 cách ly với dữ liệu tổng hợp.
@@ -58,7 +58,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 - Nhánh `feature/sql-task-04-mysql-performance` kế thừa baseline `7d06ff5`. ChatGPT chấp nhận Inbox, concurrency, index audit và benchmark medium tại baseline bản vá `ed22e04`, CI 4/4 với 766 test Django. [CI 46693164994](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46693164994)
 - PERF-ERR-01 ở commit mã `4507d436e646dc15e4d78af9a9fad4fd4e660cdb`. Quyền tài liệu nạp trong lượt đếm Workspace và dùng chung chính sách VIEW theo đối tượng. Hai cặp A/B CI trên MySQL + Redis ghi Workspace medium 555 → 86 truy vấn với cùng 30 ID. Fixture 5/45/150 tài liệu giữ 7 truy vấn trên cả SQLite và MySQL.
 - Mốc vá `af48c49` đạt CI 4/4 với 768 test Django mỗi backend. SQLite skip 36 và MySQL skip 1. Coverage tổng 81%, migration 90,72%, importer 91,57%. Budget UAT 30/45/4 đạt. [CI 46704332588](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46704332588) · [Báo cáo TASK 04](audit/20_SQL_PERFORMANCE_REPORT.md)
-- PERF-G7 chờ ChatGPT kiểm duyệt độc lập. Giới hạn còn lại là full/200 Windows và benchmark staging qua reverse proxy.
+- Chủ dự án phê duyệt đóng TASK 04 và PERF-G7 tại `6d7e679d36d061e1b352e3de1cbbf5f8f36407a6`. CI đạt 4/4, 768 test Django, coverage tổng 81%, migration 90,72% và importer 91,57%. Giới hạn còn ghi nhận là full/200 Windows và benchmark staging qua reverse proxy. [CI 46708997288](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46708997288)
 
 - **KMG Soft Icons 1.0 (`D-02` đã duyệt 2026-11-29):** Mở rộng `core/icons.py` lên 47 SVG chuẩn (`static/icons/kmg/`), đồng bộ 401 biểu tượng trên 71 template + global shell (`base.html`, `public_nav.html`, `floating_chat.html`, `empty_state.html`).
 - **Ollama Local LLM benchmark:** Phần cứng `RTX 3050 (4 GB VRAM)` sẵn sàng cho mô hình `Q4_K_M` 1.5B–3B, nhưng chưa cài Ollama tại máy dev nên benchmark thực tế giữ trạng thái `BLOCKED`.
@@ -70,10 +70,11 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| `deployment/` (backup/restore và kiểm thử), CI và hồ sơ DR | Codex | `feature/sql-task-05-disaster-recovery` | DR-01/02/03, an toàn phục hồi, diễn tập và hồ sơ DR-G9 | 2026-12-02 |
 
 - **Hàng đợi bàn giao còn lại (Chủ dự án / BCN / Môi trường ngoài):**
-  - `SQL-TASK-04 / PERF-G7` **AWAITING_INDEPENDENT_REVIEW:** ChatGPT kiểm duyệt báo cáo hiệu năng và chất lượng.
+  - `SQL-TASK-05` **IN_PROGRESS:** thực hiện chỉ thị backup, restore và disaster recovery trên môi trường cách ly.
+  - `SQL-TASK-04 / PERF-G7` **CLOSED:** Chủ dự án chấp thuận nghiệm thu tại `6d7e679`.
   - `SQL-TASK-03` **AWAITING_DATA:** chờ Chủ dự án cung cấp dữ liệu và phê duyệt phạm vi sử dụng.
   - `SQL-TASK-02 / DATA-G6` **CLOSED** theo quyết định của Chủ dự án. Dữ liệu thật tiếp tục ở `AWAITING_DATA`.
   - `[D-01]` **ĐÃ DUYỆT (2026-11-28):** Chốt `organization.Department`, `operations.ClubTask`, `organization.MembershipApplication` là nguồn dữ liệu chính thức (`docs/UNIFIED_BUSINESS_SYSTEM_PLAN.md`), giữ nguyên bảng & route cũ.

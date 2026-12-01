@@ -1,27 +1,20 @@
-"""
-Công cụ sao lưu & khôi phục chuẩn cho MySQL 8.4 độc lập (ngoài Docker Compose).
+"""Backup and restore on a dedicated, local MySQL 8.4 host."""
 
-- Sử dụng `mysqldump --single-transaction --routines --triggers --hex-blob --set-gtid-purged=OFF`
-  với `MYSQL_PWD` truyền qua biến môi trường (không lộ mật khẩu trong args/logs).
-- Tự động phát hiện `mysqldump` / `mysql` trong PATH hoặc thư mục MySQL Server 8.4 trên Windows.
-- Đóng gói kèm `media/` và `private_vault/` qua `deployment.volume_archive`, ghi `manifest.json`
-  chứa mã băm SHA-256 + dấu vân tay khóa (không bao giờ lưu `.env` hoặc khóa thô).
-- Chỉ cho phép khôi phục vào CSDL đích trống / mới tạo (không ghi đè DB đang chạy).
-"""
-from __future__ import annotations
-
-from datetime import datetime, timezone
+from contextlib import closing, contextmanager
+from dataclasses import dataclass
 import hashlib
-import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+from time import monotonic
+from typing import Callable
 
-from deployment import backup_restore as compose_backups
-from deployment import volume_archive
+from deployment import backup_restore as recovery, dr_checks, volume_archive
+
 
 WIN_MYSQL_BIN = Path(r"C:\Program Files\MySQL\MySQL Server 8.4\bin")
+SYSTEM_SCHEMAS = {"mysql", "sys", "information_schema", "performance_schema"}
 
 
 def resolve_mysql_tool(binary_name: str) -> str:
@@ -29,189 +22,211 @@ def resolve_mysql_tool(binary_name: str) -> str:
     if found:
         return found
     for suffix in (".exe", ""):
-        cand = WIN_MYSQL_BIN / f"{binary_name}{suffix}"
-        if cand.exists():
-            return str(cand)
-    raise FileNotFoundError(f"Không tìm thấy công cụ MySQL `{binary_name}` trong PATH hoặc `{WIN_MYSQL_BIN}`.")
+        candidate = WIN_MYSQL_BIN / f"{binary_name}{suffix}"
+        if candidate.is_file():
+            return str(candidate)
+    raise FileNotFoundError(f"Missing MySQL client tool: {binary_name}")
 
 
-def _mysql_env(password: str) -> dict[str, str]:
-    env = dict(os.environ)
-    env["MYSQL_PWD"] = password or ""
-    return env
+@dataclass(frozen=True)
+class WriterMaintenance:
+    """Operator adapter for all DB/file writers, with bounded probes and stop/start calls."""
+
+    probe: Callable[[], dict[str, bool]]
+    stop: Callable[[str], None]
+    start: Callable[[str], None]
+
+    def states(self):
+        states = self.probe()
+        if (not isinstance(states, dict) or not states
+                or any(not isinstance(name, str) or not name or type(value) is not bool for name, value in states.items())):
+            raise ValueError("Writer states could not be verified")
+        return dict(states)
+
+    @contextmanager
+    def pause(self):
+        original = self.states()
+        expected = dict.fromkeys(original, False)
+        attempted = []
+        try:
+            for name, running in original.items():
+                if running:
+                    attempted.append(name)
+                    self.stop(name)
+            if self.states() != expected:
+                raise ValueError("Standalone writers are not quiesced")
+            yield
+            if self.states() != expected:
+                raise ValueError("Standalone writers resumed during backup")
+        finally:
+            resume_failed = False
+            for name in reversed(attempted):
+                try:
+                    self.start(name)
+                except Exception:
+                    resume_failed = True
+            if resume_failed or self.states() != original:
+                raise ValueError("Original standalone writer state could not be re-established")
+
+
+def _storage_roots(storage_root, media, vault, *, empty=False):
+    base = volume_archive.safe_path(storage_root)
+    roots = {"media": volume_archive.safe_path(media), "private_vault": volume_archive.safe_path(vault)}
+    if set(roots.values()) != {base / "media", base / "private_vault"} or any(
+        roots[kind] != base / kind for kind in roots
+    ):
+        raise ValueError("Media and Vault must match the configured recovery storage root")
+    for path in roots.values():
+        if not path.is_dir() or not os.access(path, os.R_OK | os.X_OK):
+            raise ValueError("Required storage directory must exist and be readable")
+        if empty and (not os.access(path, os.W_OK) or any(path.iterdir())):
+            raise ValueError("Restore requires writable empty storage directories")
+    return roots
+
+
+def _storage_ids(roots):
+    return {kind: hashlib.sha256(os.path.normcase(str(path)).encode()).hexdigest()
+            for kind, path in roots.items()}
+
+
+def _connection_settings(db_name, db_user, db_password, db_host, db_port, server_uuid, timeout):
+    if (db_host not in ("127.0.0.1", "::1") or not isinstance(db_name, str)
+            or not recovery.IDENTIFIER.fullmatch(db_name) or db_name.lower() in SYSTEM_SCHEMAS
+            or not isinstance(server_uuid, str) or not recovery.UUID.fullmatch(server_uuid)
+            or not 1 <= int(db_port) <= 65535 or not db_user):
+        raise ValueError("Specify a dedicated loopback MySQL database and its expected server UUID")
+    return dict(host=db_host, port=int(db_port), database=db_name, user=db_user, password=db_password,
+                timeout=recovery.timeout_seconds(timeout))
+
+
+def _mysql_command(binary, config, options, **streams):
+    executable = resolve_mysql_tool(binary)
+    args = [
+        executable, *recovery.CLIENT_OPTIONS, f"--host={config['host']}", f"--port={config['port']}",
+        f"--user={config['user']}", *options, config["database"],
+    ]
+    env = dict(os.environ, MYSQL_PWD=config["password"] or "")
+    return subprocess.run(args, env=env, check=True, timeout=config["timeout"], stderr=subprocess.DEVNULL, **streams)
+
+
+@contextmanager
+def _read_lock(connection, timeout):
+    with connection.cursor() as cursor:
+        cursor.execute("SET SESSION lock_wait_timeout=%s", (min(30, timeout),))
+        cursor.execute("FLUSH TABLES WITH READ LOCK")
+    try:
+        yield
+    finally:
+        with connection.cursor() as cursor:
+            cursor.execute("UNLOCK TABLES")
 
 
 def create_mysql_backup(
-    *,
-    destination: str | Path,
-    db_name: str,
-    db_user: str,
-    db_password: str,
-    db_host: str = "127.0.0.1",
-    db_port: str = "3306",
-    media_root: str | Path,
-    vault_root: str | Path,
-    key_env: dict[str, str] | None = None,
+    *, destination, db_name, db_user, db_password, source_server_uuid, storage_root, media_root, vault_root,
+    key_env, writers: WriterMaintenance, maintenance=False, db_host="127.0.0.1", db_port="3306",
+    timeout=recovery.DEFAULT_TIMEOUT,
 ) -> Path:
-    dest = Path(destination).resolve()
-    dest.mkdir(mode=0o700, parents=False, exist_ok=False)
-    try:
-        dest.chmod(0o700)
-    except OSError:
-        pass
-    mysqldump_bin = resolve_mysql_tool("mysqldump")
-    sql_path = dest / "database.sql"
-    media_arc = dest / "media.tar.gz"
-    vault_arc = dest / "private_vault.tar.gz"
-
-    dump_cmd = [
-        mysqldump_bin,
-        "--protocol=TCP",
-        f"--host={db_host}",
-        f"--port={db_port}",
-        f"--user={db_user}",
-        "--single-transaction",
-        "--quick",
-        "--routines",
-        "--triggers",
-        "--hex-blob",
-        "--no-tablespaces",
-        "--set-gtid-purged=OFF",
-        db_name,
-    ]
-    with sql_path.open("xb") as sql_out:
+    """Quiesce every app/file writer and hold a verified database read lock while capturing."""
+    if maintenance is not True or not isinstance(writers, WriterMaintenance):
+        raise ValueError("A confirmed maintenance window and writer controls are required")
+    keys = recovery.key_fingerprints(key_env)
+    cfg = _connection_settings(db_name, db_user, db_password, db_host, db_port, source_server_uuid, timeout)
+    roots = _storage_roots(storage_root, media_root, vault_root)
+    destination = volume_archive.safe_path(destination)
+    with closing(dr_checks.connect(**cfg)) as db:
+        identity, datadir = dr_checks.mysql_identity(db, db_name, source_server_uuid)
+        db_root = volume_archive.safe_path(datadir)
+        recovery.distinct_paths(destination, db_root, *roots.values())
+        directory = recovery.reserve_directory(destination)
+        phase = "quiesce"
+        recovery.status(directory, "backup", "IN_PROGRESS", phase)
         try:
-            sql_path.chmod(0o600)
-        except OSError:
-            pass
-        subprocess.run(dump_cmd, env=_mysql_env(db_password), stdout=sql_out, check=True)
-
-    m_root = Path(media_root)
-    m_root.mkdir(parents=True, exist_ok=True)
-    with media_arc.open("xb") as out:
-        try:
-            media_arc.chmod(0o600)
-        except OSError:
-            pass
-        volume_archive.export_archive(m_root, out, public=True)
-
-    v_root = Path(vault_root)
-    v_root.mkdir(parents=True, exist_ok=True)
-    with vault_arc.open("xb") as out:
-        try:
-            vault_arc.chmod(0o600)
-        except OSError:
-            pass
-        volume_archive.export_archive(v_root, out, public=False)
-
-    fingerprints = (
-        compose_backups.key_fingerprints(key_env)
-        if key_env
-        else {k: "" for k in compose_backups.KEYS}
-    )
-    manifest = {
-        "format_version": 1,
-        "mode": "standalone_mysql",
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "database_name": db_name,
-        "key_fingerprints": fingerprints,
-        "artifacts": {
-            name: {
-                "bytes": (dest / name).stat().st_size,
-                "sha256": compose_backups.digest(dest / name),
-            }
-            for name in compose_backups.ARTIFACTS
-        },
-    }
-    pending_manifest = dest / "manifest.pending.json"
-    with pending_manifest.open("x", encoding="utf-8") as mf:
-        try:
-            pending_manifest.chmod(0o600)
-        except OSError:
-            pass
-        json.dump(manifest, mf, indent=2)
-    pending_manifest.replace(dest / "manifest.json")
-    compose_backups.validate_backup(dest)
-    return dest
+            with writers.pause():
+                with _read_lock(db, cfg["timeout"]):
+                    point = recovery.now()
+                    phase = "source_reconciliation"
+                    checked, _ = dr_checks.mysql_identity(db, db_name, source_server_uuid)
+                    if checked != identity:
+                        raise ValueError("Source database identity changed")
+                    snapshot, database_bytes = dr_checks.snapshot(db, roots, timeout=cfg["timeout"])
+                    recovery.require_capacity(directory, 3 * database_bytes + recovery.storage_bytes(snapshot) + recovery.SLACK_BYTES)
+                    free = shutil.disk_usage(db_root).free
+                    phase = "capture"
+                    with (directory / "database.sql").open("xb") as output:
+                        (directory / "database.sql").chmod(0o600)
+                        _mysql_command("mysqldump", cfg, recovery.DUMP_OPTIONS, stdout=output)
+                    for kind, root in roots.items():
+                        path = directory / f"{kind}.tar.gz"
+                        with path.open("xb") as output:
+                            path.chmod(0o600)
+                            volume_archive.export_archive(root, output, public=kind == "media")
+                    phase = "verify_capture"
+                    if {kind: volume_archive.storage_inventory(root) for kind, root in roots.items()} != snapshot["storage"]:
+                        raise ValueError("Source storage changed during backup")
+                    manifest = recovery.backup_manifest(
+                        directory, point=point, source_db=identity, reconciled=snapshot, database_bytes=database_bytes,
+                        database_free_bytes=free, keys=keys, mode="standalone_mysql", source_storage=_storage_ids(roots),
+                    )
+                    phase = "resume_writers"
+            recovery.finish_backup(directory, manifest)
+        except BaseException as error:
+            recovery.failed(directory, "backup", phase, error)
+            raise
+    return directory
 
 
 def restore_mysql_backup(
-    *,
-    source_dir: str | Path,
-    target_db: str,
-    db_user: str,
-    db_password: str,
-    db_host: str = "127.0.0.1",
-    db_port: str = "3306",
-    target_media: str | Path,
-    target_vault: str | Path,
-    key_env: dict[str, str] | None = None,
+    *, source_dir, target_db, db_user, db_password, target_server_uuid, storage_root, target_media, target_vault,
+    state_dir, key_env, isolated_target=False, db_host="127.0.0.1", db_port="3306", timeout=recovery.DEFAULT_TIMEOUT,
 ) -> dict:
-    src_raw = Path(source_dir)
-    if src_raw.is_symlink():
-        raise ValueError("Từ chối khôi phục: source_dir không được là symlink.")
-    src = src_raw.resolve(strict=True)
-    manifest = compose_backups.validate_backup(src)
-
-    # Kiểm tra dấu vân tay khóa mã hóa TRƯỚC KHI ghi bất kỳ dữ liệu nào
-    expected_fp = manifest.get("key_fingerprints") or {}
-    if any(expected_fp.values()):
-        if not key_env:
-            raise ValueError("Bản sao lưu có dấu vân tay khóa mã hóa; bắt buộc cung cấp key_env để đối chiếu.")
-        if compose_backups.key_fingerprints(key_env) != expected_fp:
-            raise ValueError("Dấu vân tay khóa mã hóa (SECRET_KEY/CERT_SIGNING_KEY/CHAT_MASTER_KEK) không khớp bản backup.")
-
-    # Kiểm tra media và private_vault đích không phải symlink, không trùng/lồng nhau và phải trống TRƯỚC KHI import DB
-    m_dst = Path(target_media)
-    v_dst = Path(target_vault)
-    for label, p in (("target_media", m_dst), ("target_vault", v_dst)):
-        if p.is_symlink():
-            raise ValueError(f"Từ chối khôi phục: {label} không được là symlink.")
-    m_res = m_dst.resolve()
-    v_res = v_dst.resolve()
-    if m_res == v_res or m_res.is_relative_to(v_res) or v_res.is_relative_to(m_res):
-        raise ValueError("Từ chối khôi phục: target_media và target_vault không được trùng hoặc lồng nhau.")
-    if m_res == src or m_res.is_relative_to(src) or v_res == src or v_res.is_relative_to(src):
-        raise ValueError("Từ chối khôi phục: thư mục đích không được trùng hoặc nằm trong thư mục backup.")
-    if m_dst.exists() and any(m_dst.iterdir()):
-        raise ValueError(f"Từ chối khôi phục: thư mục media đích `{m_dst}` không trống.")
-    if v_dst.exists() and any(v_dst.iterdir()):
-        raise ValueError(f"Từ chối khôi phục: thư mục private_vault đích `{v_dst}` không trống.")
-
-    mysql_bin = resolve_mysql_tool("mysql")
-    env = _mysql_env(db_password)
-
-    # Từ chối ghi đè nếu DB đích đã có bảng tồn tại
-    check_cmd = [
-        mysql_bin,
-        "--protocol=TCP",
-        f"--host={db_host}",
-        f"--port={db_port}",
-        f"--user={db_user}",
-        "--batch",
-        "--skip-column-names",
-        target_db,
-        "-e",
-        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()",
-    ]
-    res = subprocess.run(check_cmd, env=env, stdout=subprocess.PIPE, text=True, check=True)
-    if int((res.stdout or "0").strip()) > 0:
-        raise ValueError(f"Từ chối khôi phục: CSDL đích `{target_db}` không trống.")
-
-    import_cmd = [
-        mysql_bin,
-        "--protocol=TCP",
-        f"--host={db_host}",
-        f"--port={db_port}",
-        f"--user={db_user}",
-        target_db,
-    ]
-    with (src / "database.sql").open("rb") as sql_in:
-        subprocess.run(import_cmd, env=env, stdin=sql_in, check=True)
-
-    m_dst.mkdir(parents=True, exist_ok=True)
-    volume_archive.restore_archive(src / "media.tar.gz", m_dst, public=True)
-
-    v_dst.mkdir(parents=True, exist_ok=True)
-    volume_archive.restore_archive(src / "private_vault.tar.gz", v_dst, public=False)
+    """Restore into an independently provisioned host and storage, then reconcile."""
+    if isolated_target is not True or not isinstance(target_db, str) or not target_db.startswith(("kmg_restore_", "test_kmg_dr_")):
+        raise ValueError("Restore requires a confirmed dedicated recovery database")
+    source = volume_archive.safe_path(source_dir)
+    manifest = recovery.validate_backup(source)
+    recovery.require_compatible(manifest, key_env, "standalone_mysql")
+    if target_server_uuid == manifest["source_db"]["server_uuid"]:
+        raise ValueError("Restore server must differ from the source server")
+    cfg = _connection_settings(target_db, db_user, db_password, db_host, db_port, target_server_uuid, timeout)
+    roots = _storage_roots(storage_root, target_media, target_vault, empty=True)
+    if set(_storage_ids(roots).values()) & set(manifest["source_storage"].values()):
+        raise ValueError("Restore storage matches source storage")
+    receipt = volume_archive.safe_path(state_dir)
+    with closing(dr_checks.connect(**cfg)) as db:
+        identity, datadir = dr_checks.mysql_identity(db, target_db, target_server_uuid)
+        db_root = volume_archive.safe_path(datadir)
+        recovery.distinct_paths(source, receipt, db_root, *roots.values())
+        dr_checks.require_empty_database(db)
+        required = manifest["artifacts"]["database.sql"]["bytes"] + 2 * manifest["database_bytes"]
+        required += recovery.storage_bytes(manifest["reconciliation"]) + recovery.SLACK_BYTES
+        for path in (db_root, *roots.values()):
+            recovery.require_capacity(path, required)
+        receipt = recovery.reserve_directory(receipt)
+        begun = monotonic()
+        phase = "import_sql"
+        timings = {}
+        recovery.status(receipt, "restore", "IN_PROGRESS", phase, target_db=identity)
+        try:
+            stage = monotonic()
+            with (source / "database.sql").open("rb") as sql:
+                _mysql_command("mysql", cfg, recovery.IMPORT_OPTIONS, stdin=sql)
+            timings["database_seconds"] = monotonic() - stage
+            phase = "restore_storage"
+            stage = monotonic()
+            for kind, root in roots.items():
+                volume_archive.restore_archive(source / f"{kind}.tar.gz", root, public=kind == "media")
+            timings["storage_seconds"] = monotonic() - stage
+            phase = "reconcile"
+            stage = monotonic()
+            checked, _ = dr_checks.mysql_identity(db, target_db, target_server_uuid)
+            if checked != identity:
+                raise ValueError("Restore database identity changed")
+            actual, _ = dr_checks.snapshot(db, roots, timeout=cfg["timeout"])
+            recovery.compare_snapshot(manifest["reconciliation"], actual)
+            timings["reconciliation_seconds"] = monotonic() - stage
+            recovery.status(receipt, "restore", "RECONCILED", phase, target_db=identity,
+                            total_seconds=monotonic() - begun, **timings)
+        except BaseException as error:
+            recovery.failed(receipt, "restore", phase, error, target_db=identity, **timings)
+            raise
     return manifest

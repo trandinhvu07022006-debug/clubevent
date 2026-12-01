@@ -104,7 +104,7 @@ jobs:
           python manage.py evaluate_ai --with-migrate --settings=config.settings_test
 
       - name: Compare synthetic SQL benchmark on MySQL 8.4 and Redis
-        if: github.ref == 'refs/heads/feature/sql-task-04-mysql-performance'
+        if: github.ref == 'refs/heads/feature/sql-task-04-mysql-performance' || github.ref == 'refs/heads/feature/sql-task-05-disaster-recovery'
         env:
           KMG_TEST_DB_ENGINE: mysql
           KMG_TEST_DB_NAME: test_kmg_perf_ci
@@ -229,7 +229,7 @@ jobs:
                          for entry in result.get("load_inbox_request", []) for item in entry["rounds"])
           PY
       - uses: actions/upload-artifact@v4
-        if: always() && github.ref == 'refs/heads/feature/sql-task-04-mysql-performance'
+        if: always() && (github.ref == 'refs/heads/feature/sql-task-04-mysql-performance' || github.ref == 'refs/heads/feature/sql-task-05-disaster-recovery')
         with:
           name: sql-task-04-benchmark
           path: ${{ runner.temp }}/sql-task-04
@@ -370,24 +370,34 @@ jobs:
         run: |
           set -euo pipefail
           DRILL_ROOT="${RUNNER_TEMP}/kmg-bk04-drill"
+          EVIDENCE_DIR="${RUNNER_TEMP}/kmg-dr-evidence"
           mkdir -p "${DRILL_ROOT}"
+          mkdir -p "${EVIDENCE_DIR}"
           BACKUP_DIR="${DRILL_ROOT}/backup-01"
           BAD_ENV="${DRILL_ROOT}/bad-keys.env"
           RESTORE_ENV="${DRILL_ROOT}/restore.env"
           cp "${KMG_ENV_FILE}" "${RESTORE_ENV}"
           sed -i 's/^HTTP_PORT=.*/HTTP_PORT=18088/' "${RESTORE_ENV}"
           sed -i 's/^SITE_URL=.*/SITE_URL=http:\/\/127.0.0.1:18088/' "${RESTORE_ENV}"
+          printf '\nKMG_DR_TARGET=true\n' >> "${RESTORE_ENV}"
           cp "${RESTORE_ENV}" "${BAD_ENV}"
           sed -i 's/^CHAT_MASTER_KEK=.*/CHAT_MASTER_KEK=wrong-kek-for-bk01-guard-0123456789abcdef0123456789/' "${BAD_ENV}"
 
           docker compose exec -T web python - <<'PY'
           import os
+          import hashlib
+          import json
           from pathlib import Path
           import django
           os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
           django.setup()
           from django.conf import settings
+          from django.utils import timezone
           from accounts.models import User
+          from events.models import Event, EventStatus
+          from events.services import cert_token
+          from programs.models import ConfidentialDocument, DocumentVersion
+          from registrations.models import Ticket, TicketStatus, TicketType
           from social.crypto import encrypt_message_text, generate_wrapped_dek, unwrap_dek
           from social.models import ChatMessage, Conversation, ConversationType
 
@@ -410,32 +420,60 @@ jobs:
           )
           ChatMessage.objects.create(conversation=conv, sender=user, iv_nonce=iv, ciphertext=ct)
           Path(settings.MEDIA_ROOT, "bk04_media_canary.txt").write_text("kmg-media-canary-v1\n", encoding="utf-8")
-          Path(settings.PRIVATE_VAULT_ROOT, "bk04_vault_canary.txt").write_text("kmg-vault-canary-v1\n", encoding="utf-8")
+          User.objects.filter(pk=user.pk).update(avatar="bk04_media_canary.txt")
+          vault = b"kmg-vault-canary-v1\n"
+          Path(settings.PRIVATE_VAULT_ROOT, "bk04_vault_canary.txt").write_bytes(vault)
+          doc = ConfidentialDocument.objects.create(code="DR-COMPOSE-CANARY", title="Synthetic DR canary", owner=user)
+          DocumentVersion.objects.create(document=doc, file="bk04_vault_canary.txt", original_filename="synthetic.txt",
+                                         file_size=len(vault), checksum_sha256=hashlib.sha256(vault).hexdigest())
+          point = timezone.now()
+          event = Event.objects.create(name="DR Compose certificate", location="DR lab", capacity=5,
+                                       status=EventStatus.DONE, starts_at=point, register_deadline=point)
+          kind = TicketType.objects.create(event=event, name="DR laboratory", price=0, quota=5)
+          ticket = Ticket.objects.create(user=user, event=event, ticket_type=kind, status=TicketStatus.CHECKED_IN,
+                                         checked_in_at=point)
+          Path(settings.PRIVATE_VAULT_ROOT, "bk04_cert_canary.json").write_text(
+              json.dumps({"code": ticket.code, "signature": cert_token(ticket)}), encoding="utf-8",
+          )
           print("Seeded BK-04 synthetic canary into MySQL + media + private_vault.")
           PY
 
           T_START=$(date +%s)
           python -m deployment.backup_restore backup --project kmg --env-file "${KMG_ENV_FILE}" --output "${BACKUP_DIR}" --maintenance
           T_BK=$(date +%s)
+          INCIDENT_UTC=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)
 
-          if python -m deployment.backup_restore restore --project kmgbad --env-file "${BAD_ENV}" --input "${BACKUP_DIR}"; then
+          if HTTP_PORT=18088 python -m deployment.backup_restore restore --project kmg-dr-bad --env-file "${BAD_ENV}" --input "${BACKUP_DIR}" --state-dir "${DRILL_ROOT}/bad-state"; then
             echo "ERROR: Wrong-key restore should have been rejected!" >&2
             exit 1
           fi
+          test -z "$(docker volume ls -q --filter label=com.docker.compose.project=kmg-dr-bad)"
           echo "Verified BK-01 wrong-key restore rejection."
 
-          python -m deployment.backup_restore restore --project kmgrest --env-file "${RESTORE_ENV}" --input "${BACKUP_DIR}"
+          T_RESTORE_START=$(date +%s)
+          RESTORE_STARTED_UTC=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)
+          HTTP_PORT=18088 python -m deployment.backup_restore restore --project kmg-dr-ci --env-file "${RESTORE_ENV}" --input "${BACKUP_DIR}" --state-dir "${DRILL_ROOT}/restore-state"
           T_END=$(date +%s)
-          echo "BK-04 Backup elapsed: $((T_BK - T_START))s | Restore elapsed: $((T_END - T_BK))s | Total drill: $((T_END - T_START))s"
+          echo "BK-04 Backup elapsed: $((T_BK - T_START))s | Restore and reconcile elapsed: $((T_END - T_RESTORE_START))s"
 
-          docker compose --project-name kmgrest --env-file "${RESTORE_ENV}" up -d --wait --wait-timeout 180 web
-          docker compose --project-name kmgrest --env-file "${RESTORE_ENV}" exec -T web python - <<'PY'
+          recovery_compose() {
+            HTTP_PORT=18088 docker compose --project-name kmg-dr-ci --env-file "${RESTORE_ENV}" "$@"
+          }
+          test -z "$(recovery_compose ps --status running --services | grep -E '^(web|scheduler|nginx|migrate)$' || true)"
+          recovery_compose run --rm --no-deps -T web python manage.py check
+          recovery_compose run --rm --no-deps -T web python manage.py migrate --check
+          recovery_compose up -d --wait --wait-timeout 180 nginx
+          curl --retry 4 --retry-all-errors --fail --silent --show-error http://127.0.0.1:18088/health/
+          curl --fail --silent --show-error http://127.0.0.1:18088/sukien/ > /dev/null
+          recovery_compose exec -T web python - <<'PY'
           import os
+          import json
           from pathlib import Path
           import django
           os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
           django.setup()
           from django.conf import settings
+          from events.services import verify_certificate
           from social.crypto import decrypt_message_text, unwrap_dek
           from social.models import ChatMessage
 
@@ -451,8 +489,42 @@ jobs:
           assert pt == "BK-04 encrypted canary message", f"Decryption mismatch: {pt}"
           assert Path(settings.MEDIA_ROOT, "bk04_media_canary.txt").read_text(encoding="utf-8") == "kmg-media-canary-v1\n"
           assert Path(settings.PRIVATE_VAULT_ROOT, "bk04_vault_canary.txt").read_text(encoding="utf-8") == "kmg-vault-canary-v1\n"
-          print("Verified BK-04 restored MySQL, decrypted chat canary, media, and private_vault.")
+          certificate = json.loads(Path(settings.PRIVATE_VAULT_ROOT, "bk04_cert_canary.json").read_text(encoding="utf-8"))
+          assert verify_certificate(certificate["code"], certificate["signature"]) is not None
+          print("Verified BK-04 database, media, Vault, decrypted chat and original certificate signature.")
           PY
+          READY_UTC=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)
+          python3 - "$BACKUP_DIR" "$DRILL_ROOT" "$EVIDENCE_DIR" "$INCIDENT_UTC" "$RESTORE_STARTED_UTC" "$READY_UTC" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          from deployment.backup_restore import timestamp
+
+          backup, drill, evidence = map(Path, sys.argv[1:4])
+          incident, started, ready = sys.argv[4:]
+          manifest = json.loads((backup / "manifest.json").read_text())
+          receipt = json.loads((drill / "restore-state" / "restore-state.json").read_text())
+          public = {
+              "recovery_point": manifest["recovery_point"], "backup_completed": manifest["completed_at"],
+              "incident": incident, "restore_started": started, "ready": ready,
+              "rpo_seconds": (timestamp(incident) - timestamp(manifest["recovery_point"])).total_seconds(),
+              "rto_seconds": (timestamp(ready) - timestamp(incident)).total_seconds(),
+              "application_seconds": (timestamp(ready) - timestamp(started)).total_seconds() - receipt["total_seconds"],
+              "mysql": manifest["source_db"]["version"], "tables": len(manifest["reconciliation"]["tables"]),
+              "foreign_keys": manifest["reconciliation"]["foreign_keys"],
+              "references": manifest["reconciliation"]["references"],
+              "backup_bytes": sum(entry["bytes"] for entry in manifest["artifacts"].values()),
+              "free_bytes_at_backup": manifest["database_free_bytes"], "restore": receipt, "application_smoke": "PASS",
+          }
+          assert public["tables"] == 112 and public["rpo_seconds"] <= 86400 and public["rto_seconds"] <= 7200
+          (evidence / "compose-drill.json").write_text(json.dumps(public, indent=2, sort_keys=True))
+          print("DR_COMPOSE_RESULT=" + json.dumps(public, sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sql-disaster-recovery-evidence
+          path: ${{ runner.temp }}/kmg-dr-evidence/compose-drill.json
+          if-no-files-found: error
       - name: Collect Compose logs on failure
         if: failure()
         run: docker compose logs --no-color --tail=200
@@ -460,7 +532,7 @@ jobs:
         if: always()
         run: |
           if [ -f "${RUNNER_TEMP}/kmg-bk04-drill/restore.env" ]; then
-            docker compose --project-name kmgrest --env-file "${RUNNER_TEMP}/kmg-bk04-drill/restore.env" down -v --remove-orphans || true
+            HTTP_PORT=18088 docker compose --project-name kmg-dr-ci --env-file "${RUNNER_TEMP}/kmg-bk04-drill/restore.env" down -v --remove-orphans || true
           fi
           docker compose down -v --remove-orphans || true
           rm -rf "${RUNNER_TEMP}/kmg-bk04-drill" || true

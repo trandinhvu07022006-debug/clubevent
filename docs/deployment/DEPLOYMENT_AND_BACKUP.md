@@ -55,7 +55,7 @@ Kết nối cảnh báo bên ngoài cho web health, scheduler unhealthy, 5xx, di
 
 ## Sao lưu đồng bộ
 
-Backup gồm `database.sql`, `media.tar.gz`, `private_vault.tar.gz` và manifest SHA-256. Tiện ích tạm dừng Nginx/web/scheduler để DB và tệp đồng bộ, sau đó khởi động lại đúng các service đã chạy. Dừng cả writer ngoài stack nếu có. Đây là backup có khoảng bảo trì ngắn, không phải zero-downtime.
+Gói v2 gồm `database.sql`, `media.tar.gz`, `private_vault.tar.gz`, manifest và trạng thái backup. Dừng writer ngoài stack trong cửa sổ bảo trì. Công cụ kiểm mount và volume, dừng Nginx/web/scheduler, từ chối khi migrate còn chạy, đối soát DB và tệp rồi khởi động lại đúng service ban đầu.
 
 Tạo thư mục backup riêng có quyền hạn chế. Từ checkout đúng phiên bản:
 
@@ -63,25 +63,25 @@ Tạo thư mục backup riêng có quyền hạn chế. Từ checkout đúng phi
 python -m deployment.backup_restore backup --project kmg --env-file .env.production --output backups/backup-20261118-0100 --maintenance
 ```
 
-Thư mục đầu ra phải chưa tồn tại. Không có `manifest.json` hoàn chỉnh hoặc hash không khớp nghĩa là backup chưa đạt. Công cụ không tự mã hóa gói backup hoặc upload ra ngoài; cấu hình mã hóa và lưu ngoài host trước khi mở pilot. Không dùng backup chưa mã hóa ở nơi công khai.
+Chọn thư mục đầu ra mới. Gói đạt khi có manifest v2, trạng thái COMPLETE và checksum khớp. Mã hóa có xác thực và lưu dự phòng ngoài host theo [chính sách lưu giữ](../database/disaster_recovery/BACKUP_RETENTION_POLICY.md).
 
 Giữ riêng ba khóa gốc; manifest chỉ lưu fingerprint, không chứa khóa. Đề xuất chạy hằng ngày trong cửa sổ bảo trì, giữ 14 bản gần nhất sau khi xác nhận bản ngoài host và restore thành công. Chưa có tác vụ tự xóa backup để tránh mất bản duy nhất còn dùng được. Lập lịch và kiểm tra mã thoát của lệnh trên bằng scheduler host; không dùng scheduler nghiệp vụ của ứng dụng để backup chính nó.
 
 ## Khôi phục sang project mới
 
-Giữ nguyên backup nguồn. Chuẩn bị `.env.restore` với ba khóa gốc, mật khẩu DB cho môi trường mới và `HTTP_PORT=8081` nếu chạy cùng host. Build hoặc nạp đúng image của phiên bản backup trước khi restore; không tự dùng image mới có schema khác.
+Giữ backup nguồn chỉ đọc. Chuẩn bị `.env.restore` với ba khóa gốc, mật khẩu DB mới, `KMG_DR_TARGET=true` và cổng HTTP riêng. Nạp đúng image đã ghi và dùng checkout tương thích.
 
 ```sh
-python -m deployment.backup_restore restore --project kmg-restore-20261118 --env-file .env.restore --input backups/backup-20261118-0100
+python -m deployment.backup_restore restore --project kmg-dr-20261118 --env-file .env.restore --input backups/backup-20261118-0100 --state-dir backups/restore-receipt-20261118
 ```
 
-Restore từ chối project nguồn, volume/container đã tồn tại, volume ngoài project, khóa khác, hash sai hoặc archive có đường dẫn không an toàn. Tiện ích chỉ khởi động DB/Redis và nhập vào volume mới; web/scheduler giữ dừng. Nếu thất bại, giữ môi trường mới để điều tra và chọn project mới cho lần thử lại; không ghi đè dữ liệu pilot.
+Restore kiểm project mới, đích trống, đúng image, khóa, manifest, dung lượng và archive. Chỉ DB và Redis chạy khi nhập và đối soát. Receipt FAILED hoặc IN_PROGRESS yêu cầu cách ly đích và chọn project mới cho lần thử lại.
 
-Kiểm tra trước khi khởi động web:
+Kiểm tra sau RECONCILED và trước khi khởi động web.
 
 ```sh
-docker compose --project-name kmg-restore-20261118 --env-file .env.restore run --rm --no-deps web python manage.py migrate --check
-docker compose --project-name kmg-restore-20261118 --env-file .env.restore run --rm --no-deps web python manage.py check
+docker compose --project-name kmg-dr-20261118 --env-file .env.restore run --rm --no-deps web python manage.py migrate --check
+docker compose --project-name kmg-dr-20261118 --env-file .env.restore run --rm --no-deps web python manage.py check
 ```
 
 Đối soát số bản ghi, các tệp đại diện, chứng từ, khóa chat và chứng nhận. Sau đó khởi động toàn stack, thử health và UAT khói. Chỉ chuyển domain/lưu lượng khi người phụ trách xác nhận. Không để hai scheduler của bản cũ và mới cùng phục vụ một nhóm người dùng trong lúc chuyển đổi.
