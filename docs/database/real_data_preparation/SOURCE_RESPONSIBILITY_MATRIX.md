@@ -1,0 +1,33 @@
+# Ma trận 23 nhóm nguồn và đầu mối
+
+Đầu mối dưới đây là vai trò đề xuất để Chủ dự án xác nhận đích danh. Cả 23 nhóm đang AWAITING_DATA trong manifest. Chỉ năm nhóm ORG có mẫu tương thích importer. Các nhóm APP đã được phân loại để xác định nguồn và trách nhiệm. Phạm vi tiếp nhận và mục đích sử dụng cần phê duyệt trước khi bàn giao dữ liệu thực tế.
+
+| Mã nguồn | Đầu mối đề xuất | Dữ liệu cần chuẩn bị | Xử lý và phê duyệt | Nhãn độ nhạy trong manifest |
+|---|---|---|---|---|
+| ORG-STRUCTURE | Ban Chủ nhiệm và Ban Chuyên môn | Bắt buộc trước khi dùng mã Ban/kỹ năng. Ban canonical, mã, tên, slug. Nhóm/kỹ năng chỉ khi có nguồn. | Excel cơ cấu. Chủ dự án xác nhận danh mục và mọi thay đổi mã hoặc phạm vi. | LOW_INTERNAL |
+| ORG-MEMBERS | Ban Nhân sự và Ban Chủ nhiệm | Bắt buộc nếu lập hồ sơ mới. Username, họ tên, ngày gia nhập. Email, SĐT, MSSV, trường/đơn vị, Ban và ghi chú theo phạm vi duyệt. Mã thành viên có thể sinh. | Excel thành viên. Chỉ nhận qua kho giới hạn. Xác nhận chính sách cho Ban và tư cách CLB trước khi gửi. | HIGH_PII_AUTH, LOW_INTERNAL |
+| ORG-APPOINTMENTS | Ban Chủ nhiệm và quản trị viên | Chỉ khi có quyết định còn hiệu lực. Tài khoản, mã chức vụ, nhiệm kỳ và Ban nếu là chức vụ cấp Ban. Chứng từ quyết định lưu riêng. | Excel bổ nhiệm sau hồ sơ thành viên. Phê duyệt đặc biệt và xác thực người có đúng quyền. | LOW_INTERNAL |
+| ORG-SKILLS | Ban Chuyên môn | Tùy chọn. Tài khoản, mã kỹ năng, mức tự khai, ghi chú tối thiểu. | Excel kỹ năng sau danh mục và thành viên. Xác minh qua workflow có thẩm quyền. | LOW_INTERNAL |
+| ORG-HISTORY | Ban Nhân sự | Tùy chọn. Chỉ nhận mốc có chứng cứ được duyệt, có định danh, loại mốc, tiêu đề, ngày giờ, Ban nếu có. | Excel lịch sử sau hồ sơ thành viên. Mốc nhạy cảm cần duyệt nội dung và người xem. | LOW_INTERNAL |
+| APP-ACCOUNTS | Quản trị viên và Ban Nhân sự | Hệ thống sinh hồ sơ xác thực, lịch sử trạng thái, phiên và audit. Quyền nhóm là dữ liệu quản trị. | Hệ thống sinh; quyền qua quản trị. Loại trừ token, OTP, session, mật khẩu và toàn bộ bản xuất xác thực. | HIGH_PII, HIGH_SECRET, LOW_INTERNAL, MEDIUM_AUDIT |
+| APP-AIASSIST | Đầu mối KMG AI | Dữ liệu vận hành ngoài TASK 03. | Giữ hiện trạng. Các log, prompt và nhật ký học tập không thuộc danh sách cần cung cấp. | LOW_INTERNAL |
+| APP-AUTH | Quản trị viên máy chủ | Danh mục quyền mặc định hệ thống tạo. Nhóm và gán quyền tùy chỉnh cần quy trình riêng. | Không nhập Excel. Chỉ bàn giao tên đầu mối quản trị trong giai đoạn này. | LOW_INTERNAL, SYSTEM_META |
+| APP-DJANGO | Quản trị hạ tầng | Migration, loại nội dung, session và log quản trị được sinh từ hệ thống. | Loại trừ trực tiếp. Không đề nghị dump bảng hoặc vật liệu xác thực. | HIGH_SECRET, MEDIUM_AUDIT, SYSTEM_META |
+| APP-EVALUATIONS | Ban Chủ nhiệm và phụ trách đánh giá | Tùy chọn sau phê duyệt. Xác định phạm vi đợt đánh giá và tổng hợp cần đối chiếu. | Chỉ lập danh mục trong giai đoạn này. Điểm, nhận xét và hồ sơ cá nhân dùng workflow giới hạn. | HIGH_CONFIDENTIAL, LOW_INTERNAL |
+| APP-EVENTS | Ban Sự kiện | Tùy chọn. Danh mục sự kiện đã công bố và hạng vé nếu cần kiểm kê. | Dùng workflow sự kiện sau khi duyệt. Chỉ chuẩn bị nguồn công khai được phép. | LOW_PUBLIC |
+| APP-FEEDBACK | Đầu mối phản hồi | Tùy chọn. Số liệu tổng hợp ẩn danh khi có nhu cầu được duyệt. Bản tổng hợp có thể do hệ thống sinh. | Tách dữ liệu phản hồi gốc khỏi gói. Dùng chức năng nghiệp vụ nếu cần. | LOW_INTERNAL |
+| APP-FINANCE | Thủ quỹ, người lập và người duyệt độc lập | Phê duyệt đặc biệt. Khi cần, mô tả kỳ, danh mục quỹ và chỉ tiêu đối soát theo kỳ. | Sổ cái, chứng từ, đóng góp và trạng thái duyệt theo workflow tài chính. Kỳ này không nhận dữ liệu giao dịch chi tiết. | HIGH_FINANCIAL, LOW_INTERNAL |
+| APP-NOTIFICATIONS | Phụ trách vận hành và quản trị viên | Thông báo, lịch nhắc và token đẩy được sinh qua hệ thống. Tùy chọn người dùng do chủ tài khoản quản lý. | Không nhập Excel; loại trừ token và điểm đăng ký đẩy. | LOW_INTERNAL |
+| APP-OPERATIONS | Điều phối vận hành và trưởng Ban | Tùy chọn. Phạm vi công việc, phân công và sự kiện nội bộ khi có đề nghị. Hồ sơ kỷ luật/khiếu nại cần duyệt riêng. | Dùng workflow hiện hành. Công việc canonical là operations.ClubTask, giữ quyền xem theo nghiệp vụ. | HIGH_CONFIDENTIAL, LOW_INTERNAL |
+| APP-ORGANIZATION | Ban Nhân sự, Ban Chủ nhiệm và quản trị viên | Tuyển thành viên theo nguồn canonical. Định nghĩa quyền, chức vụ, chính sách và ACL quản trị riêng. | Giữ organization.MembershipApplication làm nguồn canonical. Không nạp bảng quyền từ Excel. | LOW_INTERNAL, MEDIUM_PII |
+| APP-ORGANIZING | Điều phối vận hành và thủ quỹ | Nguồn legacy. Tùy chọn xác định đầu mối cho đối chiếu tài liệu nếu có yêu cầu. | Giữ tương thích. Mọi ánh xạ cần phê duyệt và khóa tường minh, tránh tạo bản ghi trùng. | HIGH_FINANCIAL, LOW_INTERNAL |
+| APP-PAGES | Ban Truyền thông | Tùy chọn. Danh sách cán bộ đã được phép công bố. | Chuẩn bị bản duyệt công khai riêng. Bổ nhiệm authoritative nằm ở workflow bổ nhiệm. | LOW_PUBLIC |
+| APP-PROGRAMS | Ban Chuyên môn và quản trị kho tệp | Tùy chọn. Danh mục khóa học, buổi tập và mã tài liệu được phép. Private Vault, phiên bản, ACL cần duyệt riêng. | Chỉ mô tả siêu dữ liệu trong danh mục. Nội dung, checksum và ACL đối soát trong kho riêng theo quyền. | HIGH_ACL, HIGH_CONFIDENTIAL, HIGH_PRIVATE_VAULT, LOW_INTERNAL, MEDIUM_AUDIT |
+| APP-PUBLIC | Ban Truyền thông hoặc đầu mối liên hệ | Liên hệ công chúng do workflow nhận. Tùy chọn số liệu tổng hợp ẩn danh. | Không tập hợp PII liên hệ vào workbook chuẩn bị. Phạm vi chi tiết chờ duyệt. | MEDIUM_PII |
+| APP-RECRUITMENT | Ban Nhân sự | Tùy chọn. Danh mục đợt tuyển đã duyệt và khóa đối chiếu sang nguồn canonical. | Hồ sơ cá nhân, minh chứng và phán quyết để trong workflow tuyển dụng. Không gộp hồ sơ theo tên. | LOW_INTERNAL, MEDIUM_PII |
+| APP-REGISTRATIONS | Ban Sự kiện | Mã vé, chuyển vé và hàng chờ do workflow sinh. Tùy chọn tổng hợp đối soát đã ẩn danh. | Loại trừ mã vé riêng và hồ sơ người đăng ký khỏi bộ Excel. | LOW_INTERNAL |
+| APP-SOCIAL | Quản trị viên và điều phối cộng đồng | Nội dung do người dùng hoặc hệ thống sinh. Tùy chọn tổng hợp kiểm duyệt đã ẩn danh nếu được duyệt. | Loại trừ tin nhắn, khóa, nội dung mã hóa, tệp riêng và nhật ký gốc khỏi gói. | HIGH_CONFIDENTIAL, HIGH_CRYPTO_KEY, HIGH_ENCRYPTED_CONTENT, HIGH_PRIVATE_VAULT, LOW_INTERNAL |
+
+Với ORG-APPOINTMENTS, ORG-HISTORY và ORG-SKILLS, workbook có thêm định danh cá nhân và có thể tham chiếu nội dung cần hạn chế. Phân quyền theo mức cao nhất của nội dung thực tế.
+
+[Manifest gốc và đích từng bảng](../data_readiness/data_source_manifest.json) · [Quy tắc truy cập và lưu trữ](DATA_HANDLING.md)

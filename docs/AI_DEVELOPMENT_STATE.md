@@ -6,8 +6,8 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 ## 1. Trạng thái hệ thống hiện tại
 
-- **Cập nhật lần cuối:** 2026-12-01. Chủ dự án đã chấp thuận nghiệm thu kỹ thuật và đóng SQL-TASK-02 / DATA-G6. SQL-TASK-01 / SQL-G8 đã đóng.
-- **Nhánh SQL hiện tại:** `feature/sql-task-02-data-readiness`.
+- **Cập nhật lần cuối:** 2026-12-01. SQL-TASK-03 kết thúc giai đoạn chuẩn bị tại `AWAITING_DATA`. SQL-TASK-01 / SQL-G8 và SQL-TASK-02 / DATA-G6 đã đóng.
+- **Nhánh SQL hiện tại:** `feature/sql-task-03-real-data-preparation`.
 - GitHub Actions TASK 02 đạt **4/4 job** tại `67e052a`. SQLite 757 test (29 skip), MySQL 8.4 + Redis 757 test (1 skip). Coverage toàn hệ thống 80%, migration 90,72% (1.271/1.401 dòng), importer 91,57% (554/605 dòng). [CI 46616926752](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46616926752)
 - **Baseline TASK 01:** `6149c2a`, 735 test, coverage toàn hệ thống 80% và migration 90,72% (1.271/1.401 dòng). [CI 46362589111](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46362589111)
 - **Môi trường kiểm thử:** `config.settings_test`, SQLite tạm và MySQL 8.4.13 cách ly với dữ liệu tổng hợp.
@@ -46,6 +46,13 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 - Importer kiểm tra nguồn, lập kế hoạch chỉ đọc, ràng buộc phê duyệt với manifest và đối soát giao dịch. Diễn tập smoke, smoke lặp và medium trên MySQL tạm.
 - Chủ dự án chấp thuận nghiệm thu kỹ thuật và đóng DATA-G6 ngày 2026-12-01 tại `67e052aaa69de53f6950eb6e95d2ada6e5bad1b0`. Full staging SKIP theo điều kiện hạ tầng. [Báo cáo TASK 02](audit/19_SQL_DATA_READINESS_REPORT.md) · [Đối soát](database/data_readiness/DATA_RECONCILIATION_REPORT.md) · [CI 46616926752](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46616926752)
 
+### SQL-TASK-03 — Chuẩn bị dữ liệu thực tế
+
+- Nhánh `feature/sql-task-03-real-data-preparation` kế thừa baseline `67e052a` qua commit đóng TASK 02 `2457451`. Giai đoạn chuẩn bị đã bàn giao, trạng thái `AWAITING_DATA`.
+- Hoàn thiện 5 workbook trống, 5 workbook minh họa tổng hợp, hướng dẫn 45 cột, ma trận 23 nhóm nguồn, kênh lưu trữ và ma trận quyền theo mức nhạy cảm.
+- Excel mở read-only 10/10 file. MySQL 8.4.13 cách ly đọc đủ 10 file. Mẫu trống cho 0 dòng. Mẫu minh họa ghi và đối soát 5 dòng, lần hai bỏ qua 5. Django check đạt và migration drift bằng 0. [Bộ hồ sơ TASK 03](database/real_data_preparation/README.md) · [Báo cáo tương thích](database/real_data_preparation/IMPORTER_COMPATIBILITY_REPORT.md)
+- Chờ Chủ dự án xác nhận đầu mối, kênh bàn giao, quyền truy cập, thời hạn lưu và phạm vi sử dụng trước khi tiếp nhận dữ liệu thực tế.
+
 - **KMG Soft Icons 1.0 (`D-02` đã duyệt 2026-11-29):** Mở rộng `core/icons.py` lên 47 SVG chuẩn (`static/icons/kmg/`), đồng bộ 401 biểu tượng trên 71 template + global shell (`base.html`, `public_nav.html`, `floating_chat.html`, `empty_state.html`).
 - **Ollama Local LLM benchmark:** Phần cứng `RTX 3050 (4 GB VRAM)` sẵn sàng cho mô hình `Q4_K_M` 1.5B–3B, nhưng chưa cài Ollama tại máy dev nên benchmark thực tế giữ trạng thái `BLOCKED`.
 - **UAT 7 vai trò bởi người dùng thật (`UAT-05`):** Giữ trạng thái `AWAITING_HUMAN_APPROVAL` để đại diện vai trò CLB nghiệm thu trên staging trước khi phát hành.
@@ -59,6 +66,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 | — | — | — | — | — |
 
 - **Hàng đợi bàn giao còn lại (Chủ dự án / BCN / Môi trường ngoài):**
+  - `SQL-TASK-03` **AWAITING_DATA:** chờ Chủ dự án cung cấp dữ liệu và phê duyệt phạm vi sử dụng.
   - `SQL-TASK-02 / DATA-G6` **CLOSED** theo quyết định của Chủ dự án. Dữ liệu thật tiếp tục ở `AWAITING_DATA`.
   - `[D-01]` **ĐÃ DUYỆT (2026-11-28):** Chốt `organization.Department`, `operations.ClubTask`, `organization.MembershipApplication` là nguồn dữ liệu chính thức (`docs/UNIFIED_BUSINESS_SYSTEM_PLAN.md`), giữ nguyên bảng & route cũ.
   - `[D-03]` **ĐÃ DUYỆT (2026-11-28):** Bổ sung job `playwright-ui-audit` vào `.github/workflows/ci.yml` + `deployment/playwright_ui_audit.py` để kiểm thử & chụp screenshot Light/Dark (`320–1920px`) trên staging cô lập trong CI.
