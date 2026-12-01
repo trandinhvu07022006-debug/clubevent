@@ -39,3 +39,12 @@ Mốc kiểm thử đầy đủ `f5be5e8eb7e7105a1bb3227009ffb40ccef28605`. [CI 
 Mã triển khai ở `organization/importers.py` và `organization/management/commands/kmg_import_org.py`. Ba tệp hồi quy ở `core/`. Ngưỡng CI ở `.github/workflows/ci.yml`. Hồ sơ và mẫu tổng hợp ở `docs/database/data_readiness/`. [Danh sách 30 tệp TASK 02](https://github.com/trandinhvu07022006-debug/clubevent/compare/6abb5981e6eeb2263aeecb69ac16102628d9cc37...f5be5e8eb7e7105a1bb3227009ffb40ccef28605)
 
 ChatGPT kiểm duyệt độc lập DATA-G6. Chủ dự án xác nhận nguồn và đầu mối quản trị, các khóa và chính sách xung đột theo từng nguồn, giới hạn quyền sử dụng và quyết định nghiệm thu phạm vi cách ly. DATA-G6 giữ trạng thái `AWAITING_INDEPENDENT_REVIEW`. [Manifest](../database/data_readiness/data_source_manifest.json)
+
+## Rà soát DATA-ERR-01 và DATA-ERR-02 ngày 2026-12-01
+
+- `DATA-ERR-01` kiểm tra định danh theo từng dòng của skills, history và appointments. Một giá trị giữ cách tra cứu hiện hành. Cặp giá trị phải cùng chỉ đến một tài khoản và trường username chỉ tra tên tài khoản khi có cặp. Dòng lỗi trả mã, số dòng và tên trường. Lô có cả dòng hợp lệ và dòng xung đột ghi 0 bản ghi nghiệp vụ.
+- `DATA-ERR-02` đối soát hồ sơ tạo mới và cập nhật bằng cách đọc lại từ cơ sở dữ liệu sau khi ghi toàn lô. Kiểm tra họ tên, tên hiển thị, trường/đơn vị, định danh, liên kết CLB và Ban, và mốc lịch sử phát sinh khi tạo hồ sơ. Hồ sơ hiện hữu chỉ sửa họ tên, tên hiển thị và trường/đơn vị theo chế độ cập nhật. Hai trường tùy chọn để trống giữ giá trị cũ. Bất kỳ sai lệch nào đều rollback lô.
+- Manifest dùng chính sách `org-v3`. Token phát hành theo chính sách trước trả `STALE_APPROVAL` và cần dry-run lại.
+- Django system check đạt và migration drift bằng 0 trên SQLite và MySQL 8.4.13. Nhóm importer và migration SQLite chạy 61 ca, skip 28 ca theo backend. Diễn tập MySQL smoke và medium đều đạt. [Đối soát ngày 2026-12-01](../database/data_readiness/DATA_RECONCILIATION_REPORT.md#đối-soát-data-err-02-ngày-2026-12-01)
+- GitHub xác nhận cả bốn job ở SHA mốc `499a3985bc750787cfc878211a6aa1a9d56680f0`. Run ở SHA bàn giao chờ xác nhận push. [CI mốc 46374745081](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46374745081)
+- DATA-G6 chờ kiểm duyệt độc lập sau khi bổ sung bằng chứng CI của SHA bàn giao.

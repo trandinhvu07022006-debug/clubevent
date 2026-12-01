@@ -16,7 +16,7 @@ import zipfile
 
 from django.conf import settings
 from django.core import signing
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.core.management.base import CommandError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.core.validators import validate_email, validate_slug
@@ -261,21 +261,35 @@ def _lookup(model, key, value, field_name, *, required=True):
     return found[0] if found else None
 
 
-def _resolve_user(value, key="username_or_email"):
-    candidates = list(User.objects.filter(Q(username__iexact=value) | Q(normalized_email=value.lower()) | Q(email_canonical=canonical_email(value))).order_by("pk")[:2])
+def _resolve_user(value, key="username_or_email", *, allow_email=True):
+    query = Q(username__iexact=value)
+    email = canonical_email(value) if allow_email else None
+    if email:
+        query |= Q(normalized_email=value.lower()) | Q(email_canonical=email)
+    candidates = list(User.objects.filter(query).order_by("pk")[:2])
     if not candidates:
         raise RowError("NOT_FOUND", key)
     if len(candidates) != 1 or (
         candidates[0].username.casefold() != value.casefold()
-        and candidates[0].email_canonical != canonical_email(value)
+        and (email is None or candidates[0].email_canonical != email)
     ):
         raise RowError("AMBIGUOUS_KEY", key)
     return candidates[0]
 
 
 def _target_user(row):
-    identity = _get(row, "username_or_email", 254) or _get(row, "username", 150, required=True)
-    return _resolve_user(identity)
+    identity = _get(row, "username_or_email", 254)
+    username = _get(row, "username", 150)
+    if identity and username:
+        user = _resolve_user(username, "username", allow_email=False)
+        if _resolve_user(identity).pk != user.pk:
+            raise RowError("IDENTITY_CONFLICT", "username_or_email")
+        return user
+    if username:
+        return _resolve_user(username, "username")
+    if identity:
+        return _resolve_user(identity)
+    raise RowError("REQUIRED", "username_or_email" if "username_or_email" in row else "username")
 
 
 def _department(row):
@@ -304,19 +318,31 @@ def _matches(obj, values):
 class Change:
     outcome: str
     apply: object = None
+    reconcile: object = None
+
+
+def _verify_values(obj, expected):
+    try:
+        obj.refresh_from_db()
+    except ObjectDoesNotExist as exc:
+        raise RowError("CONTENT_MISMATCH") from exc
+    if not _matches(obj, expected):
+        raise RowError("CONTENT_MISMATCH")
+
+
+def _update_values(obj, values):
+    for key, value in values.items():
+        setattr(obj, key, value)
+    obj.save(update_fields=list(values))
 
 
 def _save_values(model, existing, values):
     if existing:
-        for key, value in values.items():
-            setattr(existing, key, value)
-        existing.save(update_fields=list(values))
+        _update_values(existing, values)
         obj = existing
     else:
         obj = model.objects.create(**values)
-    obj.refresh_from_db()
-    if not _matches(obj, values):
-        raise RowError("CONTENT_MISMATCH")
+    _verify_values(obj, values)
     return obj
 
 
@@ -430,32 +456,76 @@ def _members(row, seen, update):
         # Hồ sơ hiện hữu chỉ cho phép sửa trường trình bày; quyền và quan hệ Ban đi qua workflow nghiệp vụ.
         if not update or _matches(existing, values):
             return Change("skipped")
-        return Change("updated", partial(_save_values, User, existing, values))
+        expected = {
+            "display_name": existing.display_name,
+            "school": existing.school,
+            **values,
+        }
+        return Change("updated", partial(_update_values, existing, values), partial(_verify_values, existing, expected))
     if not joined_at:
         raise RowError("REQUIRED", "joined_at")
     if dept and status != ClubMembershipStatus.ACTIVE:
         raise RowError("MEMBERSHIP_NOT_ACTIVE", "department_code")
 
+    user_values = {
+        "username": username,
+        "email": email,
+        "phone": phone,
+        "mssv": mssv or None,
+        "affiliation": affiliation,
+        "role": Role.MEMBER,
+        "account_status": AccountStatus.UNVERIFIED,
+        "display_name": "",
+        "school": "",
+        **values,
+    }
+    expected_user = {
+        **user_values,
+        "normalized_phone": normalize_phone_number(phone),
+        "normalized_email": email or None,
+        "email_canonical": canonical_email(email),
+        "email_verified_at": None,
+        "phone_verified_at": None,
+        "is_locked": False,
+        "is_staff": False,
+        "is_superuser": False,
+    }
+    written = []
+
     def apply():
-        user = User(username=username, email=email, phone=phone, mssv=mssv or None, affiliation=affiliation,
-                    role=Role.MEMBER, account_status=AccountStatus.UNVERIFIED, **values)
+        user = User(**user_values)
         user.set_unusable_password()
         user.save()
-        expected = {"username": username, "normalized_phone": normalize_phone_number(phone),
-                    "normalized_email": email or None, "email_canonical": canonical_email(email), "mssv": mssv or None, "role": Role.MEMBER,
-                    "account_status": AccountStatus.UNVERIFIED}
-        user.refresh_from_db()
-        if not _matches(user, expected) or user.has_usable_password() or user.is_staff or user.is_superuser:
-            raise RowError("CONTENT_MISMATCH")
-        _save_values(ClubMembership, None, {"user": user, "member_code": member_code or _generate_next_member_code(joined_at.year),
-                                         "status": status, "joined_at": joined_at})
-        if dept:
-            _save_values(DepartmentMembership, None, {"user": user, "department": dept,
-                                                       "status": DeptMembershipStatus.ACTIVE, "joined_at": joined_at})
-        record_lifecycle_event(user=user, event_type=LifecycleEventType.APPROVED_CLUB, department=dept,
-                               title="Nhập hồ sơ thành viên KMG", note=note)
+        written.append((user, expected_user))
 
-    return Change("created", apply)
+        membership_values = {
+            "user": user,
+            "member_code": member_code or _generate_next_member_code(joined_at.year),
+            "status": status,
+            "joined_at": joined_at,
+        }
+        membership = ClubMembership.objects.create(**membership_values)
+        written.append((membership, membership_values))
+        if dept:
+            department_values = {"user": user, "department": dept, "status": DeptMembershipStatus.ACTIVE, "joined_at": joined_at}
+            department_membership = DepartmentMembership.objects.create(**department_values)
+            written.append((department_membership, department_values))
+
+        event_values = {
+            "user": user, "event_type": LifecycleEventType.APPROVED_CLUB, "department": dept,
+            "title": "Nhập hồ sơ thành viên KMG", "note": note, "actor": None, "metadata": {},
+        }
+        event = record_lifecycle_event(**event_values)
+        written.append((event, {**event_values, "created_at": event.created_at}))
+
+    def reconcile():
+        for obj, expected in written:
+            _verify_values(obj, expected)
+        user = written[0][0]
+        if user.has_usable_password():
+            raise RowError("CONTENT_MISMATCH")
+
+    return Change("created", apply, reconcile)
 
 
 def _skills(row, seen, update):
@@ -615,7 +685,7 @@ def _manifest(content, suffix, kind, update, actor, *, lock):
             state.update(bytes.fromhex(_digest(row)))
     return {"source_sha256": hashlib.sha256(content).hexdigest(), "format": suffix,
             "schema_sha256": _digest([schema, tables]), "target_sha256": identity, "state_sha256": state.hexdigest(),
-            "policy": "org-v2", "timezone": timezone.get_current_timezone_name(),
+            "policy": "org-v3", "timezone": timezone.get_current_timezone_name(),
             "kind": kind, "update_existing": update, "actor": actor.pk if actor else None}
 
 
@@ -688,6 +758,9 @@ def run_org_import(*, kind, file_path, dry_run=True, update_existing=False, appr
                     report.attempted += 1
                     change.apply()
                     applied += 1
+            for current_row, change in plan:
+                if change.reconcile:
+                    change.reconcile()
         report.created = report.planned["created"]
         report.updated = report.planned["updated"]
         report.skipped = report.planned["skipped"]

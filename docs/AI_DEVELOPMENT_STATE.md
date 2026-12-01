@@ -6,7 +6,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 ## 1. Trạng thái hệ thống hiện tại
 
-- **Cập nhật lần cuối:** 2026-11-30. Codex bàn giao `SQL-TASK-02` để ChatGPT kiểm duyệt độc lập. `SQL-TASK-01 / SQL-G8` đã đóng tại mốc được duyệt.
+- **Cập nhật lần cuối:** 2026-12-01. Đã rà soát DATA-ERR-01 và DATA-ERR-02 trên nhánh SQL-TASK-02. CI của SHA bàn giao chờ xác nhận push.
 - **Nhánh SQL hiện tại:** `feature/sql-task-02-data-readiness`.
 - GitHub Actions TASK 02 đạt **4/4 job** tại `f5be5e8`. SQLite chạy 753 test (29 skip). MySQL 8.4 + Redis chạy 753 test (1 skip). Coverage toàn hệ thống 80%, migration 90,72% (1.271/1.401 dòng) và importer 91,36% (518/567 dòng). [CI 46373828130](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46373828130)
 - **Baseline TASK 01:** `6149c2a`, 735 test, coverage toàn hệ thống 80% và migration 90,72% (1.271/1.401 dòng). [CI 46362589111](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46362589111)

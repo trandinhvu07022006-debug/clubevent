@@ -35,3 +35,18 @@ python manage.py shell --settings=config.settings_test -c "import runpy; runpy.r
 ```
 
 Nguồn thật của các nhóm trong manifest đang `AWAITING_DATA`. [Báo cáo nghiệm thu](../../audit/19_SQL_DATA_READINESS_REPORT.md)
+
+## Đối soát DATA-ERR-02 ngày 2026-12-01
+
+Chạy `rehearse.py` trên hai cơ sở dữ liệu MySQL 8.4.13 rỗng, cách ly, seed 2026. Kịch bản cập nhật dùng một hồ sơ tổng hợp hiện hữu có quan hệ CLB, Ban, lịch sử và vai trò. Kịch bản rollback làm sai họ tên dòng đầu sau khi hai dòng đã ghi đủ bản ghi.
+
+| Kết quả đo | Smoke | Medium |
+|---|---:|---:|
+| Dòng template tạo mới được đối soát / bỏ qua khi chạy lại | 5 / 5 | 5 / 5 |
+| Dòng tạo hồ sơ thành viên được đối chiếu theo nhóm trường | 1 | 1 |
+| Dòng cập nhật hồ sơ hiện hữu được đối chiếu / bỏ qua khi chạy lại | 1 / 1 | 1 / 1 |
+| Nhóm trường sai lệch trong các ca thành công | 0 | 0 |
+| Lỗi sau ghi được phát hiện | `CONTENT_MISMATCH`, dòng 2 | `CONTENT_MISMATCH`, dòng 2 |
+| Dòng đã ghi bị rollback / bản ghi còn lại của lô lỗi | 2 / 0 | 2 / 0 |
+
+Hồ sơ tạo mới được đọc lại theo các nhóm hồ sơ, định danh chuẩn hóa, liên kết CLB, liên kết Ban và mốc vòng đời. Hồ sơ cập nhật được đọc lại theo các nhóm hồ sơ, liên kết CLB, liên kết Ban, mốc vòng đời và quyền. Ô trường/đơn vị để trống giữ nguyên dữ liệu, còn họ tên và tên hiển thị khớp chuỗi đã bỏ khoảng trắng đầu/cuối. Dữ liệu diễn tập đều là dữ liệu tổng hợp.
