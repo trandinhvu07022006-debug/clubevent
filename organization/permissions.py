@@ -705,7 +705,7 @@ class PermissionEngine:
             )
 
     @classmethod
-    def summarize_actor_context(cls, user) -> dict:
+    def summarize_actor_context(cls, user, *, _permission_context: dict | None = None) -> dict:
         """Tổng hợp toàn bộ tư cách, chức vụ, ban và quyền hiệu lực để hiển thị UI & `/api/v1/auth/me/`."""
         appointments = cls.get_active_appointments(user)
         grants = cls.get_active_grants(user)
@@ -727,6 +727,8 @@ class PermissionEngine:
             "grants": grants,
             "active_dept_ids": {dm.department_id for dm in dept_memberships},
         }
+        if _permission_context is not None:
+            _permission_context.update(preloaded)
         return {
             "club_status": cm.status if cm else "GUEST",
             "member_code": cm.member_code if cm else None,

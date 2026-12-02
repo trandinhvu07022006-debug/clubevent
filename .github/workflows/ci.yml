@@ -104,7 +104,7 @@ jobs:
           python manage.py evaluate_ai --with-migrate --settings=config.settings_test
 
       - name: Compare synthetic SQL benchmark on MySQL 8.4 and Redis
-        if: github.ref == 'refs/heads/feature/sql-task-04-mysql-performance' || github.ref == 'refs/heads/feature/sql-task-05-disaster-recovery'
+        if: github.ref == 'refs/heads/feature/sql-task-04-mysql-performance' || github.ref == 'refs/heads/feature/sql-task-05-disaster-recovery' || github.ref == 'refs/heads/feature/sql-task-06-final-integration'
         env:
           KMG_TEST_DB_ENGINE: mysql
           KMG_TEST_DB_NAME: test_kmg_perf_ci
@@ -193,6 +193,8 @@ jobs:
           before, after = workload["before"], workload["after"]
           assert before["inbox_output"] == after["inbox_output"]
           old_indexes, new_indexes = (result["index_audit"] for result in (before, after))
+          assert (new_indexes["tables"], new_indexes["fk_count"], new_indexes["total"]) == (112, 255, 468)
+          assert not new_indexes["fk_gaps"] and not new_indexes["pending_migrations"]
           assert {key: value for key, value in old_indexes.items() if key != "table_indexes"} == {
               key: value for key, value in new_indexes.items() if key != "table_indexes"
           }
@@ -229,7 +231,7 @@ jobs:
                          for entry in result.get("load_inbox_request", []) for item in entry["rounds"])
           PY
       - uses: actions/upload-artifact@v4
-        if: always() && (github.ref == 'refs/heads/feature/sql-task-04-mysql-performance' || github.ref == 'refs/heads/feature/sql-task-05-disaster-recovery')
+        if: always() && (github.ref == 'refs/heads/feature/sql-task-04-mysql-performance' || github.ref == 'refs/heads/feature/sql-task-05-disaster-recovery' || github.ref == 'refs/heads/feature/sql-task-06-final-integration')
         with:
           name: sql-task-04-benchmark
           path: ${{ runner.temp }}/sql-task-04

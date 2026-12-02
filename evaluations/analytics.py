@@ -66,11 +66,11 @@ from .models import (
 )
 
 
-def can_view_club_analytics(actor: User) -> bool:
+def can_view_club_analytics(actor: User, *, _preloaded: dict | None = None) -> bool:
     if not actor or not getattr(actor, "is_authenticated", False):
         return False
     return any(
-        PermissionEngine.authorize(actor, code)
+        PermissionEngine.authorize(actor, code, _preloaded=_preloaded)
         for code in (
             "club.overview.supervise",
             "club.report.export",

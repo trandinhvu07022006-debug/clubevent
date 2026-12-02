@@ -23,6 +23,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.models import User
 from accounts.services import resolve_post_login_url
+from evaluations.analytics import can_view_club_analytics
 
 from .forms import MembershipApplicationForm, UserSkillDeclareForm
 from .models import (
@@ -77,7 +78,8 @@ def workspace_home(request):
     - Nếu thuộc >= 2 Ban: hiển thị toàn bộ danh sách Ban để thành viên tự chọn ngữ cảnh làm việc.
     """
     actor = request.user
-    ctx = PermissionEngine.summarize_actor_context(actor)
+    permission_context = {}
+    ctx = PermissionEngine.summarize_actor_context(actor, _permission_context=permission_context)
     if ctx["is_advisor"] and not ctx["departments"] and not ctx["can_access_club_governance"]:
         return redirect("organization:advisor_overview")
 
@@ -251,12 +253,22 @@ def workspace_home(request):
 
     my_contributions_count = MemberContribution.objects.filter(member=actor).count()
     my_evaluations_count = MemberEvaluation.objects.filter(member=actor, status="CONFIRMED").count()
+    can_view_analytics = can_view_club_analytics(actor, _preloaded=permission_context) or any(
+        PermissionEngine.authorize(
+            actor, "dept.progress.view_summary", department=dept, _preloaded=permission_context,
+        )
+        for dept in all_depts
+    )
 
     return render(
         request,
         "organization/workspace_home.html",
         {
             "actor_ctx": ctx,
+            "can_view_analytics": can_view_analytics,
+            "can_view_internal_events": PermissionEngine.authorize(
+                actor, "club.event.view_internal", _preloaded=permission_context,
+            ),
             "my_depts": my_depts,
             "other_depts": other_depts,
             "my_skills": my_skills,

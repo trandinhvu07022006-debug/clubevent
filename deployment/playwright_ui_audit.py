@@ -281,7 +281,46 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     toggled_theme = page_mob.evaluate("() => document.documentElement.getAttribute('data-bs-theme')")
     assert toggled_theme in ("light", "dark"), f"Theme toggle failed: {toggled_theme}"
     notes.append("Member mobile sidebar drawer & live theme toggle verified at 360px.")
+    workspace = f"{base_url}/workspace/"
+    for width, height in ((390, 844), (1440, 900)):
+        page_mob.set_viewport_size({"width": width, "height": height})
+        for theme in ("light", "dark"):
+            response = page_mob.goto(workspace, wait_until="networkidle")
+            assert response and response.status == 200, "Member Workspace did not render"
+            page_mob.evaluate("(theme) => document.documentElement.setAttribute('data-bs-theme', theme)", theme)
+            tasks = page_mob.get_by_role("heading", name="Việc cần làm").bounding_box()
+            rsvp = page_mob.get_by_role("heading", name="Sự kiện chờ phản hồi").bounding_box()
+            shortcuts = page_mob.locator("#workspace-shortcuts").bounding_box()
+            assert tasks and rsvp and shortcuts and max(tasks["y"], rsvp["y"]) < shortcuts["y"]
+            assert page_mob.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            shortcut_section = page_mob.locator('section[aria-labelledby="workspace-shortcuts"]')
+            shortcut_section.get_by_text("Hồ sơ và hoạt động CLB", exact=True).click()
+            assert shortcut_section.get_by_role("link", name="Kho tài liệu").is_visible()
+    for path in ("/workspace/cong-viec/", "/workspace/su-kien/", "/workspace/dao-tao/", "/workspace/tai-chinh/"):
+        page_mob.goto(workspace, wait_until="networkidle")
+        main = page_mob.locator('section[aria-label="Ưu tiên hôm nay"], section[aria-labelledby="workspace-shortcuts"]')
+        if path == "/workspace/tai-chinh/":
+            main.get_by_text("Hồ sơ và hoạt động CLB", exact=True).click()
+        link = main.locator(f'a[href="{path}"]').first
+        with page_mob.expect_navigation() as navigation:
+            link.click()
+        assert navigation.value and navigation.value.status == 200, f"Workspace destination failed: {path}"
+    denied = page_mob.goto(f"{base_url}/workspace/quan-tri/", wait_until="networkidle")
+    assert denied and denied.status == 403, "Ordinary member reached governance"
+    notes.append("Integrated Workspace passed 390/1440px light/dark ordering, overflow, shortcuts and member denial.")
     ctx_mob.close()
+
+    ctx_chair = browser.new_context(viewport={"width": 390, "height": 844})
+    page_chair = ctx_chair.new_page()
+    _login_user(page_chair, base_url, "chunhiem", password)
+    page_chair.goto(workspace, wait_until="networkidle")
+    chair_shortcuts = page_chair.locator('section[aria-labelledby="workspace-shortcuts"]')
+    chair_shortcuts.get_by_text("Báo cáo và quản trị", exact=True).click()
+    with page_chair.expect_navigation() as navigation:
+        chair_shortcuts.get_by_role("link", name="Quản trị và phân quyền").click()
+    assert navigation.value and navigation.value.status == 200, "Chairman Workspace governance shortcut failed"
+    notes.append("Chairman opened governance through the integrated mobile Workspace shortcut.")
+    ctx_chair.close()
 
     # 3. UT-08: Delegated Deputy Head access check
     ctx_dep = browser.new_context()

@@ -24,21 +24,6 @@
       </span>
     </p>
   </div>
-  <div class="d-flex flex-wrap gap-2">
-    <a href="{% url 'organization:member_lifecycle' user.id %}" class="btn btn-outline-secondary btn-sm">
-      {% kmg_icon "clock" size="sm" %} Lịch sử của tôi
-    </a>
-    {% if actor_ctx.is_advisor or actor_ctx.can_access_club_governance %}
-    <a href="{% url 'organization:advisor_overview' %}" class="btn btn-outline-primary btn-sm">
-      {% kmg_icon "compass" size="sm" %} Giám sát CLB
-    </a>
-    {% endif %}
-    {% if actor_ctx.can_access_club_governance %}
-    <a href="{% url 'organization:governance_center' %}" class="btn btn-primary btn-sm">
-      {% kmg_icon "shield" size="sm" %} Quản trị &amp; Phân quyền
-    </a>
-    {% endif %}
-  </div>
 </div>
 
 {% if open_discipline_cases %}
@@ -48,60 +33,118 @@
 </div>
 {% endif %}
 
-<!-- Bảng điều khiển công việc cá nhân -->
-<div class="row g-3 mb-4">
-  <div class="col-6 col-xl-3"><a href="{% url 'operations:task_list' %}" class="text-decoration-none"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Nhiệm vụ đang mở</div><div class="h3 fw-bold mb-0">{{ task_kpis.open }}</div></div></a></div>
-  <div class="col-6 col-xl-3"><a href="{% url 'operations:task_list' %}" class="text-decoration-none"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Quá hạn / Cần sửa</div><div class="h3 fw-bold text-danger mb-0">{{ task_kpis.overdue }} / {{ task_kpis.revision }}</div></div></a></div>
-  <div class="col-6 col-xl-3"><a href="{% url 'operations:event_hub' %}" class="text-decoration-none"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Sự kiện chờ phản hồi</div><div class="h3 fw-bold text-primary mb-0">{{ pending_rsvps|length }}</div></div></a></div>
-  <div class="col-6 col-xl-3"><a href="{% url 'operations:task_list' %}" class="text-decoration-none"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Đã hoàn thành</div><div class="h3 fw-bold text-success mb-0">{{ task_kpis.approved_total }}</div></div></a></div>
-</div>
-
-<!-- Ưu tiên 1: Việc cần xử lý & Thông báo chính thức -->
-<div class="row g-4 mb-4">
+<section class="row g-3 mb-4" aria-label="Ưu tiên hôm nay">
   <div class="col-lg-6">
-    <div class="kmg-card p-4 h-100">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h6 fw-bold mb-0">{% kmg_icon "clipboard-list" size="sm" css_class="text-primary" %} Việc sắp đến hạn</h2>
-        <a href="{% url 'operations:task_list' %}" class="small text-decoration-none">Tất cả công việc</a>
+    <div class="kmg-card p-3 p-md-4 h-100">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <h2 class="h6 fw-bold mb-0">{% kmg_icon "clipboard-list" size="sm" css_class="text-primary" %} Việc cần làm</h2>
+        <a href="{% url 'operations:task_list' %}" class="small">Tất cả công việc</a>
       </div>
-      {% for t in open_my_tasks %}
-        <div class="d-flex justify-content-between small border-bottom py-1">
+      <p class="small text-body-secondary mb-2">
+        {{ task_kpis.open }} đang mở · {{ task_kpis.overdue }} quá hạn · {{ task_kpis.revision }} cần sửa · {{ task_kpis.approved_total }} đã hoàn thành
+      </p>
+      <ul class="list-group list-group-flush">
+        {% for t in open_my_tasks %}
+        <li class="list-group-item d-flex flex-wrap justify-content-between gap-1 px-0 py-2 bg-transparent small">
           <a href="{% url 'operations:task_detail' t.pk %}" class="text-decoration-none">{{ t.title }} <span class="text-body-secondary">· {{ t.department.name }}</span></a>
+          {% if t.deadline %}
           <span class="{% if t.is_overdue %}text-danger fw-semibold{% else %}text-body-secondary{% endif %}">{{ t.deadline|date:"H:i d/m" }}</span>
-        </div>
-      {% empty %}
-        <p class="small text-body-secondary mb-0">Không có nhiệm vụ đang mở.</p>
-      {% endfor %}
-      {% for att in pending_rsvps %}
-        <div class="d-flex justify-content-between small border-bottom py-1">
-          <a href="{% url 'operations:event_detail' att.club_event_id %}" class="text-decoration-none">{% kmg_icon "calendar" "sm" "text-primary" %} Xác nhận tham gia: {{ att.club_event.event.name }}</a>
-          <span class="text-body-secondary">{% if att.club_event.rsvp_freeze_at %}chốt {{ att.club_event.rsvp_freeze_at|date:"H:i d/m" }}{% endif %}</span>
-        </div>
-      {% endfor %}
+          {% endif %}
+        </li>
+        {% empty %}
+        <li class="list-group-item px-0 bg-transparent small text-body-secondary">Không có việc đang mở.</li>
+        {% endfor %}
+      </ul>
     </div>
   </div>
+  {% if can_view_internal_events %}
   <div class="col-lg-6">
-    <div class="kmg-card p-4 h-100">
-      <h2 class="h6 fw-bold mb-3">{% kmg_icon "bell" size="sm" css_class="text-primary" %} Thông báo chính thức</h2>
-      {% for a in announcements %}
-        <div class="border-bottom py-2">
-          <div class="small fw-semibold">{% if a.is_pinned %}{% kmg_icon "star" "sm" "text-warning" %} {% endif %}{{ a.title }}</div>
-          <div class="small text-body-secondary">{{ a.content|truncatechars:160 }}</div>
-          <div class="text-body-secondary" style="font-size:0.75rem;">{{ a.department.name|default:"Toàn CLB" }} · {{ a.published_by.public_name|default:"BCN" }} · {{ a.created_at|date:"d/m/Y H:i" }}</div>
-        </div>
-      {% empty %}
-        <p class="small text-body-secondary mb-0">Chưa có thông báo chính thức.</p>
-      {% endfor %}
+    <div class="kmg-card p-3 p-md-4 h-100">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <h2 class="h6 fw-bold mb-0">{% kmg_icon "calendar" size="sm" css_class="text-primary" %} Sự kiện chờ phản hồi ({{ pending_rsvps|length }})</h2>
+        <a href="{% url 'operations:event_hub' %}" class="small">Sự kiện nội bộ</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for att in pending_rsvps %}
+        <li class="list-group-item d-flex flex-wrap justify-content-between gap-1 px-0 py-2 bg-transparent small">
+          <a href="{% url 'operations:event_detail' att.club_event_id %}" class="text-decoration-none">{{ att.club_event.event.name }}</a>
+          {% if att.club_event.rsvp_freeze_at %}<span class="text-body-secondary">Hạn {{ att.club_event.rsvp_freeze_at|date:"H:i d/m" }}</span>{% endif %}
+        </li>
+        {% empty %}
+        <li class="list-group-item px-0 bg-transparent small text-body-secondary">Bạn đã phản hồi tất cả sự kiện.</li>
+        {% endfor %}
+      </ul>
     </div>
   </div>
+  {% endif %}
+</section>
+
+<section class="mb-4" aria-labelledby="workspace-shortcuts">
+  <h2 id="workspace-shortcuts" class="h6 fw-bold mb-2">{% kmg_icon "compass" size="sm" css_class="text-primary" %} Lối tắt</h2>
+  <div class="row g-3">
+    <div class="col-lg">
+      <div class="kmg-card p-3 h-100">
+        <h3 class="small fw-bold mb-2">Sinh hoạt và học tập</h3>
+        <div class="d-grid gap-1">
+          <a href="{% url 'programs:training_practice_hub' %}" class="btn btn-outline-secondary btn-sm text-start">{% kmg_icon "music" size="sm" %} Đào tạo và tập ban nhạc <span class="small text-body-secondary">· {{ my_enrollments|length }} khóa, {{ my_practices|length }} buổi tập</span></a>
+          <a href="{% url 'social:music_hub' %}" class="btn btn-outline-secondary btn-sm text-start">{% kmg_icon "headphones" size="sm" %} Danh sách phát và tặng nhạc{% if received_music_gifts_count %} <span class="badge text-bg-warning">{{ received_music_gifts_count }}</span>{% endif %} <span class="small text-body-secondary">· {{ my_playlist_count }} danh sách cá nhân</span></a>
+          <a href="{% url 'social:feed' %}" class="btn btn-outline-secondary btn-sm text-start">{% kmg_icon "sparkles" size="sm" %} Bảng tin nội bộ <span class="small text-body-secondary">· {{ recent_social_posts|length }} bài mới</span></a>
+          <a href="{% url 'social:messaging_inbox' %}" class="btn btn-outline-secondary btn-sm text-start">{% kmg_icon "message" size="sm" %} Tin nhắn{% if active_chat_count %} <span class="badge bg-body-secondary text-body">{{ active_chat_count }}</span>{% endif %}</a>
+        </div>
+      </div>
+    </div>
+    {% if can_view_analytics or actor_ctx.is_advisor or actor_ctx.can_access_club_governance %}
+    <div class="col-lg">
+      <details class="kmg-card p-3">
+        <summary class="small fw-bold">Báo cáo và quản trị</summary>
+        <div class="d-grid gap-1 mt-2">
+          {% if can_view_analytics %}
+          <a href="{% url 'evaluations:analytics' %}" class="btn btn-outline-secondary btn-sm text-start">{% kmg_icon "sliders" size="sm" %} Phân tích vận hành</a>
+          {% endif %}
+          {% if actor_ctx.is_advisor or actor_ctx.can_access_club_governance %}
+          <a href="{% url 'organization:advisor_overview' %}" class="btn btn-outline-secondary btn-sm text-start">{% kmg_icon "compass" size="sm" %} Giám sát CLB</a>
+          {% endif %}
+          {% if actor_ctx.can_access_club_governance %}
+          <a href="{% url 'organization:governance_center' %}" class="btn btn-outline-secondary btn-sm text-start">{% kmg_icon "shield" size="sm" %} Quản trị và phân quyền</a>
+          {% endif %}
+        </div>
+      </details>
+    </div>
+    {% endif %}
+    <div class="col-lg">
+      <details class="kmg-card p-3">
+        <summary class="small fw-bold">Hồ sơ và hoạt động CLB</summary>
+        <div class="d-grid gap-1 mt-2">
+          <a href="{% url 'programs:proposal_hub' %}" class="btn btn-outline-secondary btn-sm text-start">{% kmg_icon "compass" size="sm" %} Đề xuất hoạt động</a>
+          <a href="{% url 'programs:document_vault' %}" class="btn btn-outline-secondary btn-sm text-start">{% kmg_icon "shield" size="sm" %} Kho tài liệu ({{ accessible_docs_count }})</a>
+          <a href="{% url 'finance:hub' %}" class="btn btn-outline-secondary btn-sm text-start">{% kmg_icon "wallet" size="sm" %} Quỹ và tài chính <span class="small text-body-secondary">· {{ my_contributions_count }} khoản đóng góp cá nhân</span></a>
+          <a href="{% url 'evaluations:hub' %}" class="btn btn-outline-secondary btn-sm text-start">{% kmg_icon "award" size="sm" %} Đánh giá và vinh danh <span class="small text-body-secondary">· {{ my_evaluations_count }} đánh giá đã chốt</span></a>
+          <a href="{% url 'organization:member_lifecycle' user.id %}" class="btn btn-outline-secondary btn-sm text-start">{% kmg_icon "clock" size="sm" %} Lịch sử của tôi</a>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<div class="kmg-card p-3 p-md-4 mb-4">
+  <h2 class="h6 fw-bold mb-2">{% kmg_icon "bell" size="sm" css_class="text-primary" %} Thông báo chính thức</h2>
+  {% for a in announcements %}
+  <div class="border-bottom py-2">
+    <div class="small fw-semibold">{% if a.is_pinned %}{% kmg_icon "star" "sm" "text-warning" %} {% endif %}{{ a.title }}</div>
+    <div class="small text-body-secondary">{{ a.content|truncatechars:160 }}</div>
+    <div class="text-body-secondary" style="font-size:0.75rem;">{{ a.department.name|default:"Toàn CLB" }} · {{ a.published_by.public_name|default:"BCN" }} · {{ a.created_at|date:"d/m/Y H:i" }}</div>
+  </div>
+  {% empty %}
+  <p class="small text-body-secondary mb-0">Chưa có thông báo chính thức.</p>
+  {% endfor %}
 </div>
 
 <!-- Ưu tiên 2: Lịch đào tạo & tập band sắp tới -->
 {% if my_enrollments or my_practices %}
 <div class="kmg-card p-3 p-md-4 mb-4">
   <div class="d-flex justify-content-between align-items-center mb-2">
-    <h2 class="h6 fw-bold mb-0">{% kmg_icon "calendar" size="sm" css_class="text-primary" %} Lịch Đào tạo &amp; Tập Band sắp diễn ra</h2>
-    <a href="{% url 'programs:training_practice_hub' %}" class="small text-decoration-none">Mở Trung tâm Đào tạo</a>
+    <h2 class="h6 fw-bold mb-0">{% kmg_icon "calendar" size="sm" css_class="text-primary" %} Lịch đào tạo và tập ban nhạc</h2>
+    <a href="{% url 'programs:training_practice_hub' %}" class="small text-decoration-none">Xem lịch</a>
   </div>
   <div class="row g-2">
     {% for enr in my_enrollments %}
@@ -119,7 +162,7 @@
       <div class="col-md-6">
         <div class="border rounded-3 p-2 px-3 small d-flex justify-content-between align-items-center">
           <div>
-            <strong>[Tập Band] {{ part.session.title }}</strong>
+            <strong>[Tập ban nhạc] {{ part.session.title }}</strong>
             <div class="text-body-secondary">{{ part.session.starts_at|date:"H:i d/m" }} · {{ part.assigned_role }}</div>
           </div>
           <span class="badge text-bg-secondary">{{ part.get_response_status_display }}</span>
@@ -129,104 +172,6 @@
   </div>
 </div>
 {% endif %}
-
-<!-- Lối tắt thường dùng (4 mục chính) + Danh mục mở rộng (Progressive Disclosure) -->
-<section class="mb-4">
-  <div class="d-flex justify-content-between align-items-center mb-2">
-    <h2 class="h6 fw-bold mb-0">{% kmg_icon "compass" size="sm" css_class="text-primary" %} Hoạt động, Âm nhạc &amp; Cộng đồng</h2>
-  </div>
-  <div class="row g-3 mb-3">
-    <div class="col-md-6 col-xl-3">
-      <a href="{% url 'programs:training_practice_hub' %}" class="kmg-card kmg-card-hover p-3 d-flex align-items-center gap-3 text-decoration-none text-reset h-100">
-        <span class="kmg-icon-badge">{% kmg_icon "music" size="lg" %}</span>
-        <div>
-          <div class="fw-bold small">Đào tạo &amp; Tập Band</div>
-          <div class="text-body-secondary" style="font-size:0.78rem;">{{ my_enrollments|length }} khóa · {{ my_practices|length }} buổi tập</div>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-xl-3">
-      <a href="{% url 'social:music_hub' %}" class="kmg-card kmg-card-hover p-3 d-flex align-items-center gap-3 text-decoration-none text-reset h-100">
-        <span class="kmg-icon-badge">{% kmg_icon "headphones" size="lg" %}</span>
-        <div>
-          <div class="fw-bold small">Playlist &amp; Tặng nhạc{% if received_music_gifts_count %} <span class="badge text-bg-warning">{{ received_music_gifts_count }}</span>{% endif %}</div>
-          <div class="text-body-secondary" style="font-size:0.78rem;">{{ my_playlist_count }} playlist cá nhân</div>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-xl-3">
-      <a href="{% url 'social:feed' %}" class="kmg-card kmg-card-hover p-3 d-flex align-items-center gap-3 text-decoration-none text-reset h-100">
-        <span class="kmg-icon-badge">{% kmg_icon "sparkles" size="lg" %}</span>
-        <div>
-          <div class="fw-bold small">Bảng tin Nội bộ</div>
-          <div class="text-body-secondary" style="font-size:0.78rem;">{{ recent_social_posts|length }} bài viết mới</div>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-xl-3">
-      <a href="{% url 'social:messaging_inbox' %}" class="kmg-card kmg-card-hover p-3 d-flex align-items-center gap-3 text-decoration-none text-reset h-100">
-        <span class="kmg-icon-badge">{% kmg_icon "message" size="lg" %}</span>
-        <div>
-          <div class="fw-bold small">Nhắn tin Bảo mật ({{ active_chat_count }})</div>
-          <div class="text-body-secondary" style="font-size:0.78rem;">Trao đổi riêng tư theo nhóm</div>
-        </div>
-      </a>
-    </div>
-  </div>
-
-  <details class="kmg-card p-3">
-    <summary class="small fw-semibold text-primary" style="cursor:pointer;">
-      <i class="bi bi-folder2-open me-1"></i>Chức năng khác: Đề xuất, Tài liệu, Tài chính &amp; Đánh giá
-    </summary>
-    <div class="row g-3 mt-1">
-      <div class="col-md-4">
-        <a href="{% url 'programs:proposal_hub' %}" class="kmg-card kmg-card-hover p-3 d-flex align-items-center gap-3 text-decoration-none text-reset">
-          <span class="kmg-icon-badge">{% kmg_icon "compass" size="lg" %}</span>
-          <div>
-            <div class="fw-bold small">Đề xuất Hoạt động</div>
-            <div class="text-body-secondary" style="font-size:0.78rem;">Gửi ý tưởng &amp; theo dõi thẩm định</div>
-          </div>
-        </a>
-      </div>
-      <div class="col-md-4">
-        <a href="{% url 'programs:document_vault' %}" class="kmg-card kmg-card-hover p-3 d-flex align-items-center gap-3 text-decoration-none text-reset">
-          <span class="kmg-icon-badge">{% kmg_icon "shield" size="lg" %}</span>
-          <div>
-            <div class="fw-bold small">Kho Tài liệu ({{ accessible_docs_count }})</div>
-            <div class="text-body-secondary" style="font-size:0.78rem;">Tài liệu nội bộ theo phân quyền</div>
-          </div>
-        </a>
-      </div>
-      <div class="col-md-4">
-        <a href="{% url 'finance:hub' %}" class="kmg-card kmg-card-hover p-3 d-flex align-items-center gap-3 text-decoration-none text-reset">
-          <span class="kmg-icon-badge">{% kmg_icon "wallet" size="lg" %}</span>
-          <div>
-            <div class="fw-bold small">Quỹ &amp; Tài chính CLB</div>
-            <div class="text-body-secondary" style="font-size:0.78rem;">{{ my_contributions_count }} khoản đóng góp cá nhân</div>
-          </div>
-        </a>
-      </div>
-      <div class="col-md-6">
-        <a href="{% url 'evaluations:hub' %}" class="kmg-card kmg-card-hover p-3 d-flex align-items-center gap-3 text-decoration-none text-reset">
-          <span class="kmg-icon-badge">{% kmg_icon "award" size="lg" %}</span>
-          <div>
-            <div class="fw-bold small">Đánh giá Định kỳ &amp; Vinh danh</div>
-            <div class="text-body-secondary" style="font-size:0.78rem;">{{ my_evaluations_count }} phiếu đánh giá đã chốt</div>
-          </div>
-        </a>
-      </div>
-      <div class="col-md-6">
-        <a href="{% url 'evaluations:analytics' %}" class="kmg-card kmg-card-hover p-3 d-flex align-items-center gap-3 text-decoration-none text-reset">
-          <span class="kmg-icon-badge">{% kmg_icon "sliders" size="lg" %}</span>
-          <div>
-            <div class="fw-bold small">Phân tích &amp; Báo cáo Vận hành</div>
-            <div class="text-body-secondary" style="font-size:0.78rem;">Chỉ số nhiệm vụ, sự kiện &amp; xuất CSV</div>
-          </div>
-        </a>
-      </div>
-    </div>
-  </details>
-</section>
 
 {% if actor_ctx.appointments or actor_ctx.grants %}
 <details class="kmg-card p-3 p-md-4 mb-4">
@@ -319,7 +264,7 @@
 {% if other_depts %}
 <section class="mb-5">
   <h2 class="h5 fw-bold mb-3">
-    <i class="bi bi-binoculars me-2"></i>Các Ban khác trong CLB
+    {% kmg_icon "layers" size="sm" css_class="me-2" %}Các Ban khác trong CLB
     <small class="text-body-secondary fw-normal fs-6">(Chế độ xem thông tin)</small>
   </h2>
   <div class="row g-3">

@@ -1,5 +1,7 @@
 # ĐÁNH GIÁ SẴN SÀNG RELEASE CANDIDATE 1 — KMG RC1 READINESS REPORT
 
+Các số liệu bên dưới thuộc mốc RC1 ngày 2026-11-26. Hồ sơ phát hành hiện hành và điều kiện Go/No-Go được cập nhật trong [Release Candidate SQL-TASK-06](../release/RELEASE_CANDIDATE_REPORT.md).
+
 **Dự án:** Clubevent & KMG AI Platform (KMA Guitar Club)  
 **Nhánh phát hành ứng viên:** `feature/kmg-system-stabilization`  
 **Trạng thái đề xuất:** **READY FOR CI & INDEPENDENT RC1 RE-AUDIT** *(có điều kiện hoàn tất các bước ngoài máy dev bên dưới trước khi merge `main`)*  

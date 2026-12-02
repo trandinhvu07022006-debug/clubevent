@@ -592,7 +592,10 @@ def _upcoming_events(user):
         events = events.filter(visibility=EventVisibility.PUBLIC)
     events = events.order_by("starts_at")[:5]
     if not events:
-        return {"text": "Hiện chưa có sự kiện nào đang mở đăng ký.", "links": []}
+        return {
+            "text": "Hiện chưa có sự kiện nào đang mở đăng ký. Bạn có thể theo dõi mục Sự kiện để xem lịch mới.",
+            "links": [{"label": "Xem mục Sự kiện", "url": reverse("events:list")}],
+        }
 
     lines = ["Các sự kiện đang mở đăng ký:"]
     links = []
