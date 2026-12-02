@@ -8,6 +8,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 - **Cập nhật lần cuối:** 2026-12-02. SQL-TASK-06 ở AWAITING_FINAL_INDEPENDENT_REVIEW. TASK 01, 02, 04 và 05 đã đóng. TASK 03 tạm hoãn ở AWAITING_DATA.
 - **Nhánh SQL hiện tại:** `feature/sql-task-06-final-integration`.
+- **Feature Freeze & System Consolidation:** Nhánh tài liệu cục bộ `docs/kmg-feature-freeze` từ RC `7922824b545db1c17cf6fc442acc29bd36fb299b`. Bàn giao 14 hồ sơ và 245 mục định tuyến cho ChatGPT kiểm duyệt độc lập. [Chỉ mục hồ sơ](final_report/SYSTEM_OVERVIEW.md) · [Kết quả kiểm thử](final_report/TEST_AND_EVALUATION.md) · [CI RC 46821618964](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46821618964)
 - GitHub Actions TASK 02 đạt **4/4 job** tại `67e052a`. SQLite 757 test (29 skip), MySQL 8.4 + Redis 757 test (1 skip). Coverage toàn hệ thống 80%, migration 90,72% (1.271/1.401 dòng), importer 91,57% (554/605 dòng). [CI 46616926752](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46616926752)
 - **Baseline TASK 01:** `6149c2a`, 735 test, coverage toàn hệ thống 80% và migration 90,72% (1.271/1.401 dòng). [CI 46362589111](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46362589111)
 - **Môi trường kiểm thử:** `config.settings_test`, SQLite tạm và MySQL 8.4.13 cách ly với dữ liệu tổng hợp.
@@ -70,10 +71,11 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| — | — | — | Khóa tài liệu Feature Freeze đã giải phóng khi bàn giao cho ChatGPT | 2026-12-02 |
 
 - **Hàng đợi bàn giao còn lại (Chủ dự án / BCN / Môi trường ngoài):**
-  - `SQL-TASK-06` **AWAITING_FINAL_INDEPENDENT_REVIEW.** Mã tích hợp `19deeab` đạt 4/4 job với 779 test Django mỗi backend. Pilot, dữ liệu TASK 03, phê duyệt AI-10, UAT-05 và REL-04 còn mở. [Hồ sơ RC](release/RELEASE_CANDIDATE_REPORT.md) · [CI 46819768291](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46819768291)
+  - `SQL-TASK-06` **AWAITING_FINAL_INDEPENDENT_REVIEW.** RC `7922824` đạt 4/4 job với 779 test Django mỗi backend. Pilot, dữ liệu TASK 03, phê duyệt AI-10, UAT-05 và REL-04 còn mở. [Hồ sơ RC](release/RELEASE_CANDIDATE_REPORT.md) · [CI 46821618964](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46821618964)
+  - **Feature Freeze:** Chờ ChatGPT xem bốn phát hiện FRZ-01–04 và Chủ dự án quyết định các bước tiếp theo. Benchmark Local LLM, kích hoạt tri thức và pilot có phê duyệt riêng. [Phát hiện](final_report/SYSTEM_OVERVIEW.md) · [Kế hoạch nghiên cứu AI](final_report/AI_RESEARCH_STRATEGY.md)
   - `SQL-TASK-05 / DR-G9` **CLOSED:** Chủ dự án phê duyệt phạm vi kiểm thử cách ly tại `a916b4b`, CI 4/4, 775 test mỗi backend. [CI 46815045662](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46815045662) · [Báo cáo TASK 05](audit/21_SQL_DISASTER_RECOVERY_REPORT.md)
   - `SQL-TASK-04 / PERF-G7` **CLOSED:** Chủ dự án chấp thuận nghiệm thu tại `6d7e679`.
   - `SQL-TASK-03` **AWAITING_DATA:** chờ Chủ dự án cung cấp dữ liệu và phê duyệt phạm vi sử dụng.
