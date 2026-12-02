@@ -347,6 +347,31 @@ def _running(compose):
 
 
 @contextmanager
+def project_operation(project):
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", project):
+        raise ValueError("Invalid Compose project name")
+    owner = os.getuid() if hasattr(os, "getuid") else 0
+    root = safe_path(Path(tempfile.gettempdir()) / f"kmg-dr-locks-{owner}")
+    root.mkdir(mode=0o700, exist_ok=True)
+    if hasattr(os, "getuid") and (root.stat().st_uid != owner or root.stat().st_mode & 0o077):
+        raise ValueError("Recovery lock directory is not private")
+    path = safe_path(root / project)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    with os.fdopen(fd, "rb+") as handle:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise ValueError("Another recovery operation owns this Compose project") from None
+        # Closing the file releases the lock even after an interruption.
+        yield
+
+
+@contextmanager
 def stopped_compose_writers(compose):
     running = _running(compose)
     if "db" not in running or "migrate" in running or running.difference(("db", "redis", *WRITERS)):
@@ -368,6 +393,11 @@ def stopped_compose_writers(compose):
 
 
 def backup(compose, destination, *, maintenance=False):
+    with project_operation(compose.project):
+        return _backup(compose, destination, maintenance=maintenance)
+
+
+def _backup(compose, destination, *, maintenance):
     if maintenance is not True:
         raise ValueError("Confirm maintenance and pause external DB/file writers first")
     config = compose.config()
@@ -426,6 +456,11 @@ def backup(compose, destination, *, maintenance=False):
 
 
 def restore(compose, source, *, state_dir):
+    with project_operation(compose.project):
+        return _restore(compose, source, state_dir=state_dir)
+
+
+def _restore(compose, source, *, state_dir):
     source = safe_path(source)
     manifest = validate_backup(source)
     state_dir = safe_path(state_dir)
@@ -472,7 +507,15 @@ def restore(compose, source, *, state_dir):
         status(receipt, "restore", "RECONCILED", phase, project=compose.project,
                total_seconds=monotonic() - started, **timings)
     except BaseException as error:
-        failed(receipt, "restore", phase, error, project=compose.project, **timings)
+        isolated = False
+        try:
+            writers = sorted(_running(compose).intersection(WRITERS))
+            if writers:
+                compose.run(["stop", "--timeout", "60", *writers])
+            isolated = not _running(compose).intersection(WRITERS)
+        except Exception:
+            pass
+        failed(receipt, "restore", phase, error, project=compose.project, writers_stopped=isolated, **timings)
         raise
     print(f"Reconciled new project {compose.project}. Run application smoke checks before enabling writers.")
     return manifest

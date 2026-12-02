@@ -14,3 +14,5 @@ SHA-256 phát hiện sai khác với manifest. Xác thực nguồn gốc và mã
 Gói v1 bị từ chối. Bảo toàn gói v1 và tạo bản v2 từ nguồn đã xác minh. Nếu v1 là bản cuối, người phụ trách phê duyệt quy trình offline riêng có đối soát, thay vì sửa manifest để ép qua cổng.
 
 Standalone dùng MySQL loopback với quyền read lock đã được duyệt. Read lock ảnh hưởng ghi toàn instance. Adapter vận hành phải kiểm kê đủ writer DB/tệp và có timeout cho từng lệnh. Diễn tập chỉ dùng quyền trên server tạm. [MySQL FLUSH](https://dev.mysql.com/doc/refman/8.4/en/flush.html) · [MySQL mysqldump](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html)
+
+Cùng một instance MySQL standalone chỉ phục vụ một tác vụ DR của công cụ tại một thời điểm. Compose dùng khóa cục bộ theo project và tài khoản vận hành. Trong cửa sổ DR, điều phối tác vụ ngoài tiến trình theo runbook. [MySQL GET_LOCK](https://dev.mysql.com/doc/refman/8.4/en/locking-functions.html)

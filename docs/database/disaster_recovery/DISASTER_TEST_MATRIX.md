@@ -21,3 +21,10 @@ Standalone dùng hai instance MySQL 8.4 tạm, seed 2026 và các schema test_km
 | DR-T15 | Sự cố tại recovery point cộng 24 giờ 1 giây | RPO 86.401 giây, quá hạn |
 
 ENOSPC và quyền truy cập được tiêm trong kiểm thử. Mất kết nối dùng socket thật tại cổng không có MySQL. [RPO/RTO](RPO_RTO_DRILL_REPORT.md) · [Đối soát](RESTORE_RECONCILIATION_REPORT.md)
+
+## Quan sát thực tế ở smoke
+
+- DR-T01, T02, T03, T04 và T13 qua 5 lượt restore ở các schema và thư mục đích riêng. Mỗi lượt có 112 bảng và app smoke đạt. Mô phỏng mất từng thành phần bằng đích mới và kiểm thành phần tương ứng. Nguồn tổng hợp được giữ để đối soát.
+- DR-T05, T06, T07, T09, T11 và T14 từ chối trước ghi. Đích trắng giữ 0 bảng và 0 tệp. DR-T08 giữ nguyên một bảng và một tệp canary.
+- DR-T10 giữ trạng thái writer ban đầu và bản backup tốt. Sau khi ngắt restore, đích cách ly giữ 112 bảng, receipt FAILED và retry cùng đích bị từ chối. DR-T12 không publish gói sai lệch DB–tệp. DR-T15 phát hiện 86.401 giây.
+- Medium và full chạy lại restore toàn stack và kiểm tra ứng dụng. Compose CI kiểm gói sai khóa không tạo volume, rồi phục hồi vào project độc lập và thử HTTP.

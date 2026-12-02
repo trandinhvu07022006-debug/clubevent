@@ -2,6 +2,9 @@
 .env
 .env.production
 .env.production.*
+.env.restore
+.env.restore.*
+/backups/
 
 # Python
 __pycache__/

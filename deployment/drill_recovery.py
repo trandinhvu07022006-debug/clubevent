@@ -36,13 +36,15 @@ def disposable_mysql(directory):
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
+    pid_file = directory / "mysqld.pid"
     server = subprocess.Popen(
         [*options, f"--port={port}", "--bind-address=127.0.0.1", "--mysqlx=OFF",
-         f"--log-error={directory / 'server.log'}"],
+         f"--log-error={directory / 'server.log'}", f"--pid-file={pid_file}"],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     credentials = dict(host="127.0.0.1", port=port, database=None, user="root", password="", timeout=5)
+    verified = False
     try:
         deadline = monotonic() + 60
         while True:
@@ -59,12 +61,29 @@ def disposable_mysql(directory):
                 actual_path, uuid, version = cursor.fetchone()
                 if Path(actual_path).resolve() != datadir.resolve() or not version.startswith("8.4."):
                     raise RuntimeError("Unexpected MySQL server. No database was touched.")
+                verified = True
                 password = secrets.token_hex(32)
                 cursor.execute("ALTER USER 'root'@'localhost' IDENTIFIED BY %s", (password,))
                 credentials["password"] = password
         yield credentials, uuid, version
     finally:
-        # The subprocess object references only the server started against this temporary directory.
+        # Windows can replace the launcher with a second server process. Shut down
+        # using the same verified instance identity before touching the launcher.
+        if verified:
+            try:
+                with closing(dr_checks.connect(**credentials)) as admin, admin.cursor() as cursor:
+                    cursor.execute("SELECT @@datadir")
+                    if Path(cursor.fetchone()[0]).resolve() != datadir.resolve():
+                        raise RuntimeError("Refusing to shut down a server outside the drill directory")
+                    cursor.execute("SHUTDOWN")
+            except OperationalError:
+                # MySQL may disconnect the caller as it accepts SHUTDOWN.
+                pass
+            until = monotonic() + 20
+            while pid_file.exists() and monotonic() < until:
+                sleep(0.2)
+            if pid_file.exists():
+                raise RuntimeError("Disposable MySQL did not stop; keep its directory isolated")
         if server.poll() is None:
             server.terminate()
             try:
@@ -255,6 +274,7 @@ def run_drill(root, source, target, scale):
         start = recovery.now()
         mysql_backup.restore_mysql_backup(**args)
         receipt = json.loads((args["state_dir"] / "restore-state.json").read_text(encoding="utf-8"))
+        receipt.pop("target_db", None)
         application_start = monotonic()
         with django_target(target_cfg, name, target_roots, keys):
             verify_application(fixture, target_roots)

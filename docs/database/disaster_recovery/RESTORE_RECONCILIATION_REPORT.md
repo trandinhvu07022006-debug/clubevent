@@ -6,4 +6,4 @@ Tệp được kiểm theo đường dẫn từ bản ghi, cây tệp và hash. 
 
 Standalone đối chiếu tài khoản và mật khẩu tổng hợp, tư cách Ban, bổ nhiệm, quyền VIEW, vé theo trạng thái, điểm danh và tổng sổ cái. Thử đọc Media có liên kết, Vault, giải mã tin nhắn lịch sử, xác minh chữ ký chứng nhận, Django check, migrate --check, sự kiện công khai và Workspace. Compose thử tham chiếu tệp, tin nhắn, chữ ký, migration, health qua Nginx và UAT công khai.
 
-Kết quả bảng, FK, tham chiếu và runtime ghi cùng mốc ở [báo cáo diễn tập](RPO_RTO_DRILL_REPORT.md). Gói dữ liệu và fingerprint khóa được bảo quản ngoài hồ sơ.
+Standalone smoke, medium và full đạt **112/112 bảng**, 255 FK, 5 liên kết tệp và **0 sai lệch** về số dòng, SHA-256 nội dung, DDL và cây file trước UAT. Compose canary đạt 112/112 bảng, 255 FK và 2 liên kết tệp. Kết quả runtime đạt ở cả hai môi trường. Gói dữ liệu và fingerprint khóa bảo quản ngoài hồ sơ. [Mốc và thời lượng](RPO_RTO_DRILL_REPORT.md)

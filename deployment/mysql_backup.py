@@ -121,6 +121,15 @@ def _read_lock(connection, timeout):
             cursor.execute("UNLOCK TABLES")
 
 
+@contextmanager
+def _verified_instance(config, uuid):
+    with closing(dr_checks.connect(**config)) as db:
+        identity, datadir = dr_checks.mysql_identity(db, config["database"], uuid)
+        if dr_checks.fetch(db, "SELECT GET_LOCK('kmg-disaster-recovery', 0)") != ((1,),):
+            raise ValueError("Another recovery operation owns this MySQL instance")
+        yield db, identity, datadir
+
+
 def create_mysql_backup(
     *, destination, db_name, db_user, db_password, source_server_uuid, storage_root, media_root, vault_root,
     key_env, writers: WriterMaintenance, maintenance=False, db_host="127.0.0.1", db_port="3306",
@@ -133,8 +142,7 @@ def create_mysql_backup(
     cfg = _connection_settings(db_name, db_user, db_password, db_host, db_port, source_server_uuid, timeout)
     roots = _storage_roots(storage_root, media_root, vault_root)
     destination = volume_archive.safe_path(destination)
-    with closing(dr_checks.connect(**cfg)) as db:
-        identity, datadir = dr_checks.mysql_identity(db, db_name, source_server_uuid)
+    with _verified_instance(cfg, source_server_uuid) as (db, identity, datadir):
         db_root = volume_archive.safe_path(datadir)
         recovery.distinct_paths(destination, db_root, *roots.values())
         directory = recovery.reserve_directory(destination)
@@ -192,8 +200,11 @@ def restore_mysql_backup(
     if set(_storage_ids(roots).values()) & set(manifest["source_storage"].values()):
         raise ValueError("Restore storage matches source storage")
     receipt = volume_archive.safe_path(state_dir)
-    with closing(dr_checks.connect(**cfg)) as db:
-        identity, datadir = dr_checks.mysql_identity(db, target_db, target_server_uuid)
+    with _verified_instance(cfg, target_server_uuid) as (db, identity, datadir):
+        source_patch = int(manifest["source_db"]["version"].split(".")[2].split("-")[0].split("+")[0])
+        target_patch = int(identity["version"].split(".")[2].split("-")[0].split("+")[0])
+        if target_patch < source_patch:
+            raise ValueError("Restore MySQL patch version is older than the source")
         db_root = volume_archive.safe_path(datadir)
         recovery.distinct_paths(source, receipt, db_root, *roots.values())
         dr_checks.require_empty_database(db)

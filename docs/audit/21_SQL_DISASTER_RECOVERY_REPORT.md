@@ -13,3 +13,7 @@ SQL-TASK-04 và PERF-G7 đã đóng tại 6d7e679d36d061e1b352e3de1cbbf5f8f36407
 | DR-G7 | [Retention](../database/disaster_recovery/BACKUP_RETENTION_POLICY.md) · [Ứng phó](../database/disaster_recovery/INCIDENT_RESPONSE_RUNBOOK.md) · [Rollback](../database/disaster_recovery/DISASTER_RECOVERY_ROLLBACK.md) |
 | DR-G8 | [CI nhánh DR](https://github.com/trandinhvu07022006-debug/clubevent/actions?query=branch%3Afeature%2Fsql-task-05-disaster-recovery) |
 | DR-G9 | Kiểm duyệt độc lập sau bàn giao. |
+
+Standalone MySQL 8.4.13 đạt 112/112 bảng và 0 sai lệch ở smoke, medium và full. Smoke xác nhận DR-T01–T15, gồm hồi phục writer, lỗi giữa chừng để lại đích cách ly, từ chối gói kém toàn vẹn và RPO quá hạn. RTO standalone từ 7,37 đến 11,20 giây trong lab. Compose canary đạt RTO 31,20 giây với HTTP qua Nginx và khóa gốc. Giới hạn còn lại là pilot thật, dung lượng Media/Vault đại diện và quy trình ngoài host. [Chi tiết diễn tập](../database/disaster_recovery/RPO_RTO_DRILL_REPORT.md)
+
+Rà soát lời gọi standalone ở harness diễn tập, unit test triển khai và MysqlBackupSecurityTests. Test Django cũ đã chuyển sang UUID khai báo, layout storage và adapter writer, giữ kiểm tra sai khóa, đích không trống, đường dẫn lồng nhau và chống ghi đè backup.

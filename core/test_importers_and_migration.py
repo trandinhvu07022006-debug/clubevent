@@ -453,110 +453,87 @@ class SqliteToMysqlCoverageTests(TestCase):
 class MysqlBackupSecurityTests(TestCase):
     def test_backup_refuses_overwrite_and_restore_checks_keys_and_nonempty_dirs(self):
         from deployment import backup_restore as compose_backups
-        from deployment import mysql_backup
+        from deployment import dr_checks, mysql_backup, volume_archive
 
-        key_env = {k: f"{k}-secret-value-" + "x" * 32 for k in compose_backups.KEYS}
-        wrong_env = {k: f"{k}-wrong-value--" + "y" * 32 for k in compose_backups.KEYS}
+        key_env = {key: f"{key}-synthetic-" + "x" * 32 for key in compose_backups.KEYS}
+        wrong_env = key_env | {"CHAT_MASTER_KEK": "different-synthetic-key-" + "y" * 32}
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            bdir = root / "bkp"
-            m_src = root / "m_src"
-            v_src = root / "v_src"
-            m_src.mkdir()
-            v_src.mkdir()
-            (m_src / "a.txt").write_text("ok", encoding="utf-8")
+            backup_dir = root / "backup"
+            source, target = root / "source", root / "target"
+            for base in (source, target):
+                (base / "media").mkdir(parents=True)
+                (base / "private_vault").mkdir()
+            datadir = root / "mysql-data"
+            datadir.mkdir()
+            (source / "media" / "a.txt").write_text("ok", encoding="utf-8")
+            source_uuid = "00000000-0000-4000-a000-000000000000"
+            target_uuid = "00000000-0000-4000-a000-000000000001"
+            states = {"web": True}
+            writers = mysql_backup.WriterMaintenance(
+                lambda: states, lambda service: states.update({service: False}),
+                lambda service: states.update({service: True}),
+            )
+            backup_args = {
+                "destination": backup_dir, "db_name": "kmg", "db_user": "fixture", "db_password": "",
+                "source_server_uuid": source_uuid, "storage_root": source, "media_root": source / "media",
+                "vault_root": source / "private_vault", "key_env": key_env, "maintenance": True, "writers": writers,
+            }
+            restore_args = {
+                "source_dir": backup_dir, "target_db": "test_kmg_dr_fixture", "db_user": "fixture", "db_password": "",
+                "target_server_uuid": target_uuid, "storage_root": target, "target_media": target / "media",
+                "target_vault": target / "private_vault", "state_dir": root / "receipt",
+                "key_env": key_env, "isolated_target": True,
+            }
 
-            def fake_run(cmd, **kwargs):
-                if "stdout" in kwargs:
-                    kwargs["stdout"].write(b"-- sql\n")
-                return MagicMock(stdout="0\n")
+            def snapshot(connection, roots, *, timeout):
+                return ({
+                    "tables": {name: {"rows": 0, "sha256": "a" * 64, "ddl_sha256": "b" * 64}
+                               for name in dr_checks.supported_tables()},
+                    "foreign_keys": 255, "references": 0,
+                    "storage": {kind: volume_archive.storage_inventory(path) for kind, path in roots.items()},
+                }, 1024)
+
+            def fake_client(binary, config, options, **streams):
+                if binary == "mysqldump":
+                    self.assertEqual(states, {"web": False})
+                    streams["stdout"].write(b"-- synthetic SQL\n")
+                else:
+                    self.assertEqual(streams["stdin"].read(), b"-- synthetic SQL\n")
 
             with (
-                patch("deployment.mysql_backup.resolve_mysql_tool", return_value="mysqldump"),
-                patch("deployment.mysql_backup.subprocess.run", side_effect=fake_run),
+                patch.object(dr_checks, "connect", return_value=MagicMock()) as connect,
+                patch.object(dr_checks, "mysql_identity", side_effect=lambda conn, name, uuid: (
+                    {"database": name, "server_uuid": uuid, "version": "8.4.13"}, datadir,
+                )),
+                patch.object(dr_checks, "fetch", return_value=((1,),)),
+                patch.object(dr_checks, "require_empty_database") as empty_db,
+                patch.object(dr_checks, "snapshot", side_effect=snapshot),
+                patch.object(mysql_backup, "_mysql_command", side_effect=fake_client) as client,
             ):
-                mysql_backup.create_mysql_backup(
-                    destination=bdir,
-                    db_name="kmg",
-                    db_user="kmg",
-                    db_password="pw",
-                    media_root=m_src,
-                    vault_root=v_src,
-                    key_env=key_env,
-                )
-                # Cannot overwrite existing backup dir
+                mysql_backup.create_mysql_backup(**backup_args)
+                self.assertEqual(states, {"web": True})
                 with self.assertRaises(FileExistsError):
-                    mysql_backup.create_mysql_backup(
-                        destination=bdir,
-                        db_name="kmg",
-                        db_user="kmg",
-                        db_password="pw",
-                        media_root=m_src,
-                        vault_root=v_src,
-                        key_env=key_env,
-                    )
-
-            m_dst = root / "m_dst"
-            v_dst = root / "v_dst"
-            m_dst.mkdir()
-            v_dst.mkdir()
-
-            # Wrong key fingerprint rejected before any DB or file write
-            with self.assertRaisesRegex(ValueError, "Dấu vân tay khóa"):
-                mysql_backup.restore_mysql_backup(
-                    source_dir=bdir,
-                    target_db="kmg_new",
-                    db_user="kmg",
-                    db_password="pw",
-                    target_media=m_dst,
-                    target_vault=v_dst,
-                    key_env=wrong_env,
-                )
-
-            # Non-empty media dir rejected before DB import
-            (m_dst / "existing.txt").write_text("busy", encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "media đích"):
-                mysql_backup.restore_mysql_backup(
-                    source_dir=bdir,
-                    target_db="kmg_new",
-                    db_user="kmg",
-                    db_password="pw",
-                    target_media=m_dst,
-                    target_vault=v_dst,
-                    key_env=key_env,
-                )
-
-            # Happy-path restore into clean target dirs & empty DB
-            (m_dst / "existing.txt").unlink()
-
-            # Overlapping media/vault paths rejected before DB import (BK-01)
-            with self.assertRaisesRegex(ValueError, "trùng hoặc lồng nhau"):
-                mysql_backup.restore_mysql_backup(
-                    source_dir=bdir,
-                    target_db="kmg_new",
-                    db_user="kmg",
-                    db_password="pw",
-                    target_media=m_dst,
-                    target_vault=m_dst / "sub_vault",
-                    key_env=key_env,
-                )
-
-            with (
-                patch("deployment.mysql_backup.resolve_mysql_tool", return_value="mysql"),
-                patch("deployment.mysql_backup.subprocess.run", return_value=MagicMock(stdout="0\n")),
-            ):
-                restored_manifest = mysql_backup.restore_mysql_backup(
-                    source_dir=bdir,
-                    target_db="kmg_new",
-                    db_user="kmg",
-                    db_password="pw",
-                    target_media=m_dst,
-                    target_vault=v_dst,
-                    key_env=key_env,
-                )
-            self.assertEqual(restored_manifest["database_name"], "kmg")
-            self.assertEqual((m_dst / "a.txt").read_text(encoding="utf-8"), "ok")
+                    mysql_backup.create_mysql_backup(**backup_args)
+                client.assert_called_once()
+                connect.reset_mock()
+                marker = target / "media" / "existing.txt"
+                marker.write_text("busy", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "keys differ"):
+                    mysql_backup.restore_mysql_backup(**(restore_args | {"key_env": wrong_env}))
+                with self.assertRaisesRegex(ValueError, "empty storage"):
+                    mysql_backup.restore_mysql_backup(**restore_args)
+                self.assertEqual(marker.read_text(encoding="utf-8"), "busy")
+                marker.unlink()
+                with self.assertRaisesRegex(ValueError, "configured recovery storage root"):
+                    mysql_backup.restore_mysql_backup(**(restore_args | {"target_vault": target / "media" / "nested"}))
+                connect.assert_not_called()
+                restored = mysql_backup.restore_mysql_backup(**restore_args)
+                empty_db.assert_called_once()
+                self.assertEqual(client.call_count, 2)
+            self.assertEqual(restored["source_db"]["database"], "kmg")
+            self.assertEqual((target / "media" / "a.txt").read_text(encoding="utf-8"), "ok")
 
 
 class SqliteBackupGuardAndNaturalKeyTests(TestCase):

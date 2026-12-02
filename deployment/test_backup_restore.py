@@ -242,6 +242,15 @@ class BackupRestoreTests(unittest.TestCase):
             backups.backup(compose, self.output, maintenance=True)
         self.assertFalse(any(command[0] == "stop" for command in compose.calls))
 
+    def test_second_recovery_operation_for_same_project_fails_before_checks(self):
+        compose = FakeCompose("kmg-dr-lock-test")
+        with backups.project_operation(compose.project), patch.object(compose, "config") as config:
+            with self.assertRaisesRegex(ValueError, "Another recovery operation"):
+                backups.backup(compose, self.output, maintenance=True)
+            config.assert_not_called()
+        with backups.project_operation(compose.project):
+            self.assertFalse(self.output.exists())
+
     def test_tampering_fails_before_docker_or_restore(self):
         self.make_backup()
         (self.output / "database.sql").write_bytes(b"tampered")
