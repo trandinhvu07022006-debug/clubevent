@@ -6,7 +6,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 ## 1. Trạng thái hệ thống hiện tại
 
-- **Cập nhật lần cuối:** 2026-12-02. SQL-TASK-06 bàn giao Release Candidate tại AWAITING_FINAL_INDEPENDENT_REVIEW sau xác minh CI. TASK 01, 02, 04 và 05 đã đóng. TASK 03 tạm hoãn ở AWAITING_DATA.
+- **Cập nhật lần cuối:** 2026-12-02. SQL-TASK-06 ở AWAITING_FINAL_INDEPENDENT_REVIEW. TASK 01, 02, 04 và 05 đã đóng. TASK 03 tạm hoãn ở AWAITING_DATA.
 - **Nhánh SQL hiện tại:** `feature/sql-task-06-final-integration`.
 - GitHub Actions TASK 02 đạt **4/4 job** tại `67e052a`. SQLite 757 test (29 skip), MySQL 8.4 + Redis 757 test (1 skip). Coverage toàn hệ thống 80%, migration 90,72% (1.271/1.401 dòng), importer 91,57% (554/605 dòng). [CI 46616926752](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46616926752)
 - **Baseline TASK 01:** `6149c2a`, 735 test, coverage toàn hệ thống 80% và migration 90,72% (1.271/1.401 dòng). [CI 46362589111](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46362589111)
@@ -73,7 +73,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 | — | — | — | — | — |
 
 - **Hàng đợi bàn giao còn lại (Chủ dự án / BCN / Môi trường ngoài):**
-  - `SQL-TASK-06` **AWAITING_FINAL_INDEPENDENT_REVIEW** sau quality gate. [Hồ sơ RC](release/RELEASE_CANDIDATE_REPORT.md) · [CI nhánh](https://github.com/trandinhvu07022006-debug/clubevent/actions?query=branch%3Afeature%2Fsql-task-06-final-integration)
+  - `SQL-TASK-06` **AWAITING_FINAL_INDEPENDENT_REVIEW.** Mã tích hợp `19deeab` đạt 4/4 job với 779 test Django mỗi backend. Pilot, dữ liệu TASK 03, phê duyệt AI-10, UAT-05 và REL-04 còn mở. [Hồ sơ RC](release/RELEASE_CANDIDATE_REPORT.md) · [CI 46819768291](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46819768291)
   - `SQL-TASK-05 / DR-G9` **CLOSED:** Chủ dự án phê duyệt phạm vi kiểm thử cách ly tại `a916b4b`, CI 4/4, 775 test mỗi backend. [CI 46815045662](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46815045662) · [Báo cáo TASK 05](audit/21_SQL_DISASTER_RECOVERY_REPORT.md)
   - `SQL-TASK-04 / PERF-G7` **CLOSED:** Chủ dự án chấp thuận nghiệm thu tại `6d7e679`.
   - `SQL-TASK-03` **AWAITING_DATA:** chờ Chủ dự án cung cấp dữ liệu và phê duyệt phạm vi sử dụng.
