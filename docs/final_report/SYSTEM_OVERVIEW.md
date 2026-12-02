@@ -1,6 +1,10 @@
 # Tổng quan hệ thống Clubevent & KMG AI
 
-**Mốc kiểm kê** `7922824b545db1c17cf6fc442acc29bd36fb299b`, ngày 02/12/2026. **Trạng thái** đóng băng tính năng, hồ sơ chờ ChatGPT kiểm duyệt độc lập. Chủ dự án quyết định chấp nhận hồ sơ và các thay đổi sau kiểm kê. [Commit RC](https://github.com/trandinhvu07022006-debug/clubevent/commit/7922824b545db1c17cf6fc442acc29bd36fb299b) · [CI của RC](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46821618964).
+**Feature Freeze & System Consolidation đã được Chủ dự án nghiệm thu** tại `aa210d3426d94306d8f09597b1048c699aa05650`. Nhánh hồ sơ tổng hợp là `docs/kmg-feature-freeze`. [Commit nghiệm thu](https://github.com/trandinhvu07022006-debug/clubevent/commit/aa210d3426d94306d8f09597b1048c699aa05650).
+
+**SQL-TASK-06 đã nghiệm thu kỹ thuật** trên Release Candidate `7922824b545db1c17cf6fc442acc29bd36fb299b`. Cơ sở kiểm kê ngày 02/12/2026 và bằng chứng RC gồm CI 4/4 job, 779 test Django được ghi nhận trên mỗi backend. **Production NO-GO** cho tới khi các điều kiện pilot và quyết định phát hành `REL-04` được đáp ứng. [Commit RC](https://github.com/trandinhvu07022006-debug/clubevent/commit/7922824b545db1c17cf6fc442acc29bd36fb299b) · [CI của RC](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46821618964) · [Go/No-Go](../release/PRODUCTION_GO_NO_GO_CHECKLIST.md).
+
+Phạm vi chức năng, kiến trúc, schema và giao diện được đóng băng. Các đề xuất sửa lỗi, giảm dư thừa hoặc tăng nhất quán có bằng chứng chờ quyết định riêng. Chiến lược nghiên cứu KMG AI tiếp tục theo hồ sơ đã duyệt. [Chiến lược nghiên cứu](AI_RESEARCH_STRATEGY.md).
 
 Clubevent phục vụ hai luồng chính. Khách và BTC dùng cổng công khai để tìm sự kiện, đăng ký, thanh toán, check-in và kiểm chứng chứng nhận. Thành viên CLB dùng Workspace để tổ chức nhân sự, giao việc, quản lý hoạt động, tri thức nội bộ, tài chính, đánh giá và cộng tác. Trợ lý KMG cung cấp chỉ dẫn, tra cứu theo phạm vi, hỏi đáp tri thức và hướng dẫn học tập. Nhóm vận hành quản lý chuyển đổi dữ liệu, sao lưu, khôi phục và tác vụ nền.
 
@@ -45,6 +49,8 @@ flowchart LR
 
 ## Phát hiện mã nguồn và đề xuất đưa vào hàng đợi
 
+FRZ-01–04 đang chờ quyết định xử lý của Chủ dự án.
+
 | Mã | Bằng chứng | Đề xuất để ChatGPT xem xét |
 |---|---|---|
 | FRZ-01 | Gateway chat dùng `evaluate_egress`. Lệnh LLMOps có nhánh submit tùy chọn với HTTP client riêng, nhận bản ghi từ builder export và gọi endpoint tuning. Bảo vệ export và quyền Studio là các lớp khác. Chưa có bằng chứng submit thật tại RC. [Gateway](../../aiassist/egress.py) · [Lệnh pipeline](../../aiassist/management/commands/run_training_pipeline.py) | Ưu tiên rà soát có kiểm soát trước khi xem xét tuning. Đề xuất hoặc vô hiệu hóa lối gửi khi chưa được duyệt, hoặc đặt quyết định egress, manifest/phê duyệt và audit cùng ranh giới trước mọi lần gửi. |
@@ -54,6 +60,6 @@ flowchart LR
 
 ## Điều kiện còn mở
 
-- `SQL-TASK-06` ở `AWAITING_FINAL_INDEPENDENT_REVIEW`. `UAT-05` chờ đại diện bảy vai trò trên staging. AI-10 chờ BCN và Ban Chuyên môn.
+- `UAT-05` chờ đại diện bảy vai trò trên staging. `AI-10` chờ BCN và Ban Chuyên môn duyệt 46 mục tri thức trước khi trình phê duyệt kích hoạt.
 - `SQL-TASK-03` ở `AWAITING_DATA`. Pilot backup/off-host, kiểm tra SLA trên hạ tầng thật và quyết định `REL-04` còn chờ.
-- Hồ sơ này mô tả hệ thống, kết quả test tự động và giới hạn bằng chứng. Chủ dự án giữ thẩm quyền phê duyệt phát hành. [Hồ sơ RC](../release/RELEASE_CANDIDATE_REPORT.md) · [Trạng thái phối hợp](../AI_DEVELOPMENT_STATE.md).
+- Hồ sơ RC lưu trạng thái tại mốc kiểm thử và tích hợp. Kết quả nghiệm thu kỹ thuật và quyết định Production NO-GO hiện hành được ghi ở đầu tài liệu này và trong trạng thái phối hợp. [Hồ sơ RC](../release/RELEASE_CANDIDATE_REPORT.md) · [Trạng thái phối hợp](../AI_DEVELOPMENT_STATE.md).
