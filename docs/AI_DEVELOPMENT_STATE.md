@@ -19,6 +19,8 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 ---
 
+- **Khôi phục KMG AI ngày 2026-12-03.** MySQL local có 55 mục tri thức (46 chờ duyệt), 8 Prompt và 10 log trên đích (6 hiển thị theo quyền Studio). Đã kiểm tra bản sao lưu, MySQL staging và AI Studio. Hồ sơ học nhạc cá nhân chưa có nguồn xác thực để phục hồi. [Báo cáo đối soát](AI_MYSQL_DATA_RECOVERY_REPORT.md).
+
 ## 2. Các thay đổi chính trên nhánh `feature/mysql-production-readiness`
 
 1. **Sprint A & B — An toàn chuyển đổi MySQL & Backup/Restore (`33f0082`):**
@@ -73,7 +75,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
-| — | — | — | Đã giải phóng khóa tài liệu sau khi cập nhật và kiểm tra hồ sơ nghiệm thu | 2026-12-02 |
+| — | — | — | Đã giải phóng khóa sau kiểm thử và đối soát khôi phục KMG AI | 2026-12-03 |
 
 - **Hàng đợi bàn giao còn lại (Chủ dự án / BCN / Môi trường ngoài):**
   - **FRZ-01–04 chờ quyết định xử lý.** Hồ sơ Feature Freeze đã nghiệm thu. Các phát hiện là đầu vào cho quyết định xử lý tiếp theo của Chủ dự án. [Phát hiện](final_report/SYSTEM_OVERVIEW.md).

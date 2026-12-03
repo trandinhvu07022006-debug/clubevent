@@ -6,6 +6,7 @@ Tính năng:
   - --dry-run: kiểm tra schema, mã định danh, trùng lặp, nguồn tham chiếu mà không ghi DB.
   - Chống trùng lặp (theo knowledge_id và tiêu đề chuẩn hoá), chạy lại không tạo bản ghi trùng.
   - Bảo vệ dữ liệu đã chỉnh sửa bởi quản trị (is_admin_edited=True): mặc định bỏ qua, không ghi đè.
+  - Bảo vệ tri thức đã phê duyệt và giữ ngày cập nhật khi dữ liệu không đổi.
   - Phê duyệt trước khi kích hoạt: mặc định nhập ở trạng thái PENDING và is_active=False.
 """
 from __future__ import annotations
@@ -172,22 +173,25 @@ def import_knowledge_jsonl(
         "created": 0,
         "updated": 0,
         "skipped_admin_conflict": 0,
+        "skipped_approved": 0,
+        "skipped_unchanged": 0,
         "skipped_existing_title": 0,
         "duplicates_in_file": duplicates_in_file,
         "errors": errors,
         "dry_run": dry_run,
     }
-
-    existing_by_kid = {
-        k.knowledge_id: k
-        for k in ClubKnowledge.objects.exclude(knowledge_id__isnull=True).exclude(knowledge_id="")
-    }
-    existing_by_title = {_norm_title(k.title): k for k in ClubKnowledge.objects.all()}
+    if errors:
+        return stats
 
     target_approval = ApprovalStatus.APPROVED if approve else ApprovalStatus.PENDING
     target_active = bool(approve)
 
     with transaction.atomic():
+        existing_rows = ClubKnowledge.objects.order_by("pk")
+        if not dry_run:
+            existing_rows = existing_rows.select_for_update()
+        existing_by_kid = {k.knowledge_id: k for k in existing_rows if k.knowledge_id}
+        existing_by_title = {_norm_title(k.title): k for k in existing_rows}
         for row in parsed_rows:
             kid = row["knowledge_id"]
             ntitle = _norm_title(row["title"])
@@ -199,42 +203,39 @@ def import_knowledge_jsonl(
                     continue
                 existing = title_match
 
+            fields = {
+                key: row[key] for key in (
+                    "knowledge_id", "title", "category", "visibility", "keywords",
+                    "content", "source_urls", "source_note", "priority",
+                )
+            }
             if existing is None:
                 stats["created"] += 1
                 if not dry_run:
                     ClubKnowledge.objects.create(
-                        knowledge_id=kid,
-                        title=row["title"],
-                        category=row["category"],
-                        visibility=row["visibility"],
                         approval_status=target_approval,
-                        keywords=row["keywords"],
-                        content=row["content"],
-                        source_urls=row["source_urls"],
-                        source_note=row["source_note"],
-                        priority=row["priority"],
                         is_active=target_active,
                         version="2.0" if kid.startswith("MUSIC-") else "1.0",
+                        **fields,
                     )
-            else:
-                if existing.is_admin_edited and not force_overwrite:
-                    stats["skipped_admin_conflict"] += 1
-                    continue
-                stats["updated"] += 1
-                if not dry_run:
-                    existing.knowledge_id = kid
-                    existing.title = row["title"]
-                    existing.category = row["category"]
-                    existing.visibility = row["visibility"]
-                    existing.keywords = row["keywords"]
-                    existing.content = row["content"]
-                    existing.source_urls = row["source_urls"]
-                    existing.source_note = row["source_note"]
-                    existing.priority = row["priority"]
-                    if approve:
-                        existing.approval_status = ApprovalStatus.APPROVED
-                        existing.is_active = True
-                    existing.save()
+                continue
+            if existing.is_admin_edited and not force_overwrite:
+                stats["skipped_admin_conflict"] += 1
+                continue
+            if existing.approval_status == ApprovalStatus.APPROVED and not force_overwrite:
+                stats["skipped_approved"] += 1
+                continue
+            if approve:
+                fields.update(approval_status=ApprovalStatus.APPROVED, is_active=True)
+            changes = {key: value for key, value in fields.items() if getattr(existing, key) != value}
+            if not changes:
+                stats["skipped_unchanged"] += 1
+                continue
+            stats["updated"] += 1
+            if not dry_run:
+                for key, value in changes.items():
+                    setattr(existing, key, value)
+                existing.save(update_fields=[*changes, "updated_at"])
 
     return stats
 
@@ -261,7 +262,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--force-overwrite",
             action="store_true",
-            help="Cho phép ghi đè cả các mục đã được quản trị chỉnh sửa.",
+            help="Cho phép ghi đè các mục đã được quản trị chỉnh sửa hoặc phê duyệt.",
         )
 
     def handle(self, *args, **options):
@@ -277,6 +278,7 @@ class Command(BaseCommand):
             f"[{mode}] Tệp: {path.name} | Hợp lệ: {stats['valid_rows']}/{stats['total_lines']} | "
             f"Tạo mới: {stats['created']} | Cập nhật: {stats['updated']} | "
             f"Bỏ qua (admin sửa): {stats['skipped_admin_conflict']} | "
+            f"Đã duyệt: {stats['skipped_approved']} | Không đổi: {stats['skipped_unchanged']} | "
             f"Trùng tiêu đề: {stats['skipped_existing_title']} | Lỗi: {len(stats['errors'])}"
         )
         for err in stats["errors"][:20]:
