@@ -1,0 +1,1451 @@
+{
+  "schema_version": 1,
+  "status": "unlabeled_noncommercial_research",
+  "publisher": "Dhiren Wijesinghe and Jackson Lightfoot, University of Texas at Austin",
+  "source_url": "https://www.kaggle.com/datasets/jacksonlightfoot/guitar-transcription-dataset/versions/1",
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "selection": "Even coverage across source videos, evenly spaced by source frame index within each video.",
+  "records": [
+    {
+      "media_ref": "ut-austin-v1/video-00/frame-001.png",
+      "sha256": "3d8ca41ebc14c94efcbb31bd2a623a29fbd364f1c912c8810c3d13606c02b34d",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/0_1.png",
+      "source_video_id": "0",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-00/frame-003.png",
+      "sha256": "941dfda7735de986cdd29c7f2747aec9ea68647094f6d6f463061fb232634dbf",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/0_3.png",
+      "source_video_id": "0",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-00/frame-005.png",
+      "sha256": "2e0297d9888735c0c51c6aeb7fa93725931c94a574ba6cb92b5e181c5cab4ee0",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/0_5.png",
+      "source_video_id": "0",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-00/frame-007.png",
+      "sha256": "a37c4b7bd0969d0b119c97d5cb7263406af55db3a77859ef3e9be00173198140",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/0_7.png",
+      "source_video_id": "0",
+      "frame": 7,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-00/frame-009.png",
+      "sha256": "83002ec0f9b75768aaf6de3947ff59d53911aabacddbc066e96ce35994bb9ba5",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/0_9.png",
+      "source_video_id": "0",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-01/frame-001.png",
+      "sha256": "21a07e27bef6667048d66fb2449a1dda7382d0f6b293a085f192540219c54c4f",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/1_1.png",
+      "source_video_id": "1",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-01/frame-003.png",
+      "sha256": "3f46594fa268906c654a01400b85d6038ae6c665269e33cd469f4572c48c2294",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/1_3.png",
+      "source_video_id": "1",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-01/frame-005.png",
+      "sha256": "f4b673aef3254145355052717af8d16b614fc2dfd9ccba9f481291548993828a",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/1_5.png",
+      "source_video_id": "1",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-01/frame-007.png",
+      "sha256": "a1af5748b5d278802bacbbd6561f691833d1b8df6abccc0d3c9ea3ea6c88c6f4",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/1_7.png",
+      "source_video_id": "1",
+      "frame": 7,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-01/frame-009.png",
+      "sha256": "162e5b42e2febe6fb5bbf7c1fbd009c04e526c9a4d89b60595f7d9b1d2abca35",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/1_9.png",
+      "source_video_id": "1",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-02/frame-001.png",
+      "sha256": "db3e8cb3f1c2f68806c116e7b9793537b0413d090a676931bf24662105ccc6fc",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/2_1.png",
+      "source_video_id": "2",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-02/frame-003.png",
+      "sha256": "1d2d8772cea4fafa9fb484b695f5b602337c1662ef6bbbffc90d96d625927af5",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/2_3.png",
+      "source_video_id": "2",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-02/frame-005.png",
+      "sha256": "5e10f19ee705cb4d3a6d4cb12a55851aa218db86abd24cc81f96ad25b230825d",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/2_5.png",
+      "source_video_id": "2",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-02/frame-007.png",
+      "sha256": "487037fe8d628af14c988dbdcfeaa8d8092208ec2ef99dc07e335ae693c524cf",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/2_7.png",
+      "source_video_id": "2",
+      "frame": 7,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-02/frame-009.png",
+      "sha256": "6de6ba227fdc895743812a1c9d885c13e26eb25c1aab6f7447a5d7351ff16700",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/2_9.png",
+      "source_video_id": "2",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-03/frame-001.png",
+      "sha256": "836e5981f1e6346c75d5096129955b584c803431e3cb8eafa56d8a348dc26c79",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/3_1.png",
+      "source_video_id": "3",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-03/frame-003.png",
+      "sha256": "b1e2b8b5e2c66f168e050e66f5b13d3a2bab8771b2f05320c159983368209b43",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/3_3.png",
+      "source_video_id": "3",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-03/frame-005.png",
+      "sha256": "7beecf463db26ba008b697556e83ef03b7940a11b3c539ea726e009b77596b37",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/3_5.png",
+      "source_video_id": "3",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-03/frame-007.png",
+      "sha256": "8e4392270c6bef5b437b0a505a436351418c5bf2e364dfbc59c26a90c4b95fa3",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/3_7.png",
+      "source_video_id": "3",
+      "frame": 7,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-03/frame-009.png",
+      "sha256": "c029d277ebcdaab9498bd8663b8b6e3d48e2c412edb054e63d01edfe13ecf4f3",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/3_9.png",
+      "source_video_id": "3",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-04/frame-001.png",
+      "sha256": "e595fe41ddd4dbaf4062a1815ee69cc7178f05cd2414b181eba03a4f9b57b7d6",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/4_1.png",
+      "source_video_id": "4",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-04/frame-003.png",
+      "sha256": "86b36461fa25722249739538c6bebb6aef1de825521b5447afb897e509fa8767",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/4_3.png",
+      "source_video_id": "4",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-04/frame-005.png",
+      "sha256": "22fd9a7ec871c472551da12cf60b945e84fccf269d75405d39ec8a4f1cdf4afb",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/4_5.png",
+      "source_video_id": "4",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-04/frame-007.png",
+      "sha256": "7ce7ded834ab6a92b9d34f724e20777cf4a8135707ae4ba7ad6114852a73d8d1",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/4_7.png",
+      "source_video_id": "4",
+      "frame": 7,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-04/frame-009.png",
+      "sha256": "986c5179074b49df3e4f3a24c3d82f31e548a61da53a6a3c460ecb804a42f0e8",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/4_9.png",
+      "source_video_id": "4",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-05/frame-001.png",
+      "sha256": "06fe43f72ae449aa8544143181513242a2184b45f4ebc4d4edb007d76f94ffe9",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/5_1.png",
+      "source_video_id": "5",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-05/frame-003.png",
+      "sha256": "bf2c7259d899f5d0cee51504b18ef7bc00ce9d0719ba8f483cec7ae3ae8f1d15",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/5_3.png",
+      "source_video_id": "5",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-05/frame-005.png",
+      "sha256": "68dffc1a0316492996d53bc9f62fe4b06e4d3723067c9cc6ac690411ad7c5430",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/5_5.png",
+      "source_video_id": "5",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-05/frame-007.png",
+      "sha256": "b09511812720bfbed8e5135f2d0f4310e8b469fe7441bd99cb8c49926235abd3",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/5_7.png",
+      "source_video_id": "5",
+      "frame": 7,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-05/frame-009.png",
+      "sha256": "76901fcf7c82d55fce39e8089421522fbd86081daa3033aa50ea7c22c576dd11",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/5_9.png",
+      "source_video_id": "5",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-06/frame-001.png",
+      "sha256": "85a506384b622abb418149b5ee8bf94a8389f06b66a2ec0d022fe3ef25f9dff4",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/6_1.png",
+      "source_video_id": "6",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-06/frame-003.png",
+      "sha256": "392c7d481e91825db8e4460e49678255eb11c2c858c268f1e6cb4067a5465418",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/6_3.png",
+      "source_video_id": "6",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-06/frame-005.png",
+      "sha256": "d87477f8ff2852e30737bfc5c22e824ae48ddbe1303d86e9541d86fe07779b9e",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/6_5.png",
+      "source_video_id": "6",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-06/frame-007.png",
+      "sha256": "295e421839dc9f78e15e7392563190dfd732f1a01dcc002b23ec61e9fc800728",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/6_7.png",
+      "source_video_id": "6",
+      "frame": 7,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-06/frame-009.png",
+      "sha256": "065d30cc7d488ede1445d2c62e699988aef6e9961099ca2c951a9ea36a7d4a7b",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/6_9.png",
+      "source_video_id": "6",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-07/frame-001.png",
+      "sha256": "364cf3d826d94a5a7c48ae616afae614df8df0eaf9b34fa1aa562c0ca8ab2964",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/7_1.png",
+      "source_video_id": "7",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-07/frame-003.png",
+      "sha256": "81d29ebce1dcd8d64113765e259a8a24747978e4ef2215d3b9e4e996461e7a3b",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/7_3.png",
+      "source_video_id": "7",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-07/frame-005.png",
+      "sha256": "a98c4a9e04b14cdacbf9a0565e4a2b83d6e693f903e0916dd7b1256c1f6d2a2f",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/7_5.png",
+      "source_video_id": "7",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-07/frame-007.png",
+      "sha256": "6105bacfb83915dac24fb13e17634d3aed5c1981cb2407e53a73d625390bd458",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/7_7.png",
+      "source_video_id": "7",
+      "frame": 7,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-07/frame-009.png",
+      "sha256": "03d39867f8a4d46ace74b4a574927ace819971da53ff162b7c35dbb09a1f51ee",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/7_9.png",
+      "source_video_id": "7",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-08/frame-001.png",
+      "sha256": "e8e9bfb18746564da727226eb82da7349fe3a78d6e2675268984b9d72cc93b72",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/8_1.png",
+      "source_video_id": "8",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-08/frame-003.png",
+      "sha256": "d922427d0b94772cd454fad261c7b5ab1d967408753d704ae6a768cacb431d34",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/8_3.png",
+      "source_video_id": "8",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-08/frame-005.png",
+      "sha256": "e20182d91d736e007b374bd6d2706ee134abf83e996a3cf2e7299a01dc689588",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/8_5.png",
+      "source_video_id": "8",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-08/frame-007.png",
+      "sha256": "72b5b7516dba4ca322534d3923fe8ca0c47c6d1aa1ebb9f58806b30baac1a8aa",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/8_7.png",
+      "source_video_id": "8",
+      "frame": 7,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-08/frame-009.png",
+      "sha256": "16edf29b4de8f5a3ce18412cc03265518e3fa869b0484a3a036e0a98fb25a286",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/8_9.png",
+      "source_video_id": "8",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-09/frame-001.png",
+      "sha256": "d44cdce2f6a67a929e553650ba81b27bc41a88ef626b287c2beaa7a066018619",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/9_1.png",
+      "source_video_id": "9",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-09/frame-003.png",
+      "sha256": "99d7ddbde9f8a8bfd24b7bdd5f18f1b3e60c39360b2702176bca8ccaa25fff2a",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/9_3.png",
+      "source_video_id": "9",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-09/frame-005.png",
+      "sha256": "b85b361c2dcb26c9de446ee3d7417e163628f85ddb6aa1321ac857c7d7daacf2",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/9_5.png",
+      "source_video_id": "9",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-09/frame-007.png",
+      "sha256": "e29be8ed1edc0e17410071472a55c0396c5a828a4f4b0a34e0819b4a21565a75",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/9_7.png",
+      "source_video_id": "9",
+      "frame": 7,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-09/frame-009.png",
+      "sha256": "92ace3300b6ae5a60cfcdb063bd492082b808b195c88dbb7118f5bad697a6e88",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/9_9.png",
+      "source_video_id": "9",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-10/frame-001.png",
+      "sha256": "25736d9858dc34daccdc7389aa939ffcdc2d01978e0c9176665b6a37fb3e70e3",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/10_1.png",
+      "source_video_id": "10",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-10/frame-003.png",
+      "sha256": "a47aad1a21234209f84f0d38fc923023989ea550f39cb05b1652d56fb8423c86",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/10_3.png",
+      "source_video_id": "10",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-10/frame-005.png",
+      "sha256": "0e29e96a49069e8c47a91c8e896c77afd8cd7da40c993e19e14dbc472a882909",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/10_5.png",
+      "source_video_id": "10",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-10/frame-007.png",
+      "sha256": "bdf08d3d1e158040bc6dca364898ce20bf10ae4740b5ff03f67bf086f1be7d38",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/10_7.png",
+      "source_video_id": "10",
+      "frame": 7,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-10/frame-009.png",
+      "sha256": "96e280f077b30673843acc7bccc163be7592846a075b23f5039c76e3921235e6",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/10_9.png",
+      "source_video_id": "10",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-11/frame-001.png",
+      "sha256": "c918c832432372fb39c9ca6f29665850662d1119dbcb81ee59f4b90fddc77a01",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/11_1.png",
+      "source_video_id": "11",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-11/frame-003.png",
+      "sha256": "4bc34c1cea6c49e3bcfa9ecd7c844e8f24130c370d5f9ba2585c4a2584903a64",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/11_3.png",
+      "source_video_id": "11",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-11/frame-005.png",
+      "sha256": "f37b9cfce022e1a2c3e4433bd5eebb3124c9a2329f74ef80c68591309ed9dd19",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/11_5.png",
+      "source_video_id": "11",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-11/frame-007.png",
+      "sha256": "72f7cca4028b85589ac3ef61a361ff7dfe7392c3e0ba659034b1f7f95e935bfc",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/11_7.png",
+      "source_video_id": "11",
+      "frame": 7,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-11/frame-009.png",
+      "sha256": "a040504ec412f9f4ba0a01e1fa697543bcf5400f011566273fb58016a9c50a2f",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/11_9.png",
+      "source_video_id": "11",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-12/frame-001.png",
+      "sha256": "3166735eae4129d1e9e884f07e40ff4ca81f16a9c5b7bf05ea16205ef88caca3",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/12_1.png",
+      "source_video_id": "12",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-12/frame-003.png",
+      "sha256": "60ae207cb666e31787e84ed0a64d62bc144cfc7b65bfb14bfce31b4b57cdfbbd",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/12_3.png",
+      "source_video_id": "12",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-12/frame-005.png",
+      "sha256": "2d76722a347800fca177e6b735f1a0855b86c8ff161d664e49ecae101406c181",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/12_5.png",
+      "source_video_id": "12",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-12/frame-007.png",
+      "sha256": "94557e793496ee389af19350d42dc851b0cfd726c64c652a2a8cdc1fb228cda4",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/12_7.png",
+      "source_video_id": "12",
+      "frame": 7,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-12/frame-009.png",
+      "sha256": "10820e2f82fcc449bae3b75eba111c5c0ceb1d0571807dd86f025b9dc324f50c",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/12_9.png",
+      "source_video_id": "12",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-13/frame-001.png",
+      "sha256": "f02747f2ff7908386a89d65ad1979d0cb23775de5079dd58c7550792db02bad9",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/13_1.png",
+      "source_video_id": "13",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-13/frame-003.png",
+      "sha256": "d9582d405f98831fd8e24971bb1a79e7953319f644bf4a1d9fde007c55afb449",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/13_3.png",
+      "source_video_id": "13",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-13/frame-005.png",
+      "sha256": "c2785f13b45ca324638fb62477b736b6eb45fdc90eb5cb95bc5d5e926d853167",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/13_5.png",
+      "source_video_id": "13",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-13/frame-007.png",
+      "sha256": "719800e6ab23d7500ee306fb7c9e272283a5dccdb766d2751ec054635a7fd9cb",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/13_7.png",
+      "source_video_id": "13",
+      "frame": 7,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-13/frame-009.png",
+      "sha256": "8649433555804b59771fa10222a760106d1966696fa41bd12008f21c610c96b4",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/13_9.png",
+      "source_video_id": "13",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-14/frame-001.png",
+      "sha256": "1f94bfa9d6c03ee4f62c7136f16eff7b8863a8968702aa973cd4e6725fba813a",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/14_1.png",
+      "source_video_id": "14",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-14/frame-003.png",
+      "sha256": "32ae97d142a6a944c61da67b4e649463705d4a8436e8f8df490422645525e2f6",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/14_3.png",
+      "source_video_id": "14",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-14/frame-005.png",
+      "sha256": "fb6d2b1108c8892530502ce0ec9b6751da5f32990a80ecb638fea3050f5039c1",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/14_5.png",
+      "source_video_id": "14",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-14/frame-007.png",
+      "sha256": "199b25301c151ad689fefdbd380b8cc01dbba815b44de8c62ad7f0ab8020e5f6",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/14_7.png",
+      "source_video_id": "14",
+      "frame": 7,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-14/frame-009.png",
+      "sha256": "c4b801f567f021e7fcfe67ea63b5abe0f2aeed0676d0dad36171128f79acb074",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/14_9.png",
+      "source_video_id": "14",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-15/frame-001.png",
+      "sha256": "8659c9dc3a3282aa41190c52aa6fda84cf2d7c02af8e99a717dbe6a5a0e0cc13",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/15_1.png",
+      "source_video_id": "15",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-15/frame-003.png",
+      "sha256": "241ccac05c89e749267afac6fe420c8eb75936746d99de0e19ce2a744ade51ae",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/15_3.png",
+      "source_video_id": "15",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-15/frame-005.png",
+      "sha256": "e64486ce514ec1848e8ae600be04587c2efd920db2b73b5151a0639fffe440a5",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/15_5.png",
+      "source_video_id": "15",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-15/frame-007.png",
+      "sha256": "494e97e03b88d9fb48370b51717c6b5159824a4de7e73a6f27f0a0d694df49d3",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/15_7.png",
+      "source_video_id": "15",
+      "frame": 7,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-15/frame-009.png",
+      "sha256": "45c5a727092bb46212d025bbfe138e37097ce4d39cd234817b28189b977b62ed",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/15_9.png",
+      "source_video_id": "15",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-16/frame-001.png",
+      "sha256": "9eba93aeec45ec9f920c9a2ebf54528224f57dfeaecaf29c6d74e017d8208fac",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/16_1.png",
+      "source_video_id": "16",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-16/frame-003.png",
+      "sha256": "66893f80d85fdb63ddba46050434e1deb73d52c4050f57ecf2016a623d4810cd",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/16_3.png",
+      "source_video_id": "16",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-16/frame-006.png",
+      "sha256": "d36ab5f2684ac3f12d9bf44eb1a66bc893ab429d4633e427347256a826503193",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/16_6.png",
+      "source_video_id": "16",
+      "frame": 6,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-16/frame-008.png",
+      "sha256": "5be64ae4ad7f343d57bb4232f7d2d4eec361fb7b7599724750897e419cb65cc0",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/16_8.png",
+      "source_video_id": "16",
+      "frame": 8,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-17/frame-001.png",
+      "sha256": "130cfeb20b05ff2e2603bf736a1953a1e15f279ac5c0271c31a05506b1fce632",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/17_1.png",
+      "source_video_id": "17",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-17/frame-003.png",
+      "sha256": "75968dfa30696c23a69d3a5d83b17ac054200263fa901554f89259f1cb7e55ac",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/17_3.png",
+      "source_video_id": "17",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-17/frame-006.png",
+      "sha256": "7b961898d04c68a43128266b6b5fa27380f1b038e5b594630c97fae32434423b",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/17_6.png",
+      "source_video_id": "17",
+      "frame": 6,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-17/frame-008.png",
+      "sha256": "5eeb8172c61cbfa74cada7f259632b9a70293b69ad44e0b6dd436a5359f6ae3f",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/17_8.png",
+      "source_video_id": "17",
+      "frame": 8,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-18/frame-001.png",
+      "sha256": "d5f7cfc364dffb858054b3de66a0375ed36a1be3f2a4b269ff5c8a502909eaae",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/18_1.png",
+      "source_video_id": "18",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-18/frame-003.png",
+      "sha256": "4621b6aa213d070fb32069e970f3f595f92bc685acc87f5738bd6a4332126fd7",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/18_3.png",
+      "source_video_id": "18",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-18/frame-006.png",
+      "sha256": "daf33e280950da6d37ef06e59d966d862e15d809d95d8dfc492df7897c0b6118",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/18_6.png",
+      "source_video_id": "18",
+      "frame": 6,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-18/frame-008.png",
+      "sha256": "fefc68a166b1d49e265e842fb09575e15836edf32406d02fc27f865404abd9d2",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/18_8.png",
+      "source_video_id": "18",
+      "frame": 8,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-19/frame-001.png",
+      "sha256": "383d8458cd955929a5e0b18ba046e4ced7db990d904753677e2ada8193d15711",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/19_1.png",
+      "source_video_id": "19",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-19/frame-003.png",
+      "sha256": "1a72bf052e093bea94495c08302f889d38eedc56b9e379086d3904c310ccd7ba",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/19_3.png",
+      "source_video_id": "19",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-19/frame-006.png",
+      "sha256": "86abc935727fb01e901374021339175d73e5095d7edbbe029c80def0575136db",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/19_6.png",
+      "source_video_id": "19",
+      "frame": 6,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-19/frame-008.png",
+      "sha256": "903669fac699e4f09da52642df97b7078b208c05749dab201b8e7e4cddcb16a1",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/19_8.png",
+      "source_video_id": "19",
+      "frame": 8,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-20/frame-001.png",
+      "sha256": "cba171d0610339d06225c7537793878ebceac5ad120d20e8c89442b6d5f9f94e",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/20_1.png",
+      "source_video_id": "20",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-20/frame-003.png",
+      "sha256": "f9821f0ee98b84ea779d4625adc95b68ec790e40c20da3e2822ecfd018c1a9e7",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/20_3.png",
+      "source_video_id": "20",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-20/frame-006.png",
+      "sha256": "bcdf4041bd27a4172d21c214e9aa2f3d849b3b22f79b812b7ee1a14a90c4f6f6",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/20_6.png",
+      "source_video_id": "20",
+      "frame": 6,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-20/frame-008.png",
+      "sha256": "89e25375cb7de72e73c3aa28d1208a5e31536d617e3ad61b2539a62ce9f1fbe8",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/20_8.png",
+      "source_video_id": "20",
+      "frame": 8,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-21/frame-001.png",
+      "sha256": "9af856691a180931cbd462c2787f07feed508aaf91eefcddd75d0ea38ba9c111",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/21_1.png",
+      "source_video_id": "21",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-21/frame-003.png",
+      "sha256": "96bb9e4103724a2de0f0654015b032690bb583aa413735c612c01423f343c6ba",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/21_3.png",
+      "source_video_id": "21",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-21/frame-006.png",
+      "sha256": "0a25c4d51d5c1cfa8c6f17a22a1d1fc11ce5126034584ba35ac9f12770c4d722",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/21_6.png",
+      "source_video_id": "21",
+      "frame": 6,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-21/frame-008.png",
+      "sha256": "47fc5d2c30eb21b3d3dbdfaae0fb61061a3f1aad9844ecb55ef1e30fdbbadd5e",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/21_8.png",
+      "source_video_id": "21",
+      "frame": 8,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-22/frame-001.png",
+      "sha256": "e50406a334e036f54142cd118c1e47d3e4f4c014e96ab25073413f2318589d1b",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/22_1.png",
+      "source_video_id": "22",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-22/frame-003.png",
+      "sha256": "cdfad020dd72c6c0e25e32ca0af0a49e3d8ceb13a5d6de687da53bc477b3b0bb",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/22_3.png",
+      "source_video_id": "22",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-22/frame-006.png",
+      "sha256": "fc1508d414b31b569ec3e9c6e362fb8137a52835178d87a4a46669f3558e45a3",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/22_6.png",
+      "source_video_id": "22",
+      "frame": 6,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-22/frame-008.png",
+      "sha256": "74c9bf7dad097beb6b67654e7648c069011a69db34854ec4fd8c9ff97ee5074d",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/22_8.png",
+      "source_video_id": "22",
+      "frame": 8,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-23/frame-001.png",
+      "sha256": "2671119bdfc59ba8250d45b7b58b2b31fa2d8a69a519af264cf7076057631418",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/23_1.png",
+      "source_video_id": "23",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-23/frame-003.png",
+      "sha256": "5c4846d58f4b5419fefc9c8563a9c5b9c5464bb4a8e6cb99cf5d1dd5c6364c99",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/23_3.png",
+      "source_video_id": "23",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-23/frame-006.png",
+      "sha256": "042869c2e8fb3cac7dcdec4e64f359f2b5f18041d322d166d4791f45ba57d1e0",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/23_6.png",
+      "source_video_id": "23",
+      "frame": 6,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-23/frame-008.png",
+      "sha256": "fc2169d10d3c8d30168b87fd6fb0390b892688a716c20789e842c87c722b5f55",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/23_8.png",
+      "source_video_id": "23",
+      "frame": 8,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-24/frame-001.png",
+      "sha256": "39c0ec4191935072be1f0737d641f1f9c07d8bea702a5bfc7edb8ec71e2920ad",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/24_1.png",
+      "source_video_id": "24",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-24/frame-003.png",
+      "sha256": "c3f1d8b17a47b02808aff5718b4fd3394d7200863fe292dde39f8daae2d766c3",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/24_3.png",
+      "source_video_id": "24",
+      "frame": 3,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-24/frame-006.png",
+      "sha256": "ce1e7a16ca4e2903023150132087f89ff1296b9cd21cb85f46379b96605b29c4",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/24_6.png",
+      "source_video_id": "24",
+      "frame": 6,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-24/frame-008.png",
+      "sha256": "5ec80b435d515d7abf19772451c913469669a7d1d2cc98d5a2c7026d2403ece7",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_train/24_8.png",
+      "source_video_id": "24",
+      "frame": 8,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-28/frame-001.png",
+      "sha256": "efde90d1aea927b5241046d210a12af4853e76aefec33b63bfbd6fc6e876a232",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/28_1.png",
+      "source_video_id": "28",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-28/frame-005.png",
+      "sha256": "60875028fb6b7f6dc57fd763f8912c26c08c39ee067ad1048e737c3b3f4d2b5f",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/28_5.png",
+      "source_video_id": "28",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-28/frame-009.png",
+      "sha256": "bf8590698145158f334eae07c534d0066a761333aa741f6f5af787c411549638",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/28_9.png",
+      "source_video_id": "28",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-28/frame-013.png",
+      "sha256": "fdc68177ff3e6ffdf66568037370a44853faad81fe390d497c9e8733dae7e318",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/28_13.png",
+      "source_video_id": "28",
+      "frame": 13,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-29/frame-001.png",
+      "sha256": "8e74fb36dae4a6a7e0e23dba954906c61d5ecc7479814204e0a5fa70642a64b4",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/29_1.png",
+      "source_video_id": "29",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-29/frame-005.png",
+      "sha256": "9b8ceb195f6438fbfde36ce7f66084d2a7c3971857cbe84a204768fadda01bf8",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/29_5.png",
+      "source_video_id": "29",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-29/frame-009.png",
+      "sha256": "32571a8b5b1b5a12b7fabfb49509b3abbeb12f7392a1cf07eb14d20ea78836a9",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/29_9.png",
+      "source_video_id": "29",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-29/frame-013.png",
+      "sha256": "5732c279b9d018038c4f92ad4ee4d1e8ed6f31415de755165f32b58846f44e0c",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/29_13.png",
+      "source_video_id": "29",
+      "frame": 13,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-30/frame-001.png",
+      "sha256": "5d9515378e247a6e1e6887d55d1f84e793b9d75f48fe4c8937dd179c05bffb2c",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/30_1.png",
+      "source_video_id": "30",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-30/frame-005.png",
+      "sha256": "b99a9ac85812c1438a850b3f15edf116fdd2d72c084e8d1523f72a1dd12c3928",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/30_5.png",
+      "source_video_id": "30",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-30/frame-009.png",
+      "sha256": "9ccafc88d59ad0c25fb8d9966b18c796f78b8f4a0fa1b812a0037e5eed7986a9",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/30_9.png",
+      "source_video_id": "30",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-30/frame-013.png",
+      "sha256": "27b305abbe9fead61fa1cacd3063dad1479700d96117ec096e5c1a751e8e122c",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/30_13.png",
+      "source_video_id": "30",
+      "frame": 13,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-31/frame-001.png",
+      "sha256": "c9b4be772b89ea0871ea5c67c6d4385c9484d0a5621841840753798565b5b2b4",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/31_1.png",
+      "source_video_id": "31",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-31/frame-005.png",
+      "sha256": "8aca9e851d2675d44df60082ab2f2d3b19c7d8a267bc75b5d5ee3a04aac59849",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/31_5.png",
+      "source_video_id": "31",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-31/frame-009.png",
+      "sha256": "a4c2e549eccb3d5520692e434d7b643e5f7117b8e249976be670e0516e0a3dba",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/31_9.png",
+      "source_video_id": "31",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-31/frame-013.png",
+      "sha256": "bb110464faf522742b24a95643f51e925ab6b52863e6095da4a427fcb4e44053",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/31_13.png",
+      "source_video_id": "31",
+      "frame": 13,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-32/frame-001.png",
+      "sha256": "6c48840d101bd3c26f55deb1c00c7dbb0a95a8b29774f5c461cf0d467aa71a14",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/32_1.png",
+      "source_video_id": "32",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-32/frame-005.png",
+      "sha256": "450e62811ce4439b0be6c21196ef089cc31e6af414de5777b5fd58b15a11a6e9",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/32_5.png",
+      "source_video_id": "32",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-32/frame-009.png",
+      "sha256": "99d21668dc167659d85201486b1f8dae8c3ce84099e2d1c5d789fcc21dc64b1e",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/32_9.png",
+      "source_video_id": "32",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-32/frame-013.png",
+      "sha256": "4685d43d3bddedcabcea5c3e0c5756844a792123c9189fb84e378403a68ad7e3",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/32_13.png",
+      "source_video_id": "32",
+      "frame": 13,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-33/frame-001.png",
+      "sha256": "4a965cb6fb1c2ea658fa38d06010b7dfb2c07c872333b644861254962254b27c",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/33_1.png",
+      "source_video_id": "33",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-33/frame-005.png",
+      "sha256": "f59e20ea85e1a085a5b9954ac100a3a5b06b254cd1a43eb18d867e6d134478af",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/33_5.png",
+      "source_video_id": "33",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-33/frame-009.png",
+      "sha256": "a21d8f8cead72ccc90d220c3486126547531a57243d3b8758c075cf2c01c910d",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/33_9.png",
+      "source_video_id": "33",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-33/frame-013.png",
+      "sha256": "2b3d929d92f383afcad652f479466074b569ea4f619c58f1bf8cdbfc58501d1c",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/33_13.png",
+      "source_video_id": "33",
+      "frame": 13,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-34/frame-001.png",
+      "sha256": "bf326941f30c61011df2206bc6dd76e1e8f88194f7537eaffe91de33dca17ec5",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/34_1.png",
+      "source_video_id": "34",
+      "frame": 1,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-34/frame-005.png",
+      "sha256": "031fdbb8d414d0005080b1b1824998b38cd4322c99afade7fa90c7874692a8e4",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/34_5.png",
+      "source_video_id": "34",
+      "frame": 5,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-34/frame-009.png",
+      "sha256": "e75d80da3c2ae31a568e2a766c3d9fdc0f191ea1c41131228dd841bff21a1359",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/34_9.png",
+      "source_video_id": "34",
+      "frame": 9,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    },
+    {
+      "media_ref": "ut-austin-v1/video-34/frame-013.png",
+      "sha256": "2d6cb90f585753016d0d11431e0da4742934bb6e54adda050c648420a3ba0e39",
+      "archive_member": "fretboard_dataset/fretboard_dataset/fretboard_frames_test/34_13.png",
+      "source_video_id": "34",
+      "frame": 13,
+      "participant": null,
+      "split": "unassigned",
+      "review_status": "unlabeled"
+    }
+  ]
+}

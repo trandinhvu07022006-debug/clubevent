@@ -1,0 +1,30 @@
+:root { color-scheme: light dark; font: 100%/1.5 system-ui, sans-serif; --border: #78828a; }
+body { background: Canvas; color: CanvasText; margin: 0; }
+main { max-width: 1440px; margin: auto; padding: 1rem clamp(.75rem, 3vw, 2.5rem); }
+header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+h1 { font-size: clamp(1.3rem, 3vw, 1.9rem); margin: 0; }
+h2 { font-size: 1.05rem; margin: .7rem 0; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+section { border: 1px solid var(--border); border-radius: .65rem; padding: 1rem; min-width: 0; }
+nav, .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
+button, input, select { font: inherit; box-sizing: border-box; max-width: 100%; }
+button { cursor: pointer; padding: .38rem .65rem; border: 1px solid var(--border); border-radius: .35rem; }
+button[aria-pressed="true"], button[type="submit"] { color: white; background: #176554; }
+button:disabled { cursor: default; }
+label { display: block; min-width: 0; }
+.fields label input:not([type="checkbox"]), .fields label select, #image { display: block; width: 100%; margin-top: .2rem; }
+.fields { display: grid; gap: .5rem .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wide { grid-column: 1 / -1; }
+canvas { display: block; width: 100%; height: auto; background: #182126; border-radius: .35rem; margin: .6rem 0; }
+#photo { cursor: crosshair; }
+fieldset, details { border: 1px solid var(--border); border-radius: .35rem; margin: .75rem 0; min-width: 0; }
+details { padding: .5rem; }
+fieldset p { margin-bottom: .25rem; }
+.layers label { display: inline-block; margin-inline-end: .65rem; }
+.stages { margin-top: .65rem; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin-block: .6rem; }
+th, td { text-align: start; padding: .35rem; border-bottom: 1px solid var(--border); vertical-align: top; font-size: .82rem; }
+[hidden] { display: none !important; }
+#notice:empty, #detection:empty, #verdict:empty { display: none; }
+@media (max-width: 850px) { .workspace { grid-template-columns: minmax(0, 1fr); } }

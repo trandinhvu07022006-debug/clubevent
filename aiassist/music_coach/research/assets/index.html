@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="research-token" content="__LAB_TOKEN__">
+  <title>KMG Music Coach · CV Research</title>
+  <link rel="stylesheet" href="/lab.css">
+  <script src="/lab.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>KMG Music Coach · CV Research</h1>
+    <nav aria-label="Công cụ nghiên cứu">
+      <button type="button" id="debug-tab" aria-pressed="true">CV Debug Mode</button>
+      <button type="button" id="dataset-tab" aria-pressed="false">Dataset Lab</button>
+    </nav>
+  </header>
+  <div class="workspace">
+    <section class="preview" aria-label="Vùng đánh dấu ảnh">
+      <label>Ảnh guitar <input type="file" id="image" accept="image/png,image/jpeg,image/webp"></label>
+      <canvas id="photo" hidden aria-label="Ảnh để gán mốc"></canvas>
+      <fieldset id="markers" disabled>
+        <legend>Đánh dấu trên ảnh</legend>
+        <div class="toolbar">
+          <label>Loại mốc
+            <select id="marker">
+              <option value="corners">Bốn mốc cần đàn</option>
+              <option value="wires">Hai thanh ngăn trong</option>
+              <option value="tip">Đầu ngón</option>
+              <option value="contact">Điểm tiếp xúc</option>
+            </select>
+          </label>
+          <button type="button" id="undo">Xóa mốc cuối</button>
+        </div>
+        <p id="marker-hint" aria-live="polite"></p>
+      </fieldset>
+      <label>Hợp âm mục tiêu
+        <select id="target"><option>C</option><option>D</option><option>E</option><option>G</option><option>A</option><option>Am</option><option>Dm</option><option>Em</option></select>
+      </label>
+      <p id="notice" role="status"></p>
+    </section>
+    <section id="debug-panel" aria-labelledby="debug-tab">
+      <div class="toolbar">
+        <label>Đầu ngón
+          <select id="source"><option value="detect">MediaPipe</option><option value="manual">Nhãn tay</option></select>
+        </label>
+        <label>Ánh xạ
+          <select id="method"><option value="A">Hình học baseline</option><option value="C">Hiệu chỉnh thanh ngăn</option></select>
+        </label>
+      </div>
+      <label>Ô dây/ngăn để đối chiếu riêng
+        <input id="manual-cells" type="text" placeholder="2/1, 4/2, 5/3">
+      </label>
+      <div class="toolbar stages">
+        <button type="button" id="detect">Phát hiện bàn tay</button>
+        <button type="button" id="project">Chiếu đầu ngón</button>
+        <button type="button" id="compare">Đối chiếu thế bấm</button>
+      </div>
+      <fieldset class="layers">
+        <legend>Lớp hiển thị</legend>
+        <label><input type="checkbox" id="layer-hand" checked> 21 mốc và hộp bàn tay</label>
+        <label><input type="checkbox" id="layer-grid" checked> Lưới dây và ngăn</label>
+        <label><input type="checkbox" id="layer-tip" checked> Quyết định từng đầu ngón</label>
+      </fieldset>
+      <p id="detection" role="status"></p>
+      <h2>Mặt phẳng cần đàn</h2>
+      <canvas id="rectified" width="520" height="200" hidden aria-label="Lưới cần đàn sau phép chiếu"></canvas>
+      <div class="table-wrap">
+        <table id="trace" hidden>
+          <thead><tr><th>Ngón</th><th>Ảnh (x, y)</th><th>Phép chiếu (u, v)</th><th>Khoảng cách dây 6 → 1</th><th>Quyết định</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p id="verdict" role="status"></p>
+    </section>
+    <section id="dataset-panel" aria-labelledby="dataset-tab" hidden>
+      <form id="annotation">
+        <div class="fields">
+          <label>Mã ảnh <input name="sample_key" required pattern="[a-zA-Z0-9_\-]+" maxlength="96"></label>
+          <label>Mã người chơi <input name="subject_code" required pattern="[a-zA-Z0-9_\-]+" maxlength="64"></label>
+          <label>Mã phiên ghi hình <input name="session_id" required pattern="[a-zA-Z0-9_\-]+" maxlength="64"></label>
+          <label>Nhóm dữ liệu <select name="split"><option>train</option><option>validation</option><option>test</option></select></label>
+          <label class="wide">Khóa ảnh trong kho riêng <input name="media_ref" required maxlength="255"></label>
+          <label>Số tay quan sát
+            <select name="hand_count"><option value="unknown">Chưa rõ</option><option value="none">Không có</option>
+              <option value="one">Một</option><option value="multiple">Nhiều</option></select>
+          </label>
+          <label>Mức che khuất của ảnh <select name="visibility" data-visibility></select></label>
+          <label>Mã thế bấm mục tiêu <input name="voicing_code" placeholder="baseline-open" required maxlength="64"></label>
+          <label>Nhãn chuyên môn
+            <select name="verdict"><option value="unknown">Chưa xác nhận</option><option value="correct">Đúng</option>
+              <option value="incorrect">Sai</option></select>
+          </label>
+        </div>
+        <fieldset>
+          <legend>Đầu ngón và tiếp xúc</legend>
+          <div class="fields">
+            <label>Ngón đang đánh dấu
+              <select id="finger"><option value="4">Cái</option><option value="8" selected>Trỏ</option><option value="12">Giữa</option>
+                <option value="16">Áp út</option><option value="20">Út</option></select>
+            </label>
+            <label>Độ rõ của ngón <select id="finger-visibility" data-visibility></select></label>
+            <label>Tiếp xúc
+              <select id="contact-state"><option value="unknown">Chưa xác định</option><option value="pressed">Đang bấm</option>
+                <option value="released">Không bấm</option></select>
+            </label>
+            <label>Dây <input type="number" id="string" min="1" max="6"></label>
+            <label>Ngăn <input type="number" id="fret" min="1" max="24"></label>
+          </div>
+          <p id="finger-points"></p>
+          <label><input type="checkbox" name="contact_labels_complete"> Đã xác nhận tiếp xúc của cả bốn ngón chấm</label>
+        </fieldset>
+        <details>
+          <summary>Xác nhận độc lập của chuyên môn</summary>
+          <label><input type="checkbox" name="reviewed"> Đã đối chiếu nhãn thủ công với bằng chứng độc lập</label>
+          <div class="fields">
+            <label>Mã người duyệt <input name="reviewer_id" maxlength="64"></label>
+            <label>Ngày duyệt <input type="date" name="review_date"></label>
+          </div>
+        </details>
+        <div class="toolbar">
+          <label>Nạp nhãn JSON của ảnh này <input type="file" id="load-label" accept="application/json,.json"></label>
+          <button type="submit" id="save">Lưu nhãn JSON</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</main>
+</body>
+</html>
