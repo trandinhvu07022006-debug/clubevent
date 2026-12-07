@@ -89,8 +89,16 @@
         <div class="col-md-4">
           <label class="form-label small fw-semibold">Ban liên quan</label>
           <select name="department_id" class="form-select form-select-sm" {% if not can_make %}required{% endif %}>
-            {% if can_make %}<option value="">— Toàn CLB —</option>{% for d in departments %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}
-            {% else %}{% for d in proposable_depts %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}{% endif %}
+            {% if can_make %}
+              <option value="">— Toàn CLB —</option>
+              {% for d in departments %}
+                <option value="{{ d.pk }}">{{ d.name }}</option>
+              {% endfor %}
+            {% else %}
+              {% for d in proposable_depts %}
+                <option value="{{ d.pk }}">{{ d.name }}</option>
+              {% endfor %}
+            {% endif %}
           </select>
         </div>
         {% if club_events %}
@@ -112,7 +120,13 @@
       <form method="post" enctype="multipart/form-data" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="record_contribution">
-        <div class="col-12"><select name="member_id" class="form-select form-select-sm" required>{% for m in active_members %}<option value="{{ m.pk }}">{{ m.public_name }} (@{{ m.username }})</option>{% endfor %}</select></div>
+        <div class="col-12">
+          <select name="member_id" class="form-select form-select-sm" required>
+            {% for m in active_members %}
+              <option value="{{ m.pk }}">{{ m.public_name }} (@{{ m.username }})</option>
+            {% endfor %}
+          </select>
+        </div>
         <div class="col-6"><input name="period_label" class="form-control form-control-sm" placeholder="Kỳ quỹ, vd 2026-HK1"></div>
         <div class="col-6"><input name="amount" type="number" min="1" class="form-control form-control-sm" placeholder="Số tiền" required></div>
         <div class="col-12"><input name="title" class="form-control form-control-sm" placeholder="Khoản đóng góp"></div>
