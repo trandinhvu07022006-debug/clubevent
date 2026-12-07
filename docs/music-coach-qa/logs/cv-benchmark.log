@@ -1,0 +1,155 @@
+MediaPipe import (ms): 834.38
+Python: 3.12.16 MediaPipe: 0.10.21
+Checkpoint SHA-256: fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1
+.\.local-pilot\venv\music-coach\runtime\Scripts\python.exe : INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+At line:2 char:296
++ ... hmark.log'; .\.local-pilot\venv\music-coach\runtime\Scripts\python.ex ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO: Created T...legate for CPU.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+W0000 00:00:1796645392.026781   11344 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645392.053261   11344 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645392.106511   10872 landmark_projection_calculator.cc:186] Using NORM_RECT without IMAGE_DIMENSIONS
+is only supported for the square ROI. Provide IMAGE_DIMENSIONS or use PROJECTION_MATRIX.
+{"api_ms": 151.1383, "api_status": 200, "candidates": 1, "extra": [{"fret": 1, "string": 6}], "hands": [21], "id": "01", "infer_ms": 52.2618, "init_ms": 74.5048, "missing": [{"fret": 2, "string": 4}, {"fret": 2, "string": 3}, {"fret": 2, "string": 2}], "target": "A", "verdict": "position_difference"}
+W0000 00:00:1796645392.186288    7768 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645392.213463    7768 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 156.0896, "api_status": 200, "candidates": 3, "extra": [{"fret": 3, "string": 2}], "hands": [21], "id": "02", "infer_ms": 52.6492, "init_ms": 57.4642, "missing": [{"fret": 2, "string": 3}], "target": "Am", "verdict": "position_difference"}
+W0000 00:00:1796645392.322050    7212 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645392.350056    7212 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 130.7863, "api_status": 200, "candidates": 2, "extra": [{"fret": 2, "string": 5}], "hands": [21], "id": "03", "infer_ms": 51.1627, "init_ms": 57.4867, "missing": [{"fret": 2, "string": 4}, {"fret": 1, "string": 2}], "target": "C", "verdict": "position_difference"}
+W0000 00:00:1796645392.467651   19712 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645392.494118   19712 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 114.9066, "api_status": 200, "candidates": 0, "extra": [], "hands": [], "id": "04", "infer_ms": 27.215, "init_ms": 56.1579, "missing": [], "target": "D", "verdict": "insufficient_evidence"}
+W0000 00:00:1796645392.595013   18336 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645392.621331   18336 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 147.6368, "api_status": 200, "candidates": 0, "extra": [], "hands": [21], "id": "05", "infer_ms": 51.6439, "init_ms": 55.6923, "missing": [{"fret": 2, "string": 3}, {"fret": 3, "string": 2}, {"fret": 1, "string": 1}], "target": "Dm", "verdict": "insufficient_evidence"}
+W0000 00:00:1796645392.753353    9832 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645392.784537    9832 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 135.33, "api_status": 200, "candidates": 0, "extra": [], "hands": [], "id": "06", "infer_ms": 27.0899, "init_ms": 63.2205, "missing": [], "target": "E", "verdict": "insufficient_evidence"}
+W0000 00:00:1796645392.884521    7256 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645392.916480   14352 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 127.0396, "api_status": 200, "candidates": 0, "extra": [], "hands": [], "id": "07", "infer_ms": 27.1559, "init_ms": 68.9941, "missing": [], "target": "Em", "verdict": "insufficient_evidence"}
+W0000 00:00:1796645393.027444   10296 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645393.058980   14392 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 166.2203, "api_status": 200, "candidates": 1, "extra": [], "hands": [21], "id": "08", "infer_ms": 54.5431, "init_ms": 68.8308, "missing": [{"fret": 3, "string": 6}, {"fret": 2, "string": 5}], "target": "G", "verdict": "insufficient_evidence"}
+W0000 00:00:1796645393.160201    5188 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645393.186575    5188 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_status": null, "hands": [], "id": "09", "infer_ms": 40.0333, "init_ms": 56.4398, "target": "C", "verdict": null}
+W0000 00:00:1796645393.294200    5956 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645393.321364   16168 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 116.5606, "api_status": 200, "candidates": 0, "extra": [], "hands": [], "id": "10", "infer_ms": 27.5786, "init_ms": 64.3263, "missing": [], "target": "A", "verdict": "insufficient_evidence"}
+W0000 00:00:1796645393.422113   11068 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645393.448770   11068 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 147.926, "api_status": 200, "candidates": 2, "extra": [], "hands": [21], "id": "11", "infer_ms": 52.3416, "init_ms": 56.2943, "missing": [{"fret": 2, "string": 2}], "target": "A", "verdict": "insufficient_evidence"}
+W0000 00:00:1796645393.564549    7324 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645393.592948    9096 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 115.8866, "api_status": 200, "candidates": 0, "extra": [], "hands": [], "id": "12", "infer_ms": 27.771, "init_ms": 67.1423, "missing": [], "target": "Am", "verdict": "insufficient_evidence"}
+W0000 00:00:1796645393.683977    3940 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645393.710997    3940 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 139.1428, "api_status": 200, "candidates": 2, "extra": [{"fret": 3, "string": 4}, {"fret": 2, "string": 3}], "hands": [21], "id": "13", "infer_ms": 52.6489, "init_ms": 56.0217, "missing": [{"fret": 3, "string": 5}, {"fret": 2, "string": 4}, {"fret": 1, "string": 2}], "target": "C", "verdict": "position_difference"}
+W0000 00:00:1796645393.844313   10224 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645393.875281   10224 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 135.0723, "api_status": 200, "candidates": 0, "extra": [], "hands": [], "id": "14", "infer_ms": 27.3369, "init_ms": 65.5357, "missing": [], "target": "D", "verdict": "insufficient_evidence"}
+W0000 00:00:1796645393.957483    7456 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645393.994093    7456 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_status": null, "hands": [21], "id": "15", "infer_ms": 61.7107, "init_ms": 73.5299, "target": "D", "verdict": null}
+W0000 00:00:1796645394.119189    9620 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645394.147319   11080 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 144.399, "api_status": 200, "candidates": 1, "extra": [], "hands": [21], "id": "16", "infer_ms": 58.6807, "init_ms": 62.3251, "missing": [{"fret": 3, "string": 2}, {"fret": 2, "string": 1}], "target": "D", "verdict": "insufficient_evidence"}
+W0000 00:00:1796645394.270820   12192 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645394.301878   12192 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 149.007, "api_status": 200, "candidates": 3, "extra": [{"fret": 2, "string": 3}, {"fret": 1, "string": 3}], "hands": [21], "id": "17", "infer_ms": 55.7347, "init_ms": 68.3904, "missing": [{"fret": 2, "string": 5}], "target": "Em", "verdict": "position_difference"}
+W0000 00:00:1796645394.418836    2456 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645394.448219    9092 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 136.3577, "api_status": 200, "candidates": 0, "extra": [], "hands": [], "id": "18", "infer_ms": 51.7022, "init_ms": 62.5563, "missing": [], "target": "G", "verdict": "insufficient_evidence"}
+W0000 00:00:1796645394.550521   14076 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645394.576681   10700 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_status": null, "hands": [], "id": "19", "infer_ms": 27.6827, "init_ms": 58.271, "target": "G", "verdict": null}
+W0000 00:00:1796645394.658991    1424 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645394.689501    1424 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 135.03, "api_status": 200, "candidates": 4, "extra": [{"fret": 3, "string": 5}, {"fret": 1, "string": 3}], "hands": [21], "id": "20", "infer_ms": 51.8922, "init_ms": 62.7547, "missing": [{"fret": 3, "string": 6}], "target": "G", "verdict": "position_difference"}
+W0000 00:00:1796645394.812510   19984 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645394.846782   19984 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 152.7047, "api_status": 200, "candidates": 2, "extra": [{"fret": 2, "string": 2}, {"fret": 1, "string": 1}], "hands": [21], "id": "21", "infer_ms": 51.8455, "init_ms": 70.0666, "missing": [{"fret": 3, "string": 5}, {"fret": 2, "string": 4}, {"fret": 1, "string": 2}], "target": "C", "verdict": "position_difference"}
+W0000 00:00:1796645394.951769   20336 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645394.984170   20336 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_status": null, "hands": [], "id": "22", "infer_ms": 55.7301, "init_ms": 68.2965, "target": "G", "verdict": null}
+W0000 00:00:1796645395.087494   10984 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645395.113852   10984 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_status": null, "hands": [21], "id": "23", "infer_ms": 51.5772, "init_ms": 57.7065, "target": "G", "verdict": null}
+W0000 00:00:1796645395.239023   17344 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645395.265929   16164 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 156.8937, "api_status": 200, "candidates": 2, "extra": [], "hands": [21], "id": "24", "infer_ms": 58.0277, "init_ms": 58.301, "missing": [{"fret": 2, "string": 4}, {"fret": 2, "string": 2}], "target": "A", "verdict": "insufficient_evidence"}
+W0000 00:00:1796645395.377493   12292 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645395.406685   19148 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_status": null, "hands": [21], "id": "25", "infer_ms": 52.546, "init_ms": 62.9187, "target": "E", "verdict": null}
+W0000 00:00:1796645395.514928    8640 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645395.541634    8640 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_ms": 131.9089, "api_status": 200, "candidates": 2, "extra": [], "hands": [21], "id": "26", "infer_ms": 52.0064, "init_ms": 57.4561, "missing": [{"fret": 2, "string": 5}, {"fret": 1, "string": 3}], "target": "E", "verdict": "insufficient_evidence"}
+W0000 00:00:1796645395.644242    8564 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645395.669788    8564 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+{"api_status": null, "hands": [], "id": "27", "infer_ms": 27.8008, "init_ms": 56.0228, "target": "Em", "verdict": null}
+Hand counts: [(0, 11), (1, 16)]
+Landmark counts: [(21, 16)]
+API status: [(200, 20)]
+API verdicts: [('insufficient_evidence', 13), ('position_difference', 7)]
+init_ms {"n": 27, "p50_ms": 62.56, "p95_ms": 73.53, "max_ms": 74.5}
+infer_ms {"n": 27, "p50_ms": 51.85, "p95_ms": 58.68, "max_ms": 61.71}
+api_ms {"n": 20, "p50_ms": 137.75, "p95_ms": 156.89, "max_ms": 166.22}

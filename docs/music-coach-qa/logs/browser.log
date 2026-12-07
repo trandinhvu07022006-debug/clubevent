@@ -1,0 +1,31 @@
+Chrome version: 158.0.8127.108
+.\.local-pilot\venv\music-coach\runtime\Scripts\python.exe : INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+At line:2 char:462
++ ... owser.log'; .\.local-pilot\venv\music-coach\runtime\Scripts\python.ex ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO: Created T...legate for CPU.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+W0000 00:00:1796645354.772500   10716 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645354.801785   10716 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645354.857940   10716 landmark_projection_calculator.cc:186] Using NORM_RECT without IMAGE_DIMENSIONS
+is only supported for the square ROI. Provide IMAGE_DIMENSIONS or use PROJECTION_MATRIX.
+1280x900 light: HTTP 200; position_difference; no overflow or JS/CSP/HTTP error
+W0000 00:00:1796645355.900562    7772 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645355.931056    7312 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+1280x900 dark: HTTP 200; position_difference; no overflow or JS/CSP/HTTP error
+W0000 00:00:1796645357.335008   19844 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645357.364238   11236 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+375x812 light: HTTP 200; position_difference; no overflow or JS/CSP/HTTP error
+W0000 00:00:1796645358.515050   18884 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796645358.553061   16616 inference_feedback_manager.cc:114] Feedback manager requires a model with a
+single signature inference. Disabling support for feedback tensors.
+375x812 dark: HTTP 200; position_difference; no overflow or JS/CSP/HTTP error

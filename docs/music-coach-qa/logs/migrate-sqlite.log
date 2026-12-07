@@ -1,0 +1,93 @@
+manage.py check --settings=config.settings_test
+System check identified no issues (0 silenced).
+manage.py makemigrations --check --dry-run --settings=config.settings_test
+No changes detected
+manage.py shell -c --settings=config.settings_test
+114 objects imported automatically (use -v 2 for details).
+
+Database backend: sqlite
+Operations to perform:
+  Apply all migrations: accounts, admin, aiassist, auth, contenttypes, evaluations, events, feedback, finance, music_coach_data, notifications, operations, organization, organizing, pages, programs, public_portal, recruitment, registrations, sessions, social
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying accounts.0001_initial... OK
+  Applying accounts.0002_user_uniq_user_email_ci... OK
+  Applying accounts.0003_alter_user_role... OK
+  Applying accounts.0004_user_affiliation_school... OK
+  Applying accounts.0005_email_otp... OK
+  Applying accounts.0006_email_canonical... OK
+  Applying accounts.0007_accountstatushistory_emailverificationtoken_and_more... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying aiassist.0001_initial... OK
+  Applying aiassist.0002_alter_aipromptprofile_task_key... OK
+  Applying aiassist.0003_scrub_existing_logs... OK
+  Applying aiassist.0004_telemetry_fields... OK
+  Applying aiassist.0005_scrub_internal_event_logs... OK
+  Applying aiassist.0006_clubknowledge_visibility... OK
+  Applying aiassist.0007_rc1_security_hardening... OK
+  Applying aiassist.0008_clubknowledge_approval_status_and_more... OK
+  Applying events.0001_initial... OK
+  Applying events.0002_event_budget_event_category_event_ends_at_and_more... OK
+  Applying events.0003_event_require_id_check... OK
+  Applying events.0004_event_visibility... OK
+  Applying organization.0001_initial... OK
+  Applying evaluations.0001_initial... OK
+  Applying evaluations.0002_phase6_query_indexes... OK
+  Applying feedback.0001_initial... OK
+  Applying organizing.0001_initial... OK
+  Applying organizing.0002_expense... OK
+  Applying organizing.0003_task_general_priority_created_by... OK
+  Applying organizing.0004_department_and_task_reminders... OK
+  Applying organizing.0005_alter_expense_receipt... OK
+  Applying organizing.0006_alter_expense_created_by_alter_expense_paid_by... OK
+  Applying operations.0001_initial... OK
+  Applying operations.0002_phase6_query_indexes... OK
+  Applying finance.0001_initial... OK
+  Applying finance.0002_phase6_query_indexes... OK
+  Applying finance.0003_alter_financialtransaction_club_event_and_more... OK
+  Applying music_coach_data.0001_initial... OK
+  Applying notifications.0001_initial... OK
+  Applying notifications.0002_alter_notification_options_alter_notification_kind... OK
+  Applying notifications.0003_task_due_kind... OK
+  Applying notifications.0004_alter_notification_kind... OK
+  Applying notifications.0005_alter_notification_kind... OK
+  Applying notifications.0006_alter_notification_kind_notificationpreference_and_more... OK
+  Applying organizing.0007_eventpostmortem... OK
+  Applying pages.0001_initial... OK
+  Applying pages.0002_seed_board_2026_2027... OK
+  Applying programs.0001_initial... OK
+  Applying public_portal.0001_initial... OK
+  Applying recruitment.0001_initial... OK
+  Applying registrations.0001_initial... OK
+  Applying registrations.0002_ticket_booking_ref_waitlistentry... OK
+  Applying registrations.0003_fill_booking_ref... OK
+  Applying registrations.0004_tickettransfer... OK
+  Applying sessions.0001_initial... OK
+  Applying social.0001_initial... OK
+{'instruments': 4, 'chords': 30, 'errors': 15, 'exercises': 30, 'metrics': 10, 'datasets': 7, 'models': 3, 'voicings': 60, 'positions': 360}
+Dry run: catalog validated; no database changes.
+{'instruments': 4, 'chords': 30, 'errors': 15, 'exercises': 30, 'metrics': 10, 'datasets': 7, 'models': 3, 'voicings': 60, 'positions': 360}
+Created 519; retained 0. No user records or media seeded.
+{'instruments': 4, 'chords': 30, 'errors': 15, 'exercises': 30, 'metrics': 10, 'datasets': 7, 'models': 3, 'voicings': 60, 'positions': 360}
+Created 0; retained 519. No user records or media seeded.
+Model counts: {"AnalysisError": 0, "AnalysisResult": 0, "Chord": 30, "Dataset": 7, "DatasetSample": 0, "DatasetSubject": 0, "ErrorType": 15, "EvaluationRun": 0, "Exercise": 30, "FingerPosition": 360, "Instrument": 4, "LearningProfile": 0, "MetricDefinition": 10, "ModelVersion": 3, "PracticeSession": 0, "Voicing": 60}
+Snapshot SHA-256: 2af13bb3672817782c59bb5e7875efd13a5a5198329d5f8067a5ce9a8b467546
+DB backend: sqlite; catalog counts: {'Instrument': 4, 'Chord': 30, 'Voicing': 60, 'FingerPosition': 360, 'ErrorType': 15, 'Exercise': 30, 'MetricDefinition': 10, 'Dataset': 7, 'ModelVersion': 3}
+SQL catalog matches CV baseline; draft status does not imply expert approval.
+Feature enabled: False; checkpoint exists: False
+No real inference performed; no practice history writes enabled.

@@ -1,0 +1,143 @@
+.\venv\Scripts\python.exe : Using existing test database for alias 'default'
+('C:\Users\Windows\AppData\Local\Temp\kmg-tests-po1ograw\test.sqlite3')...
+At line:2 char:147
++ ... E='sqlite'; .\venv\Scripts\python.exe manage.py test aiassist.music_c ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Using existing ...st.sqlite3')...:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+Found 27 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: core, deployment, messages, staticfiles
+  Apply all migrations: accounts, admin, aiassist, auth, contenttypes, evaluations, events, feedback, finance, music_coach_data, notifications, operations, organization, organizing, pages, programs, public_portal, recruitment, registrations, sessions, social
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying accounts.0001_initial... OK
+  Applying accounts.0002_user_uniq_user_email_ci... OK
+  Applying accounts.0003_alter_user_role... OK
+  Applying accounts.0004_user_affiliation_school... OK
+  Applying accounts.0005_email_otp... OK
+  Applying accounts.0006_email_canonical... OK
+  Applying accounts.0007_accountstatushistory_emailverificationtoken_and_more... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying aiassist.0001_initial... OK
+  Applying aiassist.0002_alter_aipromptprofile_task_key... OK
+  Applying aiassist.0003_scrub_existing_logs... OK
+  Applying aiassist.0004_telemetry_fields... OK
+  Applying aiassist.0005_scrub_internal_event_logs... OK
+  Applying aiassist.0006_clubknowledge_visibility... OK
+  Applying aiassist.0007_rc1_security_hardening... OK
+  Applying aiassist.0008_clubknowledge_approval_status_and_more... OK
+  Applying events.0001_initial... OK
+  Applying events.0002_event_budget_event_category_event_ends_at_and_more... OK
+  Applying events.0003_event_require_id_check... OK
+  Applying events.0004_event_visibility... OK
+  Applying organization.0001_initial... OK
+  Applying evaluations.0001_initial... OK
+  Applying evaluations.0002_phase6_query_indexes... OK
+  Applying feedback.0001_initial... OK
+  Applying organizing.0001_initial... OK
+  Applying organizing.0002_expense... OK
+  Applying organizing.0003_task_general_priority_created_by... OK
+  Applying organizing.0004_department_and_task_reminders... OK
+  Applying organizing.0005_alter_expense_receipt... OK
+  Applying organizing.0006_alter_expense_created_by_alter_expense_paid_by... OK
+  Applying operations.0001_initial... OK
+  Applying operations.0002_phase6_query_indexes... OK
+  Applying finance.0001_initial... OK
+  Applying finance.0002_phase6_query_indexes... OK
+  Applying finance.0003_alter_financialtransaction_club_event_and_more... OK
+  Applying music_coach_data.0001_initial... OK
+  Applying notifications.0001_initial... OK
+  Applying notifications.0002_alter_notification_options_alter_notification_kind... OK
+  Applying notifications.0003_task_due_kind... OK
+  Applying notifications.0004_alter_notification_kind... OK
+  Applying notifications.0005_alter_notification_kind... OK
+  Applying notifications.0006_alter_notification_kind_notificationpreference_and_more... OK
+  Applying organizing.0007_eventpostmortem... OK
+  Applying pages.0001_initial... OK
+  Applying pages.0002_seed_board_2026_2027... OK
+  Applying programs.0001_initial... OK
+  Applying public_portal.0001_initial... OK
+  Applying recruitment.0001_initial... OK
+  Applying registrations.0001_initial... OK
+  Applying registrations.0002_ticket_booking_ref_waitlistentry... OK
+  Applying registrations.0003_fill_booking_ref... OK
+  Applying registrations.0004_tickettransfer... OK
+  Applying sessions.0001_initial... OK
+test_authentication_csrf_and_feature_flag
+(aiassist.music_coach.tests.CoachHttpTests.test_authentication_csrf_and_feature_flag) ...
+D:\clubevent\clubevent\venv\Lib\site-packages\django\core\handlers\base.py:61: UserWarning: No directory at:
+C:\Users\Windows\AppData\Local\Temp\kmg-tests-po1ograw\staticfiles\
+  mw_instance = middleware(adapted_handler)
+WARNING 2026-12-07 19:00:33,702 log Not Found: /troly/music-coach/phan-tich/
+WARNING 2026-12-07 19:00:33,705 log Unauthorized: /troly/music-coach/phan-tich/
+ok
+test_rate_limit_blocks_seventh_request_and_preserves_other_ips
+(aiassist.music_coach.tests.CoachHttpTests.test_rate_limit_blocks_seventh_request_and_preserves_other_ips) ... WARNING
+2026-12-07 19:00:33,741 log Too Many Requests: /troly/music-coach/phan-tich/
+ok
+test_rejects_body_bytes_pixels_and_small_image_before_detection
+(aiassist.music_coach.tests.CoachHttpTests.test_rejects_body_bytes_pixels_and_small_image_before_detection) ...
+WARNING 2026-12-07 19:00:33,765 log Content Too Large: /troly/music-coach/phan-tich/
+WARNING 2026-12-07 19:00:33,785 log Bad Request: /troly/music-coach/phan-tich/
+WARNING 2026-12-07 19:00:33,789 log Bad Request: /troly/music-coach/phan-tich/
+WARNING 2026-12-07 19:00:33,792 log Bad Request: /troly/music-coach/phan-tich/
+ok
+test_disabled_hides_chat_link_and_blocks_coach_page
+(aiassist.music_coach.tests.CoachNavigationTests.test_disabled_hides_chat_link_and_blocks_coach_page) ... WARNING
+2026-12-07 19:00:33,827 log Not Found: /troly/music-coach/
+ok
+test_guest_cannot_open_coach_page (aiassist.music_coach.tests.CoachNavigationTests.test_guest_cannot_open_coach_page)
+... ok
+test_signed_in_user_can_open_coach_from_chat
+(aiassist.music_coach.tests.CoachNavigationTests.test_signed_in_user_can_open_coach_from_chat) ... ok
+test_check_seeded_baseline (music_coach_data.tests.BaselineReadinessTests.test_check_seeded_baseline) ... ok
+test_missing_catalog (music_coach_data.tests.BaselineReadinessTests.test_missing_catalog) ... ok
+test_missing_voicing (music_coach_data.tests.BaselineReadinessTests.test_missing_voicing) ... ok
+test_conflicting_structure (music_coach_data.tests.CatalogDBTests.test_conflicting_structure) ... ok
+test_dry_run (music_coach_data.tests.CatalogDBTests.test_dry_run) ... ok
+test_idempotent (music_coach_data.tests.CatalogDBTests.test_idempotent) ... ok
+test_no_raw_media_or_user_seed (music_coach_data.tests.CatalogDBTests.test_no_raw_media_or_user_seed) ... ok
+test_preserve_review (music_coach_data.tests.CatalogDBTests.test_preserve_review) ... ok
+test_unique_positions (music_coach_data.tests.CatalogDBTests.test_unique_positions) ... ok
+test_consent_required (music_coach_data.tests.PracticeServiceTests.test_consent_required) ... ok
+test_delete_only_owner (music_coach_data.tests.PracticeServiceTests.test_delete_only_owner) ... ok
+test_owner_and_idempotence (music_coach_data.tests.PracticeServiceTests.test_owner_and_idempotence) ... ok
+test_reject_audio_claim (music_coach_data.tests.PracticeServiceTests.test_reject_audio_claim) ... ok
+test_auth (aiassist.music_coach.tests.EndpointTests.test_auth) ... ok
+test_csrf (aiassist.music_coach.tests.EndpointTests.test_csrf) ... ok
+test_disabled (aiassist.music_coach.tests.EndpointTests.test_disabled) ... ok
+test_invalid (aiassist.music_coach.tests.EndpointTests.test_invalid) ... ok
+test_invalid_coordinate_is_rejected (aiassist.music_coach.tests.EndpointTests.test_invalid_coordinate_is_rejected) ...
+ok
+test_limit (aiassist.music_coach.tests.EndpointTests.test_limit) ... ok
+test_missing_detector (aiassist.music_coach.tests.EndpointTests.test_missing_detector) ... ok
+  Applying social.0001_initial... OK
+System check identified no issues (0 silenced).
+test_no_hand (aiassist.music_coach.tests.EndpointTests.test_no_hand) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 3.188s
+
+OK
+Preserving test database for alias 'default' ('C:\Users\Windows\AppData\Local\Temp\kmg-tests-po1ograw\test.sqlite3')...

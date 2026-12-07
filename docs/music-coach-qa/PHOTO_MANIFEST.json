@@ -1,0 +1,693 @@
+[
+  {
+    "id": "01",
+    "title": "Accord A photo.jpg",
+    "target": "A",
+    "attribution": "Alexander Mikhalenko",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Accord_A_photo.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Accord_A_photo.jpg?width=500",
+    "sha256": "98f256b7d1ea4d45c3656fdbf02da50c78014051eade98f5fa46043f3eab0ef8",
+    "corners": [
+      [
+        0.84,
+        0.5
+      ],
+      [
+        0.84,
+        0.64
+      ],
+      [
+        0.51,
+        0.62
+      ],
+      [
+        0.51,
+        0.48
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "02",
+    "title": "Accord Am photo.jpg",
+    "target": "Am",
+    "attribution": "Alexander Mikhalenko",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Accord_Am_photo.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Accord_Am_photo.jpg?width=500",
+    "sha256": "e3d84dc8ce8016c5367e583f9e491e01d87842dc5a8beda8ebf7a805f3babe08",
+    "corners": [
+      [
+        0.82,
+        0.46
+      ],
+      [
+        0.81,
+        0.58
+      ],
+      [
+        0.47,
+        0.55
+      ],
+      [
+        0.48,
+        0.41
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "03",
+    "title": "Accord C photo.jpg",
+    "target": "C",
+    "attribution": "Alexander Mikhalenko",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Accord_C_photo.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Accord_C_photo.jpg?width=500",
+    "sha256": "9ada9c0543c11fa4bec29de7fad3983526b9c229399917c4ca244653e19140fb",
+    "corners": [
+      [
+        0.79,
+        0.57
+      ],
+      [
+        0.79,
+        0.7
+      ],
+      [
+        0.46,
+        0.7
+      ],
+      [
+        0.46,
+        0.56
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "04",
+    "title": "Accord D photo.jpg",
+    "target": "D",
+    "attribution": "Alexander Mikhalenko",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Accord_D_photo.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Accord_D_photo.jpg?width=500",
+    "sha256": "9851dd295d6292337e4d7988b5369abc84937f1f0d2c5c760cbf249030d471b6",
+    "corners": [
+      [
+        0.88,
+        0.23
+      ],
+      [
+        0.86,
+        0.41
+      ],
+      [
+        0.42,
+        0.36
+      ],
+      [
+        0.43,
+        0.18
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "05",
+    "title": "Accord Dm photo.jpg",
+    "target": "Dm",
+    "attribution": "Alexander Mikhalenko",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Accord_Dm_photo.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Accord_Dm_photo.jpg?width=500",
+    "sha256": "9c92be10c656657eddbfedc65e33f722b8df8481c8c1e7a658bd800de0899ea9",
+    "corners": [
+      [
+        0.82,
+        0.42
+      ],
+      [
+        0.81,
+        0.57
+      ],
+      [
+        0.43,
+        0.52
+      ],
+      [
+        0.44,
+        0.36
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "06",
+    "title": "Accord E photo.jpg",
+    "target": "E",
+    "attribution": "Alexander Mikhalenko",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Accord_E_photo.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Accord_E_photo.jpg?width=500",
+    "sha256": "d148a6e148738dd75e55f5558d5303a7dcdee23ae7cb919e07ab2106458d985b",
+    "corners": [
+      [
+        0.66,
+        0.55
+      ],
+      [
+        0.66,
+        0.68
+      ],
+      [
+        0.26,
+        0.67
+      ],
+      [
+        0.27,
+        0.5
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "07",
+    "title": "Accord Em photo.jpg",
+    "target": "Em",
+    "attribution": "Alexander Mikhalenko",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Accord_Em_photo.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Accord_Em_photo.jpg?width=500",
+    "sha256": "0b8ed6f92a47c27ca149a140a18d8291350cf48cb37a1f4f11e2b5e52c0efac2",
+    "corners": [
+      [
+        0.62,
+        0.46
+      ],
+      [
+        0.61,
+        0.54
+      ],
+      [
+        0.29,
+        0.53
+      ],
+      [
+        0.3,
+        0.39
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "08",
+    "title": "Accord G photo.jpg",
+    "target": "G",
+    "attribution": "Alexander Mikhalenko",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Accord_G_photo.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Accord_G_photo.jpg?width=500",
+    "sha256": "e9fc8269b8afa1b1be2429c18f40cd6042600be948c7eb389cad857017687d57",
+    "corners": [
+      [
+        0.88,
+        0.6
+      ],
+      [
+        0.87,
+        0.76
+      ],
+      [
+        0.5,
+        0.72
+      ],
+      [
+        0.51,
+        0.54
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "09",
+    "title": "Cchord1.jpg",
+    "target": "C",
+    "attribution": "Sameer Kale",
+    "license": "CC BY-SA 3.0",
+    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Cchord1.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Cchord1.jpg?width=500",
+    "sha256": "9959e16d4711b2e599fbd6ffb0811dfae4bda33fad4913869fa8a71447e499ed",
+    "corners": null,
+    "calibration": "motion blur and obscured nut"
+  },
+  {
+    "id": "10",
+    "title": "Chord A to boddy.jpg",
+    "target": "A",
+    "attribution": "Mjchael",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Chord_A_to_boddy.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Chord_A_to_boddy.jpg?width=500",
+    "sha256": "1f26f2dcb376d5da69324b67981fdc92e114912bec426134db069267582d32e2",
+    "corners": [
+      [
+        0.79,
+        0.1
+      ],
+      [
+        0.78,
+        0.55
+      ],
+      [
+        0.21,
+        0.45
+      ],
+      [
+        0.21,
+        0.21
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "11",
+    "title": "Chord A.jpg",
+    "target": "A",
+    "attribution": "Mjchael",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Chord_A.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Chord_A.jpg?width=500",
+    "sha256": "68fa2e55623d7c58e106f49c32bc6323d445530b55cdc103cb32ac9f5fe272b3",
+    "corners": [
+      [
+        0.64,
+        0.2
+      ],
+      [
+        0.65,
+        0.51
+      ],
+      [
+        0.25,
+        0.51
+      ],
+      [
+        0.25,
+        0.15
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "12",
+    "title": "Chord Am.jpg",
+    "target": "Am",
+    "attribution": "Mjchael",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Chord_Am.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Chord_Am.jpg?width=500",
+    "sha256": "778a333daa493d643a01d4d852daac60e381f98e43e4c34780b3ac224fad3165",
+    "corners": [
+      [
+        0.67,
+        0.24
+      ],
+      [
+        0.67,
+        0.5
+      ],
+      [
+        0.3,
+        0.64
+      ],
+      [
+        0.29,
+        0.28
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "13",
+    "title": "Chord C.jpg",
+    "target": "C",
+    "attribution": "Mjchael",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Chord_C.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Chord_C.jpg?width=500",
+    "sha256": "0779b6831f549c1d33a8d1151c3283789ca56a0424aa7e71e489f1595be6da42",
+    "corners": [
+      [
+        0.66,
+        0.23
+      ],
+      [
+        0.65,
+        0.51
+      ],
+      [
+        0.27,
+        0.55
+      ],
+      [
+        0.28,
+        0.21
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "14",
+    "title": "Chord D to boddy.jpg",
+    "target": "D",
+    "attribution": "Mjchael",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Chord_D_to_boddy.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Chord_D_to_boddy.jpg?width=500",
+    "sha256": "64ac9f0aced519735d41d61c6f1b5e4dc8d947177fb0d46ef3fa75de5f387af2",
+    "corners": [
+      [
+        0.8,
+        0.1
+      ],
+      [
+        0.8,
+        0.55
+      ],
+      [
+        0.22,
+        0.47
+      ],
+      [
+        0.21,
+        0.2
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "15",
+    "title": "Chord D to neck.jpg",
+    "target": "D",
+    "attribution": "Mjchael",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Chord_D_to_neck.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Chord_D_to_neck.jpg?width=500",
+    "sha256": "da5d878d1fcbd18c6e941ace78eacb52f097bd01200cc6f96e5b04e02aa53344",
+    "corners": null,
+    "calibration": "nut/first-string intersection obscured"
+  },
+  {
+    "id": "16",
+    "title": "Chord D.jpg",
+    "target": "D",
+    "attribution": "Mjchael",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Chord_D.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Chord_D.jpg?width=500",
+    "sha256": "bb8f6a64743a158383e8ab09751fe878a0d0ffa17d057fad01e470dbddc7d838",
+    "corners": [
+      [
+        0.63,
+        0.21
+      ],
+      [
+        0.62,
+        0.5
+      ],
+      [
+        0.27,
+        0.56
+      ],
+      [
+        0.27,
+        0.18
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "17",
+    "title": "Chord Em.jpg",
+    "target": "Em",
+    "attribution": "Mjchael",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Chord_Em.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Chord_Em.jpg?width=500",
+    "sha256": "4853c5c4e7882331c246dfde04569212a3f5b30af94ff74f7c73ee3eff732434",
+    "corners": [
+      [
+        0.65,
+        0.23
+      ],
+      [
+        0.64,
+        0.51
+      ],
+      [
+        0.26,
+        0.56
+      ],
+      [
+        0.27,
+        0.23
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "18",
+    "title": "Chord G to boddy.jpg",
+    "target": "G",
+    "attribution": "Mjchael",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Chord_G_to_boddy.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Chord_G_to_boddy.jpg?width=500",
+    "sha256": "15c2c5abe5f24ff31c21776949ea0fed6a787966103ff939f03f94b87b58676e",
+    "corners": [
+      [
+        0.87,
+        0.17
+      ],
+      [
+        0.86,
+        0.6
+      ],
+      [
+        0.27,
+        0.53
+      ],
+      [
+        0.26,
+        0.23
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "19",
+    "title": "Chord G to neck.jpg",
+    "target": "G",
+    "attribution": "Mjchael",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Chord_G_to_neck.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Chord_G_to_neck.jpg?width=500",
+    "sha256": "44ea58425cf332d930fa70fa05d449eb651498bfa1ab76700d02fe5e95ca0af8",
+    "corners": null,
+    "calibration": "side angle obscures the nut"
+  },
+  {
+    "id": "20",
+    "title": "Chord G.jpg",
+    "target": "G",
+    "attribution": "Mjchael",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Chord_G.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Chord_G.jpg?width=500",
+    "sha256": "0e754f969aa913ae3c97d288c53921c17ee4d0e5bdced2978815d0a262c401ae",
+    "corners": [
+      [
+        0.65,
+        0.24
+      ],
+      [
+        0.65,
+        0.51
+      ],
+      [
+        0.27,
+        0.61
+      ],
+      [
+        0.27,
+        0.24
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "21",
+    "title": "Do maggiore accordo chitarra.JPG",
+    "target": "C",
+    "attribution": "Elenaf",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Do_maggiore_accordo_chitarra.JPG",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Do_maggiore_accordo_chitarra.JPG?width=500",
+    "sha256": "2e7145da2bfbf3d99c6c6dc7054f04fd08e176c6c92d4482c0445247d668fdc5",
+    "corners": [
+      [
+        0.9,
+        0.38
+      ],
+      [
+        0.9,
+        0.65
+      ],
+      [
+        0.35,
+        0.57
+      ],
+      [
+        0.38,
+        0.34
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "22",
+    "title": "DracoRoboter - G (Sol) chord.JPG",
+    "target": "G",
+    "attribution": "DracoRoboter at Italian Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page_url": "https://commons.wikimedia.org/wiki/File:DracoRoboter_-_G_(Sol)_chord.JPG",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/DracoRoboter_-_G_%28Sol%29_chord.JPG?width=500",
+    "sha256": "de48a60e019966731d2ee23a342f69df7181dc78021a2f86fcbe6bc14289cc65",
+    "corners": null,
+    "calibration": "nut and third-wire intersections are ambiguous"
+  },
+  {
+    "id": "23",
+    "title": "Gchord1.jpg",
+    "target": "G",
+    "attribution": "Sameer Kale",
+    "license": "CC BY-SA 3.0",
+    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Gchord1.jpg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Gchord1.jpg?width=500",
+    "sha256": "f6333d457ec6af67f78fb6774d5ec1374a6e5045f014a7edb3391fee011324e7",
+    "corners": null,
+    "calibration": "motion blur and obscured nut"
+  },
+  {
+    "id": "24",
+    "title": "La maggiore accordo chitarra A major chord guitar.JPG",
+    "target": "A",
+    "attribution": "Elenaf",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:La_maggiore_accordo_chitarra_A_major_chord_guitar.JPG",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/La_maggiore_accordo_chitarra_A_major_chord_guitar.JPG?width=500",
+    "sha256": "3d05eb8237ba504b9ca312feaca206939b337c99c7f30bc81fba9a7148a3c4a1",
+    "corners": [
+      [
+        0.83,
+        0.5
+      ],
+      [
+        0.84,
+        0.65
+      ],
+      [
+        0.47,
+        0.69
+      ],
+      [
+        0.46,
+        0.52
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "25",
+    "title": "Mi magg altra diteggiatura.jpeg",
+    "target": "E",
+    "attribution": "User:elenaf",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Mi_magg_altra_diteggiatura.jpeg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Mi_magg_altra_diteggiatura.jpeg?width=500",
+    "sha256": "20c5848304dac14cbd25870aa6e32e36a6f94a1909015aa7ef36406caee3677d",
+    "corners": null,
+    "calibration": "oblique frame and occluded intersections"
+  },
+  {
+    "id": "26",
+    "title": "Mi maggiore accordo chitarra.JPG",
+    "target": "E",
+    "attribution": "Elenaf",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Mi_maggiore_accordo_chitarra.JPG",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Mi_maggiore_accordo_chitarra.JPG?width=500",
+    "sha256": "3722c96d8f1c9321853928f86ab34c899cf00b6bc815224ade71de1a65b83e81",
+    "corners": [
+      [
+        0.84,
+        0.53
+      ],
+      [
+        0.81,
+        0.75
+      ],
+      [
+        0.38,
+        0.63
+      ],
+      [
+        0.41,
+        0.44
+      ]
+    ],
+    "calibration": "manual visual estimate from fret and string lines"
+  },
+  {
+    "id": "27",
+    "title": "Mi minore accordo chitarra E minor chord guitar.JPG",
+    "target": "Em",
+    "attribution": "Elenaf",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page_url": "https://commons.wikimedia.org/wiki/File:Mi_minore_accordo_chitarra_E_minor_chord_guitar.JPG",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Mi_minore_accordo_chitarra_E_minor_chord_guitar.JPG?width=500",
+    "sha256": "53986c2811e419a2787f4339ebb81d066b1cb97144268c523c5c8574fd9348dd",
+    "corners": null,
+    "calibration": "nut outside crop"
+  }
+]

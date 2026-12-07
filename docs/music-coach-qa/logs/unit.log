@@ -1,0 +1,47 @@
+Bundle SHA-256: 55686ca2a4e9ea2571c4d5c09002ef2a62c3d3e4361b05fd9d497dc47a4899cb
+Running 31 bundle tests and 2 checkout geometry tests.
+.\venv\Scripts\python.exe : test_bad_pitch (test_catalog.CatalogTests.test_bad_pitch) ... ok
+At line:2 char:246
++ ... 0.2.1.zip'; .\venv\Scripts\python.exe deployment/music_coach_qa/run_u ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_bad_pitch ...d_pitch) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+test_baseline (test_catalog.CatalogTests.test_baseline) ... ok
+test_baseline_voicings (test_catalog.CatalogTests.test_baseline_voicings) ... ok
+test_counts (test_catalog.CatalogTests.test_counts) ... ok
+test_draft (test_catalog.CatalogTests.test_draft) ... ok
+test_duplicate (test_catalog.CatalogTests.test_duplicate) ... ok
+test_instrument_scope (test_catalog.CatalogTests.test_instrument_scope) ... ok
+test_sources (test_catalog.CatalogTests.test_sources) ... ok
+test_unknown_target (test_catalog.CatalogTests.test_unknown_target) ... ok
+test_all_chords (test_core.EngineTests.test_all_chords) ... ok
+test_alternate_g (test_core.EngineTests.test_alternate_g) ... ok
+test_corrupted_landmark (test_core.EngineTests.test_corrupted_landmark) ... ok
+test_missing_no_false_error (test_core.EngineTests.test_missing_no_false_error) ... ok
+test_no_or_multiple_hands (test_core.EngineTests.test_no_or_multiple_hands) ... ok
+test_unsupported_chord (test_core.EngineTests.test_unsupported_chord) ... ok
+test_wrong_cell (test_core.EngineTests.test_wrong_cell) ... ok
+test_between_strings (test_core.GeometryTests.test_between_strings) ... ok
+test_boundary_and_outside (test_core.GeometryTests.test_boundary_and_outside) ... ok
+test_corners (test_core.GeometryTests.test_corners) ... ok
+test_invalid (test_core.GeometryTests.test_invalid) ... ok
+test_perspective (test_core.GeometryTests.test_perspective) ... ok
+test_reversed_camera (test_core.GeometryTests.test_reversed_camera) ... ok
+test_bad_payload (test_core.ImageTests.test_bad_payload) ... ok
+test_jpeg (test_core.ImageTests.test_jpeg) ... ok
+test_non_jpeg (test_core.ImageTests.test_non_jpeg) ... ok
+test_concurrent_rollback (test_install.InstallerTests.test_concurrent_rollback) ... ok
+test_conflict (test_install.InstallerTests.test_conflict) ... ok
+test_dry_run_and_idempotence (test_install.InstallerTests.test_dry_run_and_idempotence) ... ok
+test_existing_flags_preserved (test_install.InstallerTests.test_existing_flags_preserved) ... ok
+test_modified_file (test_install.InstallerTests.test_modified_file) ... ok
+test_partial_settings (test_install.InstallerTests.test_partial_settings) ... ok
+test_accepts_closed_normalized_interval (__main__.CoordinateTests.test_accepts_closed_normalized_interval) ... ok
+test_rejects_invalid_coordinates_before_float_conversion
+(__main__.CoordinateTests.test_rejects_invalid_coordinates_before_float_conversion) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 0.667s
+
+OK

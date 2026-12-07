@@ -1,0 +1,85 @@
+a628f81 Integrate KMG Music Coach and cover coordinate validation
+ aiassist/music_coach/__init__.py                   |    1 +
+ aiassist/music_coach/detector.py                   |   42 +
+ aiassist/music_coach/engine.py                     |   53 +
+ aiassist/music_coach/geometry.py                   |   78 +
+ aiassist/music_coach/tests.py                      |  156 ++
+ aiassist/music_coach/urls.py                       |    7 +
+ aiassist/music_coach/views.py                      |   72 +
+ aiassist/urls.py                                   |    3 +-
+ aiassist/views.py                                  |   10 +-
+ config/settings.py                                 |    5 +
+ music_coach_data/__init__.py                       |    0
+ music_coach_data/admin.py                          |   33 +
+ music_coach_data/apps.py                           |    6 +
+ music_coach_data/catalog.py                        |   44 +
+ music_coach_data/data/catalog_v1.json              | 1842 ++++++++++++++++++++
+ music_coach_data/management/__init__.py            |    0
+ music_coach_data/management/commands/__init__.py   |    0
+ .../management/commands/check_music_coach.py       |   35 +
+ .../management/commands/seed_music_coach.py        |   48 +
+ music_coach_data/migrations/0001_initial.py        |  152 ++
+ music_coach_data/migrations/__init__.py            |    0
+ music_coach_data/models.py                         |  173 ++
+ music_coach_data/research.py                       |   27 +
+ music_coach_data/services.py                       |   69 +
+ music_coach_data/tests.py                          |   75 +
+ static/js/music_coach.js                           |   75 +
+ templates/aiassist/chat.html                       |    3 +
+ templates/aiassist/music_coach.html                |   38 +
+ 28 files changed, 3045 insertions(+), 2 deletions(-)
+A	aiassist/music_coach/__init__.py
+A	aiassist/music_coach/detector.py
+A	aiassist/music_coach/engine.py
+A	aiassist/music_coach/geometry.py
+A	aiassist/music_coach/tests.py
+A	aiassist/music_coach/urls.py
+A	aiassist/music_coach/views.py
+M	aiassist/urls.py
+M	aiassist/views.py
+M	config/settings.py
+A	music_coach_data/__init__.py
+A	music_coach_data/admin.py
+A	music_coach_data/apps.py
+A	music_coach_data/catalog.py
+A	music_coach_data/data/catalog_v1.json
+A	music_coach_data/management/__init__.py
+A	music_coach_data/management/commands/__init__.py
+A	music_coach_data/management/commands/check_music_coach.py
+A	music_coach_data/management/commands/seed_music_coach.py
+A	music_coach_data/migrations/0001_initial.py
+A	music_coach_data/migrations/__init__.py
+A	music_coach_data/models.py
+A	music_coach_data/research.py
+A	music_coach_data/services.py
+A	music_coach_data/tests.py
+A	static/js/music_coach.js
+M	templates/aiassist/chat.html
+A	templates/aiassist/music_coach.html
+WORKTREE TRACKED DIFF AFTER SCOPED COMMIT
+git : warning: in the working copy of 'core/test_importers_and_migration.py', LF will be replaced by CRLF the next
+time Git touches it
+At line:2 char:259
++ ... REE TRACKED DIFF AFTER SCOPED COMMIT'; git diff --name-status; 'UNREL ...
++                                            ~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+warning: in the working copy of 'deployment/sqlite_to_mysql.py', LF will be replaced by CRLF the next time Git touches
+it
+warning: in the working copy of 'docs/AI_DEVELOPMENT_STATE.md', LF will be replaced by CRLF the next time Git touches
+it
+warning: in the working copy of 'docs/audit/18_SQL_INTEGRITY_REPORT.md', LF will be replaced by CRLF the next time Git
+touches it
+M	core/test_importers_and_migration.py
+M	deployment/sqlite_to_mysql.py
+M	docs/AI_DEVELOPMENT_STATE.md
+M	docs/audit/18_SQL_INTEGRITY_REPORT.md
+M	templates/finance/hub.html
+UNRELATED UNTRACKED FILES
+.agents/skills/codex-collab/SKILL.md
+core/test_sqlite_to_mysql_additional.py
+LIVE SQLITE SIZE AND SHA256 BEFORE
+2363392 9040ccfbde95c10564c5d4eeb713bfc3ee1817b731df389effb6f33f17386b38
+LIVE SQLITE SIZE AND SHA256 AFTER
+2363392 9040ccfbde95c10564c5d4eeb713bfc3ee1817b731df389effb6f33f17386b38

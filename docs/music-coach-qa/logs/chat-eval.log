@@ -1,0 +1,10 @@
+Ý định [dev]: 38/38 (100%)
+Ý định [holdout]: 22/22 (100%)
+Ý định [blind]: 50/50 (100%)
+Truy xuất tri thức [dev]: 13/13 (100%)
+Truy xuất tri thức [holdout]: 8/8 (100%)
+Che PII: đạt 6/6
+Fallback khi AI lỗi: đạt
+Bảo mật & Music/Companion: đạt 7/7
+Hiệu năng Router (local): p50=0.11ms | p95=0.24ms
+EVAL ĐẠT
