@@ -6,6 +6,7 @@ import time
 
 from functools import wraps
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
 from django.core import signing
@@ -103,7 +104,14 @@ def _suggestions_for_user(user) -> list[str]:
 
 def chat_page(request):
     """Trang chat đầy đủ, ai cũng vào được."""
-    return render(request, "aiassist/chat.html", {"suggestions": _suggestions_for_user(request.user)})
+    return render(
+        request,
+        "aiassist/chat.html",
+        {
+            "suggestions": _suggestions_for_user(request.user),
+            "music_coach_enabled": getattr(settings, "MUSIC_COACH_ENABLED", False) is True,
+        },
+    )
 
 
 def music_profile_api(request):

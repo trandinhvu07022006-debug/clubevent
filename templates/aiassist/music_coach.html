@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}KMG Music Coach{% endblock %}
+{% block content %}
+<section class="container py-3" id="music-coach" data-endpoint="{% url 'aiassist:music_coach_analyze' %}">
+  <a href="{% url 'aiassist:chat' %}" class="text-decoration-none">← Trợ lý KMG</a>
+  <header class="my-3"><h1 class="h3">KMG Music Coach</h1><p class="text-body-secondary">Phòng thử nghiệm CV · Kiểm tra vị trí bấm hợp âm cơ bản</p></header>
+  <div class="alert alert-secondary">Chỉ phân tích ảnh bạn chủ động gửi đến máy chủ KMG. Không ghi video, không lưu ảnh trong module, không gửi dịch vụ AI bên ngoài. Kết quả vị trí 2D chưa xác nhận dây được bấm hay âm thanh đúng.</div>
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="card p-3">
+        <label for="mc-file" class="form-label">1. Chọn ảnh rõ cần đàn và một bàn tay bấm</label>
+        <input id="mc-file" class="form-control" type="file" accept="image/jpeg,image/png,image/webp">
+        <div class="d-flex flex-wrap gap-2 mt-2"><button type="button" id="mc-camera" class="btn btn-outline-secondary">Mở camera</button><button type="button" id="mc-capture" class="btn btn-outline-primary" disabled>Chụp và tắt camera</button><button type="button" id="mc-stop" class="btn btn-outline-secondary" disabled>Tắt camera</button></div>
+        <video id="mc-video" class="w-100 mt-2" autoplay playsinline muted hidden></video>
+        <p class="mt-3 mb-1 fw-semibold">2. Hiệu chỉnh trên ảnh đã chụp</p>
+        <p class="small text-body-secondary">Chọn lần lượt: đầu lược dây 6, đầu lược dây 1, thanh kim loại cuối ngăn 3 dây 1, thanh kim loại cuối ngăn 3 dây 6. Không chọn mép gỗ.</p>
+        <canvas id="mc-canvas" class="border rounded" style="width:100%;height:auto;cursor:crosshair" hidden></canvas>
+        <p id="mc-step" class="small mt-2" aria-live="polite">Chưa có ảnh.</p>
+        <button id="mc-reset" class="btn btn-sm btn-outline-secondary align-self-start" type="button">Xóa mốc</button>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card p-3">
+        <form id="mc-form">{% csrf_token %}
+          <label for="mc-chord" class="form-label">3. Hợp âm mục tiêu</label>
+          <select id="mc-chord" class="form-select">{% for chord in chords %}<option value="{{ chord }}">{{ chord }}</option>{% endfor %}</select>
+          <button id="mc-submit" type="submit" class="btn btn-primary w-100 mt-3" disabled>Phân tích ảnh</button>
+        </form>
+        <hr><h2 class="h5">Kết quả</h2><p id="mc-message" role="status">Chưa phân tích.</p>
+        <ul id="mc-result" class="small"></ul>
+        <p class="small text-body-secondary mb-0">Âm thanh: chưa phân tích. Không dùng kết quả này để chấm điểm kỹ thuật toàn diện.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/music_coach.js' %}" defer></script>{% endblock %}

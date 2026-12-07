@@ -1,0 +1,1842 @@
+{
+  "schema_version": 1,
+  "catalog_version": "0.2.0",
+  "instruments": [
+    {
+      "code": "guitar-acoustic",
+      "name": "Guitar acoustic",
+      "string_count": 6,
+      "tuning": [
+        40,
+        45,
+        50,
+        55,
+        59,
+        64
+      ],
+      "enabled": true
+    },
+    {
+      "code": "guitar-electric",
+      "name": "Guitar điện",
+      "string_count": 6,
+      "tuning": [
+        40,
+        45,
+        50,
+        55,
+        59,
+        64
+      ],
+      "enabled": false
+    },
+    {
+      "code": "bass-4",
+      "name": "Bass 4 dây",
+      "string_count": 4,
+      "tuning": [
+        28,
+        33,
+        38,
+        43
+      ],
+      "enabled": false
+    },
+    {
+      "code": "ukulele",
+      "name": "Ukulele",
+      "string_count": 4,
+      "tuning": [
+        67,
+        60,
+        64,
+        69
+      ],
+      "enabled": false
+    }
+  ],
+  "chords": [
+    {
+      "symbol": "C",
+      "name": "Đô trưởng",
+      "root_pc": 0,
+      "intervals": [
+        0,
+        4,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "baseline-open",
+          "frets": [
+            -1,
+            3,
+            2,
+            0,
+            1,
+            0
+          ],
+          "source": "Starter v0.1",
+          "status": "draft",
+          "notes": "Mẫu đối chiếu v0.1; chưa xác minh thực nghiệm."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            3,
+            2,
+            0,
+            -1,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "D",
+      "name": "Rê trưởng",
+      "root_pc": 2,
+      "intervals": [
+        0,
+        4,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "baseline-open",
+          "frets": [
+            -1,
+            -1,
+            0,
+            2,
+            3,
+            2
+          ],
+          "source": "Starter v0.1",
+          "status": "draft",
+          "notes": "Mẫu đối chiếu v0.1; chưa xác minh thực nghiệm."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            5,
+            0,
+            2,
+            3,
+            2
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "E",
+      "name": "Mi trưởng",
+      "root_pc": 4,
+      "intervals": [
+        0,
+        4,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "baseline-open",
+          "frets": [
+            0,
+            2,
+            2,
+            1,
+            0,
+            0
+          ],
+          "source": "Starter v0.1",
+          "status": "draft",
+          "notes": "Mẫu đối chiếu v0.1; chưa xác minh thực nghiệm."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            0,
+            2,
+            2,
+            1,
+            0,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "F",
+      "name": "Fa trưởng",
+      "root_pc": 5,
+      "intervals": [
+        0,
+        4,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            1,
+            0,
+            3,
+            2,
+            1,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            -1,
+            3,
+            2,
+            1,
+            1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "G",
+      "name": "Sol trưởng",
+      "root_pc": 7,
+      "intervals": [
+        0,
+        4,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "baseline-open",
+          "frets": [
+            3,
+            2,
+            0,
+            0,
+            0,
+            3
+          ],
+          "source": "Starter v0.1",
+          "status": "draft",
+          "notes": "Mẫu đối chiếu v0.1; chưa xác minh thực nghiệm."
+        },
+        {
+          "code": "baseline-alt",
+          "frets": [
+            3,
+            2,
+            0,
+            0,
+            3,
+            3
+          ],
+          "source": "Starter v0.1",
+          "status": "draft",
+          "notes": "Mẫu G thay thế v0.1."
+        }
+      ]
+    },
+    {
+      "symbol": "A",
+      "name": "La trưởng",
+      "root_pc": 9,
+      "intervals": [
+        0,
+        4,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "baseline-open",
+          "frets": [
+            -1,
+            0,
+            2,
+            2,
+            2,
+            0
+          ],
+          "source": "Starter v0.1",
+          "status": "draft",
+          "notes": "Mẫu đối chiếu v0.1; chưa xác minh thực nghiệm."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            0,
+            2,
+            2,
+            2,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "B",
+      "name": "Si trưởng",
+      "root_pc": 11,
+      "intervals": [
+        0,
+        4,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            -1,
+            2,
+            4,
+            4,
+            4,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            -1,
+            -1,
+            4,
+            4,
+            2
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "Cm",
+      "name": "Đô thứ",
+      "root_pc": 0,
+      "intervals": [
+        0,
+        3,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            -1,
+            3,
+            1,
+            0,
+            1,
+            3
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            3,
+            1,
+            0,
+            1,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "Dm",
+      "name": "Rê thứ",
+      "root_pc": 2,
+      "intervals": [
+        0,
+        3,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "baseline-open",
+          "frets": [
+            -1,
+            -1,
+            0,
+            2,
+            3,
+            1
+          ],
+          "source": "Starter v0.1",
+          "status": "draft",
+          "notes": "Mẫu đối chiếu v0.1; chưa xác minh thực nghiệm."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            5,
+            3,
+            2,
+            3,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "Em",
+      "name": "Mi thứ",
+      "root_pc": 4,
+      "intervals": [
+        0,
+        3,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "baseline-open",
+          "frets": [
+            0,
+            2,
+            2,
+            0,
+            0,
+            0
+          ],
+          "source": "Starter v0.1",
+          "status": "draft",
+          "notes": "Mẫu đối chiếu v0.1; chưa xác minh thực nghiệm."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            0,
+            2,
+            2,
+            0,
+            0,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "Fm",
+      "name": "Fa thứ",
+      "root_pc": 5,
+      "intervals": [
+        0,
+        3,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            -1,
+            -1,
+            3,
+            1,
+            1,
+            1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            1,
+            3,
+            3,
+            1,
+            -1,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "Gm",
+      "name": "Sol thứ",
+      "root_pc": 7,
+      "intervals": [
+        0,
+        3,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            3,
+            1,
+            0,
+            0,
+            3,
+            3
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            3,
+            1,
+            0,
+            0,
+            3,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "Am",
+      "name": "La thứ",
+      "root_pc": 9,
+      "intervals": [
+        0,
+        3,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "baseline-open",
+          "frets": [
+            -1,
+            0,
+            2,
+            2,
+            1,
+            0
+          ],
+          "source": "Starter v0.1",
+          "status": "draft",
+          "notes": "Mẫu đối chiếu v0.1; chưa xác minh thực nghiệm."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            0,
+            2,
+            2,
+            1,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "Bm",
+      "name": "Si thứ",
+      "root_pc": 11,
+      "intervals": [
+        0,
+        3,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            -1,
+            2,
+            0,
+            4,
+            0,
+            2
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            2,
+            0,
+            4,
+            3,
+            2
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "C7",
+      "name": "Đô bảy át",
+      "root_pc": 0,
+      "intervals": [
+        0,
+        4,
+        7,
+        10
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            -1,
+            3,
+            5,
+            3,
+            5,
+            0
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            3,
+            5,
+            3,
+            5,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "D7",
+      "name": "Rê bảy át",
+      "root_pc": 2,
+      "intervals": [
+        0,
+        4,
+        7,
+        10
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            -1,
+            -1,
+            0,
+            2,
+            1,
+            2
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            5,
+            0,
+            5,
+            7,
+            5
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "E7",
+      "name": "Mi bảy át",
+      "root_pc": 4,
+      "intervals": [
+        0,
+        4,
+        7,
+        10
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            0,
+            2,
+            0,
+            1,
+            0,
+            0
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            0,
+            2,
+            0,
+            1,
+            0,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "F7",
+      "name": "Fa bảy át",
+      "root_pc": 5,
+      "intervals": [
+        0,
+        4,
+        7,
+        10
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            1,
+            0,
+            1,
+            2,
+            1,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            1,
+            3,
+            1,
+            2,
+            -1,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "G7",
+      "name": "Sol bảy át",
+      "root_pc": 7,
+      "intervals": [
+        0,
+        4,
+        7,
+        10
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            3,
+            2,
+            3,
+            0,
+            3,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            3,
+            2,
+            0,
+            0,
+            0,
+            1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "A7",
+      "name": "La bảy át",
+      "root_pc": 9,
+      "intervals": [
+        0,
+        4,
+        7,
+        10
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            -1,
+            0,
+            2,
+            0,
+            2,
+            0
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            0,
+            2,
+            0,
+            2,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "B7",
+      "name": "Si bảy át",
+      "root_pc": 11,
+      "intervals": [
+        0,
+        4,
+        7,
+        10
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            -1,
+            2,
+            1,
+            2,
+            0,
+            2
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            2,
+            4,
+            2,
+            4,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "Cmaj7",
+      "name": "Đô trưởng bảy",
+      "root_pc": 0,
+      "intervals": [
+        0,
+        4,
+        7,
+        11
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            -1,
+            3,
+            2,
+            0,
+            0,
+            0
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            3,
+            2,
+            0,
+            0,
+            3
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "Dmaj7",
+      "name": "Rê trưởng bảy",
+      "root_pc": 2,
+      "intervals": [
+        0,
+        4,
+        7,
+        11
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            -1,
+            -1,
+            0,
+            2,
+            2,
+            2
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            5,
+            0,
+            2,
+            2,
+            2
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "Fmaj7",
+      "name": "Fa trưởng bảy",
+      "root_pc": 5,
+      "intervals": [
+        0,
+        4,
+        7,
+        11
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            1,
+            0,
+            2,
+            2,
+            1,
+            0
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            1,
+            0,
+            2,
+            2,
+            1,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "Am7",
+      "name": "La thứ bảy",
+      "root_pc": 9,
+      "intervals": [
+        0,
+        3,
+        7,
+        10
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            -1,
+            0,
+            2,
+            0,
+            1,
+            0
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            0,
+            2,
+            0,
+            1,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "Dm7",
+      "name": "Rê thứ bảy",
+      "root_pc": 2,
+      "intervals": [
+        0,
+        3,
+        7,
+        10
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            -1,
+            -1,
+            0,
+            2,
+            1,
+            1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            5,
+            0,
+            5,
+            6,
+            5
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "Em7",
+      "name": "Mi thứ bảy",
+      "root_pc": 4,
+      "intervals": [
+        0,
+        3,
+        7,
+        10
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            0,
+            2,
+            0,
+            0,
+            0,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "Asus2",
+      "name": "La sus2",
+      "root_pc": 9,
+      "intervals": [
+        0,
+        2,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            -1,
+            0,
+            2,
+            2,
+            0,
+            0
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            0,
+            2,
+            2,
+            0,
+            -1
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "Dsus4",
+      "name": "Rê sus4",
+      "root_pc": 2,
+      "intervals": [
+        0,
+        5,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            -1,
+            -1,
+            0,
+            2,
+            3,
+            3
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            -1,
+            5,
+            0,
+            0,
+            3,
+            5
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    },
+    {
+      "symbol": "Esus4",
+      "name": "Mi sus4",
+      "root_pc": 4,
+      "intervals": [
+        0,
+        5,
+        7
+      ],
+      "voicings": [
+        {
+          "code": "candidate-01",
+          "frets": [
+            0,
+            0,
+            2,
+            2,
+            0,
+            0
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        },
+        {
+          "code": "candidate-02",
+          "frets": [
+            0,
+            2,
+            2,
+            2,
+            0,
+            0
+          ],
+          "source": "Pitch-class enumeration v1",
+          "status": "draft",
+          "notes": "Đủ tập cao độ; cần Ban Chuyên môn kiểm tra thế bấm, khả năng chơi và ngón."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": "wrong_string",
+      "name": "Sai dây",
+      "modality": "cv",
+      "guidance": "Kiểm tra dây so với thế bấm mục tiêu."
+    },
+    {
+      "code": "wrong_fret",
+      "name": "Sai ngăn",
+      "modality": "cv",
+      "guidance": "Đối chiếu vị trí đầu ngón và thanh phím."
+    },
+    {
+      "code": "missing_position",
+      "name": "Thiếu vị trí quan sát",
+      "modality": "cv",
+      "guidance": "Chụp lại nếu ngón bị khuất; không tự kết luận sai."
+    },
+    {
+      "code": "extra_position",
+      "name": "Vị trí ngoài mẫu",
+      "modality": "cv",
+      "guidance": "Kiểm tra thế bấm khác hoặc ngón lơ lửng."
+    },
+    {
+      "code": "finger_mismatch",
+      "name": "Khác ngón theo bài tập",
+      "modality": "cv",
+      "guidance": "Chỉ đánh giá khi bài tập quy định ngón."
+    },
+    {
+      "code": "occlusion",
+      "name": "Che khuất",
+      "modality": "cv",
+      "guidance": "Điều chỉnh góc camera."
+    },
+    {
+      "code": "calibration_error",
+      "name": "Hiệu chỉnh không hợp lệ",
+      "modality": "cv",
+      "guidance": "Đánh dấu lại các mốc cần đàn."
+    },
+    {
+      "code": "muted_string",
+      "name": "Dây tịt",
+      "modality": "audio",
+      "guidance": "Thử gảy từng dây."
+    },
+    {
+      "code": "buzz",
+      "name": "Âm rè",
+      "modality": "audio",
+      "guidance": "Kiểm tra vị trí và lực bấm; chưa suy ra nguyên nhân chỉ từ âm."
+    },
+    {
+      "code": "wrong_note",
+      "name": "Sai nốt",
+      "modality": "audio",
+      "guidance": "So sánh cao độ với nốt mục tiêu."
+    },
+    {
+      "code": "wrong_chord",
+      "name": "Sai hợp âm",
+      "modality": "fusion",
+      "guidance": "So sánh âm thanh và thế bấm."
+    },
+    {
+      "code": "timing_early",
+      "name": "Vào nhịp sớm",
+      "modality": "audio",
+      "guidance": "Tập với metronome."
+    },
+    {
+      "code": "timing_late",
+      "name": "Vào nhịp muộn",
+      "modality": "audio",
+      "guidance": "Tập chậm hơn."
+    },
+    {
+      "code": "slow_transition",
+      "name": "Chuyển hợp âm chậm",
+      "modality": "fusion",
+      "guidance": "Tập riêng cặp hợp âm."
+    },
+    {
+      "code": "uncertain",
+      "name": "Không đủ bằng chứng",
+      "modality": "fusion",
+      "guidance": "Không kết luận; yêu cầu quan sát lại."
+    }
+  ],
+  "exercises": [
+    {
+      "code": "shape-c",
+      "title": "Luyện thế bấm C",
+      "level": 1,
+      "kind": "shape",
+      "targets": [
+        "C"
+      ],
+      "instructions": "Chọn thế bấm mở, chụp ảnh cần đàn, đối chiếu vị trí; chưa xác nhận âm thanh."
+    },
+    {
+      "code": "shape-d",
+      "title": "Luyện thế bấm D",
+      "level": 1,
+      "kind": "shape",
+      "targets": [
+        "D"
+      ],
+      "instructions": "Chọn thế bấm mở, chụp ảnh cần đàn, đối chiếu vị trí; chưa xác nhận âm thanh."
+    },
+    {
+      "code": "shape-e",
+      "title": "Luyện thế bấm E",
+      "level": 1,
+      "kind": "shape",
+      "targets": [
+        "E"
+      ],
+      "instructions": "Chọn thế bấm mở, chụp ảnh cần đàn, đối chiếu vị trí; chưa xác nhận âm thanh."
+    },
+    {
+      "code": "shape-g",
+      "title": "Luyện thế bấm G",
+      "level": 1,
+      "kind": "shape",
+      "targets": [
+        "G"
+      ],
+      "instructions": "Chọn thế bấm mở, chụp ảnh cần đàn, đối chiếu vị trí; chưa xác nhận âm thanh."
+    },
+    {
+      "code": "shape-a",
+      "title": "Luyện thế bấm A",
+      "level": 1,
+      "kind": "shape",
+      "targets": [
+        "A"
+      ],
+      "instructions": "Chọn thế bấm mở, chụp ảnh cần đàn, đối chiếu vị trí; chưa xác nhận âm thanh."
+    },
+    {
+      "code": "shape-a-minor",
+      "title": "Luyện thế bấm Am",
+      "level": 1,
+      "kind": "shape",
+      "targets": [
+        "Am"
+      ],
+      "instructions": "Chọn thế bấm mở, chụp ảnh cần đàn, đối chiếu vị trí; chưa xác nhận âm thanh."
+    },
+    {
+      "code": "shape-d-minor",
+      "title": "Luyện thế bấm Dm",
+      "level": 1,
+      "kind": "shape",
+      "targets": [
+        "Dm"
+      ],
+      "instructions": "Chọn thế bấm mở, chụp ảnh cần đàn, đối chiếu vị trí; chưa xác nhận âm thanh."
+    },
+    {
+      "code": "shape-e-minor",
+      "title": "Luyện thế bấm Em",
+      "level": 1,
+      "kind": "shape",
+      "targets": [
+        "Em"
+      ],
+      "instructions": "Chọn thế bấm mở, chụp ảnh cần đàn, đối chiếu vị trí; chưa xác nhận âm thanh."
+    },
+    {
+      "code": "transition-01",
+      "title": "Chuyển C – Am",
+      "level": 2,
+      "kind": "transition",
+      "targets": [
+        "C",
+        "Am"
+      ],
+      "instructions": "Chuyển chậm, giữ nhịp đều; đánh dấu lỗi sau mỗi lần."
+    },
+    {
+      "code": "transition-02",
+      "title": "Chuyển Am – Em",
+      "level": 2,
+      "kind": "transition",
+      "targets": [
+        "Am",
+        "Em"
+      ],
+      "instructions": "Chuyển chậm, giữ nhịp đều; đánh dấu lỗi sau mỗi lần."
+    },
+    {
+      "code": "transition-03",
+      "title": "Chuyển G – D",
+      "level": 2,
+      "kind": "transition",
+      "targets": [
+        "G",
+        "D"
+      ],
+      "instructions": "Chuyển chậm, giữ nhịp đều; đánh dấu lỗi sau mỗi lần."
+    },
+    {
+      "code": "transition-04",
+      "title": "Chuyển C – G",
+      "level": 2,
+      "kind": "transition",
+      "targets": [
+        "C",
+        "G"
+      ],
+      "instructions": "Chuyển chậm, giữ nhịp đều; đánh dấu lỗi sau mỗi lần."
+    },
+    {
+      "code": "transition-05",
+      "title": "Chuyển D – A",
+      "level": 2,
+      "kind": "transition",
+      "targets": [
+        "D",
+        "A"
+      ],
+      "instructions": "Chuyển chậm, giữ nhịp đều; đánh dấu lỗi sau mỗi lần."
+    },
+    {
+      "code": "transition-06",
+      "title": "Chuyển E – Am",
+      "level": 2,
+      "kind": "transition",
+      "targets": [
+        "E",
+        "Am"
+      ],
+      "instructions": "Chuyển chậm, giữ nhịp đều; đánh dấu lỗi sau mỗi lần."
+    },
+    {
+      "code": "transition-07",
+      "title": "Chuyển Dm – Am",
+      "level": 2,
+      "kind": "transition",
+      "targets": [
+        "Dm",
+        "Am"
+      ],
+      "instructions": "Chuyển chậm, giữ nhịp đều; đánh dấu lỗi sau mỗi lần."
+    },
+    {
+      "code": "transition-08",
+      "title": "Chuyển G – Em",
+      "level": 2,
+      "kind": "transition",
+      "targets": [
+        "G",
+        "Em"
+      ],
+      "instructions": "Chuyển chậm, giữ nhịp đều; đánh dấu lỗi sau mỗi lần."
+    },
+    {
+      "code": "transition-09",
+      "title": "Chuyển A – E",
+      "level": 2,
+      "kind": "transition",
+      "targets": [
+        "A",
+        "E"
+      ],
+      "instructions": "Chuyển chậm, giữ nhịp đều; đánh dấu lỗi sau mỗi lần."
+    },
+    {
+      "code": "transition-10",
+      "title": "Chuyển C – D",
+      "level": 2,
+      "kind": "transition",
+      "targets": [
+        "C",
+        "D"
+      ],
+      "instructions": "Chuyển chậm, giữ nhịp đều; đánh dấu lỗi sau mỗi lần."
+    },
+    {
+      "code": "pluck-01",
+      "title": "Gảy từng dây C",
+      "level": 2,
+      "kind": "single_string_audio",
+      "targets": [
+        "C"
+      ],
+      "instructions": "Gảy lần lượt dây cần phát âm; so sánh với nốt mục tiêu khi có bộ phân tích audio."
+    },
+    {
+      "code": "pluck-02",
+      "title": "Gảy từng dây D",
+      "level": 2,
+      "kind": "single_string_audio",
+      "targets": [
+        "D"
+      ],
+      "instructions": "Gảy lần lượt dây cần phát âm; so sánh với nốt mục tiêu khi có bộ phân tích audio."
+    },
+    {
+      "code": "pluck-03",
+      "title": "Gảy từng dây E",
+      "level": 2,
+      "kind": "single_string_audio",
+      "targets": [
+        "E"
+      ],
+      "instructions": "Gảy lần lượt dây cần phát âm; so sánh với nốt mục tiêu khi có bộ phân tích audio."
+    },
+    {
+      "code": "pluck-04",
+      "title": "Gảy từng dây G",
+      "level": 2,
+      "kind": "single_string_audio",
+      "targets": [
+        "G"
+      ],
+      "instructions": "Gảy lần lượt dây cần phát âm; so sánh với nốt mục tiêu khi có bộ phân tích audio."
+    },
+    {
+      "code": "pluck-05",
+      "title": "Gảy từng dây A",
+      "level": 2,
+      "kind": "single_string_audio",
+      "targets": [
+        "A"
+      ],
+      "instructions": "Gảy lần lượt dây cần phát âm; so sánh với nốt mục tiêu khi có bộ phân tích audio."
+    },
+    {
+      "code": "pluck-06",
+      "title": "Gảy từng dây Am",
+      "level": 2,
+      "kind": "single_string_audio",
+      "targets": [
+        "Am"
+      ],
+      "instructions": "Gảy lần lượt dây cần phát âm; so sánh với nốt mục tiêu khi có bộ phân tích audio."
+    },
+    {
+      "code": "pluck-07",
+      "title": "Gảy từng dây Dm",
+      "level": 2,
+      "kind": "single_string_audio",
+      "targets": [
+        "Dm"
+      ],
+      "instructions": "Gảy lần lượt dây cần phát âm; so sánh với nốt mục tiêu khi có bộ phân tích audio."
+    },
+    {
+      "code": "pluck-08",
+      "title": "Gảy từng dây Em",
+      "level": 2,
+      "kind": "single_string_audio",
+      "targets": [
+        "Em"
+      ],
+      "instructions": "Gảy lần lượt dây cần phát âm; so sánh với nốt mục tiêu khi có bộ phân tích audio."
+    },
+    {
+      "code": "progression-01",
+      "title": "Vòng hợp âm C – G – Am – Em",
+      "level": 3,
+      "kind": "progression",
+      "targets": [
+        "C",
+        "G",
+        "Am",
+        "Em"
+      ],
+      "instructions": "Luyện chậm theo metronome, tăng tốc sau khi kiểm tra từng thế bấm."
+    },
+    {
+      "code": "progression-02",
+      "title": "Vòng hợp âm Am – Dm – E – Am",
+      "level": 3,
+      "kind": "progression",
+      "targets": [
+        "Am",
+        "Dm",
+        "E",
+        "Am"
+      ],
+      "instructions": "Luyện chậm theo metronome, tăng tốc sau khi kiểm tra từng thế bấm."
+    },
+    {
+      "code": "progression-03",
+      "title": "Vòng hợp âm G – D – Em – C",
+      "level": 3,
+      "kind": "progression",
+      "targets": [
+        "G",
+        "D",
+        "Em",
+        "C"
+      ],
+      "instructions": "Luyện chậm theo metronome, tăng tốc sau khi kiểm tra từng thế bấm."
+    },
+    {
+      "code": "progression-04",
+      "title": "Vòng hợp âm A – D – E – A",
+      "level": 3,
+      "kind": "progression",
+      "targets": [
+        "A",
+        "D",
+        "E",
+        "A"
+      ],
+      "instructions": "Luyện chậm theo metronome, tăng tốc sau khi kiểm tra từng thế bấm."
+    }
+  ],
+  "metrics": [
+    {
+      "code": "macro_f1",
+      "name": "Macro F1",
+      "unit": "ratio",
+      "definition": "Trung bình F1 theo lớp lỗi, trên tập test cố định."
+    },
+    {
+      "code": "precision",
+      "name": "Precision",
+      "unit": "ratio",
+      "definition": "TP/(TP+FP); nêu rõ cách tính."
+    },
+    {
+      "code": "recall",
+      "name": "Recall",
+      "unit": "ratio",
+      "definition": "TP/(TP+FN)."
+    },
+    {
+      "code": "string_accuracy",
+      "name": "Độ chính xác dây",
+      "unit": "ratio",
+      "definition": "Tỷ lệ ứng viên xác định đúng dây."
+    },
+    {
+      "code": "fret_accuracy",
+      "name": "Độ chính xác ngăn",
+      "unit": "ratio",
+      "definition": "Tỷ lệ ứng viên xác định đúng ngăn."
+    },
+    {
+      "code": "joint_accuracy",
+      "name": "Độ chính xác dây và ngăn",
+      "unit": "ratio",
+      "definition": "Cả hai vị trí cùng đúng."
+    },
+    {
+      "code": "false_alert_rate",
+      "name": "Tỷ lệ cảnh báo sai",
+      "unit": "ratio",
+      "definition": "Cảnh báo sai trên mẫu hợp lệ."
+    },
+    {
+      "code": "abstention_rate",
+      "name": "Tỷ lệ từ chối",
+      "unit": "ratio",
+      "definition": "Tỷ lệ mẫu không đủ bằng chứng."
+    },
+    {
+      "code": "latency_p95",
+      "name": "Độ trễ P95",
+      "unit": "ms",
+      "definition": "Phân vị 95 thời gian xử lý end-to-end."
+    },
+    {
+      "code": "coverage",
+      "name": "Coverage",
+      "unit": "ratio",
+      "definition": "Tỷ lệ mẫu được hệ thống đưa ra kết quả."
+    }
+  ],
+  "datasets": [
+    {
+      "code": "guifir",
+      "version": "reference",
+      "title": "GuiFiR",
+      "source_url": "https://github.com/kmu-ee-ailab/guifir_dataset",
+      "modality": "cv",
+      "license_note": "Tham khảo; chưa tải, chưa xác nhận quyền sử dụng hoặc điều khoản tái phân phối.",
+      "status": "reference_only"
+    },
+    {
+      "code": "guitarset",
+      "version": "1.1.0",
+      "title": "GuitarSet",
+      "source_url": "https://zenodo.org/records/3371780",
+      "modality": "audio",
+      "license_note": "Tham khảo; chưa tải, chưa xác nhận quyền sử dụng hoặc điều khoản tái phân phối.",
+      "status": "reference_only"
+    },
+    {
+      "code": "guitar-chords",
+      "version": "reference",
+      "title": "Guitar Chords",
+      "source_url": "https://huggingface.co/datasets/dduka/guitar-chords",
+      "modality": "cv",
+      "license_note": "Tham khảo; chưa tải, chưa xác nhận quyền sử dụng hoặc điều khoản tái phân phối.",
+      "status": "reference_only"
+    },
+    {
+      "code": "guitar-transcription",
+      "version": "reference",
+      "title": "Guitar Transcription",
+      "source_url": "https://www.kaggle.com/dsv/2873933",
+      "modality": "cv",
+      "license_note": "Tham khảo; chưa tải, chưa xác nhận quyền sử dụng hoặc điều khoản tái phân phối.",
+      "status": "reference_only"
+    },
+    {
+      "code": "guitar-style",
+      "version": "reference",
+      "title": "Guitar Style Dataset",
+      "source_url": "https://doi.org/10.5281/zenodo.10075352",
+      "modality": "audio_video",
+      "license_note": "Tham khảo; chưa tải, chưa xác nhận quyền sử dụng hoặc điều khoản tái phân phối.",
+      "status": "reference_only"
+    },
+    {
+      "code": "gaps",
+      "version": "reference",
+      "title": "GAPS",
+      "source_url": "https://huggingface.co/datasets/revreddy/GAPS",
+      "modality": "audio",
+      "license_note": "Tham khảo; chưa tải, chưa xác nhận quyền sử dụng hoặc điều khoản tái phân phối.",
+      "status": "reference_only"
+    },
+    {
+      "code": "kmg-guitar-errors",
+      "version": "0.1-planned",
+      "title": "KMG Guitar Error Dataset",
+      "source_url": "",
+      "modality": "audio_video",
+      "license_note": "Chỉ thu thập sau đồng ý; chưa có mẫu.",
+      "status": "planned"
+    }
+  ],
+  "models": [
+    {
+      "code": "music-coach-position",
+      "version": "0.1.0",
+      "modality": "cv",
+      "status": "unverified",
+      "config": {
+        "engine": "Starter v0.1",
+        "contact_verified": false
+      }
+    },
+    {
+      "code": "music-coach-audio",
+      "version": "0.1-planned",
+      "modality": "audio",
+      "status": "planned",
+      "config": {}
+    },
+    {
+      "code": "music-coach-fusion",
+      "version": "0.1-planned",
+      "modality": "fusion",
+      "status": "planned",
+      "config": {}
+    }
+  ]
+}

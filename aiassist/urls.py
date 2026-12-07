@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 
 from . import views
 
@@ -7,6 +7,7 @@ app_name = "aiassist"
 urlpatterns = [
     path("", views.chat_page, name="chat"),
     path("hoi/", views.chat_api, name="chat_api"),
+    path("music-coach/", include("aiassist.music_coach.urls")),
     path("stream/", views.chat_stream_api, name="chat_stream_api"),
     path("danh-gia/", views.chat_feedback_api, name="chat_feedback_api"),
     path("ho-so-nhac/", views.music_profile_api, name="music_profile_api"),

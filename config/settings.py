@@ -146,6 +146,7 @@ INSTALLED_APPS = [
     "evaluations",
     "public_portal",
     "deployment",
+    "music_coach_data.apps.MusicCoachDataConfig",
 ]
 
 MIDDLEWARE = [
@@ -545,3 +546,7 @@ if not DEBUG:
             raise ImproperlyConfigured("Cookie SameSite=None yêu cầu bật USE_HTTPS=True.")
         SESSION_COOKIE_SECURE = False
         CSRF_COOKIE_SECURE = False
+
+# KMG Music Coach: local pilot, disabled unless explicitly enabled.
+MUSIC_COACH_ENABLED = env_bool("MUSIC_COACH_ENABLED", False)
+MUSIC_COACH_MODEL_PATH = os.getenv("MUSIC_COACH_MODEL_PATH", "")
