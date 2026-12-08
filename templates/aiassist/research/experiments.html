@@ -1,0 +1,66 @@
+{% extends "aiassist/research/base.html" %}
+{% load l10n %}
+{% block research_content %}
+<div class="row g-3">
+  <section class="col-lg-8">
+    <div class="card p-3">
+      <h2 class="h5">Lần chạy thực nghiệm</h2>
+      {% if runs %}
+      <form method="get">
+        <div class="table-responsive"><table class="table">
+          <thead><tr><th>So sánh</th><th>Lần chạy</th><th>Bộ dữ liệu</th><th>Mô hình</th><th>Trạng thái</th><th>Tải báo cáo</th></tr></thead>
+          <tbody>{% for run in runs %}
+          <tr>
+            <td><input type="checkbox" aria-label="So sánh {{ run.code }}" name="compare" value="{{ run.pk }}" {% if run.status != 'completed' %}disabled{% endif %}></td>
+            <td>{{ run.code }}</td><td>{{ run.dataset.code }} · {{ run.dataset.version }} · {{ run.split }}</td><td>{{ run.model_version.code }} · {{ run.model_version.version }}</td><td>{{ run.status }}</td>
+            <td>{% if run.status == 'completed' %}<a href="{% url 'aiassist:research_run_export' run.pk 'json' %}">JSON</a> · <a href="{% url 'aiassist:research_run_export' run.pk 'md' %}">Markdown</a>{% endif %}</td>
+          </tr>{% endfor %}</tbody>
+        </table></div>
+        <button class="btn btn-outline-primary">So sánh tối đa hai lần chạy</button>
+      </form>
+      {% else %}<p class="text-body-secondary mb-0">Chưa có kết quả đánh giá cho bộ dữ liệu bạn được phép xem.</p>{% endif %}
+    </div>
+    {% for run in selected %}
+    <div class="card p-3 mt-3">
+      <h3 class="h6">{{ run.model_version.code }} · {{ run.model_version.version }} · {{ run.dataset.code }} / {{ run.split }}</h3>
+      {% for name, stats in run.metrics.methods.items %}
+        <h4 class="h6 mt-2">Phương án {{ name }}</h4>
+        <div class="table-responsive"><table class="table table-sm">
+          <thead><tr><th>Dây</th><th>Ngăn</th><th>Khớp vị trí</th><th>F1</th><th>Coverage</th><th>TP / FP / FN / TN</th></tr></thead>
+          <tbody><tr><td>{{ stats.string_accuracy|default_if_none:"N/A" }}</td><td>{{ stats.fret_accuracy|default_if_none:"N/A" }}</td>
+            <td>{{ stats.exact_match|default_if_none:"N/A" }}</td><td>{{ stats.f1|default_if_none:"N/A" }}</td>
+            <td>{% if stats.coverage != None %}<meter min="0" max="1" value="{{ stats.coverage|unlocalize }}">{{ stats.coverage }}</meter> {{ stats.coverage }}{% else %}N/A{% endif %}</td>
+            <td>{{ stats.confusion.tp }} / {{ stats.confusion.fp }} / {{ stats.confusion.fn }} / {{ stats.confusion.tn }}</td></tr></tbody>
+        </table></div>
+      {% endfor %}
+      <details><summary>Mẫu dự đoán sai hoặc thiếu bằng chứng</summary>
+        <ul class="small mt-2">
+          {% for row in run.metrics.samples %}
+            {% for method, outcome in row.variants.items %}
+              {% if outcome.verdict_correct == False or outcome.position_correct == False or outcome.status == 'insufficient_evidence' %}
+                <li>{{ row.sample_key }} · {{ method }} · {{ outcome.status }} · {{ outcome.reason }}</li>
+              {% endif %}
+            {% endfor %}
+          {% empty %}<li>Chưa có kết quả từng mẫu.</li>{% endfor %}
+        </ul>
+      </details>
+    </div>
+    {% endfor %}
+  </section>
+  <section class="col-lg-4">
+    <div class="card p-3">
+      <h2 class="h5">Danh mục phiên bản mô hình</h2>
+      <ul class="list-group list-group-flush mb-2">{% for model in models %}
+        <li class="list-group-item px-0">{{ model.code }} · {{ model.version }} <small class="text-body-secondary">{{ model.status }}</small>
+          {% if model.sha256 %}<br><code class="small text-break">{{ model.sha256 }}</code>{% endif %}
+        </li>
+      {% empty %}<li class="list-group-item px-0">Chưa có mô hình được đăng ký.</li>{% endfor %}</ul>
+      <details><summary>Đăng ký phiên bản nghiên cứu</summary>
+        <form class="research-form mt-2" method="post">{% csrf_token %}{{ form.as_div }}
+          <button class="btn btn-outline-primary mt-2">Đăng ký metadata</button>
+        </form>
+      </details>
+    </div>
+  </section>
+</div>
+{% endblock %}

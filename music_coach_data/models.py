@@ -91,6 +91,11 @@ class Dataset(models.Model):
     modality = models.CharField(max_length=32)
     license_note = models.TextField(blank=True)
     status = models.CharField(max_length=24, default='reference_only')
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                              related_name="research_datasets")
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                 related_name="assigned_research_datasets")
+    research_config = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     class Meta:
         db_table = 'music_dataset'

@@ -1,0 +1,13 @@
+.research-viewport { overflow: auto; max-height: 65vh; margin-top: .5rem; border-radius: .45rem; }
+.research-viewport canvas { display: block; width: 100%; height: auto; cursor: crosshair; background: var(--bs-tertiary-bg); }
+#research-plane { width: 100%; height: auto; background: #17242c; border-radius: .45rem; margin-top: .5rem; }
+.research-details { max-height: 22rem; overflow: auto; background: var(--bs-tertiary-bg); padding: .65rem; font-size: .8rem; }
+.research-thumbnail { width: 3rem; height: 2.5rem; border-radius: .25rem; object-fit: cover; }
+.research-form { min-width: 0; }
+.research-form > div, .research-form > label { margin-bottom: .45rem; }
+.research-form label { display: block; }
+.research-form :is(input:not([type=checkbox]), select) {
+  display: block; width: 100%; min-width: 0; padding: .3rem .5rem; border: 1px solid var(--bs-border-color);
+  border-radius: .3rem; background: var(--bs-body-bg); color: var(--bs-body-color); font: inherit;
+}
+.research-form .errorlist { color: var(--bs-danger-text-emphasis); padding-inline-start: 1.3rem; }

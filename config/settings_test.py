@@ -50,8 +50,12 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":
     DATABASES["default"]["NAME"] = _test_root / "base.sqlite3"
     DATABASES["default"]["TEST"] = {"NAME": _test_root / "test.sqlite3"}
+    MUSIC_COACH_RESEARCH_TEST_ROOT = _test_root
 else:
     DATABASES["default"]["TEST"] = {
         "NAME": os.environ.get("KMG_TEST_DB_TEST_NAME", "test_kmg_ci"),
         "CHARSET": "utf8mb4",
     }
+    MUSIC_COACH_RESEARCH_TEST_MYSQL_NAMES = (
+        DATABASES["default"]["NAME"], DATABASES["default"]["TEST"]["NAME"],
+    )

@@ -17,8 +17,8 @@
       "one_complete_hand_rate": 0.65,
       "inference_with_initialization_latency": {
         "n": 20,
-        "p50_ms": 78.922,
-        "p95_ms": 98.934
+        "p50_ms": 79.337,
+        "p95_ms": 100.648
       }
     },
     "methods": {
@@ -43,10 +43,11 @@
           "near_fret_wire": 2
         },
         "insufficient_evidence_rate": 0.65,
+        "coverage": 0.35,
         "geometry_latency": {
           "n": 20,
-          "p50_ms": 0.162,
-          "p95_ms": 0.233
+          "p50_ms": 0.166,
+          "p95_ms": 0.274
         }
       },
       "C": {
@@ -70,10 +71,11 @@
           "near_fret_wire": 1
         },
         "insufficient_evidence_rate": 0.65,
+        "coverage": 0.35,
         "geometry_latency": {
           "n": 20,
-          "p50_ms": 0.1,
-          "p95_ms": 0.129
+          "p50_ms": 0.106,
+          "p95_ms": 0.161
         }
       }
     },
@@ -83,7 +85,7 @@
         "target_chord": "A",
         "detected_hands": 1,
         "one_complete_hand": true,
-        "detect_ms": 1111.196,
+        "detect_ms": 1196.643,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -123,7 +125,7 @@
               "16": "between_strings",
               "20": "between_strings"
             },
-            "geometry_ms": 0.3485
+            "geometry_ms": 0.2286
           },
           "C": {
             "status": "position_difference",
@@ -161,7 +163,7 @@
               "16": "between_strings",
               "20": "between_strings"
             },
-            "geometry_ms": 0.1379
+            "geometry_ms": 0.1255
           }
         }
       },
@@ -170,7 +172,7 @@
         "target_chord": "Am",
         "detected_hands": 1,
         "one_complete_hand": true,
-        "detect_ms": 72.847,
+        "detect_ms": 82.43,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -210,7 +212,7 @@
               "16": "accepted",
               "20": "outside_fretboard"
             },
-            "geometry_ms": 0.1668
+            "geometry_ms": 0.1897
           },
           "C": {
             "status": "position_difference",
@@ -248,7 +250,7 @@
               "16": "accepted",
               "20": "outside_fretboard"
             },
-            "geometry_ms": 0.1046
+            "geometry_ms": 0.109
           }
         }
       },
@@ -257,7 +259,7 @@
         "target_chord": "C",
         "detected_hands": 1,
         "one_complete_hand": true,
-        "detect_ms": 88.524,
+        "detect_ms": 84.072,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -297,7 +299,7 @@
               "16": "between_strings",
               "20": "accepted"
             },
-            "geometry_ms": 0.2214
+            "geometry_ms": 0.1671
           },
           "C": {
             "status": "position_difference",
@@ -335,7 +337,7 @@
               "16": "between_strings",
               "20": "accepted"
             },
-            "geometry_ms": 0.1114
+            "geometry_ms": 0.1088
           }
         }
       },
@@ -344,7 +346,7 @@
         "target_chord": "D",
         "detected_hands": 0,
         "one_complete_hand": false,
-        "detect_ms": 79.294,
+        "detect_ms": 64.126,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -361,7 +363,7 @@
               "16": "missing_tip",
               "20": "missing_tip"
             },
-            "geometry_ms": 0.1751
+            "geometry_ms": 0.1271
           },
           "C": {
             "status": "insufficient_evidence",
@@ -376,7 +378,7 @@
               "16": "missing_tip",
               "20": "missing_tip"
             },
-            "geometry_ms": 0.0828
+            "geometry_ms": 0.0798
           }
         }
       },
@@ -385,7 +387,7 @@
         "target_chord": "Dm",
         "detected_hands": 1,
         "one_complete_hand": true,
-        "detect_ms": 95.013,
+        "detect_ms": 84.255,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -415,7 +417,7 @@
               "16": "outside_fretboard",
               "20": "outside_fretboard"
             },
-            "geometry_ms": 0.1404
+            "geometry_ms": 0.1487
           },
           "C": {
             "status": "insufficient_evidence",
@@ -443,7 +445,7 @@
               "16": "outside_fretboard",
               "20": "outside_fretboard"
             },
-            "geometry_ms": 0.0996
+            "geometry_ms": 0.1027
           }
         }
       },
@@ -452,7 +454,7 @@
         "target_chord": "E",
         "detected_hands": 0,
         "one_complete_hand": false,
-        "detect_ms": 89.244,
+        "detect_ms": 70.611,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -469,7 +471,7 @@
               "16": "missing_tip",
               "20": "missing_tip"
             },
-            "geometry_ms": 0.1597
+            "geometry_ms": 0.1329
           },
           "C": {
             "status": "insufficient_evidence",
@@ -484,7 +486,7 @@
               "16": "missing_tip",
               "20": "missing_tip"
             },
-            "geometry_ms": 0.0784
+            "geometry_ms": 0.0798
           }
         }
       },
@@ -493,7 +495,7 @@
         "target_chord": "Em",
         "detected_hands": 0,
         "one_complete_hand": false,
-        "detect_ms": 72.047,
+        "detect_ms": 67.589,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -510,7 +512,7 @@
               "16": "missing_tip",
               "20": "missing_tip"
             },
-            "geometry_ms": 0.1959
+            "geometry_ms": 0.1314
           },
           "C": {
             "status": "insufficient_evidence",
@@ -525,7 +527,7 @@
               "16": "missing_tip",
               "20": "missing_tip"
             },
-            "geometry_ms": 0.0788
+            "geometry_ms": 0.0791
           }
         }
       },
@@ -534,7 +536,7 @@
         "target_chord": "G",
         "detected_hands": 1,
         "one_complete_hand": true,
-        "detect_ms": 76.077,
+        "detect_ms": 88.301,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -565,7 +567,7 @@
               "16": "accepted",
               "20": "outside_fretboard"
             },
-            "geometry_ms": 0.161
+            "geometry_ms": 0.1652
           },
           "C": {
             "status": "insufficient_evidence",
@@ -594,7 +596,7 @@
               "16": "accepted",
               "20": "outside_fretboard"
             },
-            "geometry_ms": 0.1008
+            "geometry_ms": 0.1079
           }
         }
       },
@@ -603,7 +605,7 @@
         "target_chord": "A",
         "detected_hands": 0,
         "one_complete_hand": false,
-        "detect_ms": 66.236,
+        "detect_ms": 68.363,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -620,7 +622,7 @@
               "16": "missing_tip",
               "20": "missing_tip"
             },
-            "geometry_ms": 0.1294
+            "geometry_ms": 0.1504
           },
           "C": {
             "status": "insufficient_evidence",
@@ -635,7 +637,7 @@
               "16": "missing_tip",
               "20": "missing_tip"
             },
-            "geometry_ms": 0.0765
+            "geometry_ms": 0.078
           }
         }
       },
@@ -644,7 +646,7 @@
         "target_chord": "A",
         "detected_hands": 1,
         "one_complete_hand": true,
-        "detect_ms": 74.659,
+        "detect_ms": 79.716,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -675,7 +677,7 @@
               "16": "between_strings",
               "20": "outside_fretboard"
             },
-            "geometry_ms": 0.1571
+            "geometry_ms": 0.1676
           },
           "C": {
             "status": "insufficient_evidence",
@@ -704,7 +706,7 @@
               "16": "between_strings",
               "20": "outside_fretboard"
             },
-            "geometry_ms": 0.0994
+            "geometry_ms": 0.1148
           }
         }
       },
@@ -713,7 +715,7 @@
         "target_chord": "Am",
         "detected_hands": 0,
         "one_complete_hand": false,
-        "detect_ms": 61.93,
+        "detect_ms": 67.225,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -730,7 +732,151 @@
               "16": "missing_tip",
               "20": "missing_tip"
             },
-            "geometry_ms": 0.1238
+            "geometry_ms": 0.1285
+          },
+          "C": {
+            "status": "insufficient_evidence",
+            "reason": "no_hand",
+            "missing": [],
+            "extra": [],
+            "cells_by_tip": {},
+            "calibration": "four_corners",
+            "tip_reasons": {
+              "8": "missing_tip",
+              "12": "missing_tip",
+              "16": "missing_tip",
+              "20": "missing_tip"
+            },
+            "geometry_ms": 0.0774
+          }
+        }
+      },
+      {
+        "sample_key": "13",
+        "target_chord": "C",
+        "detected_hands": 1,
+        "one_complete_hand": true,
+        "detect_ms": 77.678,
+        "tip_errors_px": [],
+        "tip_targets": 0,
+        "variants": {
+          "A": {
+            "status": "position_difference",
+            "reason": "unexpected_cells",
+            "missing": [
+              [
+                5,
+                3
+              ],
+              [
+                4,
+                2
+              ],
+              [
+                2,
+                1
+              ]
+            ],
+            "extra": [
+              [
+                4,
+                3
+              ],
+              [
+                3,
+                2
+              ]
+            ],
+            "cells_by_tip": {
+              "12": [
+                3,
+                2
+              ],
+              "16": [
+                4,
+                3
+              ]
+            },
+            "calibration": "four_corners",
+            "tip_reasons": {
+              "8": "between_strings",
+              "12": "accepted",
+              "16": "accepted",
+              "20": "outside_fretboard"
+            },
+            "geometry_ms": 0.1743
+          },
+          "C": {
+            "status": "position_difference",
+            "reason": "unexpected_cells",
+            "missing": [
+              [
+                5,
+                3
+              ],
+              [
+                4,
+                2
+              ],
+              [
+                2,
+                1
+              ]
+            ],
+            "extra": [
+              [
+                4,
+                3
+              ],
+              [
+                3,
+                2
+              ]
+            ],
+            "cells_by_tip": {
+              "12": [
+                3,
+                2
+              ],
+              "16": [
+                4,
+                3
+              ]
+            },
+            "calibration": "four_corners",
+            "tip_reasons": {
+              "8": "between_strings",
+              "12": "accepted",
+              "16": "accepted",
+              "20": "outside_fretboard"
+            },
+            "geometry_ms": 0.104
+          }
+        }
+      },
+      {
+        "sample_key": "14",
+        "target_chord": "D",
+        "detected_hands": 0,
+        "one_complete_hand": false,
+        "detect_ms": 66.994,
+        "tip_errors_px": [],
+        "tip_targets": 0,
+        "variants": {
+          "A": {
+            "status": "insufficient_evidence",
+            "reason": "no_hand",
+            "missing": [],
+            "extra": [],
+            "cells_by_tip": {},
+            "calibration": "four_corners",
+            "tip_reasons": {
+              "8": "missing_tip",
+              "12": "missing_tip",
+              "16": "missing_tip",
+              "20": "missing_tip"
+            },
+            "geometry_ms": 0.1241
           },
           "C": {
             "status": "insufficient_evidence",
@@ -750,155 +896,11 @@
         }
       },
       {
-        "sample_key": "13",
-        "target_chord": "C",
-        "detected_hands": 1,
-        "one_complete_hand": true,
-        "detect_ms": 72.376,
-        "tip_errors_px": [],
-        "tip_targets": 0,
-        "variants": {
-          "A": {
-            "status": "position_difference",
-            "reason": "unexpected_cells",
-            "missing": [
-              [
-                5,
-                3
-              ],
-              [
-                4,
-                2
-              ],
-              [
-                2,
-                1
-              ]
-            ],
-            "extra": [
-              [
-                4,
-                3
-              ],
-              [
-                3,
-                2
-              ]
-            ],
-            "cells_by_tip": {
-              "12": [
-                3,
-                2
-              ],
-              "16": [
-                4,
-                3
-              ]
-            },
-            "calibration": "four_corners",
-            "tip_reasons": {
-              "8": "between_strings",
-              "12": "accepted",
-              "16": "accepted",
-              "20": "outside_fretboard"
-            },
-            "geometry_ms": 0.1631
-          },
-          "C": {
-            "status": "position_difference",
-            "reason": "unexpected_cells",
-            "missing": [
-              [
-                5,
-                3
-              ],
-              [
-                4,
-                2
-              ],
-              [
-                2,
-                1
-              ]
-            ],
-            "extra": [
-              [
-                4,
-                3
-              ],
-              [
-                3,
-                2
-              ]
-            ],
-            "cells_by_tip": {
-              "12": [
-                3,
-                2
-              ],
-              "16": [
-                4,
-                3
-              ]
-            },
-            "calibration": "four_corners",
-            "tip_reasons": {
-              "8": "between_strings",
-              "12": "accepted",
-              "16": "accepted",
-              "20": "outside_fretboard"
-            },
-            "geometry_ms": 0.102
-          }
-        }
-      },
-      {
-        "sample_key": "14",
-        "target_chord": "D",
-        "detected_hands": 0,
-        "one_complete_hand": false,
-        "detect_ms": 62.988,
-        "tip_errors_px": [],
-        "tip_targets": 0,
-        "variants": {
-          "A": {
-            "status": "insufficient_evidence",
-            "reason": "no_hand",
-            "missing": [],
-            "extra": [],
-            "cells_by_tip": {},
-            "calibration": "four_corners",
-            "tip_reasons": {
-              "8": "missing_tip",
-              "12": "missing_tip",
-              "16": "missing_tip",
-              "20": "missing_tip"
-            },
-            "geometry_ms": 0.1256
-          },
-          "C": {
-            "status": "insufficient_evidence",
-            "reason": "no_hand",
-            "missing": [],
-            "extra": [],
-            "cells_by_tip": {},
-            "calibration": "four_corners",
-            "tip_reasons": {
-              "8": "missing_tip",
-              "12": "missing_tip",
-              "16": "missing_tip",
-              "20": "missing_tip"
-            },
-            "geometry_ms": 0.0744
-          }
-        }
-      },
-      {
         "sample_key": "16",
         "target_chord": "D",
         "detected_hands": 1,
         "one_complete_hand": true,
-        "detect_ms": 78.55,
+        "detect_ms": 78.958,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -929,7 +931,7 @@
               "16": "between_strings",
               "20": "outside_fretboard"
             },
-            "geometry_ms": 0.1564
+            "geometry_ms": 0.1708
           },
           "C": {
             "status": "insufficient_evidence",
@@ -958,7 +960,7 @@
               "16": "between_strings",
               "20": "outside_fretboard"
             },
-            "geometry_ms": 0.1019
+            "geometry_ms": 0.1055
           }
         }
       },
@@ -967,7 +969,7 @@
         "target_chord": "Em",
         "detected_hands": 1,
         "one_complete_hand": true,
-        "detect_ms": 71.271,
+        "detect_ms": 84.25,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -1011,7 +1013,7 @@
               "16": "accepted",
               "20": "outside_fretboard"
             },
-            "geometry_ms": 0.1687
+            "geometry_ms": 0.2017
           },
           "C": {
             "status": "position_difference",
@@ -1053,7 +1055,7 @@
               "16": "accepted",
               "20": "outside_fretboard"
             },
-            "geometry_ms": 0.0994
+            "geometry_ms": 0.1152
           }
         }
       },
@@ -1062,7 +1064,7 @@
         "target_chord": "G",
         "detected_hands": 0,
         "one_complete_hand": false,
-        "detect_ms": 79.574,
+        "detect_ms": 76.757,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -1079,7 +1081,7 @@
               "16": "missing_tip",
               "20": "missing_tip"
             },
-            "geometry_ms": 0.1307
+            "geometry_ms": 0.1316
           },
           "C": {
             "status": "insufficient_evidence",
@@ -1094,7 +1096,7 @@
               "16": "missing_tip",
               "20": "missing_tip"
             },
-            "geometry_ms": 0.0763
+            "geometry_ms": 0.0757
           }
         }
       },
@@ -1103,7 +1105,7 @@
         "target_chord": "G",
         "detected_hands": 1,
         "one_complete_hand": true,
-        "detect_ms": 98.237,
+        "detect_ms": 78.381,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -1151,7 +1153,7 @@
               "16": "accepted",
               "20": "accepted"
             },
-            "geometry_ms": 0.1683
+            "geometry_ms": 0.3321
           },
           "C": {
             "status": "position_difference",
@@ -1197,7 +1199,7 @@
               "16": "accepted",
               "20": "accepted"
             },
-            "geometry_ms": 0.1057
+            "geometry_ms": 0.1611
           }
         }
       },
@@ -1206,7 +1208,7 @@
         "target_chord": "C",
         "detected_hands": 1,
         "one_complete_hand": true,
-        "detect_ms": 98.934,
+        "detect_ms": 100.648,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -1254,7 +1256,7 @@
               "16": "outside_fretboard",
               "20": "outside_fretboard"
             },
-            "geometry_ms": 0.2326
+            "geometry_ms": 0.2736
           },
           "C": {
             "status": "position_difference",
@@ -1300,7 +1302,7 @@
               "16": "outside_fretboard",
               "20": "outside_fretboard"
             },
-            "geometry_ms": 0.1285
+            "geometry_ms": 0.1882
           }
         }
       },
@@ -1309,7 +1311,7 @@
         "target_chord": "A",
         "detected_hands": 1,
         "one_complete_hand": true,
-        "detect_ms": 85.953,
+        "detect_ms": 86.333,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -1344,7 +1346,7 @@
               "16": "accepted",
               "20": "between_strings"
             },
-            "geometry_ms": 0.2188
+            "geometry_ms": 0.2605
           },
           "C": {
             "status": "insufficient_evidence",
@@ -1377,7 +1379,7 @@
               "16": "accepted",
               "20": "between_strings"
             },
-            "geometry_ms": 0.1037
+            "geometry_ms": 0.1134
           }
         }
       },
@@ -1386,7 +1388,7 @@
         "target_chord": "E",
         "detected_hands": 1,
         "one_complete_hand": true,
-        "detect_ms": 82.607,
+        "detect_ms": 84.954,
         "tip_errors_px": [],
         "tip_targets": 0,
         "variants": {
@@ -1421,7 +1423,7 @@
               "16": "accepted",
               "20": "between_strings"
             },
-            "geometry_ms": 0.1548
+            "geometry_ms": 0.1637
           },
           "C": {
             "status": "insufficient_evidence",
@@ -1454,7 +1456,7 @@
               "16": "accepted",
               "20": "between_strings"
             },
-            "geometry_ms": 0.0996
+            "geometry_ms": 0.1075
           }
         }
       }

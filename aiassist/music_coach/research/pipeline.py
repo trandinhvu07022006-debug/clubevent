@@ -1,6 +1,7 @@
 """Inspect the production geometry and an experimental, measured-fret variant."""
 
 from math import hypot, isfinite
+from time import perf_counter_ns
 
 from ..engine import ALTERNATIVES, CHORDS, FINGERS
 from ..geometry import Fretboard, point
@@ -92,29 +93,41 @@ def describe_hands(hands):
     return described
 
 
-def project_fingertips(corners, fingertips, method="A", wire_ends=None):
+def project_fingertips(corners, fingertips, method="A", wire_ends=None, *, timings=None):
     """Run geometry independently with detector or manually supplied fingertips."""
     if method not in ("A", "B", "C"):
         raise ValueError("Unknown geometry method.")
     if not isinstance(fingertips, dict) or set(fingertips) - {str(i) for i in FINGERS}:
         raise ValueError("Supply coordinates for fingertips 8, 12, 16 and 20.")
+    start = perf_counter_ns()
     board = MeasuredFretboard(corners, wire_ends) if method == "C" else Fretboard(corners)
+    grid = _grid(board)
+    calibration_ms = (perf_counter_ns() - start) / 1_000_000
+    projection_ms = mapping_ms = 0
     traces = []
     for index, finger in FINGERS.items():
         raw = fingertips.get(str(index))
         trace = {"index": index, "finger": finger, "image_xy": raw, "board_uv": None,
                  "string_distances": [], "cell": None, "reason": "missing_tip"}
         if raw is not None:
+            start = perf_counter_ns()
             try:
                 projection = board.project(raw)
             except ValueError:
                 trace["reason"] = "invalid_tip_or_projection"
+                projection_ms += (perf_counter_ns() - start) / 1_000_000
             else:
+                projection_ms += (perf_counter_ns() - start) / 1_000_000
+                start = perf_counter_ns()
                 cell, reason = _candidate(board, projection, raw)
                 trace.update(board_uv=projection, reason=reason, cell=cell,
                              string_distances=[abs(projection[1] - i / 5) for i in range(6)])
+                mapping_ms += (perf_counter_ns() - start) / 1_000_000
         traces.append(trace)
-    return {"corners": corners, "grid": _grid(board), "traces": traces,
+    if timings is not None:
+        timings.update(calibration=round(calibration_ms, 3), projection=round(projection_ms, 3),
+                       mapping=round(mapping_ms, 3))
+    return {"corners": corners, "grid": grid, "traces": traces,
             "calibration": "measured_fret_wires" if method == "C" and wire_ends else "four_corners"}
 
 

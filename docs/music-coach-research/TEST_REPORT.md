@@ -1,27 +1,31 @@
-# Báo cáo kiểm thử · KMG Music Coach v0.3
+# Kiểm thử Research Foundation v0.3
 
-Ngày 07/12/2026. Nhánh `feature/music-coach-integration`, baseline `66612ef`. Bản sửa Tài chính được chốt riêng trong `60e6cc21ca5638492f2822fc7e147fc282b4a281`.
+Worktree `feature/kmg-music-coach-research-lab`, HEAD `69155f96a1f99b17e3f328affb569598fe1e5a1b` và các thay đổi Foundation chờ duyệt. Baseline tham chiếu `66612ef594eea5a856459170cf2c6248fb4cba1a`. Bản sửa Tài chính riêng ở `60e6cc21ca5638492f2822fc7e147fc282b4a281`.
 
-| Kiểm tra | Kết quả |
-|---|---|
-| Hồi quy Django toàn dự án trên SQLite cách ly | 764 ca, 743 đạt và 21 skip. Dùng snapshot Git của bản sửa Tài chính cộng mã nghiên cứu. |
-| MySQL 8.4.13 cách ly | 312 ca, 311 đạt và 1 skip. Phạm vi gồm SQL import/migration, MySQL readiness, bảo mật, Accounts, KMG AI và Music Coach. |
-| Music Coach và Dataset Lab trên MySQL | Kiểm tra lại checkout cuối bằng runner MySQL, 38/38 ca đạt. |
-| Schema và dữ liệu Music Coach | `check` và `makemigrations --check --dry-run` đạt trên MySQL. Migration và `check_music_coach` đạt. Đủ 16 model. Lần seed đầu tạo 519 bản ghi, lần hai tạo 0 và snapshot dữ liệu giữ nguyên. |
-| Mã nghiên cứu trên Python 3.12 | 11/11 ca đạt trên SQLite, gồm đối chứng hình học và ranh giới nhập/xuất nhãn. Resolver đối chiếu đủ 25 gói CV đã ghim. |
-| Finance trên checkout đang làm | 36/36 ca đạt, gồm phân quyền Cố vấn. |
-| `evaluate_ai --with-migrate` | Đạt. Intent 38/38, 22/22, 50/50. RAG 13/13 và 8/8. Che PII 6/6, bảo mật Music/Companion 7/7. |
-| CV Debug Mode và Dataset Lab | Chrome 390 px và 1280 px đạt với checkpoint thật. Đã thử gọi tầng đối chiếu độc lập, phát hiện 21 mốc, chiếu, xem lưới và kết quả, lưu và nạp lại JSON. Yêu cầu thiếu token bị từ chối. |
-| Media và dữ liệu hiện hữu | Xác minh SHA-256 của 144 ảnh pilot và bộ 20 ảnh hồi quy. `db.sqlite3` của checkout có cùng SHA-256 trước và sau kiểm thử. |
+| # | Kiểm tra | Trạng thái và bằng chứng |
+|---:|---|---|
+| 1 | Python syntax, lint và JavaScript | **PASS**. `compileall`, Ruff selector CI `E9,F63,F7,F82`, `node --check`. |
+| 2 | Django system check | **PASS**. 0 issues. |
+| 3 | Migration drift | **PASS**. Một migration có chủ đích cho Dataset, `makemigrations --check --dry-run` báo no changes detected. |
+| 4 | Unit CV | **PASS**. So hình học A với engine cũ, đủ 20 ảnh hồi quy. Các ca detector thiếu tay/mốc, nhiều tay, checkpoint/runtime thiếu đều chạy. |
+| 5 | OverflowError | **PASS**. Kiểm tra số nguyên 400 chữ số, boolean, NaN, Infinity, góc suy biến và giao nhau. |
+| 6 | Tọa độ overlay | **PASS**. Chrome giữ tọa độ đầu ngón chuẩn hóa trong sai số 0,01 khi click ở zoom 150%. |
+| 7 | Validate upload | **PASS**. Tệp giả ảnh, MIME lệch, vượt số lượng, trùng, upload thật trên fixture synthetic và kiểm checksum. |
+| 8 | Ownership và bảo mật | **PASS**. Guest, người khác, chủ và người duyệt được kiểm tra. FileResponse trong private vault, cache no-store. Thiếu CSRF ở API và upload bị từ chối. |
+| 9 | Validate annotation | **PASS**. Trạng thái sáu dây, nhãn hỏng, version cũ, kiểu dữ liệu. |
+| 10 | Luồng duyệt | **PASS**. Draft, annotated, pending, reject, sửa revision, approve độc lập. Retention ẩn ảnh quá hạn và thu hồi xóa ảnh fixture. |
+| 11 | Rò rỉ nhóm | **PASS**. Cụm người chơi nối qua các phiên giữ nguyên nhóm. Seed tái lập. Ảnh trùng và corpus cũ bị cô lập. |
+| 12 | Export | **PASS**. JSON, JSONL, CSV, SHA-256 và phạm vi đồng ý. Mã hồ sơ đồng ý nằm trong kho nội bộ. |
+| 13 | Metrics và registry | **PASS**. Mẫu số, coverage, selective accuracy, FPR/FNR, kiểm checksum checkpoint và giữ run. CLI A/B/C chạy checkpoint thật với fixture synthetic được gán nhãn riêng. |
+| 14 | Seed idempotency | **PASS**. MySQL cách ly tạo 519 dòng, lượt sau tạo 0. Snapshot cả 16 model giống nhau. SQLite cách ly cũng chạy migration và seed trong harness browser và CLI. |
+| 15 | SQLite | **PASS**. Bộ Music Coach và Dataset Lab cuối lượt đạt 52/52. |
+| 16 | MySQL 8.4.13 | **PASS**. Nhóm SQL, bảo mật, Accounts, Tài chính, KMG AI và Music Coach chạy 362 ca, 361 đạt và 1 skip. Chạy lại nhóm Music Coach và Dataset Lab cuối lượt đạt 52/52. |
+| 17 | KMG AI | **PASS**. `evaluate_ai` đạt intent 38/38, 22/22, 50/50, RAG 13/13 và 8/8, PII 6/6, bảo mật Music/Companion 7/7. |
+| 18 | Full system regression | **PASS**. SQLite trên worktree chạy 778 ca, 757 đạt và 21 skip. Lượt 52 ca xác nhận lại các thay đổi khoá split và kết quả theo ô sau hồi quy. |
+| 19 | Playwright desktop/mobile | **PASS**. Chrome 390 và 1280 px. Điều hướng từ AI Studio, ảnh thật qua checkpoint, lưới và bảng trace. Upload, gán nhãn rồi duyệt qua tài khoản thứ hai với fixture synthetic. |
+| 20 | Light/dark | **PASS**. Bốn tổ hợp giữa hai viewport và hai giao diện. |
 
-Kiểm thử hồi quy dùng `config.settings_test`. Các thay đổi SQL cục bộ có sẵn nằm ngoài snapshot và có thể cần một lượt kiểm thử riêng khi chúng được chốt. Báo cáo nghiệm thu nhận diện và dữ liệu thí điểm nằm trong [báo cáo nghiên cứu](CV_RESEARCH_REPORT.md) và [kết quả máy đọc](EXPERIMENT_RESULTS.json).
+- **BLOCKED** · Độ chính xác độc lập của CV. Chưa có tập nhãn duyệt đủ để đánh giá. [Báo cáo CV](CV_RESEARCH_REPORT.md)
+- **NOT RUN** · Redis thật, GitHub Actions cho worktree, thiết bị camera, các bộ audio và production.
 
-```powershell
-$env:PYTHONUTF8 = '1'
-$env:KMG_TEST_DB_ENGINE = 'sqlite'
-python manage.py test --settings=config.settings_test --noinput
-python manage.py evaluate_ai --with-migrate --settings=config.settings_test
-python deployment/music_coach_qa/check_databases.py mysql --mysqld 'C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqld.exe'
-```
-
-Runner MySQL dựng một instance tạm trên loopback. Lượt 312 ca dùng cùng môi trường cách ly với các nhãn `aiassist accounts music_coach_data core.test_importers_and_migration core.test_mysql_migration_matrix core.test_phase7_mysql_readiness core.test_security_phase1 core.test_security_phase2`.
+Các lượt migration và seed kiểm thử dùng DB riêng. Cơ sở dữ liệu SQLite của checkout chính giữ cùng SHA-256. Không thu log bằng token hay ảnh người tham gia cho tài liệu bàn giao.

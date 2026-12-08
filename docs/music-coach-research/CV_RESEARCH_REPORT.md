@@ -9,7 +9,7 @@ Ngày chạy 07/12/2026. Baseline được chỉ định là `66612ef`. CV Debug
 | A · MediaPipe và hình học hiện tại | 0/20 | 7/20 | 13/20 |
 | C · MediaPipe và ánh xạ ứng viên, bốn mốc cũ | 0/20 | 7/20 | 13/20 |
 
-- MediaPipe tìm được một bàn tay với đủ 21 mốc trên 13/20 ảnh. Thời gian bộ phát hiện, gồm nạp mô hình mỗi ảnh, có P50 **78,922 ms** và P95 **98,934 ms**. Thời gian ánh xạ và đối chiếu trong runner có P50/P95 **0,162/0,233 ms** cho A và **0,100/0,129 ms** cho C. Hai lượt dùng cùng đầu ra MediaPipe và chạy tuần tự với A trước.
+- MediaPipe tìm được một bàn tay với đủ 21 mốc trên 13/20 ảnh. Trong lượt Research Foundation, thời gian bộ phát hiện, gồm nạp mô hình mỗi ảnh, có P50 **79,337 ms** và P95 **100,648 ms**. Thời gian ánh xạ và đối chiếu trong runner có P50/P95 **0,166/0,274 ms** cho A và **0,106/0,161 ms** cho C. Hai phương án dùng cùng đầu ra MediaPipe và chạy tuần tự với A trước.
 - A khớp toàn bộ trạng thái và tập dây/ngăn ứng viên của engine hiện tại trên 20 ảnh. C dùng ngưỡng theo chiều rộng ngăn cục bộ. Bộ hồi quy thiếu mốc độc lập ở thanh ngăn 1 và 2, nên nhánh hiệu chỉnh theo hai thanh đo được chỉ kiểm tra bằng fixture hình học. Kết quả hồi quy chưa chứng minh cải thiện.
 - B đã có runner sử dụng đầu ngón gán nhãn độc lập với hình học A. Điểm số B và đối chứng A/B/C trên tập độc lập chờ nhãn đã duyệt. D chưa chạy. Phân tích nguồn tham khảo và giới hạn nằm trong model card. [Số đo và kết quả từng ảnh](EXPERIMENT_RESULTS.json) · [Model card](MODEL_CARD.md)
 

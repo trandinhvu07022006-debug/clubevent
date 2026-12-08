@@ -73,6 +73,11 @@ def _studio_required(view_func):
     return wrapper
 
 
+def music_research_enabled():
+    return bool(getattr(settings, "MUSIC_COACH_RESEARCH_ENABLED", False)
+                and settings.KMG_ENV not in ("prod", "production"))
+
+
 def _suggestions_for_user(user) -> list[str]:
     """Gợi ý câu hỏi phù hợp theo vai trò người dùng (không lộ tính năng vượt quyền)."""
     if not user or not getattr(user, "is_authenticated", False):
@@ -609,6 +614,7 @@ def ai_studio(request):
         })
 
     return render(request, "aiassist/studio.html", {
+        "music_research_enabled": music_research_enabled(),
         "total_logs": total_logs,
         "up_count": up_count,
         "down_count": down_count,

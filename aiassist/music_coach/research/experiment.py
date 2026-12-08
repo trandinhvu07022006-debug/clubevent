@@ -1,16 +1,16 @@
 """Reproduce the locked exploratory baseline and score independently reviewed labels."""
 
 import argparse
-from collections import Counter
-from hashlib import sha256, file_digest
 import io
-from importlib.metadata import version
 import json
+import platform
+import sys
+from collections import Counter
+from hashlib import file_digest, sha256
+from importlib.metadata import version
 from math import ceil
 from pathlib import Path
-import platform
 from statistics import mean, median
-import sys
 from time import perf_counter_ns
 
 from PIL import Image, ImageOps
@@ -18,7 +18,13 @@ from PIL import Image, ImageOps
 from ..detector import decode_jpeg, detect
 from ..engine import FINGERS, assess
 from .annotations import SPLITS, validate_splits, verified_media
-from .pipeline import compare, detection_reason, detector_tips, pixel_error, project_fingertips
+from .pipeline import (
+    compare,
+    detection_reason,
+    detector_tips,
+    pixel_error,
+    project_fingertips,
+)
 
 ROOT = Path(__file__).resolve().parents[3]
 REGRESSION = ROOT / "docs/music-coach-qa/PHOTO_MANIFEST.json"
@@ -76,6 +82,12 @@ def _ratio(count, total):
     return round(count / total, 6) if total else None
 
 
+def _matches_positions(outcome, expected):
+    return (outcome["calibration"] is not None
+            and outcome["reason"] not in ("no_hand", "multiple_hands", "incomplete_landmarks")
+            and set(map(tuple, outcome["cells_by_tip"].values())) == expected)
+
+
 def summary(rows, method, *, reviewed):
     outcomes = [r["variants"][method] for r in rows]
     statuses = Counter(x["status"] for x in outcomes)
@@ -86,13 +98,16 @@ def summary(rows, method, *, reviewed):
         "reason_counts": dict(Counter(x["reason"] for x in outcomes)),
         "tip_decisions": dict(Counter(reason for outcome in outcomes for reason in outcome.get("tip_reasons", {}).values())),
         "insufficient_evidence_rate": _ratio(statuses["insufficient_evidence"], len(rows)),
+        "coverage": _ratio(len(rows) - statuses["insufficient_evidence"], len(rows)),
         "geometry_latency": latency([x["geometry_ms"] for x in outcomes]),
     }
     if not reviewed:
         return result
 
     string_hits = fret_hits = contacts = exact_hits = complete = 0
-    tp = fp = fn = tn = 0
+    tp = fp = fn = tn = selected = selected_correct = known = 0
+    abstentions = Counter()
+    selective = Counter()
     for row, outcome in zip(rows, outcomes):
         annotation, actual = row["annotation"], outcome["cells_by_tip"]
         target = {}
@@ -108,23 +123,37 @@ def summary(rows, method, *, reviewed):
             contacts += 1
         if annotation["contact_labels_complete"]:
             complete += 1
-            exact_hits += (
-                outcome["calibration"] is not None
-                and outcome["reason"] not in ("no_hand", "multiple_hands", "incomplete_landmarks")
-                and set(map(tuple, actual.values())) == set(target.values())
-            )
+            exact_hits += _matches_positions(outcome, set(target.values()))
+        verdict = annotation["verdict"]
+        if verdict == "unknown":
+            abstentions["unknown"] += outcome["status"] == "insufficient_evidence"
+            continue
+        known += 1
         raised = outcome["status"] == "position_difference"
-        if annotation["verdict"] == "incorrect":
+        if verdict == "incorrect":
             tp += raised
             fn += not raised
-        elif annotation["verdict"] == "correct":
+        elif verdict == "correct":
             fp += raised
             tn += not raised
+        if outcome["status"] == "insufficient_evidence":
+            abstentions[verdict] += 1
+        else:
+            selected += 1
+            correct = raised == (verdict == "incorrect")
+            selected_correct += correct
+            selective[("tp" if correct else "fp") if raised else ("tn" if correct else "fn")] += 1
     result.update(
         string_accuracy=_ratio(string_hits, contacts), fret_accuracy=_ratio(fret_hits, contacts),
         labeled_contacts=contacts, exact_match=_ratio(exact_hits, complete), complete_labels=complete,
         precision=_ratio(tp, tp + fp), recall=_ratio(tp, tp + fn), f1=_ratio(2 * tp, 2 * tp + fp + fn),
-        false_alarm_rate=_ratio(fp, fp + tn), confusion={"tp": tp, "fp": fp, "fn": fn, "tn": tn},
+        false_alarm_rate=_ratio(fp, fp + tn), false_positive_rate=_ratio(fp, fp + tn),
+        false_negative_rate=_ratio(fn, fn + tp), selective_accuracy=_ratio(selected_correct, selected),
+        selective_labels=selected, known_verdict_count=known, unknown_verdict_count=len(rows) - known,
+        labeled_coverage=_ratio(selected, known),
+        abstained_by_label={key: abstentions[key] for key in ("correct", "incorrect", "unknown")},
+        selective_confusion={key: selective[key] for key in ("tp", "fp", "fn", "tn")},
+        confusion={"tp": tp, "fp": fp, "fn": fn, "tn": tn},
     )
     return result
 
@@ -158,6 +187,16 @@ def evaluate(samples, model, media_root, *, reviewed):
         hands = detect(image, model)
         inference_ms = duration_ms(start)
         outcomes = {method: run_variant(method, annotation, hands) for method in methods}
+        if reviewed:
+            contacts = [finger["contact"] for key, finger in annotation["fingers"].items() if int(key) in FINGERS]
+            expected = {(contact["string"], contact["fret"]) for contact in contacts if contact["state"] == "pressed"}
+            for result in outcomes.values():
+                status = result["status"]
+                result["verdict_correct"] = (
+                    None if annotation["verdict"] == "unknown" or status == "insufficient_evidence"
+                    else (status == "position_difference") == (annotation["verdict"] == "incorrect")
+                )
+                result["position_correct"] = _matches_positions(result, expected) if annotation["contact_labels_complete"] else None
         if annotation["corners"] is not None:
             old = assess(annotation["target_chord"], annotation["corners"], hands)
             old_cells = {(c["string"], c["fret"]) for c in old["candidates"]}

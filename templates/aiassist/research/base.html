@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Nghiên cứu Music Coach · AI Studio{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/music_research.css' %}">{% endblock %}
+{% block content %}
+<header class="page-header mb-3">
+  <a href="{% url 'aiassist:studio' %}" class="small">← AI Studio</a>
+  <h1 class="h3 mt-2">{% kmg_icon "music" "sm" %} Nghiên cứu Music Coach</h1>
+  <nav class="nav nav-pills gap-1" aria-label="Công cụ nghiên cứu">
+    <a class="nav-link {% if request.resolver_match.url_name == 'research_debug' %}active{% endif %}" href="{% url 'aiassist:research_debug' %}">Phân tích CV</a>
+    <a class="nav-link {% if dataset or request.resolver_match.url_name == 'research_datasets' %}active{% endif %}" href="{% url 'aiassist:research_datasets' %}">Dữ liệu và nhãn</a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'research_experiments' %}active{% endif %}" href="{% url 'aiassist:research_experiments' %}">Thực nghiệm và mô hình</a>
+  </nav>
+</header>
+{% block research_content %}{% endblock %}
+{% endblock %}

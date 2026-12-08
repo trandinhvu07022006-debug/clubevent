@@ -69,3 +69,16 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 - Chi tiết khắc phục `AUD-001`–`AUD-014`: xem `docs/audit/08_INDEPENDENT_REVIEW_REMEDIATION.md` và `docs/audit/09_RELEASE_CANDIDATE_READINESS.md`.
 - Nhánh `main` không bị thay đổi (`315535c`).
 - Trên nhánh `feature/kmg-system-stabilization` có thêm migration `aiassist/migrations/0006_clubknowledge_visibility.py` và `aiassist/migrations/0007_rc1_security_hardening.py` (sau `0005`). Nếu DB đã chạy `migrate` trên nhánh mới và cần quay về `main`, chạy `python manage.py migrate aiassist 0004` trước khi `git checkout main`.
+
+### Bàn giao Research Foundation v0.3
+
+- Worktree feature/kmg-music-coach-research-lab từ 69155f96a1f99b17e3f328affb569598fe1e5a1b. Mã Foundation chờ duyệt ở working tree. Bản sửa Tài chính độc lập đã có ở 60e6cc21ca5638492f2822fc7e147fc282b4a281.
+- AI Studio tích hợp Debugger, luồng dữ liệu riêng, duyệt nhãn, chia nhóm và ngày lưu, registry cùng CLI A/B/C. Một migration bổ sung metadata sở hữu vào Dataset. Giữ 16 bảng và seed 519.
+- SQLite toàn hệ thống 778 ca, 21 skip. MySQL 8.4.13 nhóm SQL/bảo mật/KMG AI 362 ca, 1 skip. Chrome qua 4 tổ hợp kích thước và theme. A/B/C chạy qua fixture synthetic có checkpoint thật. [Báo cáo kiểm thử](music-coach-research/TEST_REPORT.md)
+- Trên 20 ảnh hồi quy, A và C tiếp tục 0 khớp, 7 khác mẫu, 13 thiếu bằng chứng. Chất lượng độc lập chờ ground truth. [Tài liệu nghiên cứu](music-coach-research/README.md)
+
+### Bàn giao Music Coach v0.3.1
+
+- Đã đối chiếu 144/144 ảnh với COCO nguồn. Polygon dùng trong bước đề xuất. Mã người chơi, phiên thật và ghép tablature còn cần xác minh.
+- Research Lab có luồng duyệt đề xuất độc lập, lịch sử nhãn, lọc ảnh và nhập manifest riêng. Test độc lập chờ ground truth.
+- SQLite 785 ca với 21 skip và MySQL 8.4.13 785 ca với 3 skip. GitHub Actions của `69155f9` đạt 4/4 job. Thay đổi ở worktree nghiên cứu chờ duyệt commit. [Báo cáo và bàn giao](music-coach-research/V031_TEST_REPORT.md)

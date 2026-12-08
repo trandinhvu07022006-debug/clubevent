@@ -1,0 +1,91 @@
+{% extends "aiassist/research/base.html" %}
+{% block research_content %}
+<h2 class="h4">{{ dataset.title }} <small class="text-body-secondary">v{{ dataset.version }}</small></h2>
+<p class="text-body-secondary">{{ dataset.license_note }}{% if dataset.source_url %} · <a href="{{ dataset.source_url }}">Nguồn</a>{% endif %}</p>
+<div class="row g-3">
+  <section class="{% if is_owner %}col-lg-8{% else %}col-12{% endif %}">
+    <div class="card p-3">
+      <form method="get" class="row g-2 align-items-end">
+        <div class="col-sm"><label>Hợp âm<select class="form-select form-select-sm" name="chord"><option value="">Tất cả</option>{% for chord in chords %}<option {% if filters.chord == chord %}selected{% endif %}>{{ chord }}</option>{% endfor %}</select></label></div>
+        <div class="col-sm"><label>Loại lỗi<select class="form-select form-select-sm" name="error"><option value="">Tất cả</option>{% for key, title in issues.items %}<option value="{{ key }}" {% if filters.error == key %}selected{% endif %}>{{ title }}</option>{% endfor %}</select></label></div>
+        <div class="col-sm"><label>Người chơi<input class="form-control form-control-sm" name="player" value="{{ filters.player }}"></label></div>
+        <div class="col-sm"><label>Phiên<input class="form-control form-control-sm" name="session" value="{{ filters.session }}"></label></div>
+        <div class="col-sm"><label>Góc chụp<select class="form-select form-select-sm" name="conditions"><option value="">Tất cả</option>{% for key, title in conditions.items %}<option value="{{ key }}" {% if filters.conditions == key %}selected{% endif %}>{{ title }}</option>{% endfor %}</select></label></div>
+        <div class="col-sm"><label>Trạng thái nhãn<select class="form-select form-select-sm" name="review"><option value="">Tất cả</option>{% for key, title in statuses.items %}<option value="{{ key }}" {% if filters.review == key %}selected{% endif %}>{{ title }}</option>{% endfor %}</select></label></div>
+        <div class="col-auto"><label><input type="checkbox" class="form-check-input" name="suggestion" value="pending_review" {% if filters.suggestion == "pending_review" %}checked{% endif %}> Đề xuất chờ duyệt</label></div>
+        <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Lọc</button></div>
+      </form>
+      <div class="table-responsive mt-3">
+        <table class="table table-sm align-middle">
+          <thead><tr><th>Ảnh</th><th>Người và phiên</th><th>Nhãn</th><th>Nhóm</th></tr></thead>
+          <tbody>
+            {% for sample in page %}
+            <tr>
+              <td>
+                <a class="d-inline-flex align-items-center gap-2" href="{% url 'aiassist:research_annotation' dataset.pk sample.pk %}">
+                  <img class="research-thumbnail" src="{% url 'aiassist:research_photo' dataset.pk sample.pk %}" alt="" loading="lazy">
+                  {{ sample.sample_key|slice:":8" }}
+                </a>
+                <br><small class="text-body-secondary">{{ sample.annotation.photo.width }} × {{ sample.annotation.photo.height }} · {{ sample.annotation.photo.mime }}</small>
+              </td>
+              <td>{{ sample.subject.subject_code }}<br><small>{{ sample.annotation.session_id }}</small></td>
+              <td>{{ sample.annotation.target_chord|default:"—" }} · {% for code, title in statuses.items %}{% if code == sample.review_status %}{{ title }}{% endif %}{% endfor %}</td>
+              <td>{{ sample.subject.split }}</td>
+            </tr>
+            {% empty %}<tr><td colspan="4" class="text-body-secondary">Chưa có ảnh phù hợp.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "aiassist/research/pagination.html" %}
+    </div>
+  </section>
+  {% if is_owner %}
+  <section class="col-lg-4">
+    <div class="card p-3">
+      <form class="research-form" enctype="multipart/form-data" method="post">
+        <h3 class="h5">Nhập ảnh</h3>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="upload">
+        {{ form.as_div }}
+        <label>Ảnh riêng (tối đa 8 ảnh, 24 MiB)
+          <input type="file" name="images" multiple required accept="image/jpeg,image/png,image/webp">
+        </label>
+        <button class="btn btn-primary mt-2">Tải ảnh</button>
+      </form>
+      <details class="mt-3">
+        <summary>Duyệt nhãn và chia tập</summary>
+        <form method="post" class="research-form mt-2">{% csrf_token %}
+          <input type="hidden" name="action" value="reviewer">
+          <label>Tài khoản AI Studio được giao duyệt<input name="reviewer" required maxlength="150" value="{{ dataset.reviewer.username }}"></label>
+          <button class="btn btn-sm btn-outline-primary mt-2">Lưu người duyệt</button>
+        </form>
+        <form method="post" class="research-form mt-2">{% csrf_token %}
+          <input type="hidden" name="action" value="split">
+          <label>Seed chia theo người chơi và phiên<input name="seed" type="number" min="0" max="4294967295" value="{{ dataset.research_config.split.seed|default_if_none:42 }}" required></label>
+          <button class="btn btn-sm btn-outline-primary mt-2">Chia tập</button>
+        </form>
+        {% if dataset.research_config.split %}
+          <p class="mt-2 mb-0">
+            <a href="{% url 'aiassist:research_export' dataset.pk 'json' %}">JSON manifest</a> ·
+            <a href="{% url 'aiassist:research_export' dataset.pk 'jsonl' %}">JSONL</a> ·
+            <a href="{% url 'aiassist:research_export' dataset.pk 'csv' %}">CSV</a>
+          </p>
+        {% endif %}
+      </details>
+      <details class="mt-3">
+        <summary>Retention và rút đồng ý</summary>
+        <p class="small text-body-secondary mt-2">Ảnh hết hạn sau {{ dataset.research_config.retention_days }} ngày sẽ bị ẩn và loại khỏi xuất dữ liệu.</p>
+        {% if subjects %}
+        <form method="post" class="research-form">{% csrf_token %}
+          <input type="hidden" name="action" value="withdraw">
+          <label>Người chơi<select name="subject">{% for subject in subjects %}<option value="{{ subject.pk }}">{{ subject.subject_code }}</option>{% endfor %}</select></label>
+          <label><input type="checkbox" name="confirm" value="yes" required> Xóa ảnh, nhãn và vô hiệu hóa kết quả phụ thuộc</label>
+          <button class="btn btn-sm btn-outline-danger mt-2">Xóa dữ liệu người chơi</button>
+        </form>
+        {% endif %}
+      </details>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

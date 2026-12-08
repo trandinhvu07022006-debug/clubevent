@@ -1,0 +1,27 @@
+{% extends "aiassist/research/base.html" %}
+{% block research_content %}
+<div class="row g-3">
+  <section class="col-lg-7">
+    <div class="card p-3">
+      <h2 class="h5">Bộ dữ liệu của tôi và bộ được giao duyệt</h2>
+      <ul class="list-group list-group-flush">
+        {% for dataset in page %}
+        <li class="list-group-item px-0">
+          <a href="{% url 'aiassist:research_dataset' dataset.pk %}">{{ dataset.title }}</a>
+          <span class="text-body-secondary">{{ dataset.code }} · {{ dataset.version }}</span>
+        </li>
+        {% empty %}<li class="list-group-item px-0 text-body-secondary">Chưa có bộ dữ liệu.</li>{% endfor %}
+      </ul>
+      {% include "aiassist/research/pagination.html" %}
+    </div>
+  </section>
+  <section class="col-lg-5">
+    <form class="card p-3 research-form" method="post">
+      <h2 class="h5">Tạo bộ dữ liệu</h2>
+      {% csrf_token %}
+      {{ form.as_div }}
+      <button class="btn btn-primary align-self-start mt-2">Tạo phiên bản</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

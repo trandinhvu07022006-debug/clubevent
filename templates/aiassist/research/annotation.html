@@ -1,0 +1,137 @@
+{% extends "aiassist/research/base.html" %}
+{% load static %}
+{% block research_content %}
+<a href="{% url 'aiassist:research_dataset' dataset.pk %}">← {{ dataset.title }}</a>
+<h2 class="h4 mt-2">Nhãn ảnh {{ sample.sample_key|slice:":8" }}</h2>
+<p class="text-body-secondary">{{ state_label }} · Phiên bản nhãn {{ sample.annotation.label_version }}</p>
+<div class="row g-3" id="research-image" data-photo-url="{% url 'aiassist:research_photo' dataset.pk sample.pk %}" data-editable="{{ editable|yesno:'yes,no' }}"{% if can_suggest %} data-suggest-url="{% url 'aiassist:research_suggest' dataset.pk sample.pk %}"{% endif %}>
+  {{ sample.annotation|json_script:"research-saved-label" }}
+  {{ voicings|json_script:"research-voicings" }}
+  <section class="col-lg-7">
+    <div class="card p-3">
+      <label>Phóng to <input id="research-zoom" type="range" min="100" max="250" step="25" value="100"></label>
+      <div class="research-viewport"><canvas id="research-photo" hidden aria-label="Ảnh riêng để gán nhãn"></canvas></div>
+      <p id="research-status" class="small text-body-secondary mt-2" role="status">Đang tải ảnh…</p>
+      {% if editable %}
+      <div class="d-flex flex-wrap align-items-end gap-2 mt-2">
+        <label>Loại mốc<select id="research-marker" class="form-select">
+          <option value="corners">Bốn mốc cần đàn</option><option value="wires">Hai thanh ngăn trong</option>
+          <option value="tip">Đầu ngón</option><option value="contact">Tiếp xúc quan sát</option>
+          {% if can_suggest %}<option value="body">Hướng thân đàn để gợi ý</option>{% endif %}
+        </select></label>
+        <button id="research-undo" type="button" class="btn btn-outline-secondary">Xóa mốc cuối</button>
+      </div>
+      <p id="research-marker-hint" class="small mt-2 mb-0"></p>
+      {% endif %}
+      {% if can_suggest %}
+      <details class="mt-3">
+        <summary>Đề xuất cho bản nháp</summary>
+        <p class="small text-body-secondary mt-2">Có thể đề xuất đầu ngón từ ảnh. Để tìm thanh ngăn 3, đánh dấu hai điểm đầu lược và xác định vùng cần đàn. Khi không có polygon bốn đỉnh, đánh dấu hướng thân đàn sau ngăn 4.</p>
+        <button type="button" id="research-suggest" class="btn btn-sm btn-outline-primary">Tạo đề xuất</button>
+        {% if sample.annotation.suggestion.status == 'reviewed_for_draft' %}
+          <button type="button" id="research-accept-suggestion" class="btn btn-sm btn-outline-secondary">Dùng đề xuất đã kiểm tra</button>
+        {% endif %}
+      </details>
+      {% endif %}
+      {% if sample.annotation.suggestion %}
+        <p class="small mt-2 mb-0">Nét tím là đề xuất mô hình. Trạng thái {{ sample.annotation.suggestion.status }}.</p>
+      {% endif %}
+      {% if sample.annotation.source_roi %}<p class="small text-body-secondary mt-2 mb-0">Viền xanh ngọc là vùng cần đàn từ nguồn.</p>{% endif %}
+      <details class="mt-2"><summary>Thông tin ảnh</summary>
+        <dl class="mt-2 mb-0">
+          <dt>Kích thước và định dạng</dt><dd>{{ sample.annotation.photo.width }} × {{ sample.annotation.photo.height }} · {{ sample.annotation.photo.mime }} · {{ sample.annotation.photo.bytes }} B</dd>
+          <dt>SHA-256</dt><dd><code class="text-break">{{ sample.sha256 }}</code></dd>
+          <dt>Mã người chơi và phiên</dt><dd>{{ sample.subject.subject_code }} · {{ sample.annotation.session_id }}</dd>
+        </dl>
+      </details>
+    </div>
+  </section>
+  <section class="col-lg-5">
+    <div class="card p-3">
+    {% if may_review_suggestion %}
+      <form method="post" class="mb-3">{% csrf_token %}
+        <input type="hidden" name="version" value="{{ sample.annotation.label_version }}">
+        <input type="hidden" name="suggestion_id" value="{{ sample.annotation.suggestion.id }}">
+        <label><input type="checkbox" name="checked_visual" value="yes"> Đã kiểm tra mốc đề xuất trực tiếp trên ảnh</label>
+        <div class="mt-2 d-flex gap-2 flex-wrap">
+          <button name="action" value="accept_suggestion" class="btn btn-outline-primary btn-sm">Cho dùng trong bản nháp</button>
+          <button name="action" value="reject_suggestion" class="btn btn-outline-danger btn-sm">Bỏ đề xuất</button>
+        </div>
+      </form>
+    {% endif %}
+    {% if editable %}
+      <form id="research-label-form" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save">
+        <input type="hidden" name="version" value="{{ sample.annotation.label_version }}">
+        <input type="hidden" name="label">
+        <div class="row g-2">
+          <div class="col-6"><label>Hợp âm mục tiêu<select id="label-chord" class="form-select">{% for chord in chords %}<option>{{ chord }}</option>{% endfor %}</select></label></div>
+          <div class="col-6"><label>Thế bấm mục tiêu<select id="label-voicing" class="form-select" required></select></label></div>
+          <div class="col-12"><label>Mã thế bấm quan sát được<input id="label-actual" class="form-control" maxlength="48"></label></div>
+          <div class="col-6"><label>Số tay<select id="label-hands" class="form-select"><option value="unknown">Chưa rõ</option><option value="none">Không có</option><option value="one">Một</option><option value="multiple">Nhiều</option></select></label></div>
+          <div class="col-6"><label>Che khuất<select id="label-visibility" class="form-select" data-visibility></select></label></div>
+          <div class="col-6"><label>Đối chiếu thủ công<select id="label-verdict" class="form-select"><option value="unknown">Chưa xác định</option><option value="correct">Đúng</option><option value="incorrect">Sai</option></select></label></div>
+        </div>
+        <details class="mt-3" open>
+          <summary>Đầu ngón và điểm tiếp xúc</summary>
+          <div class="row g-2 mt-1">
+            <div class="col-6"><label>Ngón đánh dấu<select id="label-finger" class="form-select">{% for index, title in fingers %}<option value="{{ index }}">{{ title }}</option>{% endfor %}</select></label></div>
+            <div class="col-6"><label>Độ rõ đầu ngón<select id="label-finger-visibility" class="form-select" data-visibility></select></label></div>
+            <div class="col-6"><label>Tiếp xúc<select id="label-contact" class="form-select"><option value="unknown">Chưa xác định</option><option value="pressed">Xác nhận bấm</option><option value="released">Xác nhận không bấm</option></select></label></div>
+            <div class="col-3"><label>Dây<input type="number" min="1" max="6" id="label-string" class="form-control"></label></div>
+            <div class="col-3"><label>Ngăn<input type="number" min="1" max="24" id="label-fret" class="form-control"></label></div>
+          </div>
+          <p id="label-coordinates" class="small text-body-secondary mt-2"></p>
+          <label><input type="checkbox" id="label-complete"> Có bằng chứng tiếp xúc của cả bốn ngón</label>
+        </details>
+        <details class="mt-3">
+          <summary>Trạng thái dây và loại lỗi</summary>
+          <div class="row g-2 mb-2 mt-1">{% for string in strings %}<div class="col-4"><label>Dây {{ string }}
+            <select data-string-state="{{ string }}" class="form-select form-select-sm"><option value="unknown">Chưa rõ</option><option value="open">Buông</option><option value="pressed">Bấm</option><option value="muted">Không đánh (đã xác minh)</option></select>
+          </label></div>{% endfor %}</div>
+          {% for key, label in issues.items %}<label class="me-2"><input type="checkbox" data-issue="{{ key }}"> {{ label }}</label>{% endfor %}
+        </details>
+        <button class="btn btn-primary mt-3">Lưu nhãn</button>
+      </form>
+    {% else %}
+      <h3 class="h5">Nhãn thủ công</h3>
+      <p>{{ sample.annotation.target_chord|default:"—" }} · {{ sample.annotation.voicing_code|default:"—" }} · {{ sample.annotation.verdict|default:"—" }}</p>
+      <div class="table-responsive">
+        <table class="table table-sm">
+          <thead><tr><th>Mốc</th><th>Đầu ngón</th><th>Tiếp xúc</th><th>Dây/ngăn</th></tr></thead>
+          <tbody>{% for id, finger in sample.annotation.fingers.items %}
+            <tr><td>{{ id }}</td><td>{{ finger.tip|default:"—" }}</td><td>{{ finger.contact.state }} {{ finger.contact.xy|default:"" }}</td><td>{{ finger.contact.string|default:"—" }}/{{ finger.contact.fret|default:"—" }}</td></tr>
+          {% empty %}<tr><td colspan="4">Chưa có mốc thủ công.</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      {% if sample.annotation.review %}<p class="small">Duyệt phiên bản {{ sample.annotation.review.version }} ngày {{ sample.annotation.review.date }}.</p>{% endif %}
+    {% endif %}
+    {% if sample.annotation.revisions %}
+      <details class="mt-3"><summary>Lịch sử nhãn</summary><ul class="small mt-2">
+        {% for revision in sample.annotation.revisions %}
+          <li>v{{ revision.version }} · {{ revision.label.target_chord|default:"—" }} · {{ revision.status }}</li>
+        {% endfor %}
+      </ul></details>
+    {% endif %}
+    {% if is_owner and sample.review_status == 'annotated' %}
+      <form method="post" class="mt-2">{% csrf_token %}
+        <input type="hidden" name="version" value="{{ sample.annotation.label_version }}">
+        <button name="action" value="submit" class="btn btn-outline-primary">Gửi người duyệt</button>
+      </form>
+    {% endif %}
+    {% if may_review %}
+      <form method="post" class="mt-2">{% csrf_token %}
+        <input type="hidden" name="version" value="{{ sample.annotation.label_version }}">
+        <label><input type="checkbox" name="independent" value="yes"> Đã đối chiếu nhãn với bằng chứng độc lập</label>
+        <div class="d-flex gap-2 mt-2">
+          <button name="action" value="approve" class="btn btn-success">Duyệt</button>
+          <button name="action" value="reject" class="btn btn-outline-danger">Từ chối</button>
+        </div>
+      </form>
+    {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/music_research.js' %}" defer></script>{% endblock %}

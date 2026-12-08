@@ -11,6 +11,7 @@ from aiassist.music_coach.research.annotations import validate_sample, validate_
 from aiassist.music_coach.research.experiment import REGRESSION
 from music_coach_data.models import Dataset, DatasetSample, DatasetSubject, Voicing
 from music_coach_data.research import ALLOWED_SPLITS, reviewed_manifest
+from music_coach_data.research_db import require_research_database
 
 
 class Command(BaseCommand):
@@ -40,6 +41,8 @@ class Command(BaseCommand):
             raise CommandError(str(exc)) from exc
 
     def _import(self, options, protected):
+        if options["apply"]:
+            require_research_database()
         sample = json.loads(options["file"].read_bytes())
         annotation = validate_sample(sample, reviewed=options["reviewed"])
         if sample["sha256"] in protected:
@@ -49,6 +52,8 @@ class Command(BaseCommand):
             raise ValueError("Use --reviewed for independently countersigned labels.")
         with transaction.atomic():
             dataset = Dataset.objects.select_for_update().get(code=options["dataset"], version=options["dataset_version"])
+            if dataset.owner_id is not None:
+                raise ValueError("Use the AI Studio upload and review workflow for managed datasets.")
             subject = DatasetSubject.objects.get(dataset=dataset, subject_code=sample["subject_code"])
             if dataset.status != "approved" or not dataset.license_note.strip():
                 raise ValueError("Dataset rights must be approved before import.")
@@ -74,6 +79,8 @@ class Command(BaseCommand):
 
     def _export(self, options, protected):
         dataset = Dataset.objects.get(code=options["dataset"], version=options["dataset_version"])
+        if dataset.owner_id is not None:
+            raise ValueError("Use the AI Studio export for managed datasets.")
         if dataset.status != "approved" or not dataset.license_note.strip():
             raise ValueError("Dataset rights must be approved before export.")
         samples = [

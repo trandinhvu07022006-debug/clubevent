@@ -10,3 +10,5 @@ Runtime thử nghiệm dùng Python 3.12.16, MediaPipe 0.10.21 và checkpoint Ha
 | D | GuiFiR tham khảo kiến trúc ước lượng bàn tay cùng cần đàn. Dữ liệu công bố gồm mẫu tổng hợp và video thật với tablature có mức giám sát khác nhau. Chưa có checkpoint phù hợp và tập độc lập đủ quyền để so sánh. [Bài báo](https://ieeexplore.ieee.org/abstract/document/11611142) · [Điều khoản dữ liệu](https://github.com/kmu-ee-ailab/guifir_dataset/blob/main/DATASET_TERMS.md) |
 
 Ứng viên C cần đánh dấu bổ sung để thử hiệu chỉnh thanh ngăn, nên báo thêm chế độ bốn mốc khi so chi phí thu thập. Cả hai phương pháp hiện phụ thuộc vào hình học phẳng, hướng đánh dấu string 6→1 và một bàn tay có đủ mốc. Ống kính méo, cần đàn bị che và góc chụp xiên làm tăng sai số. Tọa độ ảnh đơn chưa xác nhận được tiếp xúc vật lý, lực bấm hoặc âm thanh. Chưa đủ điều kiện triển khai chấm đàn.
+
+Danh mục trong AI Studio giữ mã, phiên bản, adapter và SHA-256 checkpoint. Runner xác minh checksum trước và sau khi chạy. Dùng code/version mới khi thay checkpoint và xem [giao thức đánh giá](EVALUATION_PROTOCOL.md) để tách đánh giá Validation khỏi Test.

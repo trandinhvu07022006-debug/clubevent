@@ -40,6 +40,7 @@ os.environ.update({
 from .settings import *  # noqa: E402,F401,F403
 
 DATABASES["default"]["NAME"] = _local_root / "db.sqlite3"
+MUSIC_COACH_RESEARCH_DB_NAME = str(DATABASES["default"]["NAME"])
 DATABASES["default"]["TEST"] = {"NAME": _local_root / "test.sqlite3"}
 EMAIL_HOST_USER = EMAIL_HOST_PASSWORD = ""
 LOG_TO_CONSOLE = True

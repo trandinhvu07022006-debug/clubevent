@@ -550,3 +550,6 @@ if not DEBUG:
 # KMG Music Coach: local pilot, disabled unless explicitly enabled.
 MUSIC_COACH_ENABLED = env_bool("MUSIC_COACH_ENABLED", False)
 MUSIC_COACH_MODEL_PATH = os.getenv("MUSIC_COACH_MODEL_PATH", "")
+MUSIC_COACH_RESEARCH_ENABLED = env_bool("MUSIC_COACH_RESEARCH_ENABLED", False) and KMG_ENV not in ("prod", "production")
+MUSIC_COACH_RESEARCH_MODEL_VERSION = env("MUSIC_COACH_RESEARCH_MODEL_VERSION", "Hand Landmarker (checkpoint cục bộ)")
+MUSIC_COACH_RESEARCH_DB_NAME = env("MUSIC_COACH_RESEARCH_DB_NAME", "")

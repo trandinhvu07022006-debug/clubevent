@@ -13,6 +13,11 @@
       <p class="text-muted mb-0">Quản trị Kho tri thức CLB, Giọng văn &amp; Ví dụ mẫu cho 8 mô-đun trợ lý, Theo dõi đánh giá 👍/👎 và Kiểm định chất lượng.</p>
     </div>
     <div class="page-header-actions d-flex flex-wrap gap-2">
+      {% if music_research_enabled %}
+        <a class="btn btn-outline-primary" href="{% url 'aiassist:research_debug' %}">
+          {% kmg_icon "music" "sm" %} Nghiên cứu Music Coach
+        </a>
+      {% endif %}
       <form method="post" action="{% url 'aiassist:studio_run_pipeline' %}" class="d-inline">
         {% csrf_token %}
         <button type="submit" class="btn btn-success fw-bold shadow-sm">
