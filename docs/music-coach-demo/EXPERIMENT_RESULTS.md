@@ -9,7 +9,7 @@ Số liệu trên dashboard lấy từ bản JSON nghiên cứu đã có. 20 ả
 | A · MediaPipe và hình học baseline | 0 | 7 | 13 | 35% |
 | C · MediaPipe và hình học biến thể | 0 | 7 | 13 | 35% |
 
-13/20 ảnh có đúng một bàn tay với đủ 21 mốc. Coverage 7/20 là tỷ lệ trả quyết định hình học. Benchmark chưa đủ đầu ngón, tiếp xúc hoặc verdict độc lập để đo accuracy, precision/recall, F1 hay mức cải thiện trên test. B cần nhãn đầu ngón độc lập. Hai mốc trong của C chưa có trên bộ hồi quy này.
+13/20 ảnh có đúng một bàn tay với đủ 21 mốc. Coverage 7/20 là tỷ lệ trả quyết định hình học. Khi kiểm tra bàn giao, 20/20 kết quả từng ảnh khớp với JSON tham chiếu sau khi bỏ trường thời gian. Bộ ảnh chưa đủ đầu ngón, tiếp xúc hoặc verdict độc lập để đo accuracy, precision/recall, F1 hay mức cải thiện trên test. B cần nhãn đầu ngón độc lập. Hai mốc trong của C chưa có trên bộ hồi quy này.
 
 [Kết quả JSON gốc](../music-coach-research/EXPERIMENT_RESULTS.json) · [Báo cáo tái lập v0.3.1](../music-coach-research/V031_TEST_REPORT.md)
 
@@ -27,6 +27,6 @@ Ba ảnh lấy từ bản thu nhỏ của bộ QA có sẵn. Lựa chọn theo h
 
 ## Audio
 
-Tín hiệu sin 440 Hz tạo nốt A4, MIDI 69. Fixture dạng WAV 220 Hz đi qua giao diện nhập file và trả A3, MIDI 57. Một fixture có tần số cơ bản 82,4069 Hz và họa âm 164,8138 Hz mạnh hơn cho E2 qua YIN, cùng đỉnh FFT nằm gần họa âm. Im lặng, nhiễu phi tuần hoàn và header hỏng được thử riêng.
+Tín hiệu sin 440 Hz tạo nốt A4, MIDI 69. WAV mẫu `a3-220hz.wav` được nhập trên bốn cấu hình Chrome và trả YIN 220,02 Hz, A3, MIDI 57, đỉnh FFT 218,75 Hz. Tín hiệu thử có tần số cơ bản 82,4069 Hz và họa âm 164,8138 Hz mạnh hơn cho E2 qua YIN, cùng đỉnh FFT nằm gần họa âm. Im lặng, nhiễu phi tuần hoàn và header hỏng được thử riêng.
 
-Đây là tín hiệu kiểm thử thuật toán. Kết quả guitar thật và đánh giá hợp âm đa âm vẫn chưa chạy. [Báo cáo QA](TEST_REPORT.md)
+Đây là tín hiệu kiểm thử thuật toán. Kết quả guitar thật và đánh giá hợp âm đa âm vẫn chưa chạy. [Bộ mẫu](SAMPLE_DATA.md) · [Báo cáo QA](TEST_REPORT.md)

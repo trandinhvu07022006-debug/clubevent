@@ -1,6 +1,6 @@
 # Báo cáo kiểm thử Academic Research Demo v0.4
 
-Thử nghiệm tại worktree `feature/kmg-academic-research-demo` ngày 08/12/2026. Trước triển khai, tham chiếu từ xa và HEAD của `feature/kmg-music-coach-research-lab` đều là `69155f96a1f99b17e3f328affb569598fe1e5a1b`. Worktree demo có commit cha cục bộ `c596be75d17b1f1444ea9132dbdcd625de254914` chứa bản nghiên cứu v0.3.1 đang làm. Worktree gốc giữ nguyên trạng thái Git.
+Thử nghiệm tại worktree `feature/kmg-academic-research-demo` ngày 08/12/2026. Trước triển khai, tham chiếu từ xa và HEAD của `feature/kmg-music-coach-research-lab` đều là `69155f96a1f99b17e3f328affb569598fe1e5a1b`. Nhánh demo gồm snapshot Research Lab v0.3.1 `e2ddad462254c13428d254870914a72d3387a73c`, commit tính năng demo và cập nhật bàn giao. Worktree nghiên cứu gốc giữ nguyên trạng thái Git.
 
 | Hạng mục | Trạng thái | Bằng chứng |
 |---|---|---|
@@ -14,9 +14,16 @@ Thử nghiệm tại worktree `feature/kmg-academic-research-demo` ngày 08/12/2
 | Quyền và toàn vẹn ảnh | PASS | Kiểm tra quyền AI Studio, khóa production, checksum, danh sách ảnh cố định và chống cache trên ảnh mẫu |
 | Đánh giá CV độc lập | BLOCKED | Chờ dữ liệu có nhóm người/phiên và nhãn tiếp xúc đã duyệt |
 | Bản ghi guitar thật cho prototype audio | NOT RUN | Chưa tìm thấy tệp audio guitar có sẵn trong workspace và ZIP bàn giao |
-| MySQL và CI trên nhánh demo | NOT RUN | Demo dùng SQLite tạm và kiểm thử cục bộ |
+| MySQL trên máy bàn giao | NOT RUN | Demo dùng SQLite tạm và kiểm thử cục bộ. Theo dõi CI của nhánh đã xuất bản trên GitHub Actions. |
 
 Lượt regression đầu phát hiện liên kết CV Debugger trực tiếp bị mất khi thêm dashboard. Đã khôi phục cả hai lối vào trong AI Studio và chạy lại suite đầy đủ. Ruff và kiểm tra cú pháp JavaScript đều đạt.
+
+## Kiểm chứng khi bàn giao
+
+- Worktree demo sạch trước khi cập nhật tài liệu, đúng nhánh `feature/kmg-academic-research-demo`. Phần đang chỉnh ở worktree `feature/kmg-music-coach-research-lab` giữ riêng.
+- Regression SQLite toàn repository đạt 787 ca, 21 skip, trong 204,583 giây. Django check, 61 ca Music Coach/Data Foundation, 6 ca Node, Ruff và 4 cấu hình Chrome cũng đạt khi chạy lại.
+- Chrome dùng đúng ba ảnh và hai WAV trong thư mục mẫu bàn giao. Đối chiếu CV từng ảnh khớp 20/20 bản ghi ngoài thời gian.
+- Quét tên tệp và nội dung các blob sẽ được đẩy, gồm snapshot Research Lab. Rà mẫu secret, định danh cá nhân, ảnh, audio, dataset thô, checkpoint, file DB và tệp môi trường. Media trình chiếu và checkpoint giữ ở máy cục bộ. Metadata Git của các commit chưa xuất bản dùng địa chỉ GitHub noreply.
 
 ## Kết quả quan sát
 

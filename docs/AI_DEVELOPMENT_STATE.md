@@ -85,6 +85,7 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 
 ### Bàn giao Academic Research Demo v0.4
 
-- Nhánh cục bộ `feature/kmg-academic-research-demo` từ baseline `69155f9` và bản sao Foundation `c596be7`. Worktree nghiên cứu gốc giữ nguyên.
+- Nhánh `feature/kmg-academic-research-demo` từ baseline `69155f9` và bản sao Foundation `e2ddad4`. Worktree nghiên cứu gốc giữ nguyên.
 - Demo dùng CV Debugger trên ba ảnh QA có ghi nguồn, prototype WAV với FFT/YIN trong trình duyệt và dashboard tiếng Việt. Launcher dùng DB SQLite tạm trên loopback.
 - SQLite 787 ca với 21 skip, 61 ca tập trung, 6 ca Node và 4 cấu hình Chrome đạt. Kết quả guitar audio thật và CV độc lập còn chờ dữ liệu. [Hướng dẫn](music-coach-demo/DEMO_GUIDE.md) · [Kiểm thử](music-coach-demo/TEST_REPORT.md)
+- Bàn giao GitHub gồm mã và tài liệu đã rà. Ba ảnh có ghi nguồn, hai WAV tổng hợp và manifest mẫu được chuẩn bị trong thư mục cục bộ bỏ qua bởi Git. [Bộ mẫu](music-coach-demo/SAMPLE_DATA.md)

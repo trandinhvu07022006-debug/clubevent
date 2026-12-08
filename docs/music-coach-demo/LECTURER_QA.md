@@ -28,6 +28,8 @@ Hiện 144 ảnh đã đối chiếu polygon cần đàn. Chưa có căn cứ g�
 
 FFT chỉ nơi có biên độ lớn nhất. YIN tìm chu kỳ lặp và do đó có thể gần tần số cơ bản hơn trong âm có họa âm. Cả hai có thể sai trong tiếng nhiễu, khi nốt quá ngắn hoặc hợp âm đa âm.
 
+Trong WAV mẫu 220 Hz, YIN trả 220,02 Hz còn đỉnh FFT ở 218,75 Hz. FFT hiển thị vị trí bin có biên độ cao nhất. YIN nội suy quanh cực tiểu của độ trễ. Đây là kiểm chứng luồng trên tín hiệu tổng hợp có tần số biết trước. [Kết quả](EXPERIMENT_RESULTS.md)
+
 ## Tại sao chưa chạy hợp âm và hợp nhất CV/audio?
 
 Một pitch toàn khung không đủ biểu diễn đa âm. Bước kế tiếp cần bản ghi được gán nhãn, căn thời gian với ảnh, chốt bài toán tham chiếu và đo từng nguồn trước khi hợp nhất. Chroma nằm trong thiết kế cho bước đó.
@@ -39,3 +41,7 @@ CV giữ các lý do như ngoài cần đàn, gần ranh ngăn, giữa hai dây 
 ## Đã đạt giới hạn nào về quyền riêng tư và triển khai?
 
 Demo dùng máy cục bộ, quyền AI Studio và SQLite tạm. Ảnh mẫu được truy cập có xác thực và khớp manifest. Audio phân tích trong trình duyệt. Mô hình tổng hợp đang ở mức kiến trúc đề xuất.
+
+## Giảng viên có thể chạy lại bản demo không?
+
+Có thể clone đúng nhánh, dùng runtime và checkpoint đã đối chiếu SHA-256. Bộ mẫu có ba ảnh công khai được ghi công và hai tín hiệu WAV tạo bằng Python chuẩn. Ảnh mẫu có mốc gần đúng để trình diễn. Lần chạy hồi quy kiểm tra riêng 20 ảnh và ghi lại đầu ra từng ảnh. [Hướng dẫn triển khai cục bộ](DEMO_GUIDE.md) · [Bộ mẫu](SAMPLE_DATA.md)

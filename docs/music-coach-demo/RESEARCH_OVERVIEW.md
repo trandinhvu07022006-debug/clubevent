@@ -17,4 +17,4 @@ Trình duyệt dùng AI Studio để mở CV Debugger. Django kiểm tra quyền
 
 Đóng góp của v0.4 là đóng gói luồng tái lập và giải thích đầu ra của các phương pháp đã biết, đưa cả các ca thiếu bằng chứng lên giao diện. Hệ thống đa phương thức và kết luận tổng quát về độ chính xác vẫn thuộc chương trình nghiên cứu.
 
-[Thuật toán](ALGORITHM_EXPLANATION.md) · [Trình diễn 5 phút](DEMO_GUIDE.md) · [Thực nghiệm](EXPERIMENT_RESULTS.md) · [Câu hỏi phản biện](LECTURER_QA.md)
+[Thuật toán](ALGORITHM_EXPLANATION.md) · [Trình diễn 5 phút](DEMO_GUIDE.md) · [Bộ mẫu cục bộ](SAMPLE_DATA.md) · [Thực nghiệm](EXPERIMENT_RESULTS.md) · [Câu hỏi phản biện](LECTURER_QA.md)
