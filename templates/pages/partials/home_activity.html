@@ -1,0 +1,22 @@
+{% load ui %}
+<section class="panel" aria-labelledby="home-activity-title">
+  <div class="panel-head">
+    <h2 id="home-activity-title">{% kmg_icon "bell" "sm" %} Hoạt động và thông báo</h2>
+    <a href="{% url 'notifications:list' %}">Tất cả</a>
+  </div>
+  {% for notice in latest_notices|slice:":3" %}
+    <form method="post" action="{% url 'notifications:open' notice.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="home-notice">
+        {% kmg_icon notice.icon "sm" %}
+        <span><strong>{{ notice.title }}</strong><small>{{ notice.message|truncatechars:105 }}</small></span>
+        <small class="ms-auto">{{ notice.created_at|khoang }}</small>
+      </button>
+    </form>
+  {% empty %}
+    <p class="panel-body text-body-secondary mb-0">Bạn chưa có thông báo mới.</p>
+  {% endfor %}
+  {% if club_access %}
+    <a class="panel-row" href="{% url 'social:feed' %}">{% kmg_icon "users" "sm" %} Bảng tin nội bộ {% kmg_icon "chevron-right" "sm" "ms-auto" %}</a>
+  {% endif %}
+</section>

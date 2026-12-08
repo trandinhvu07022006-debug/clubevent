@@ -1,36 +1,19 @@
 {% extends "aiassist/research/base.html" %}
+{% load ui %}
 {% block research_content %}
-<div class="research-demo" aria-labelledby="demo-title">
-  <section class="demo-intro">
-    <p class="demo-kicker">Trình diễn học thuật · v0.4.1</p>
-    <h2 id="demo-title">Quan sát thế bấm, phân tích tiếng đàn</h2>
-    <p>Bản demo tách hai câu hỏi nghiên cứu. Ảnh cho biết đầu ngón nằm ở đâu trên cần đàn. Tín hiệu âm thanh cho biết cao độ nào đang nổi trội.</p>
-    <div class="d-flex flex-wrap gap-2">
-      <a class="btn btn-primary" href="{% url 'aiassist:research_debug' %}">Mở CV Debugger</a>
-      <a class="btn btn-outline-primary" href="{% url 'aiassist:research_demo_audio' %}">Thử phân tích WAV</a>
-      <a class="btn btn-outline-primary" href="{% url 'aiassist:research_synthetic' %}">Dữ liệu mô phỏng và kiểm thử</a>
+<div class="research-demo">
+  <section class="research-overview">
+    <div>
+      <h2>Quan sát thế bấm và cao độ</h2>
+      <p class="text-body-secondary mb-0">Đối chiếu vị trí đầu ngón trên ảnh và xem phổ tần số của một nốt WAV.</p>
     </div>
+    <a class="btn btn-primary" href="{% url 'aiassist:research_debug' %}">{% kmg_icon "camera" "sm" %} Mở CV Debugger</a>
   </section>
-  <div class="demo-grid">
+  <div class="research-summary">
     <section class="demo-panel">
-      <p class="demo-kicker">Hoạt động trên ảnh thật</p>
-      <h3>Computer Vision</h3>
-      <p>Xem 21 mốc, khung tay và hình học sáu dây × ba ngăn. Theo dõi từng điểm trước và sau Homography để biết vì sao một ô được giữ hoặc bị loại.</p>
-    </section>
-    <section class="demo-panel">
-      <p class="demo-kicker">Prototype nốt đơn</p>
-      <h3>Audio Intelligence</h3>
-      <p>Mở WAV hoặc dùng tín hiệu La 440 Hz. Đọc waveform, phổ FFT và kết quả YIN từ tần số đến mã MIDI và tên nốt ngay trong trình duyệt.</p>
-    </section>
-    <section class="demo-panel">
-      <h3>Dataset nghiên cứu</h3>
-      <p>144 ảnh pilot khớp polygon nguồn. 20 ảnh hồi quy có mốc hiệu chỉnh gần đúng. Dữ liệu người chơi, phiên và tiếp xúc cần được kiểm duyệt trước khi đánh giá độc lập.</p>
-      <a href="{% url 'aiassist:research_datasets' %}">Mở Dataset Lab</a>
-    </section>
-    <section class="demo-panel">
-      <h3>Kết quả thực nghiệm</h3>
-      <p>{{ regression.n }} ảnh hồi quy thăm dò, mốc hiệu chỉnh gần đúng.</p>
-      <div class="table-responsive">
+      <h2>Kết quả hồi quy</h2>
+      <p class="text-body-secondary">{{ regression.n }} ảnh hồi quy thăm dò, mốc hiệu chỉnh gần đúng.</p>
+      <div class="table-responsive" tabindex="0" role="region" aria-label="Bảng kết quả hồi quy">
         <table class="table table-sm mb-2">
           <thead><tr><th scope="col">Phương pháp</th><th scope="col">Khớp</th><th scope="col">Khác</th><th scope="col">Thiếu bằng chứng</th></tr></thead>
           <tbody>
@@ -40,18 +23,21 @@
           </tbody>
         </table>
       </div>
-      <p class="small mb-0">Mỗi số là số lần thuật toán trả một trạng thái trên tập thăm dò. Hiệu năng tổng quát vẫn chờ bộ test độc lập.</p>
+      <p class="small text-body-secondary mb-0">Đánh giá độ chính xác trên ảnh thật đang chờ nhãn độc lập.</p>
     </section>
-    <section class="demo-panel demo-panel-wide">
-      <p class="demo-kicker">Kiến trúc đề xuất</p>
-      <h3>Multimodal AI</h3>
-      <div class="demo-flow" aria-label="Ảnh và âm thanh được đồng bộ trước khi hợp nhất bằng chứng">
-        <div><strong>Ảnh</strong><span>Ứng viên dây và ngăn</span></div>
-        <div><strong>Âm thanh</strong><span>Cao độ và thời điểm onset</span></div>
-        <div><strong>Đồng bộ phiên</strong><span>Mốc thời gian và độ tin cậy từng nguồn</span></div>
-        <div><strong>Hợp nhất bằng chứng</strong><span>Gợi ý hoặc yêu cầu thêm dữ liệu</span></div>
-      </div>
+    <section class="demo-panel">
+      <h2>Dữ liệu nghiên cứu</h2>
+      <p class="mb-0">144 ảnh pilot đã đối chiếu polygon nguồn. Mã người chơi, phiên ghi và điểm tiếp xúc vẫn cần xác minh.</p>
     </section>
   </div>
+  <details class="demo-panel mt-3">
+    <summary>Kiến trúc đa phương thức đề xuất</summary>
+    <div class="demo-flow">
+      <div><strong>Ảnh</strong><span>Ứng viên dây và ngăn</span></div>
+      <div><strong>Âm thanh</strong><span>Cao độ và thời điểm bắt đầu nốt</span></div>
+      <div><strong>Đồng bộ phiên</strong><span>Mốc thời gian và độ tin cậy từng nguồn</span></div>
+      <div><strong>Hợp nhất kết quả</strong><span>Gợi ý hoặc yêu cầu thêm dữ liệu</span></div>
+    </div>
+  </details>
 </div>
 {% endblock %}

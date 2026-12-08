@@ -1,0 +1,41 @@
+{% load ui %}
+<div class="dropdown">
+  <button class="app-action btn-bell position-relative" type="button" data-bs-toggle="dropdown"
+          data-bs-auto-close="outside" aria-expanded="false"
+          aria-label="Thông báo{% if unread_count %}, {{ unread_count }} chưa đọc{% endif %}">
+    {% kmg_icon "bell" "md" %}
+    {% if unread_count %}
+      <span class="bell-badge">{% if unread_count > 9 %}9+{% else %}{{ unread_count }}{% endif %}</span>
+    {% endif %}
+  </button>
+  <div class="dropdown-menu dropdown-menu-end shadow bell-menu p-0">
+    <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+      <strong>Thông báo</strong>
+      {% if unread_count %}
+        <form method="post" action="{% url 'notifications:read_all' %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="btn btn-link btn-sm p-0 text-decoration-none">Đánh dấu đã đọc hết</button>
+        </form>
+      {% endif %}
+    </div>
+    <div class="bell-list">
+      {% for n in latest_notices %}
+        <form method="post" action="{% url 'notifications:open' n.pk %}">
+          {% csrf_token %}
+          <button class="bell-item {% if not n.is_read %}is-unread{% endif %}">
+            {% kmg_icon n.icon "sm" "bell-item-icon" %}
+            <span class="bell-item-body">
+              <span class="bell-item-title">{{ n.title }}</span>
+              <span class="bell-item-msg">{{ n.message }}</span>
+              <span class="bell-item-time">{{ n.created_at|khoang }} trước</span>
+            </span>
+          </button>
+        </form>
+      {% empty %}
+        <div class="text-center text-muted small py-4">Chưa có thông báo nào.</div>
+      {% endfor %}
+    </div>
+    <a class="d-block text-center small fw-semibold py-2 border-top text-decoration-none" href="{% url 'notifications:list' %}">Xem tất cả</a>
+  </div>
+</div>

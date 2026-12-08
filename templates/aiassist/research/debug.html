@@ -1,90 +1,97 @@
 {% extends "aiassist/research/base.html" %}
-{% load static %}
+{% load static ui %}
 {% block research_content %}
-<div class="row g-3" id="research-image" data-endpoint="{% url 'aiassist:research_debug_api' %}">
-  <section class="col-lg-7">
-    <div class="card p-3">
+<div id="research-image" data-endpoint="{% url 'aiassist:research_debug_api' %}">
+  <form id="research-csrf">{% csrf_token %}</form>
+  <div class="research-cv-layout">
+    <section class="demo-panel research-image-panel" aria-labelledby="cv-image-title">
+      <h2 id="cv-image-title">Ảnh và mốc cần đàn</h2>
+      <div class="research-viewport">
+        <canvas id="research-photo" hidden aria-label="Ảnh guitar và lớp đánh dấu"></canvas>
+        <div class="research-image-placeholder">{% kmg_icon "camera" "lg" %}<p>Chọn ảnh minh họa hoặc tải ảnh guitar.</p></div>
+      </div>
+      <p id="research-marker-hint" class="text-body-secondary small mb-2 mt-2"></p>
       {% if demo_images %}
+      <p id="research-example-source" class="small text-body-secondary mb-0" hidden>
+        <span id="research-example-credit"></span>
+        <a id="research-example-page">Ảnh gốc</a> · <a id="research-example-license">Giấy phép</a>
+      </p>
+      {% endif %}
+    </section>
+    <section class="demo-panel" aria-labelledby="cv-control-title">
+      <h2 id="cv-control-title">Chọn đầu vào</h2>
+      <div class="research-field-stack">
+        {% if demo_images %}
         {{ demo_images|json_script:"research-demo-images" }}
-        <label for="research-example" class="form-label">Ảnh trình diễn có nguồn</label>
+        <label for="research-example">Ảnh minh họa</label>
         <select id="research-example" class="form-select">
-          <option value="">Chọn ảnh minh họa</option>
+          <option value="">Chọn một mẫu</option>
           {% for image in demo_images %}<option value="{{ image.id }}">{{ image.label }}</option>{% endfor %}
         </select>
-        <p id="research-example-source" class="small text-body-secondary my-2" hidden>
-          <span id="research-example-credit"></span>
-          <a id="research-example-page">Ảnh gốc</a> · <a id="research-example-license">Giấy phép</a> · Bản QA thu nhỏ, lớp đánh dấu từ Lab.
-        </p>
-      {% endif %}
-      <label for="research-upload" class="form-label">Ảnh guitar</label>
-      <input id="research-upload" class="form-control" type="file" accept="image/jpeg,image/png,image/webp">
-      <label class="mt-2">Phóng to <input id="research-zoom" type="range" min="100" max="250" step="25" value="100"></label>
-      <div class="research-viewport"><canvas id="research-photo" hidden aria-label="Ảnh guitar và lớp đánh dấu"></canvas></div>
-      <div class="d-flex flex-wrap gap-2 align-items-end mt-2">
-        <label>Đánh dấu
-          <select id="research-marker" class="form-select"><option value="corners">Bốn mốc cần đàn</option><option value="wires">Hai thanh ngăn trong</option></select>
-        </label>
-        <button type="button" id="research-undo" class="btn btn-outline-secondary">Xóa mốc cuối</button>
+        {% endif %}
+        <label for="research-upload">Hoặc mở ảnh guitar</label>
+        <input id="research-upload" class="form-control" type="file" accept="image/jpeg,image/png,image/webp">
+        <label for="research-chord">Hợp âm</label>
+        <select class="form-select" id="research-chord">{% for chord in chords %}<option>{{ chord }}</option>{% endfor %}</select>
+        <button type="button" data-stage="analyze" class="btn btn-primary w-100 mt-2">Phân tích ảnh</button>
+        <p id="research-status" class="small mb-0" role="status">Chọn ảnh để bắt đầu. Với ảnh tải lên, bấm bốn mốc theo hướng dẫn trên ảnh.</p>
       </div>
-      <p id="research-marker-hint" class="text-body-secondary small mt-2 mb-0"></p>
-      <p class="small mb-0 mt-2">Vàng · mốc cần đàn. Tím · khung tay. Xanh lục · mốc tay. Đỏ · đầu ngón bị loại.</p>
-      <details class="mt-3"><summary>Lớp hiển thị</summary>
-        <label class="me-3"><input type="checkbox" data-layer="hand" checked> Mốc và khung bàn tay</label>
-        <label class="me-3"><input type="checkbox" data-layer="grid" checked> Dây và ngăn</label>
-        <label class="me-3"><input type="checkbox" data-layer="tips" checked> Đầu ngón và ô ứng viên</label>
+      <details class="research-disclosure">
+        <summary>Điều khiển ảnh và hiệu chỉnh</summary>
+        <div class="research-field-stack">
+          <label>Phóng to <input id="research-zoom" type="range" min="100" max="250" step="25" value="100"></label>
+          <label>Đánh dấu <select id="research-marker" class="form-select"><option value="corners">Bốn mốc cần đàn</option><option value="wires">Hai thanh ngăn trong</option></select></label>
+          <button type="button" id="research-undo" class="btn btn-outline-secondary">Xóa mốc cuối</button>
+          <label><input type="checkbox" data-layer="hand" checked> Mốc và khung bàn tay</label>
+          <label><input type="checkbox" data-layer="grid" checked> Dây và ngăn</label>
+          <label><input type="checkbox" data-layer="tips" checked> Đầu ngón và ô ứng viên</label>
+          <p class="small text-body-secondary mb-0">Mốc cần đàn màu vàng, khung tay màu tím, mốc tay màu xanh lục và đầu ngón bị loại màu đỏ.</p>
+        </div>
       </details>
-    </div>
-  </section>
-  <section class="col-lg-5">
-    <div class="card p-3">
-      <form id="research-csrf">{% csrf_token %}</form>
-      <div class="d-flex flex-wrap gap-2">
-        <label>Hợp âm <select class="form-select" id="research-chord">{% for chord in chords %}<option>{{ chord }}</option>{% endfor %}</select></label>
-        <label>Hình học <select class="form-select" id="research-method"><option value="A">A · Baseline</option><option value="C">C · Thanh ngăn đo</option></select></label>
-      </div>
-      <div class="d-flex flex-wrap gap-2 mt-3">
-        <button type="button" data-stage="detect" class="btn btn-outline-primary">Phát hiện tay</button>
-        <button type="button" data-stage="project" class="btn btn-outline-primary">Chiếu đầu ngón</button>
-        <button type="button" data-stage="compare" class="btn btn-outline-primary">Đối chiếu</button>
-        <button type="button" data-stage="analyze" class="btn btn-primary">Chạy toàn bộ</button>
-      </div>
-      <details class="mt-3">
-        <summary>Đầu vào kiểm tra từng tầng</summary>
-        <label class="d-block mt-2">Tọa độ đầu ngón chuẩn hóa (JSON)
-          <input id="research-manual-tips" class="form-control" placeholder='{"8":[0.5,0.4]}'>
-        </label>
-        <label class="d-block mt-2">Ô dây/ngăn nhập tay
-          <input id="research-manual-cells" class="form-control" placeholder="2/1, 4/2, 5/3">
-        </label>
-      </details>
-      <p id="research-status" class="mt-3 mb-0" role="status">Chọn ảnh hoặc nhập dữ liệu thử từng tầng.</p>
-      <div id="research-output" hidden class="mt-3">
-        <p id="research-detection"></p>
-        <p id="research-verdict"></p>
-        <p id="research-timing" class="small text-body-secondary"></p>
-        <details open><summary>Lưới cần đàn sau phép chiếu</summary>
-          <canvas id="research-plane" width="450" height="160" aria-label="Mặt phẳng cần đàn" hidden></canvas>
-          <div class="table-responsive">
-            <table class="table table-sm small" id="research-trace">
-              <thead><tr><th>Ngón</th><th>Pixel</th><th>Chuẩn hóa</th><th>Phép chiếu</th><th>Dây gần nhất</th><th>Quyết định</th></tr></thead>
-              <tbody></tbody>
-            </table>
+      <details class="research-disclosure">
+        <summary>Kiểm tra từng công đoạn</summary>
+        <div class="research-field-stack">
+          <label>Hình học <select class="form-select" id="research-method"><option value="A">A · Baseline</option><option value="C">C · Thanh ngăn đo</option></select></label>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" data-stage="detect" class="btn btn-sm btn-outline-primary">Phát hiện tay</button>
+            <button type="button" data-stage="project" class="btn btn-sm btn-outline-primary">Chiếu đầu ngón</button>
+            <button type="button" data-stage="compare" class="btn btn-sm btn-outline-primary">Đối chiếu</button>
           </div>
-        </details>
-        <details><summary>Tọa độ mốc tay và dữ liệu xử lý</summary><pre id="research-details" class="research-details"></pre></details>
+          <label>Tọa độ đầu ngón chuẩn hóa (JSON)<input id="research-manual-tips" class="form-control" placeholder='{"8":[0.5,0.4]}'></label>
+          <label>Ô dây/ngăn nhập tay<input id="research-manual-cells" class="form-control" placeholder="2/1, 4/2, 5/3"></label>
+        </div>
+      </details>
+    </section>
+  </div>
+  <section id="research-output" hidden class="demo-panel mt-3" aria-labelledby="cv-result-title">
+    <h2 id="cv-result-title">Kết quả phân tích</h2>
+    <p id="research-verdict" class="fw-semibold mb-1"></p>
+    <p id="research-detection" class="small text-body-secondary mb-2"></p>
+    <canvas id="research-plane" width="450" height="160" aria-label="Mặt phẳng cần đàn" hidden></canvas>
+    <details class="research-disclosure">
+      <summary>Chi tiết kỹ thuật</summary>
+      <p id="research-timing" class="small text-body-secondary"></p>
+      <div class="table-responsive" tabindex="0" role="region" aria-label="Bảng đầu ngón và phép chiếu">
+        <table class="table table-sm small" id="research-trace">
+          <thead><tr><th scope="col">Ngón</th><th scope="col">Pixel</th><th scope="col">Chuẩn hóa</th><th scope="col">Phép chiếu</th><th scope="col">Dây gần nhất</th><th scope="col">Quyết định</th></tr></thead>
+          <tbody></tbody>
+        </table>
       </div>
-    </div>
-    <details class="card p-3 mt-3">
-      <summary class="fw-semibold">Homography hoạt động thế nào?</summary>
-      <ol class="mt-2 mb-2">
-        <li>Đặt bốn giao điểm ngoài theo thứ tự đầu lược/dây 6, đầu lược/dây 1, cuối ngăn 3/dây 1, cuối ngăn 3/dây 6.</li>
-        <li>Ghép bốn điểm với (0,0), (0,1), (1,1), (1,0). Giải tám phương trình cho ma trận <var>H</var> kích thước 3 × 3 với <var>h₃₃</var> = 1.</li>
-        <li>Tính <var>(U,V,W)ᵀ = H(x,y,1)ᵀ</var> rồi chia phối cảnh <var>(u,v) = (U/W,V/W)</var>. Sáu dây nằm theo trục <var>v</var> và ba ngăn theo trục <var>u</var>.</li>
-        <li>Chọn dây gần nhất và ngăn chứa điểm. Loại điểm nằm ngoài vùng, sát thanh ngăn hoặc giữa hai dây. Ô ứng viên từ ảnh 2D chưa xác nhận lực bấm hay tiếp xúc.</li>
-      </ol>
-      <pre id="research-homography" class="research-details mb-0" hidden></pre>
+      <h3 class="h6">Ma trận Homography</h3>
+      <pre id="research-homography" class="research-details" hidden></pre>
+      <h3 class="h6">Tọa độ mốc tay và dữ liệu xử lý</h3>
+      <pre id="research-details" class="research-details mb-0"></pre>
     </details>
   </section>
+  <details class="demo-panel mt-3">
+    <summary>Homography hoạt động thế nào?</summary>
+    <ol class="mt-2 mb-0">
+      <li>Đặt bốn giao điểm ngoài theo thứ tự đầu lược/dây 6, đầu lược/dây 1, cuối ngăn 3/dây 1, cuối ngăn 3/dây 6.</li>
+      <li>Ghép bốn điểm với (0,0), (0,1), (1,1), (1,0). Giải tám phương trình cho ma trận <var>H</var>, với <var>h₃₃</var> = 1.</li>
+      <li>Tính <var>(U,V,W)ᵀ = H(x,y,1)ᵀ</var> rồi chia phối cảnh <var>(u,v) = (U/W,V/W)</var>.</li>
+      <li>Chọn dây gần nhất và ngăn chứa điểm. Kết quả từ ảnh 2D mô tả ô ứng viên, chưa xác nhận tiếp xúc.</li>
+    </ol>
+  </details>
 </div>
 {% endblock %}
 {% block scripts %}{{ block.super }}<script src="{% static 'js/music_research.js' %}" defer></script>{% endblock %}

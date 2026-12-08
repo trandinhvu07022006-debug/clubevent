@@ -119,7 +119,10 @@ class StudioResearchTests(TestCase):
 
     def test_navigation_uses_ai_studio_role_and_local_flag(self):
         url = reverse("aiassist:research_debug")
-        self.assertContains(self.client.get(reverse("aiassist:studio")), url)
+        overview = reverse("aiassist:research_demo")
+        studio = reverse("aiassist:studio")
+        self.assertContains(self.client.get(studio), overview)
+        self.assertContains(self.client.get(overview), url)
         self.assertContains(self.client.get(url), "Phát hiện tay")
         self.client.force_login(self.guest)
         self.assertEqual(self.client.get(url).status_code, 403)
@@ -128,7 +131,7 @@ class StudioResearchTests(TestCase):
         self.client.force_login(self.owner)
         with override_settings(KMG_ENV="prod"):
             self.assertEqual(self.client.get(url).status_code, 404)
-            self.assertNotContains(self.client.get(reverse("aiassist:studio")), url)
+            self.assertNotContains(self.client.get(studio), overview)
         with override_settings(MUSIC_COACH_RESEARCH_ENABLED=False):
             self.assertEqual(self.client.get(url).status_code, 404)
 

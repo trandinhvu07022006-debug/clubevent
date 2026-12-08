@@ -49,7 +49,7 @@ FEEDBACK_SALT = "aiassist.feedback"
 FEEDBACK_MAX_AGE = 24 * 3600   # giây
 
 
-def _has_studio_access(user) -> bool:
+def _has_studio_access(user, *, _preloaded=None) -> bool:
     """
     Chỉ Chủ nhiệm / Server Admin / Phó CN có quyền `club.document.manage_confidential`
     hoặc `club.event.approve` mới được truy cập AI Studio; chặn Cố vấn thuần túy và Guest.
@@ -57,8 +57,8 @@ def _has_studio_access(user) -> bool:
     if not user or not getattr(user, "is_authenticated", False) or getattr(user, "is_locked", False):
         return False
     return bool(
-        PermissionEngine.authorize(user, "club.document.manage_confidential")
-        or PermissionEngine.authorize(user, "club.event.approve")
+        PermissionEngine.authorize(user, "club.document.manage_confidential", _preloaded=_preloaded)
+        or PermissionEngine.authorize(user, "club.event.approve", _preloaded=_preloaded)
     )
 
 
@@ -78,7 +78,7 @@ def music_research_enabled():
                 and settings.KMG_ENV not in ("prod", "production"))
 
 
-def _suggestions_for_user(user) -> list[str]:
+def _suggestions_for_user(user, *, _preloaded=None) -> list[str]:
     """Gợi ý câu hỏi phù hợp theo vai trò người dùng (không lộ tính năng vượt quyền)."""
     if not user or not getattr(user, "is_authenticated", False):
         return [
@@ -88,7 +88,7 @@ def _suggestions_for_user(user) -> list[str]:
             "Lập lộ trình 7 ngày học guitar 15 phút/ngày",
             "Đăng ký vé thế nào?",
         ]
-    if PermissionEngine.authorize(user, "club.event.approve"):
+    if PermissionEngine.authorize(user, "club.event.approve", _preloaded=_preloaded):
         return [
             "Chỉ số vận hành CLB",
             "Tổng hợp công việc các Ban",
@@ -96,7 +96,7 @@ def _suggestions_for_user(user) -> list[str]:
             "Lập lộ trình 7 ngày học guitar 15 phút/ngày",
             "Sắp tới có sự kiện gì?",
         ]
-    if PermissionEngine.authorize(user, "club.event.view_internal"):
+    if PermissionEngine.authorize(user, "club.event.view_internal", _preloaded=_preloaded):
         return [
             "Tối nay có lịch tập không?",
             "Việc của tôi có gì?",
@@ -109,11 +109,21 @@ def _suggestions_for_user(user) -> list[str]:
 
 def chat_page(request):
     """Trang chat đầy đủ, ai cũng vào được."""
+    user = request.user
+    access = None
+    if user.is_authenticated and not user.is_server_admin and not user.is_locked:
+        access = {
+            "cm": user.club_membership_record,
+            "appointments": PermissionEngine.get_active_appointments(user),
+            "active_dept_ids": PermissionEngine.get_active_department_ids(user),
+            "grants": PermissionEngine.get_active_grants(user),
+        }
     return render(
         request,
         "aiassist/chat.html",
         {
-            "suggestions": _suggestions_for_user(request.user),
+            "suggestions": _suggestions_for_user(user, _preloaded=access),
+            "can_open_studio": _has_studio_access(user, _preloaded=access),
             "music_coach_enabled": getattr(settings, "MUSIC_COACH_ENABLED", False) is True,
         },
     )

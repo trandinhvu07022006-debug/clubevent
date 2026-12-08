@@ -66,17 +66,19 @@ class SprintEProductUITests(TestCase):
         )
         return u
 
-    def test_six_business_groups_kmg_icons_and_dark_mode_tokens(self):
+    def test_primary_navigation_kmg_icons_and_dark_mode_tokens(self):
         self.client.force_login(self.member)
         res = self.client.get(reverse("pages:dashboard"))
         self.assertEqual(res.status_code, 200)
         html = res.content.decode("utf-8")
 
-        # 6 nhóm nghiệp vụ + Trợ lý AI xuyên suốt; không trùng Hồ sơ cá nhân ở sidebar
-        for heading in ("Tổng quan", "Hoạt động &amp; Âm nhạc", "Công việc", "Tổ chức", "Cộng đồng", "Trợ lý AI"):
-            self.assertIn(heading, html)
-        self.assertNotIn("Quản lý", html)
-        self.assertNotIn("Hồ sơ cá nhân", html)
+        self.assertEqual(html.count('class="app-tab"'), 5)
+        for label in ("Trang chủ", "Câu lạc bộ", "Âm nhạc", "Sự kiện", "KMG AI"):
+            self.assertIn(label, html)
+        self.assertIn('aria-label="Lối tắt cá nhân"', html)
+        self.assertIn('aria-current="page"', html)
+        self.assertNotIn(reverse("accounts:user_list"), html)
+        self.assertNotIn(reverse("aiassist:studio"), html)
 
         # KMG Soft Icons 1.0 + Light/Dark theme switcher & tokens
         self.assertIn("kmg-icon", html)

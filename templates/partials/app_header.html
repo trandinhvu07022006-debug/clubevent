@@ -1,0 +1,62 @@
+{% load static ui %}
+<header class="app-shell-header">
+  <div class="app-shell-bar">
+    <a class="app-wordmark" href="{% url 'pages:dashboard' %}" aria-label="KMG – Trang chủ">
+      <img src="{% static 'img/logo.jpg' %}" width="36" height="36" alt="">
+      <span><strong>KMG</strong><small>CLB Âm nhạc</small></span>
+    </a>
+
+    <nav class="app-primary" aria-label="Điều hướng chính">
+      <a class="app-tab" href="{% url 'pages:dashboard' %}" {% if rm.namespace == 'pages' and rm.url_name == 'dashboard' %}aria-current="page"{% endif %}>
+        {% kmg_icon "home" %}<span>Trang chủ</span>
+      </a>
+      <a class="app-tab" href="{% if club_access or user.is_staff_btc %}{% url 'organization:workspace_home' %}{% else %}{% url 'pages:about' %}{% endif %}" {% if rm.namespace == 'organization' or rm.namespace == 'operations' or rm.namespace == 'organizing' or rm.namespace == 'finance' or rm.namespace == 'recruitment' or rm.namespace == 'evaluations' or rm.namespace == 'social' and rm.url_name == 'feed' or rm.namespace == 'pages' and rm.url_name == 'about' %}aria-current="page"{% endif %}>
+        {% kmg_icon "users" %}<span>Câu lạc bộ</span>
+      </a>
+      {% if club_access %}
+      <a class="app-tab" href="{% url 'social:music_hub' %}" {% if rm.namespace == 'social' and rm.url_name == 'music_hub' or rm.namespace == 'social' and rm.url_name == 'playlist_detail' or rm.namespace == 'programs' %}aria-current="page"{% endif %}>
+        {% kmg_icon "music" %}<span>Âm nhạc</span>
+      </a>
+      {% endif %}
+      <a class="app-tab" href="{% url 'events:list' %}" {% if rm.namespace == 'events' or rm.namespace == 'registrations' %}aria-current="page"{% endif %}>
+        {% kmg_icon "calendar" %}<span>Sự kiện</span>
+      </a>
+      <a class="app-tab" href="{% url 'aiassist:chat' %}" {% if rm.namespace == 'aiassist' %}aria-current="page"{% endif %}>
+        {% kmg_icon "sparkles" %}<span>KMG AI</span>
+      </a>
+    </nav>
+
+    <div class="app-actions">
+      <button class="app-action" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Mở menu" title="Mở menu">
+        {% kmg_icon "grid" %}
+      </button>
+      {% if club_access %}
+      <a class="app-action" href="{% url 'social:messaging_inbox' %}" aria-label="Tin nhắn" title="Tin nhắn" {% if rm.namespace == 'social' and rm.url_name == 'messaging_inbox' or rm.namespace == 'social' and rm.url_name == 'conversation_detail' %}aria-current="page"{% endif %}>
+        {% kmg_icon "message" %}
+      </a>
+      {% endif %}
+      {% include "partials/app_notifications.html" %}
+      <div class="dropdown">
+        <button class="app-action app-account" type="button" data-bs-toggle="dropdown" aria-label="Tài khoản" title="Tài khoản" aria-expanded="false">
+          {% include "partials/avatar.html" with person=user size="avatar-sm" %}
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end app-account-menu">
+          <li class="dropdown-header text-truncate">{{ user.full_name|default:user.username }}</li>
+          <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">{% kmg_icon "user" "sm" "me-2" %}Trang cá nhân</a></li>
+          <li><a class="dropdown-item" href="{% url 'accounts:password_change' %}">{% kmg_icon "key" "sm" "me-2" %}Đổi mật khẩu</a></li>
+          <li><a class="dropdown-item" href="{% url 'pages:home' %}?xem=1">{% kmg_icon "compass" "sm" "me-2" %}Giới thiệu CLB</a></li>
+          {% if user.is_admin_role or debug %}
+          <li><a class="dropdown-item" href="{% url 'pages:design_system' %}">{% kmg_icon "palette" "sm" "me-2" %}Hệ thống thiết kế</a></li>
+          {% endif %}
+          <li><button class="dropdown-item themeToggleBtn" type="button">
+            <span class="theme-icon-light">{% kmg_icon "sun" "sm" "me-2" %}</span><span class="theme-icon-dark">{% kmg_icon "moon" "sm" "me-2" %}</span>Đổi giao diện sáng/tối
+          </button></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+            <button type="submit" class="dropdown-item text-danger">{% kmg_icon "logout" "sm" "me-2" %}Đăng xuất</button>
+          </form></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</header>

@@ -96,3 +96,10 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 - CLI kiểm 196 media, 288 lượt geometry và 100 WAV. 92 WAV có tiêu chí đạt, 8 WAV đa âm dùng để thăm dò. Dashboard đọc báo cáo cục bộ qua quyền Research Studio.
 - SQLite và MySQL cách ly đều xác minh 16 bảng, 519 dòng seed, lượt hai tạo 0 và rollback metadata synthetic. Full suite 795 ca mỗi backend, SQLite skip 21 và MySQL skip 4.
 - Hồi quy 20 ảnh thật giữ kết quả baseline. Benchmark trên guitar thật chờ ground truth độc lập. [Hướng dẫn](music-coach-synthetic/DEMO_GUIDE.md) · [Kiểm thử và lệnh push đề xuất](music-coach-synthetic/TEST_REPORT.md)
+
+### Bàn giao KMG UI Simplification
+
+- Worktree `D:\clubevent\kmg-ui-simplification`, nhánh `feature/kmg-ui-simplification` từ baseline `98bc2f0`. Preview dùng SQLite fixture cách ly trên cổng 8775.
+- Shell có tối đa năm mục chính, lối tắt Trang chủ theo ngữ cảnh và một dãy điều hướng công cụ nghiên cứu. Mẫu thực nghiệm, endpoint và cổng bảo mật dùng lại từ baseline.
+- Full SQLite 795 ca với 21 skip. MySQL QA 69 ca với 1 skip. Playwright audit 312 lượt và ma trận bổ sung 264 lượt đều có 0 lỗi giao diện nghiêm trọng, 0 tràn ngang. Cặp ảnh trước/sau đóng gói cục bộ.
+- Bàn giao trên nhánh riêng, chờ phê duyệt push. [Báo cáo kiểm thử](ui-ux-redesign/REGRESSION_REPORT.md) · [Ảnh trước/sau](ui-ux-redesign/BEFORE_AFTER.md)

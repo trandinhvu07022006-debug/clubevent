@@ -5,34 +5,36 @@
 <div class="row g-3">
   <section class="{% if is_owner %}col-lg-8{% else %}col-12{% endif %}">
     <div class="card p-3">
-      <form method="get" class="row g-2 align-items-end">
+      <form method="get" class="research-filters">
         <div class="col-sm"><label>Hợp âm<select class="form-select form-select-sm" name="chord"><option value="">Tất cả</option>{% for chord in chords %}<option {% if filters.chord == chord %}selected{% endif %}>{{ chord }}</option>{% endfor %}</select></label></div>
-        <div class="col-sm"><label>Loại lỗi<select class="form-select form-select-sm" name="error"><option value="">Tất cả</option>{% for key, title in issues.items %}<option value="{{ key }}" {% if filters.error == key %}selected{% endif %}>{{ title }}</option>{% endfor %}</select></label></div>
-        <div class="col-sm"><label>Người chơi<input class="form-control form-control-sm" name="player" value="{{ filters.player }}"></label></div>
+        <div><label>Tìm theo mã người chơi<input class="form-control form-control-sm" name="player" value="{{ filters.player }}"></label></div>
+        <div class="col-sm"><label>Trạng thái nhãn<select class="form-select form-select-sm" name="review"><option value="">Tất cả</option>{% for key, title in statuses.items %}<option value="{{ key }}" {% if filters.review == key %}selected{% endif %}>{{ title }}</option>{% endfor %}</select></label></div>
+        <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Lọc</button></div>
+        <details class="research-disclosure research-extra-filters"{% if filters.error or filters.session or filters.conditions or filters.suggestion %} open{% endif %}>
+          <summary>Bộ lọc bổ sung</summary>
+          <div class="research-filters">        <div class="col-sm"><label>Loại lỗi<select class="form-select form-select-sm" name="error"><option value="">Tất cả</option>{% for key, title in issues.items %}<option value="{{ key }}" {% if filters.error == key %}selected{% endif %}>{{ title }}</option>{% endfor %}</select></label></div>
         <div class="col-sm"><label>Phiên<input class="form-control form-control-sm" name="session" value="{{ filters.session }}"></label></div>
         <div class="col-sm"><label>Góc chụp<select class="form-select form-select-sm" name="conditions"><option value="">Tất cả</option>{% for key, title in conditions.items %}<option value="{{ key }}" {% if filters.conditions == key %}selected{% endif %}>{{ title }}</option>{% endfor %}</select></label></div>
-        <div class="col-sm"><label>Trạng thái nhãn<select class="form-select form-select-sm" name="review"><option value="">Tất cả</option>{% for key, title in statuses.items %}<option value="{{ key }}" {% if filters.review == key %}selected{% endif %}>{{ title }}</option>{% endfor %}</select></label></div>
         <div class="col-auto"><label><input type="checkbox" class="form-check-input" name="suggestion" value="pending_review" {% if filters.suggestion == "pending_review" %}checked{% endif %}> Đề xuất chờ duyệt</label></div>
-        <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Lọc</button></div>
+          </div>
+        </details>
       </form>
-      <div class="table-responsive mt-3">
+      <div class="table-responsive mt-3" tabindex="0" role="region" aria-label="Danh sách ảnh được lọc">
         <table class="table table-sm align-middle">
-          <thead><tr><th>Ảnh</th><th>Người và phiên</th><th>Nhãn</th><th>Nhóm</th></tr></thead>
+          <thead><tr><th scope="col">Ảnh</th><th scope="col">Người chơi</th><th scope="col">Nhãn</th></tr></thead>
           <tbody>
             {% for sample in page %}
             <tr>
               <td>
                 <a class="d-inline-flex align-items-center gap-2" href="{% url 'aiassist:research_annotation' dataset.pk sample.pk %}">
                   <img class="research-thumbnail" src="{% url 'aiassist:research_photo' dataset.pk sample.pk %}" alt="" loading="lazy">
-                  {{ sample.sample_key|slice:":8" }}
+                  <span>{{ sample.sample_key|slice:":8" }}<span class="visually-hidden"> · Mở chi tiết mẫu</span></span>
                 </a>
-                <br><small class="text-body-secondary">{{ sample.annotation.photo.width }} × {{ sample.annotation.photo.height }} · {{ sample.annotation.photo.mime }}</small>
               </td>
-              <td>{{ sample.subject.subject_code }}<br><small>{{ sample.annotation.session_id }}</small></td>
+              <td>{{ sample.subject.subject_code }}</td>
               <td>{{ sample.annotation.target_chord|default:"—" }} · {% for code, title in statuses.items %}{% if code == sample.review_status %}{{ title }}{% endif %}{% endfor %}</td>
-              <td>{{ sample.subject.split }}</td>
             </tr>
-            {% empty %}<tr><td colspan="4" class="text-body-secondary">Chưa có ảnh phù hợp.</td></tr>{% endfor %}
+            {% empty %}<tr><td colspan="3" class="text-body-secondary">Chưa có ảnh phù hợp.</td></tr>{% endfor %}
           </tbody>
         </table>
       </div>

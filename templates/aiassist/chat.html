@@ -56,32 +56,32 @@
 
 <div class="row justify-content-center">
   <div class="col-lg-8">
-    <header class="page-header text-center">
-      <span class="kicker">{% kmg_icon "sparkles" size="sm" %} Trợ lý KMG · Gia sư Âm nhạc &amp; Đồng hành CLB</span>
-      <h1 class="h3 fw-bold">Trợ lý Âm nhạc &amp; CLB KMG</h1>
-      <p class="text-muted small">Hỏi đáp sự kiện, lịch tập, kỹ năng âm nhạc, lộ trình luyện tập &amp; đồng hành sinh viên</p>
+    <header class="studio-header">
+      <div>
+        <h1>KMG AI</h1>
+        <p class="text-body-secondary mb-0">Hỏi về lịch tập, sự kiện và cách luyện nhạc.</p>
+      </div>
+      {% if can_open_studio %}
+        <a class="btn btn-outline-secondary" href="{% url 'aiassist:studio' %}">{% kmg_icon "sliders" "sm" %} AI Studio</a>
+      {% endif %}
     </header>
-
     {% if music_coach_enabled and user.is_authenticated %}
-    <div class="mb-3 text-end"><a class="btn btn-outline-primary" href="{% url 'aiassist:music_coach' %}">Phòng luyện đàn AI</a></div>
+    <nav class="studio-tabs mb-3" aria-label="Luyện tập với KMG AI">
+      <a class="nav-link" href="{% url 'aiassist:chat' %}" aria-current="page">Trò chuyện</a>
+      <a class="nav-link" href="{% url 'aiassist:music_coach' %}">Phòng luyện đàn</a>
+    </nav>
     {% endif %}
     <div class="chat-container shadow-sm">
       <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-body-tertiary rounded-top">
         <span class="small text-muted d-inline-flex align-items-center gap-1">{% kmg_icon "message" size="sm" %} Hội thoại</span>
         <div class="d-flex align-items-center gap-3">
-          {% if user.is_lead %}
-            <a href="{% url 'aiassist:studio' %}" class="small text-decoration-none text-primary fw-medium d-inline-flex align-items-center gap-1">
-              {% kmg_icon "sliders" size="sm" %} Huấn luyện AI
-            </a>
-          {% endif %}
           <button type="button" class="btn btn-sm btn-link text-decoration-none text-muted p-0" id="chat-clear-btn" title="Bắt đầu cuộc trò chuyện mới">
             {% kmg_icon "refresh" "sm" %} Làm mới hội thoại
           </button>
         </div>
       </div>
       <div class="chat-log" id="chat-log" aria-live="polite">
-        <div class="chat-msg chat-bot">{% kmg_icon "music" size="sm" css_class="text-primary" %} Chào bạn! Mình là Trợ lý KMG — người bạn đồng hành âm nhạc &amp; CLB.
-Bạn có thể hỏi mình về sự kiện, vé, lịch tập, công việc, hợp âm/thanh nhạc/nhạc lý hoặc nhờ mình lập lộ trình luyện tập 7–30 ngày phù hợp với thời gian rảnh của bạn.</div>
+        <div class="chat-msg chat-bot">{% kmg_icon "music" size="sm" css_class="text-primary" %} Chào bạn! Bạn muốn tìm lịch tập, xem thông tin sự kiện hay lên lộ trình luyện nhạc?</div>
       </div>
 
       <div class="chat-footer">

@@ -1,8 +1,7 @@
 /* =========================================================================
    KMG DESIGN TOKENS 1.0 (Light & Dark Unified Source of Truth)
    -------------------------------------------------------------------------
-   Giữ nguyên bản sắc Xanh mực (#34477d) + Vàng cát ấm (#a87d26) + Giấy ấm
-   (#f7f6f3), đồng bộ giữa app chính, workspace tổ chức và cổng công khai.
+   Giữ nguyên bản sắc Xanh mực (#34477d), vàng KMG và bề mặt trung tính, đồng bộ giữa app chính, workspace tổ chức và cổng công khai.
    ========================================================================= */
 
 :root {
@@ -17,26 +16,39 @@
   --accent-soft: rgba(168, 125, 38, 0.14);
 
   /* Bề mặt & viền */
-  --app-bg: #f7f6f3;
+  --app-bg: #f0f2f5;
   --app-surface: #ffffff;
-  --app-surface-2: #f0efeb;
-  --app-border: #e3e1db;
-  --app-muted: #5d6475;
+  --app-surface-2: #f5f6f8;
+  --app-border: #e4e6eb;
+  --app-muted: #65676b;
   --app-header-bg: #1c2440;
-  --app-header-blur: blur(10px);
+  --app-active: #eaf0fa;
+  --bs-border-color: var(--app-border);
+  --bs-secondary-color: var(--app-muted);
+  --bs-body-font-size: 0.9375rem;
+  --bs-body-font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --app-heading-font: var(--bs-body-font-family);
+  --kmg-space-4: .25rem;
+  --kmg-space-8: .5rem;
+  --kmg-space-12: .75rem;
+  --kmg-space-16: 1rem;
+  --kmg-space-24: 1.5rem;
+  --kmg-space-32: 2rem;
 
   /* Tương thích Bootstrap 5.3 */
   --bs-primary: var(--brand);
   --bs-primary-rgb: var(--brand-rgb);
   --bs-link-color: var(--brand-text);
+  --bs-link-color-rgb: var(--brand-rgb);
+  --bs-link-hover-color-rgb: 47, 64, 112;
   --bs-link-hover-color: var(--brand-strong);
   --bs-body-bg: var(--app-bg);
-  --bs-body-color: #23262e;
+  --bs-body-color: #1c1e21;
 
   /* Nhịp bo góc mềm mại (Spacing / Radius Scale) */
-  --kmg-radius-sm: 0.55rem;
-  --kmg-radius-md: 0.85rem;
-  --kmg-radius-lg: 1.1rem;
+  --kmg-radius-sm: 0.5rem;
+  --kmg-radius-md: 0.625rem;
+  --kmg-radius-lg: 0.75rem;
   --kmg-radius-xl: 1.5rem;
   --bs-border-radius-sm: var(--kmg-radius-sm);
   --bs-border-radius: var(--kmg-radius-md);
@@ -62,23 +74,6 @@
   --kmg-muted: var(--app-muted);
 }
 
-[data-bs-theme="dark"] .text-bg-light {
-  background-color: var(--app-surface-2) !important;
-  color: var(--bs-body-color) !important;
-}
-
-[data-bs-theme="dark"] .alert-light {
-  --bs-alert-bg: var(--app-surface-2);
-  --bs-alert-color: var(--bs-body-color);
-  --bs-alert-border-color: var(--app-border);
-}
-
-[data-bs-theme="dark"] .table-light {
-  --bs-table-bg: var(--app-surface-2);
-  --bs-table-color: var(--bs-body-color);
-  --bs-table-border-color: var(--app-border);
-}
-
 [data-bs-theme="dark"] {
   --brand: #5068c0;
   --brand-strong: #6b80d0;
@@ -89,15 +84,19 @@
   --accent-rgb: 217, 164, 65;
   --accent-soft: rgba(217, 164, 65, 0.18);
 
-  --app-bg: #14161d;
-  --app-surface: #1d202a;
-  --app-surface-2: #181b23;
-  --app-border: #2e323f;
-  --app-muted: #9ca4b8;
-  --app-header-bg: #0f1320;
+  --app-bg: #18191a;
+  --app-surface: #242526;
+  --app-surface-2: #3a3b3c;
+  --app-border: #484a4c;
+  --app-muted: #b0b3b8;
+  --app-header-bg: #171d30;
+  --app-active: #30384b;
+  --bs-link-hover-color: var(--brand-text);
+  --bs-link-color-rgb: 147, 167, 224;
+  --bs-link-hover-color-rgb: 147, 167, 224;
 
   --bs-body-bg: var(--app-bg);
-  --bs-body-color: #eceef4;
+  --bs-body-color: #e4e6eb;
   --bs-border-color: var(--app-border);
 
   --app-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.4);

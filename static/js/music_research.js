@@ -239,8 +239,12 @@
         " bàn tay · " + (hand.valid_landmarks ?? "—") + " mốc hợp lệ";
       const verdict = result.verdict;
       const cellsText = cells => cells.map(([string, fret]) => string + "/" + fret).join(", ") || "—";
-      el("research-verdict").textContent = verdict ? verdict.status + " · " + labels[verdict.reason] +
-        " · Thiếu " + cellsText(verdict.missing) + " · Thừa " + cellsText(verdict.extra) : "";
+      const statusNames = {position_match: "Vị trí khớp mẫu", position_difference: "Vị trí khác mẫu",
+        insufficient_evidence: "Chưa đủ bằng chứng"};
+      el("research-verdict").textContent = verdict
+        ? [statusNames[verdict.status] || verdict.status, labels[verdict.reason] || verdict.reason,
+          "Thiếu " + cellsText(verdict.missing), "Thừa " + cellsText(verdict.extra)].join(" · ")
+        : "";
       const timingLabels = {image_input: "Đọc ảnh", hand_detection: "Phát hiện tay", calibration: "Hiệu chỉnh",
         projection: "Chiếu điểm", mapping: "Ánh xạ ô", chord_evaluation: "Đối chiếu"};
       el("research-timing").textContent = Object.entries(result.timing_ms)

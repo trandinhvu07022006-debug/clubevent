@@ -16,12 +16,11 @@
     </div>
   </section>
   <section class="col-lg-5">
-    <form class="card p-3 research-form" method="post">
-      <h2 class="h5">Tạo bộ dữ liệu</h2>
+    <details class="demo-panel"><summary>Tạo bộ dữ liệu</summary><form class="research-form mt-2" method="post">
       {% csrf_token %}
       {{ form.as_div }}
       <button class="btn btn-primary align-self-start mt-2">Tạo phiên bản</button>
-    </form>
+    </form></details>
   </section>
 </div>
 {% endblock %}

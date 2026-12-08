@@ -3,16 +3,30 @@
 {% block title %}Nghiên cứu Music Coach · AI Studio{% endblock %}
 {% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/music_research.css' %}">{% endblock %}
 {% block content %}
-<header class="page-header mb-3">
-  <a href="{% url 'aiassist:studio' %}" class="small">← AI Studio</a>
-  <h1 class="h3 mt-2">{% kmg_icon "music" "sm" %} Nghiên cứu Music Coach</h1>
-  <nav class="nav nav-pills gap-1" aria-label="Công cụ nghiên cứu">
-    <a class="nav-link {% if request.resolver_match.url_name == 'research_demo' %}active{% endif %}" href="{% url 'aiassist:research_demo' %}">Tổng quan demo</a>
-    <a class="nav-link {% if request.resolver_match.url_name == 'research_debug' %}active{% endif %}" href="{% url 'aiassist:research_debug' %}">Phân tích CV</a>
-    <a class="nav-link {% if request.resolver_match.url_name == 'research_demo_audio' %}active{% endif %}" href="{% url 'aiassist:research_demo_audio' %}">Phân tích WAV</a>
-    <a class="nav-link {% if dataset or request.resolver_match.url_name == 'research_datasets' %}active{% endif %}" href="{% url 'aiassist:research_datasets' %}">Dữ liệu và nhãn</a>
-    <a class="nav-link {% if request.resolver_match.url_name == 'research_experiments' %}active{% endif %}" href="{% url 'aiassist:research_experiments' %}">Thực nghiệm và mô hình</a>
-  </nav>
-</header>
-{% block research_content %}{% endblock %}
+{% with section=request.resolver_match.url_name %}
+<div class="research-layout">
+  <header class="research-titlebar">
+    <div class="research-title-row">
+      <h1{% if section == 'research_demo' %} id="demo-title"{% endif %}>
+        {% if section == 'research_debug' %}Phân tích ảnh
+        {% elif section == 'research_demo_audio' %}Phân tích WAV
+        {% elif section == 'research_synthetic' %}<span id="synthetic-title">Dữ liệu mô phỏng và kiểm thử</span>
+        {% elif section == 'research_datasets' or dataset %}Dữ liệu và nhãn
+        {% elif section == 'research_experiments' %}Thực nghiệm và mô hình
+        {% else %}Nghiên cứu Music Coach{% endif %}
+      </h1>
+      <a class="btn btn-outline-secondary" href="{% url 'aiassist:studio' %}">{% kmg_icon "sliders" "sm" %} AI Studio</a>
+    </div>
+    <nav class="studio-tabs" aria-label="Công cụ nghiên cứu">
+      <a class="nav-link" {% if section == 'research_demo' %}aria-current="page"{% endif %} href="{% url 'aiassist:research_demo' %}">Tổng quan</a>
+      <a class="nav-link" {% if section == 'research_debug' %}aria-current="page"{% endif %} href="{% url 'aiassist:research_debug' %}">Hình ảnh</a>
+      <a class="nav-link" {% if section == 'research_demo_audio' %}aria-current="page"{% endif %} href="{% url 'aiassist:research_demo_audio' %}">Âm thanh</a>
+      <a class="nav-link" {% if section == 'research_datasets' or dataset %}aria-current="page"{% endif %} href="{% url 'aiassist:research_datasets' %}">Dữ liệu và nhãn</a>
+      <a class="nav-link" {% if section == 'research_experiments' %}aria-current="page"{% endif %} href="{% url 'aiassist:research_experiments' %}">Thực nghiệm</a>
+      <a class="nav-link" {% if section == 'research_synthetic' %}aria-current="page"{% endif %} href="{% url 'aiassist:research_synthetic' %}">Kiểm thử tự động</a>
+    </nav>
+  </header>
+  {% block research_content %}{% endblock %}
+</div>
+{% endwith %}
 {% endblock %}

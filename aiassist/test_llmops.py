@@ -166,7 +166,7 @@ class LLMOpsPipelineTests(TestCase):
         self.client.force_login(lead)
         resp = self.client.get(studio_url)
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Trung tâm Đánh giá")
+        self.assertContains(resp, "<h1>AI Studio</h1>", html=True)
 
         eval_exp = self.client.get(reverse("aiassist:studio_eval_export") + "?only_down=1")
         self.assertEqual(eval_exp.status_code, 200)

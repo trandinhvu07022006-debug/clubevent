@@ -20,6 +20,7 @@ VIEWPORTS_FULL: tuple[tuple[int, int], ...] = (
     (390, 844),
     (768, 1024),
     (1024, 768),
+    (1366, 900),
     (1440, 900),
     (1920, 1080),
 )
@@ -29,7 +30,7 @@ VIEWPORTS_CORE: tuple[tuple[int, int], ...] = (
     (768, 1024),
     (1440, 900),
 )
-SCREENSHOT_WIDTHS = {320, 390, 768, 1440, 1920}
+SCREENSHOT_WIDTHS = {320, 390, 768, 1366, 1440, 1920}
 
 
 @dataclass
@@ -106,7 +107,7 @@ def _inspect_page(
     page.on("response", on_response)
 
     page.add_init_script(f'try {{ localStorage.setItem("theme", "{theme}"); }} catch (e) {{}}')
-    resp = page.goto(f"{base_url}{path}", wait_until="networkidle")
+    resp = page.goto(f"{base_url}{path}", wait_until="load")
     _set_theme(page, theme)
     page.wait_for_timeout(120)
 
@@ -274,13 +275,30 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     toggler.click()
     page_mob.wait_for_timeout(300)
     assert "show" in (page_mob.locator("#appSidebar").get_attribute("class") or ""), "Mobile offcanvas sidebar did not open"
-    page_mob.locator('#appSidebar [data-bs-toggle="dropdown"]').first.click()
-    page_mob.wait_for_timeout(150)
-    page_mob.locator("#appSidebar .themeToggleBtn").first.click()
-    page_mob.wait_for_timeout(100)
-    toggled_theme = page_mob.evaluate("() => document.documentElement.getAttribute('data-bs-theme')")
-    assert toggled_theme in ("light", "dark"), f"Theme toggle failed: {toggled_theme}"
-    notes.append("Member mobile sidebar drawer & live theme toggle verified at 360px.")
+    page_mob.get_by_role("button", name="Đóng menu", exact=True).click()
+    page_mob.locator("#appSidebar").wait_for(state="hidden")
+    tab_links = page_mob.get_by_role("navigation", name="Điều hướng chính").get_by_role("link")
+    assert tab_links.count() == 5, "Member primary navigation must contain five links"
+    assert page_mob.locator('.app-primary a[aria-current="page"]').inner_text().strip() == "Trang chủ"
+    page_mob.locator('button.app-account').click()
+    page_mob.locator('.app-account-menu .themeToggleBtn').click()
+    assert page_mob.locator("html").get_attribute("data-bs-theme") == "dark"
+    page_mob.reload(wait_until="domcontentloaded")
+    assert page_mob.locator("html").get_attribute("data-bs-theme") == "dark"
+    for path in ("/troly/huan-luyen/", "/troly/huan-luyen/music-coach/demo/synthetic/"):
+        assert ctx_mob.request.get(f"{base_url}{path}", max_redirects=0).status == 403
+    notes.append("Member mobile drawer, five primary links, theme persistence and research URL denial verified.")
+    page_mob.set_viewport_size({"width": 1366, "height": 900})
+    collapse = page_mob.locator("#sidebarCollapseBtn")
+    collapse.click()
+    assert collapse.get_attribute("aria-expanded") == "false"
+    first_shortcut = page_mob.locator("#home-shortcut-links a").first
+    page_mob.keyboard.press("Tab")
+    assert first_shortcut.get_attribute("title")
+    assert first_shortcut.evaluate("(link) => document.activeElement === link && link.matches(':focus-visible')")
+    collapse.click()
+    assert collapse.get_attribute("aria-expanded") == "true"
+    notes.append("Desktop shortcut rail collapses while keeping keyboard focus and link labels.")
     ctx_mob.close()
 
     # 3. UT-08: Delegated Deputy Head access check
@@ -308,13 +326,13 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     return notes
 
 
-def run_audit(base_url: str, out_dir: Path, password: str) -> int:
+def run_audit(base_url: str, out_dir: Path, password: str, browser_executable: str | None = None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     results: list[PageAuditResult] = []
     flow_notes: list[str] = []
 
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(executable_path=browser_executable)
         try:
             flow_notes = _run_functional_flows(browser, base_url, password)
 
@@ -338,6 +356,7 @@ def run_audit(base_url: str, out_dir: Path, password: str) -> int:
             }
 
             for role, (username, paths, viewports) in role_routes.items():
+                before_role = len(results)
                 ctx = browser.new_context()
                 if username:
                     login_page = ctx.new_page()
@@ -354,6 +373,7 @@ def run_audit(base_url: str, out_dir: Path, password: str) -> int:
                             )
                             results.append(res)
                 ctx.close()
+                print(f"{role}: {len(results) - before_role} observations", flush=True)
         finally:
             browser.close()
 
@@ -437,8 +457,9 @@ def main() -> int:
     parser.add_argument("--base-url", default="http://127.0.0.1:18080")
     parser.add_argument("--out-dir", default="playwright-report")
     parser.add_argument("--password", default="Kmg@2026!")
+    parser.add_argument("--browser-executable", help="Use a locally installed Chromium or Chrome.")
     args = parser.parse_args()
-    return run_audit(args.base_url.rstrip("/"), Path(args.out_dir), args.password)
+    return run_audit(args.base_url.rstrip("/"), Path(args.out_dir), args.password, args.browser_executable)
 
 
 if __name__ == "__main__":

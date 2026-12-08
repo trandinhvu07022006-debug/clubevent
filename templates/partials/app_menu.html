@@ -1,0 +1,33 @@
+{% load ui %}
+<aside id="appSidebar" class="offcanvas offcanvas-start app-drawer" tabindex="-1" aria-labelledby="appMenuTitle">
+  <div class="offcanvas-header">
+    <h2 id="appMenuTitle" class="offcanvas-title h5">Menu KMG</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Đóng menu"></button>
+  </div>
+  <div class="offcanvas-body">
+    <h3 class="app-group-label">Lối tắt</h3>
+    {% include "partials/app_shortcuts.html" %}
+    {% if user.is_staff_btc or user.is_admin_role %}
+    <details class="app-menu-group">
+      <summary>Quản lý</summary>
+      <nav class="app-shortcuts" aria-label="Quản lý">
+        {% if user.is_staff_btc and can_assign %}<a href="{% url 'organizing:assign' %}">{% kmg_icon "send" %} Giao việc</a>{% endif %}
+        {% if user.is_staff_btc and can_review %}<a href="{% url 'recruitment:review_list' %}">{% kmg_icon "users" %} Duyệt tuyển thành viên{% if pending_applications_count %}<small class="ms-auto">{{ pending_applications_count }}</small>{% endif %}</a>{% endif %}
+        {% if user.is_staff_btc %}<a href="{% url 'registrations:payment_list' %}">{% kmg_icon "wallet" %} Xác nhận thanh toán{% if pending_tickets_count %}<small class="ms-auto">{{ pending_tickets_count }}</small>{% endif %}</a>{% endif %}
+        {% if user.is_lead %}<a href="{% url 'events:dashboard' %}">{% kmg_icon "sliders" %} Thống kê sự kiện</a>{% endif %}
+        {% if user.is_admin_role %}
+        <a href="{% url 'accounts:user_list' %}">{% kmg_icon "users" %} Tài khoản</a>
+        <a href="{% url 'accounts:audit_log' %}">{% kmg_icon "clipboard-list" %} Nhật ký thao tác</a>
+        {% endif %}
+      </nav>
+    </details>
+    {% endif %}
+    <details class="app-menu-group">
+      <summary>Cài đặt</summary>
+      <div class="app-shortcuts">
+        <a href="{% url 'accounts:password_change' %}">{% kmg_icon "key" %} Đổi mật khẩu</a>
+        <button type="button" class="themeToggleBtn">{% kmg_icon "sun" %} Đổi giao diện sáng/tối</button>
+      </div>
+    </details>
+  </div>
+</aside>

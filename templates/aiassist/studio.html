@@ -3,103 +3,58 @@
 {% block title %}Trung tâm Huấn luyện Trợ lý AI — CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
-<header class="page-header">
-  <span class="kicker">Trung tâm Huấn luyện Trợ lý AI</span>
-  <div class="page-header-row d-flex flex-wrap justify-content-between align-items-end gap-3">
-    <div>
-      <h1 class="h3 fw-bold d-flex align-items-center gap-2">
-        <i class="bi bi-cpu text-primary"></i> Trung tâm Đánh giá &amp; Cải tiến AI KMG
-      </h1>
-      <p class="text-muted mb-0">Quản trị Kho tri thức CLB, Giọng văn &amp; Ví dụ mẫu cho 8 mô-đun trợ lý, Theo dõi đánh giá 👍/👎 và Kiểm định chất lượng.</p>
-    </div>
-    <div class="page-header-actions d-flex flex-wrap gap-2">
-      {% if music_research_enabled %}
-        <a class="btn btn-outline-primary" href="{% url 'aiassist:research_debug' %}">
-          {% kmg_icon "music" "sm" %} Nghiên cứu Music Coach
-        </a>
-        <a class="btn btn-outline-primary" href="{% url 'aiassist:research_demo' %}">
-          Trình diễn nghiên cứu
-        </a>
-      {% endif %}
-      <form method="post" action="{% url 'aiassist:studio_run_pipeline' %}" class="d-inline">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-success fw-bold shadow-sm">
-          <i class="bi bi-play-circle-fill"></i> Chạy quy trình kiểm định &amp; xuất dữ liệu
-        </button>
-      </form>
-      <form method="post" action="{% url 'aiassist:studio_eval' %}" class="d-inline">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-primary fw-bold shadow-sm">
-          {% kmg_icon "shield" "sm" %} Chạy Bộ kiểm định chất lượng
-        </button>
-      </form>
-      <div class="dropdown">
-        <button class="btn btn-outline-secondary dropdown-toggle shadow-sm" type="button" data-bs-toggle="dropdown">
-          <i class="bi bi-filetype-json"></i> Xuất JSONL
-        </button>
-        <ul class="dropdown-menu dropdown-menu-end">
-          <li><a class="dropdown-item" href="{% url 'aiassist:studio_eval_export' %}?only_down=1">Tệp đánh giá JSONL — Câu bị 👎 (cần rà lỗi)</a></li>
-          <li><a class="dropdown-item" href="{% url 'aiassist:studio_eval_export' %}">Tệp đánh giá JSONL — Tất cả đã đánh giá (👍/👎)</a></li>
-          <li><hr class="dropdown-divider"></li>
-          <li><a class="dropdown-item" href="{% url 'aiassist:studio_export' %}?format=gemini&module=all">Tập dữ liệu Gemini JSONL (Tất cả mô-đun)</a></li>
-          <li><a class="dropdown-item" href="{% url 'aiassist:studio_export' %}?format=openai&module=all">Tập dữ liệu OpenAI JSONL (Tất cả mô-đun)</a></li>
-        </ul>
-      </div>
-    </div>
+
+<header class="studio-header">
+  <div>
+    <h1>AI Studio</h1>
+    <p class="text-body-secondary mb-0">Quản lý tri thức, cấu hình trả lời và theo dõi chất lượng KMG AI.</p>
   </div>
+  {% if music_research_enabled %}
+    <a class="btn btn-primary" href="{% url 'aiassist:research_demo' %}">{% kmg_icon "music" "sm" %} Mở nghiên cứu Music Coach</a>
+  {% endif %}
 </header>
 
-<!-- KPI Telemetry -->
-<div class="row g-3 mb-4">
-  <div class="col-6 col-lg-3">
-    <div class="stat-tile">
-      <div class="num text-primary">{{ active_kb_count }}</div>
-      <div class="lbl">Tri thức RAG đang bật ({{ pending_kb_count }} chờ duyệt)</div>
+<details class="studio-tools">
+  <summary>Công cụ kiểm định và xuất dữ liệu</summary>
+  <div class="d-flex flex-wrap gap-2 pt-2">
+    <form method="post" action="{% url 'aiassist:studio_run_pipeline' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-primary">Chạy kiểm định và xuất dữ liệu</button>
+    </form>
+    <form method="post" action="{% url 'aiassist:studio_eval' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-primary">Chạy bộ kiểm định chất lượng</button>
+    </form>
+    <div class="dropdown">
+      <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Xuất JSONL</button>
+      <ul class="dropdown-menu">
+        <li><a class="dropdown-item" href="{% url 'aiassist:studio_eval_export' %}?only_down=1">Đánh giá cần rà soát</a></li>
+        <li><a class="dropdown-item" href="{% url 'aiassist:studio_eval_export' %}">Tất cả đánh giá</a></li>
+        <li><a class="dropdown-item" href="{% url 'aiassist:studio_export' %}?format=gemini&module=all">Tập Gemini</a></li>
+        <li><a class="dropdown-item" href="{% url 'aiassist:studio_export' %}?format=openai&module=all">Tập OpenAI</a></li>
+      </ul>
     </div>
   </div>
-  <div class="col-6 col-lg-3">
-    <div class="stat-tile">
-      <div class="num text-success">{{ satisfaction_rate }}%</div>
-      <div class="lbl">Tỷ lệ hài lòng ({{ up_count }} 👍 / {{ down_count }} 👎)</div>
-    </div>
-  </div>
-  <div class="col-6 col-lg-3">
-    <div class="stat-tile">
-      <div class="num">{{ total_logs }}</div>
-      <div class="lbl">Tổng tương tác · ~{{ avg_latency_ms }}ms</div>
-    </div>
-  </div>
-  <div class="col-6 col-lg-3">
-    <div class="stat-tile">
-      <div class="num text-warning">{{ need_review_logs|length }}</div>
-      <div class="lbl">Câu hỏi cần bổ sung tri thức</div>
-    </div>
-  </div>
-</div>
+</details>
 
-{# Tabs điều hướng 3 tầng Trung tâm AI #}
-<ul class="nav nav-tabs mb-4" id="studioTabs" role="tablist">
-  <li class="nav-item" role="presentation">
-    <button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#tab-rag" type="button" role="tab">
-      <i class="bi bi-database-gear"></i> 1. Kho Tri thức CLB (RAG)
-    </button>
-  </li>
-  <li class="nav-item" role="presentation">
-    <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tab-prompts" type="button" role="tab">
-      {% kmg_icon "sliders" "sm" %} 2. Cấu hình giọng văn &amp; ví dụ (8 mô-đun trợ lý)
-    </button>
-  </li>
-  <li class="nav-item" role="presentation">
-    <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tab-feedback" type="button" role="tab">
-      <i class="bi bi-hand-thumbs-down"></i> 3. Câu hỏi cần cải thiện
-      {% if need_review_logs %}<span class="badge text-bg-warning ms-1">{{ need_review_logs|length }}</span>{% endif %}
-    </button>
-  </li>
+<details class="studio-tools">
+  <summary>Số liệu vận hành</summary>
+  <dl class="studio-stats">
+    <div><dt>Tri thức đang dùng</dt><dd>{{ active_kb_count }} <small>({{ pending_kb_count }} chờ duyệt)</small></dd></div>
+    <div><dt>Tỷ lệ hài lòng</dt><dd>{{ satisfaction_rate }}% <small>({{ up_count }} tích cực, {{ down_count }} cần cải thiện)</small></dd></div>
+    <div><dt>Lượt tương tác</dt><dd>{{ total_logs }} <small>· ~{{ avg_latency_ms }} ms</small></dd></div>
+    <div><dt>Câu hỏi cần bổ sung tri thức</dt><dd>{{ need_review_logs|length }}</dd></div>
+  </dl>
+</details>
+
+<ul class="nav studio-tabs mb-3" id="studioTabs" role="tablist" aria-label="Quản trị KMG AI">
+  <li class="nav-item" role="presentation"><button id="studio-tab-rag" class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-rag" type="button" role="tab" aria-controls="tab-rag" aria-selected="true">Kho tri thức</button></li>
+  <li class="nav-item" role="presentation"><button id="studio-tab-prompts" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-prompts" type="button" role="tab" aria-controls="tab-prompts" aria-selected="false">Cấu hình trả lời</button></li>
+  <li class="nav-item" role="presentation"><button id="studio-tab-feedback" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-feedback" type="button" role="tab" aria-controls="tab-feedback" aria-selected="false">Cần rà soát{% if need_review_logs %} ({{ need_review_logs|length }}){% endif %}</button></li>
 </ul>
-
 <div class="tab-content">
   <!-- TAB 1: KHO TRI THỨC RAG -->
-  <div class="tab-pane fade show active" id="tab-rag" role="tabpanel">
+  <div class="tab-pane fade show active" id="tab-rag" role="tabpanel" aria-labelledby="studio-tab-rag" tabindex="0">
     <div class="row g-4">
       <div class="col-lg-5">
         <div class="card shadow-sm">
@@ -200,7 +155,7 @@
   </div>
 
   {# TAB 2: CẤU HÌNH GIỌNG VĂN & VÍ DỤ MẪU CHO 8 MÔ-ĐUN TRỢ LÝ #}
-  <div class="tab-pane fade" id="tab-prompts" role="tabpanel">
+  <div class="tab-pane fade" id="tab-prompts" role="tabpanel" aria-labelledby="studio-tab-prompts" tabindex="0">
     <div class="row g-3">
       {% for prof in profiles_list %}
         <div class="col-lg-6">
@@ -248,10 +203,10 @@
   </div>
 
   <!-- TAB 3: NHẬT KÝ CẦN CẢI THIỆN -->
-  <div class="tab-pane fade" id="tab-feedback" role="tabpanel">
+  <div class="tab-pane fade" id="tab-feedback" role="tabpanel" aria-labelledby="studio-tab-feedback" tabindex="0">
     <div class="card shadow-sm">
       <div class="card-body">
-        <h2 class="h6 fw-bold mb-3">Các câu hỏi bị đánh giá 👎 hoặc chưa nhận diện được (Zero PII)</h2>
+        <h2 class="h6 fw-bold mb-3">Câu hỏi cần rà soát</h2>
         {% for log in need_review_logs %}
           <div class="p-3 mb-2 border rounded-3">
             <div class="d-flex justify-content-between align-items-start gap-2">

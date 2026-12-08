@@ -26,6 +26,7 @@
   <script>
     (function () {
       try {
+        document.documentElement.dataset.shortcutsCollapsed = localStorage.getItem("sidebar_collapsed") === "true";
         var t = localStorage.getItem("theme");
         if (t === "dark" || t === "light")
           document.documentElement.setAttribute("data-bs-theme", t);
@@ -48,301 +49,22 @@
   <link rel="stylesheet" href="{% static 'css/kmg_editorial.css' %}">
   <link rel="stylesheet" href="{% static 'css/sidebar.css' %}">
   <link rel="stylesheet" href="{% static 'css/components/icons.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app_shell.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
 <body class="{% if user.is_authenticated %}is-app{% else %}is-public{% endif %} {% block body_class %}{% endblock %}">
 <a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
 
-{% comment %}
-  HAI LỚP VỎ, MỘT NỘI DUNG - học cách Notion / Slack / Linear làm:
-    - Khách: thanh menu công khai trên cùng + chân trang (giống một website).
-    - Đã đăng nhập: sidebar ứng dụng, chia nhóm theo VAI TRÒ (Cá nhân / Tổ chức
-      / Quản trị) - mỗi người chỉ thấy đúng những gì mình dùng.
-  Block topbar và content chỉ xuất hiện MỘT LẦN trong file (Django không cho
-  khai báo block 2 lần), nên phần vỏ mở/đóng bằng các {% if %} bao quanh.
-{% endcomment %}
+{% with rm=request.resolver_match club_access=user.has_active_club_access latest_notices=recent_notifications %}
 {% if user.is_authenticated %}
-<div class="d-flex min-vh-100">
-  <aside class="app-sidebar offcanvas-lg offcanvas-start d-flex flex-column shadow-sm" tabindex="-1" id="appSidebar" aria-label="Điều hướng chính">
-    <div class="offcanvas-header pb-0 d-lg-none">
-      <a class="d-flex align-items-center gap-2 text-decoration-none text-reset app-brand-link" href="{% url 'pages:dashboard' %}">
-        <img src="{% static 'img/logo.jpg' %}" alt="" class="app-logo" style="width: 32px; height: 32px;">
-        <span class="fs-5 fw-bold app-brand-text">{{ club.name }}</span>
-      </a>
-      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Đóng"></button>
-    </div>
-
-    <div class="d-none d-lg-flex align-items-center p-3 mb-1">
-      <a class="d-flex align-items-center gap-2 text-decoration-none text-reset app-brand-link" href="{% url 'pages:dashboard' %}">
-        <img src="{% static 'img/logo.jpg' %}" alt="Logo {{ club.name }}" class="app-logo">
-        <span class="fs-4 fw-bold app-brand-text">{{ club.name }}</span>
-      </a>
-    </div>
-
-    {% with rm=request.resolver_match %}
-    <nav class="sidebar-scroll overflow-y-auto flex-grow-1 px-3" aria-label="Menu ứng dụng">
-      <h6 class="sidebar-heading mt-2">Tổng quan</h6>
-      <ul class="nav nav-pills flex-column gap-1">
-        <li class="nav-item">
-          <a href="{% url 'pages:dashboard' %}" class="nav-link d-flex align-items-center gap-2 {% if rm.url_name == 'dashboard' and rm.namespace == 'pages' %}active{% else %}text-body-emphasis{% endif %}" title="Tổng quan">
-            {% kmg_icon "home" size="md" %}<span class="nav-text">Tổng quan</span>
-          </a>
-        </li>
-        {% if user.has_active_club_access or user.is_staff_btc or user.is_lead %}
-        <li class="nav-item">
-          <a href="{% url 'organization:workspace_home' %}" class="nav-link d-flex align-items-center gap-2 {% if request.path|slice:':11' == '/workspace/' %}active{% else %}text-body-emphasis{% endif %}" title="Không gian nội bộ CLB">
-            {% kmg_icon "grid" size="md" %}<span class="nav-text">Không gian CLB</span>
-          </a>
-        </li>
-        {% endif %}
-      </ul>
-
-      <h6 class="sidebar-heading">Hoạt động &amp; Âm nhạc</h6>
-      <ul class="nav nav-pills flex-column gap-1">
-        <li class="nav-item">
-          <a href="{% url 'events:list' %}" class="nav-link d-flex align-items-center gap-2 {% if rm.namespace == 'events' and rm.url_name in 'list detail create update tt_create' %}active{% else %}text-body-emphasis{% endif %}" title="Sự kiện">
-            {% kmg_icon "calendar" size="md" %}<span class="nav-text">Sự kiện</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a href="{% url 'events:calendar' %}" class="nav-link d-flex align-items-center gap-2 {% if rm.url_name == 'calendar' %}active{% else %}text-body-emphasis{% endif %}" title="Lịch sự kiện">
-            {% kmg_icon "clock" size="md" %}<span class="nav-text">Lịch sự kiện</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a href="{% url 'registrations:my_tickets' %}" class="nav-link d-flex align-items-center gap-2 {% if rm.url_name == 'my_tickets' %}active{% else %}text-body-emphasis{% endif %}" title="Vé của tôi">
-            {% kmg_icon "ticket" size="md" %}<span class="nav-text">Vé của tôi</span>
-          </a>
-        </li>
-        {% if user.has_active_club_access %}
-        <li class="nav-item">
-          <a href="{% url 'programs:training_practice_hub' %}" class="nav-link d-flex align-items-center gap-2 {% if rm.namespace == 'programs' and rm.url_name == 'training_practice_hub' %}active{% else %}text-body-emphasis{% endif %}" title="Đào tạo &amp; Tập Band">
-            {% kmg_icon "music" size="md" %}<span class="nav-text">Đào tạo &amp; Tập Band</span>
-          </a>
-        </li>
-        {% endif %}
-      </ul>
-
-      {% if user.is_staff_btc or user.has_active_club_access %}
-      <h6 class="sidebar-heading">Công việc</h6>
-      <ul class="nav nav-pills flex-column gap-1">
-        <li class="nav-item">
-          <a href="{% if user.is_staff_btc %}{% url 'organizing:my_tasks' %}{% else %}{% url 'operations:task_list' %}{% endif %}" class="nav-link d-flex align-items-center justify-content-between {% if rm.url_name == 'my_tasks' or rm.namespace == 'operations' and rm.url_name == 'task_list' %}active{% else %}text-body-emphasis{% endif %}" title="Việc của tôi">
-            <span class="d-flex align-items-center gap-2">{% kmg_icon "clipboard-list" size="md" %} <span class="nav-text">Việc của tôi</span></span>
-            {% if my_tasks_count %}<span class="badge rounded-pill nav-badge">{{ my_tasks_count }}</span>{% endif %}
-          </a>
-        </li>
-        {% if user.is_staff_btc and can_assign %}
-        <li class="nav-item">
-          <a href="{% url 'organizing:assign' %}" class="nav-link d-flex align-items-center gap-2 {% if rm.url_name == 'assign' %}active{% else %}text-body-emphasis{% endif %}" title="Giao việc">
-            {% kmg_icon "send" size="md" %}<span class="nav-text">Giao việc</span>
-          </a>
-        </li>
-        {% endif %}
-      </ul>
-      {% endif %}
-
-      <h6 class="sidebar-heading">Tổ chức</h6>
-      <ul class="nav nav-pills flex-column gap-1">
-        {% if user.is_club_member or user.is_staff_btc %}
-        <li class="nav-item">
-          <a href="{% url 'organizing:department_list' %}" class="nav-link d-flex align-items-center justify-content-between {% if rm.url_name and 'department' in rm.url_name %}active{% else %}text-body-emphasis{% endif %}" title="Các Ban của CLB">
-            <span class="d-flex align-items-center gap-2">{% kmg_icon "layers" size="md" %} <span class="nav-text">Các Ban</span></span>
-            {% if claimable_count %}<span class="badge rounded-pill text-bg-warning" title="Việc của Ban đang chờ người nhận">{{ claimable_count }}</span>{% endif %}
-          </a>
-        </li>
-        {% endif %}
-        {% if not user.is_club_member %}
-        <li class="nav-item">
-          <a href="{% url 'recruitment:home' %}" class="nav-link d-flex align-items-center justify-content-between {% if rm.namespace == 'recruitment' %}active{% else %}text-body-emphasis{% endif %}" title="Ứng tuyển thành viên">
-            <span class="d-flex align-items-center gap-2">{% kmg_icon "plus" size="md" %} <span class="nav-text">Ứng tuyển thành viên</span></span>
-            {% if recruit_open %}<span class="badge rounded-pill text-bg-success">Mở</span>{% endif %}
-          </a>
-        </li>
-        {% endif %}
-        {% if user.is_staff_btc and can_review %}
-        <li class="nav-item">
-          <a href="{% url 'recruitment:review_list' %}" class="nav-link d-flex align-items-center justify-content-between {% if rm.namespace == 'recruitment' %}active{% else %}text-body-emphasis{% endif %}" title="Duyệt tuyển thành viên">
-            <span class="d-flex align-items-center gap-2">{% kmg_icon "users" size="md" %} <span class="nav-text">Tuyển thành viên</span></span>
-            {% if pending_applications_count %}<span class="badge rounded-pill nav-badge">{{ pending_applications_count }}</span>{% endif %}
-          </a>
-        </li>
-        {% endif %}
-      </ul>
-
-      <h6 class="sidebar-heading">Cộng đồng</h6>
-      <ul class="nav nav-pills flex-column gap-1">
-        {% if user.has_active_club_access %}
-        <li class="nav-item">
-          <a href="{% url 'social:feed' %}" class="nav-link d-flex align-items-center gap-2 {% if rm.namespace == 'social' and rm.url_name == 'feed' %}active{% else %}text-body-emphasis{% endif %}" title="Bảng tin nội bộ">
-            {% kmg_icon "users" size="md" %}<span class="nav-text">Bảng tin nội bộ</span>
-          </a>
-        </li>
-        {% endif %}
-        <li class="nav-item">
-          <a href="{% url 'notifications:list' %}" class="nav-link d-flex align-items-center justify-content-between {% if rm.namespace == 'notifications' %}active{% else %}text-body-emphasis{% endif %}" title="Thông báo">
-            <span class="d-flex align-items-center gap-2">{% kmg_icon "bell" size="md" %} <span class="nav-text">Thông báo</span></span>
-            {% if unread_count %}<span class="badge rounded-pill nav-badge">{% if unread_count > 9 %}9+{% else %}{{ unread_count }}{% endif %}</span>{% endif %}
-          </a>
-        </li>
-      </ul>
-
-      {% if user.is_staff_btc or user.is_lead %}
-      <h6 class="sidebar-heading">Quản lý</h6>
-      <ul class="nav nav-pills flex-column gap-1">
-        {% if user.is_staff_btc %}
-        <li class="nav-item">
-          <a href="{% url 'registrations:payment_list' %}" class="nav-link d-flex align-items-center justify-content-between {% if rm.url_name == 'payment_list' %}active{% else %}text-body-emphasis{% endif %}" title="Xác nhận thanh toán">
-            <span class="d-flex align-items-center gap-2">{% kmg_icon "wallet" size="md" %} <span class="nav-text">Xác nhận thanh toán</span></span>
-            {% if pending_tickets_count %}<span class="badge rounded-pill nav-badge">{{ pending_tickets_count }}</span>{% endif %}
-          </a>
-        </li>
-        {% endif %}
-        {% if user.is_lead %}
-        <li class="nav-item">
-          <a href="{% url 'events:dashboard' %}" class="nav-link d-flex align-items-center gap-2 {% if rm.namespace == 'events' and rm.url_name == 'dashboard' %}active{% else %}text-body-emphasis{% endif %}" title="Thống kê">
-            {% kmg_icon "sliders" size="md" %}<span class="nav-text">Thống kê</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a href="{% url 'aiassist:studio' %}" class="nav-link d-flex align-items-center gap-2 {% if rm.namespace == 'aiassist' and rm.url_name == 'studio' %}active{% else %}text-body-emphasis{% endif %}" title="Huấn luyện AI">
-            {% kmg_icon "sparkles" size="md" %}<span class="nav-text">Huấn luyện AI</span>
-          </a>
-        </li>
-        {% endif %}
-        {% if user.is_admin_role %}
-        <li class="nav-item">
-          <a href="{% url 'accounts:user_list' %}" class="nav-link d-flex align-items-center gap-2 {% if rm.url_name == 'user_list' or rm.url_name == 'user_role' %}active{% else %}text-body-emphasis{% endif %}" title="Tài khoản">
-            {% kmg_icon "users" size="md" %}<span class="nav-text">Tài khoản</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a href="{% url 'accounts:audit_log' %}" class="nav-link d-flex align-items-center gap-2 {% if rm.url_name == 'audit_log' %}active{% else %}text-body-emphasis{% endif %}" title="Nhật ký thao tác">
-            {% kmg_icon "file-text" size="md" %}<span class="nav-text">Nhật ký</span>
-          </a>
-        </li>
-        {% endif %}
-      </ul>
-      {% endif %}
-
-      <h6 class="sidebar-heading">Trợ lý AI</h6>
-      <ul class="nav nav-pills flex-column gap-1">
-        <li class="nav-item">
-          <a href="{% url 'aiassist:chat' %}" class="nav-link d-flex align-items-center gap-2 {% if rm.namespace == 'aiassist' and rm.url_name == 'chat' %}active{% else %}text-body-emphasis{% endif %}" title="Trợ lý KMG">
-            {% kmg_icon "message" size="md" %}<span class="nav-text">Trợ lý KMG</span>
-          </a>
-        </li>
-      </ul>
-    </nav>
-    {% endwith %}
-
-    <div class="mt-auto p-3 border-top border-secondary-subtle">
-      <div class="dropdown">
-        <a href="#" class="d-flex align-items-center text-body-emphasis text-decoration-none dropdown-toggle w-100" data-bs-toggle="dropdown" aria-expanded="false">
-          {% include "partials/avatar.html" with person=user size="avatar-sm" %}
-          <div class="ms-2 d-flex flex-column lh-1 text-truncate sidebar-user-info">
-            <strong class="text-truncate">{{ user.full_name|default:user.username }}</strong>
-            <small class="text-body-secondary mt-1">{{ user.get_role_display }}</small>
-          </div>
-        </a>
-        <ul class="dropdown-menu shadow">
-          <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">{% kmg_icon "user" "sm" "me-2" %}Trang cá nhân</a></li>
-          <li><a class="dropdown-item" href="{% url 'accounts:password_change' %}">{% kmg_icon "key" "sm" "me-2" %}Đổi mật khẩu</a></li>
-          <li><a class="dropdown-item" href="{% url 'pages:home' %}?xem=1">{% kmg_icon "compass" "sm" "me-2" %}Trang giới thiệu CLB</a></li>
-          {% if user.is_admin_role or debug %}
-            <li><a class="dropdown-item" href="{% url 'pages:design_system' %}">{% kmg_icon "palette" "sm" "me-2" %}Hệ thống Thiết kế KMG</a></li>
-          {% endif %}
-          <li class="d-flex align-items-center px-3 py-1">
-            <span class="me-auto text-body-secondary small">Giao diện</span>
-            <button class="btn btn-sm btn-outline-secondary py-0 px-2 themeToggleBtn" type="button" title="Đổi giao diện sáng/tối" aria-label="Đổi giao diện sáng/tối">
-              <span class="theme-icon-light">{% kmg_icon "sun" "sm" %}</span><span class="theme-icon-dark">{% kmg_icon "moon" "sm" %}</span>
-            </button>
-          </li>
-          <li><hr class="dropdown-divider"></li>
-          <li>
-            <form method="post" action="{% url 'accounts:logout' %}">
-              {% csrf_token %}
-              <button class="dropdown-item text-danger" type="submit">{% kmg_icon "logout" "sm" "me-2" %}Đăng xuất</button>
-            </form>
-          </li>
-        </ul>
-      </div>
-      <button class="btn btn-sm btn-outline-secondary mt-3 w-100 d-none d-lg-flex btn-collapse-sidebar" id="sidebarCollapseBtn" title="Thu gọn/mở rộng" type="button">
-        {% kmg_icon "arrow-left" "sm" %} <span class="collapse-text">Thu gọn</span>
-      </button>
-    </div>
-  </aside>
-
-  <div class="flex-grow-1 d-flex flex-column min-w-0" style="min-width: 0;">
-    <header class="app-nav sticky-top">
-      <div class="container-fluid d-flex align-items-center justify-content-between">
-        <div class="d-flex align-items-center gap-2">
-          <button class="navbar-toggler border-0 d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Mở menu">
-            <span class="navbar-toggler-icon"></span>
-          </button>
-          <a class="navbar-brand d-flex align-items-center gap-2 m-0 d-lg-none" href="{% url 'pages:dashboard' %}">
-            <img src="{% static 'img/logo.jpg' %}" alt="" class="app-logo">
-            {{ club.name }}
-          </a>
-        </div>
-        <div class="flex-grow-1 d-flex justify-content-center min-w-0">
+  {% include "partials/app_header.html" %}
+  {% include "partials/app_menu.html" %}
 {% else %}
   {% include "partials/public_nav.html" %}
-  <div class="public-subbar">
-    <div class="container d-flex justify-content-center">
 {% endif %}
-
-{% block topbar %}{% endblock %}
-
-{% if user.is_authenticated %}
-        </div>
-        {% comment %} F7.3 - Chuông thông báo: badge chưa đọc + 5 thông báo mới nhất. {% endcomment %}
-        <div class="dropdown ms-2 flex-shrink-0">
-          <button class="btn btn-bell position-relative" type="button" data-bs-toggle="dropdown"
-                  data-bs-auto-close="outside" aria-expanded="false"
-                  aria-label="Thông báo{% if unread_count %}, {{ unread_count }} chưa đọc{% endif %}">
-            {% kmg_icon "bell" "md" %}
-            {% if unread_count %}
-              <span class="bell-badge">{% if unread_count > 9 %}9+{% else %}{{ unread_count }}{% endif %}</span>
-            {% endif %}
-          </button>
-          <div class="dropdown-menu dropdown-menu-end shadow bell-menu p-0">
-            <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
-              <strong>Thông báo</strong>
-              {% if unread_count %}
-                <form method="post" action="{% url 'notifications:read_all' %}">
-                  {% csrf_token %}
-                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                  <button class="btn btn-link btn-sm p-0 text-decoration-none">Đánh dấu đã đọc hết</button>
-                </form>
-              {% endif %}
-            </div>
-            <div class="bell-list">
-              {% for n in recent_notifications %}
-                <form method="post" action="{% url 'notifications:open' n.pk %}">
-                  {% csrf_token %}
-                  <button class="bell-item {% if not n.is_read %}is-unread{% endif %}">
-                    {% kmg_icon n.icon "sm" "bell-item-icon" %}
-                    <span class="bell-item-body">
-                      <span class="bell-item-title">{{ n.title }}</span>
-                      <span class="bell-item-msg">{{ n.message }}</span>
-                      <span class="bell-item-time">{{ n.created_at|khoang }} trước</span>
-                    </span>
-                  </button>
-                </form>
-              {% empty %}
-                <div class="text-center text-muted small py-4">Chưa có thông báo nào.</div>
-              {% endfor %}
-            </div>
-            <a class="d-block text-center small fw-semibold py-2 border-top text-decoration-none" href="{% url 'notifications:list' %}">Xem tất cả</a>
-          </div>
-        </div>
-      </div>
-    </header>
-{% else %}
-    </div>
-  </div>
-{% endif %}
+<div class="{% if user.is_authenticated %}app-context{% else %}public-subbar{% endif %}">
+  <div class="container">{% block topbar %}{% endblock %}</div>
+</div>
 
 <main id="main" class="{% block main_class %}container py-4{% endblock %} flex-grow-1" tabindex="-1">
   {% if messages %}
@@ -360,7 +82,7 @@
 </main>
 
 {% if user.is_authenticated %}
-    <footer class="app-footer">
+  <footer class="app-footer">
       <div class="container d-flex flex-wrap justify-content-between gap-2">
         <span>© {% now "Y" %} {{ club.name }}</span>
         <span class="d-flex gap-3">
@@ -368,12 +90,11 @@
           <a href="{% url 'aiassist:chat' %}">Trợ giúp</a>
         </span>
       </div>
-    </footer>
-  </div>
-</div>
+  </footer>
 {% else %}
   {% include "partials/public_footer.html" %}
 {% endif %}
+{% endwith %}
 
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 <script>
@@ -389,16 +110,20 @@
       });
     });
 
-    // Thu gọn sidebar (chỉ có khi đã đăng nhập)
-    var collapseBtn = document.getElementById("sidebarCollapseBtn");
-    var sidebar = document.querySelector(".app-sidebar");
-    if (collapseBtn && sidebar) {
-      try {
-        if (localStorage.getItem("sidebar_collapsed") === "true") sidebar.classList.add("collapsed");
-      } catch (e) {}
-      collapseBtn.addEventListener("click", function() {
-        sidebar.classList.toggle("collapsed");
-        try { localStorage.setItem("sidebar_collapsed", sidebar.classList.contains("collapsed")); } catch (e) {}
+    var collapseButton = document.getElementById("sidebarCollapseBtn");
+    if (collapseButton) {
+      var root = document.documentElement;
+      function updateShortcuts(collapsed) {
+        root.dataset.shortcutsCollapsed = collapsed;
+        collapseButton.setAttribute("aria-expanded", String(!collapsed));
+        collapseButton.setAttribute("aria-label", collapsed ? "Mở rộng lối tắt" : "Thu gọn lối tắt");
+        collapseButton.title = collapseButton.getAttribute("aria-label");
+      }
+      updateShortcuts(root.dataset.shortcutsCollapsed === "true");
+      collapseButton.addEventListener("click", function () {
+        var collapsed = root.dataset.shortcutsCollapsed !== "true";
+        updateShortcuts(collapsed);
+        try { localStorage.setItem("sidebar_collapsed", String(collapsed)); } catch (e) {}
       });
     }
 

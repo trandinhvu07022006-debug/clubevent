@@ -2,20 +2,20 @@
 {% load static %}
 {% block research_content %}
 <section id="audio-demo" class="research-demo" aria-labelledby="audio-title">
-  <div class="demo-intro demo-intro-compact">
-    <p class="demo-kicker">Prototype · phân tích nốt đơn</p>
-    <h2 id="audio-title">Từ waveform đến tên nốt</h2>
-    <p>WAV được đọc và phân tích ngay trong trình duyệt. Dùng một nốt ngân rõ để đối chiếu tần số cơ bản và đỉnh phổ.</p>
+  <div class="demo-panel">
+    <h2 id="audio-title">Nguồn WAV</h2>
+    <p class="text-body-secondary">Chọn một nốt ngân rõ hoặc thử tín hiệu tham chiếu.</p>
     <div class="d-flex flex-wrap align-items-end gap-2">
       <div>
         <label for="audio-wav" class="form-label">Mở WAV PCM</label>
-        <input type="file" class="form-control" id="audio-wav" accept=".wav,audio/wav,audio/x-wav">
+        <input type="file" class="form-control" id="audio-wav" disabled accept=".wav,audio/wav,audio/x-wav">
       </div>
-      <button type="button" class="btn btn-outline-primary" id="audio-sine">Thử La 440 Hz tổng hợp</button>
-      {% if synthetic_sample %}<button type="button" class="btn btn-outline-primary" id="audio-fixture" data-url="{{ synthetic_sample.url }}" data-sample="{{ synthetic_sample.key }}">Phân tích mẫu {{ synthetic_sample.key }}</button>{% endif %}
+      <button type="button" class="btn btn-outline-primary" id="audio-sine" disabled>Thử La 440 Hz tổng hợp</button>
+      {% if synthetic_sample %}<button type="button" class="btn btn-outline-primary" id="audio-fixture" disabled data-url="{{ synthetic_sample.url }}" data-sample="{{ synthetic_sample.key }}">Phân tích mẫu {{ synthetic_sample.key }}</button>{% endif %}
     </div>
     <p class="small mt-2 mb-0 text-body-secondary">Mono hoặc stereo, 8–96 kHz, tối đa 20 giây và 8 MiB.</p>
   </div>
+  <noscript><p>Cần JavaScript để giải mã và phân tích WAV trong trình duyệt.</p></noscript>
   <p id="audio-status" class="my-3" role="status">Chọn tệp WAV hoặc tín hiệu tổng hợp.</p>
   <div id="audio-result" hidden>
     <div class="demo-audio-summary">

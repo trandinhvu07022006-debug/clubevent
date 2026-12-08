@@ -145,6 +145,11 @@ if (fixture) fixture.onclick = async () => {
   }
 };
 
+// Enable controls only after the module has attached its event handlers.
+get("wav").disabled = false;
+get("sine").disabled = false;
+if (fixture) fixture.disabled = false;
+
 new MutationObserver(() => {
   if (current) {
     drawWaveform(current);
