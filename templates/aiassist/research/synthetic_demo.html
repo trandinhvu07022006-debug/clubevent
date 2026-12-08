@@ -1,0 +1,90 @@
+{% extends "aiassist/research/base.html" %}
+{% block research_content %}
+<div class="research-demo">
+  <section class="demo-intro demo-intro-compact">
+    <a class="small" href="{% url 'aiassist:research_demo' %}">← Tổng quan demo</a>
+    <h2 id="synthetic-title">Dữ liệu mô phỏng và kiểm thử</h2>
+    <p>Dữ liệu tổng hợp — phục vụ kiểm thử thuật toán, không đại diện cho độ chính xác trên guitar thật.</p>
+    {% if kit %}<p class="mb-0">{{ kit.code }} · {{ kit.version }} · {{ kit.images }} ảnh PNG · {{ kit.wav }} WAV</p>{% endif %}
+  </section>
+  {% if not kit %}
+    <p class="demo-panel">Chưa có bộ kit hợp lệ trong cấu hình Research Lab.</p>
+  {% else %}
+    <div class="demo-grid">
+      <section class="demo-panel">
+        <h3>Sơ đồ hình học</h3>
+        <form method="get" class="d-flex align-items-end gap-2 flex-wrap">
+          <div>
+            <label class="form-label" for="synthetic-sample">Ảnh và ca kiểm thử</label>
+            <select id="synthetic-sample" name="sample" class="form-select">
+              {% for item in cv_options %}<option{% if item.sample_key == selected.sample_key %} selected{% endif %}>{{ item.sample_key }}</option>{% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-outline-primary">Xem</button>
+        </form>
+        <figure class="mb-0 mt-3">
+          <img src="{% url 'aiassist:research_synthetic_asset' 'cv' selected.sample_key %}" class="img-fluid rounded" width="960" height="540" alt="Sơ đồ cần đàn và tọa độ đầu ngón mô phỏng">
+          <figcaption class="small mt-1">Kỳ vọng {{ selected.expected_status }} · {{ selected.target_chord }}</figcaption>
+        </figure>
+      </section>
+      <section class="demo-panel">
+        <h3>Mẫu WAV</h3>
+        <ul class="mb-3">
+          {% for key in audio_examples %}
+            <li><a href="{% url 'aiassist:research_demo_audio' %}?fixture={{ key }}">{{ key }}</a></li>
+          {% endfor %}
+        </ul>
+        <p>Nốt đơn có thể đối chiếu tần số và MIDI. Mẫu đa âm dùng để quan sát phổ.</p>
+      </section>
+    </div>
+    <section class="demo-panel mt-3">
+      <h3>Kết quả gần nhất</h3>
+      {% if report %}
+        <p><strong id="synthetic-run-status">{{ report.status }}</strong> · <code>{{ report.run_id }}</code> · Git <code>{{ report.git.commit|truncatechars:13 }}</code>{% if report.git.dirty %} · worktree có thay đổi{% endif %}</p>
+        <div class="table-responsive">
+          <table class="table table-sm">
+            <thead><tr><th scope="col">Phương pháp</th><th scope="col">Trạng thái</th><th scope="col">Đạt</th><th scope="col">Lỗi</th><th scope="col">P95 (ms)</th></tr></thead>
+            <tbody>
+              {% for method, stage in report.geometry.methods.items %}
+                <tr><th scope="row">{{ method }}</th><td>{{ stage.status }}</td><td>{{ stage.counts.PASS }}</td><td>{{ stage.counts.FAIL }}</td><td>{{ stage.latency.p95_ms|default_if_none:"—" }}</td></tr>
+              {% endfor %}
+              <tr><th scope="row">Audio</th><td>{{ report.audio.status }}</td><td>{{ report.audio.counts.PASS|default_if_none:"—" }}</td><td>{{ report.audio.counts.FAIL|default_if_none:"—" }}</td><td>{{ report.audio.latency.p95_ms|default_if_none:"—" }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A và C nhận điểm giả lập. B dùng điểm tham chiếu từ fixture. Các ca đa âm được ghi nhận riêng.</p>
+        <div class="demo-grid">
+          <section>
+            <h3>Sai số tuyệt đối (cent)</h3>
+            <ul class="list-unstyled mb-0">
+              {% for bin in report.cents_bins %}
+                <li class="d-flex justify-content-between align-items-center gap-2 mb-1"><span>{{ bin.label }}</span>
+                  <meter min="0" max="86" value="{{ bin.count }}" aria-label="Số mẫu trong khoảng {{ bin.label }} cent">{{ bin.count }}</meter>
+                  <span>{{ bin.count }} mẫu</span></li>
+              {% endfor %}
+            </ul>
+          </section>
+          <section>
+            <h3>SQL cách ly</h3>
+            <ul class="mb-0">
+              {% for backend, gate in report.sql.items %}
+                <li>{{ backend }} · <strong>{{ gate.status }}</strong>{% if gate.evidence %} · {{ gate.evidence.tables }} bảng · Seed {{ gate.evidence.seed_rows }} · Registry đã rollback{% endif %}</li>
+              {% endfor %}
+            </ul>
+          </section>
+        </div>
+        <h3 class="mt-3">Ca thất bại</h3>
+        <ul class="mb-0">
+          {% for row in report.failures %}
+            <li>{{ row.sample_key }}{% if row.method %} · {{ row.method }}{% endif %} · {{ row.failure_details|join:" " }}</li>
+          {% empty %}
+            <li>0 ca thất bại trong lượt này.</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="mb-0">Chưa có báo cáo khớp checksum manifest. Hãy chạy CLI kiểm thử trong môi trường nghiên cứu.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

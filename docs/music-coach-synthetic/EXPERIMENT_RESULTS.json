@@ -1,0 +1,298 @@
+{
+  "schema_version": 1,
+  "run_id": "20261208T145943Z-8da3a946",
+  "created_utc": "2026-12-08T14:59:43.184168+00:00",
+  "status": "PASS",
+  "git": {
+    "commit": "0ec9eb161a5d0de16cbfacde9018092723173a9d",
+    "dirty": true
+  },
+  "dataset": {
+    "code": "kmg-synthetic-test-kit",
+    "version": "1.0.0",
+    "source_type": "synthetic",
+    "purpose": "software_testing",
+    "human_subject": false,
+    "expert_reviewed": false,
+    "eligible_for_real_world_benchmark": false,
+    "manifest_sha256": "810d2780b897455baff3dde243c3759b0b9ca1f77ce726ea9072898843aa18d7",
+    "file_manifests": {
+      "cv": "66c6a119a244cdb97e0328cf39be9816831db718cd1952422571b119be49df73",
+      "audio": "57eac1c3a1a69bd7ccfd2a5edc09db7dbeca5fa2bc52dba9141135e6f54e127d"
+    },
+    "images": 96,
+    "wav": 100
+  },
+  "integrity": {
+    "status": "PASS",
+    "sha256_verified": 196,
+    "image_sizes": [
+      [
+        960,
+        540
+      ]
+    ],
+    "wav_pcm_rate": 16000,
+    "wav_duration_seconds": [
+      0.03,
+      1.0
+    ],
+    "declared_corrupt_wav": 1,
+    "cv_cases": {
+      "position_match": 24,
+      "position_difference": 24,
+      "insufficient_evidence": 48
+    },
+    "audio_categories": {
+      "plucked_note": 78,
+      "polyphonic_exploratory": 8,
+      "detuned_note": 6,
+      "sine_reference": 2,
+      "edge": 6
+    }
+  },
+  "runtime": {
+    "python": "3.12.16",
+    "pillow": "13.0.0",
+    "node": "v24.20.0"
+  },
+  "hardware": {
+    "os": "Windows",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "logical_cpus": 16
+  },
+  "algorithms": {
+    "cv_engine": "0.1.0",
+    "cv_pipeline_sha256": "56d4527a8316391bdfad12e39e30201909f33107fd35b3aff766cfe4c4d9e195",
+    "audio_dsp_sha256": "5897cba0ac3b2ce8734b2aa630b384814f6088e5e0280d2b216290d1d0b38b59"
+  },
+  "parameters": {
+    "cv_uv_tolerance": 1e-05,
+    "audio_tolerances": "audio_manifest.json",
+    "shared_reference_tips_count": 96
+  },
+  "sql": {
+    "sqlite": {
+      "status": "PASS",
+      "exit_code": 0,
+      "evidence": {
+        "approved_samples": 0,
+        "backend": "sqlite",
+        "cv_chords": 8,
+        "human_subjects": 0,
+        "manifest_sha256": "810d2780b897455baff3dde243c3759b0b9ca1f77ce726ea9072898843aa18d7",
+        "media_retained_in_manifest": 196,
+        "registry_rolled_back": true,
+        "repeat_created": 0,
+        "seed_rows": 519,
+        "tables": 16
+      },
+      "seconds": 15.171,
+      "log": "sql-sqlite.log"
+    },
+    "mysql": {
+      "status": "PASS",
+      "exit_code": 0,
+      "evidence": {
+        "approved_samples": 0,
+        "backend": "mysql",
+        "cv_chords": 8,
+        "human_subjects": 0,
+        "manifest_sha256": "810d2780b897455baff3dde243c3759b0b9ca1f77ce726ea9072898843aa18d7",
+        "media_retained_in_manifest": 196,
+        "registry_rolled_back": true,
+        "repeat_created": 0,
+        "seed_rows": 519,
+        "tables": 16
+      },
+      "seconds": 415.354,
+      "log": "sql-mysql.log"
+    }
+  },
+  "real_world_benchmark": "BLOCKED",
+  "provenance": "Executed against the v0.4 baseline plus the candidate v0.4.1 worktree. The run Git field reports the baseline HEAD and dirty state.",
+  "geometry": {
+    "methods": {
+      "A": {
+        "status": "PASS",
+        "counts": {
+          "PASS": 96,
+          "FAIL": 0,
+          "BLOCKED": 0,
+          "NOT RUN": 0
+        },
+        "latency": {
+          "n": 96,
+          "p50_ms": 0.104,
+          "p95_ms": 0.128
+        }
+      },
+      "B": {
+        "status": "PASS",
+        "counts": {
+          "PASS": 96,
+          "FAIL": 0,
+          "BLOCKED": 0,
+          "NOT RUN": 0
+        },
+        "latency": {
+          "n": 96,
+          "p50_ms": 0.103,
+          "p95_ms": 0.118
+        }
+      },
+      "C": {
+        "status": "PASS",
+        "counts": {
+          "PASS": 96,
+          "FAIL": 0,
+          "BLOCKED": 0,
+          "NOT RUN": 0
+        },
+        "latency": {
+          "n": 96,
+          "p50_ms": 0.108,
+          "p95_ms": 0.13
+        }
+      }
+    },
+    "counts": {
+      "PASS": 288,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT RUN": 0
+    },
+    "expected_status_counts_per_method": {
+      "position_match": 24,
+      "position_difference": 24,
+      "insufficient_evidence": 48
+    }
+  },
+  "audio": {
+    "status": "PASS",
+    "counts": {
+      "PASS": 92,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT RUN": 8
+    },
+    "latency": {
+      "n": 100,
+      "p50_ms": 1.503,
+      "p95_ms": 2.807
+    },
+    "cents_bins": [
+      {
+        "label": "≤ 1",
+        "count": 73
+      },
+      {
+        "label": "1–5",
+        "count": 13
+      },
+      {
+        "label": "5–10",
+        "count": 0
+      },
+      {
+        "label": "10–35",
+        "count": 0
+      },
+      {
+        "label": "> 35",
+        "count": 0
+      }
+    ],
+    "pitched_reference_count": 86,
+    "note_classification_correct": 86,
+    "absolute_cents_median": 0.592828,
+    "absolute_cents_mean": 0.685913,
+    "absolute_cents_max": 1.698451,
+    "polyphonic_samples_processed": 8,
+    "polyphonic_chord_scoring": "NOT RUN"
+  },
+  "real_image_detector_regression": {
+    "status": "PASS",
+    "scope": "Exploratory regression only",
+    "n": 20,
+    "cases_equal_to_baseline_excluding_latency": 20,
+    "manifest_sha256": "91089173e033204e3558a7828ed5411863a046d60a53ea0e2161dd1abd81d622",
+    "label_status": "Author chord labels and approximate manual calibration. Fingertip and contact ground truth unavailable.",
+    "runtime": {
+      "python": "3.12.16",
+      "mediapipe": "0.10.21",
+      "pillow": "13.0.0",
+      "numpy": "1.26.4",
+      "checkpoint_sha256": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1"
+    },
+    "detector": {
+      "n": 20,
+      "one_complete_hand_rate": 0.65,
+      "inference_with_initialization_latency": {
+        "n": 20,
+        "p50_ms": 91.48,
+        "p95_ms": 127.929
+      }
+    },
+    "methods": {
+      "A": {
+        "n": 20,
+        "status_counts": {
+          "position_match": 0,
+          "position_difference": 7,
+          "insufficient_evidence": 13
+        },
+        "reason_counts": {
+          "unexpected_cells": 7,
+          "no_hand": 7,
+          "no_accepted_tips": 1,
+          "missing_cells": 5
+        },
+        "tip_decisions": {
+          "accepted": 25,
+          "between_strings": 12,
+          "outside_fretboard": 13,
+          "missing_tip": 28,
+          "near_fret_wire": 2
+        },
+        "insufficient_evidence_rate": 0.65,
+        "coverage": 0.35,
+        "geometry_latency": {
+          "n": 20,
+          "p50_ms": 0.166,
+          "p95_ms": 0.307
+        }
+      },
+      "C": {
+        "n": 20,
+        "status_counts": {
+          "position_match": 0,
+          "position_difference": 7,
+          "insufficient_evidence": 13
+        },
+        "reason_counts": {
+          "unexpected_cells": 7,
+          "no_hand": 7,
+          "no_accepted_tips": 1,
+          "missing_cells": 5
+        },
+        "tip_decisions": {
+          "accepted": 25,
+          "between_strings": 13,
+          "outside_fretboard": 13,
+          "missing_tip": 28,
+          "near_fret_wire": 1
+        },
+        "insufficient_evidence_rate": 0.65,
+        "coverage": 0.35,
+        "geometry_latency": {
+          "n": 20,
+          "p50_ms": 0.107,
+          "p95_ms": 0.201
+        }
+      }
+    }
+  },
+  "real_world_benchmark_reason": "No independent, expert-reviewed real data with verified fingering and contact labels."
+}

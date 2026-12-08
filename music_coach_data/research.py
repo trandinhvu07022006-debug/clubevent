@@ -17,6 +17,8 @@ def reviewed_manifest(dataset,split):
     """Trusted offline research job only. Dataset must have independently reviewed rights.
     Verify media checksum and annotation validity in the downstream loader before training.
     """
+    if isinstance(dataset.research_config, dict) and dataset.research_config.get("source_type") == "synthetic":
+        raise ValueError("Synthetic fixture cannot enter independent research export.")
     if split not in ALLOWED_SPLITS or dataset.status!='approved': raise ValueError('Dataset/split not approved')
     rows=DatasetSample.objects.filter(subject__dataset=dataset,subject__split=split,
         subject__consent_status='granted',review_status='approved').select_related('subject').order_by('pk')

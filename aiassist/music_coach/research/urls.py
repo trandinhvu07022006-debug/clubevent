@@ -1,10 +1,12 @@
 from django.urls import path
 
-from . import demo, studio
+from . import demo, studio, synthetic_demo
 
 urlpatterns = [
     path("demo/", demo.dashboard, name="research_demo"),
     path("demo/audio/", demo.audio, name="research_demo_audio"),
+    path("demo/synthetic/", synthetic_demo.dashboard, name="research_synthetic"),
+    path("demo/synthetic/<slug:group>/<slug:sample_id>/", synthetic_demo.asset, name="research_synthetic_asset"),
     path("demo/photo/<str:photo_id>/", demo.photo, name="research_demo_photo"),
     path("debug/", demo.debug, name="research_debug"),
     path("debug/analyze/", studio.debug_api, name="research_debug_api"),

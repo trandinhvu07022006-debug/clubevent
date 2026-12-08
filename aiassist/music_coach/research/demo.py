@@ -13,6 +13,7 @@ from django.views.decorators.http import require_GET
 from ..engine import CHORDS
 from .experiment import REGRESSION
 from .studio import research_only
+from .synthetic_demo import audio_sample
 
 EXAMPLES = {
     "13": "Hợp âm C · quan sát mốc tay và ô ứng viên",
@@ -43,7 +44,8 @@ def dashboard(request):
 @research_only
 @require_GET
 def audio(request):
-    return render(request, "aiassist/research/audio_demo.html")
+    return render(request, "aiassist/research/audio_demo.html",
+                  {"synthetic_sample": audio_sample(request.GET.get("fixture"))})
 
 
 @research_only

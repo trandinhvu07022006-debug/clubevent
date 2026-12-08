@@ -2,12 +2,13 @@
 {% block research_content %}
 <div class="research-demo" aria-labelledby="demo-title">
   <section class="demo-intro">
-    <p class="demo-kicker">Trình diễn học thuật · v0.4</p>
+    <p class="demo-kicker">Trình diễn học thuật · v0.4.1</p>
     <h2 id="demo-title">Quan sát thế bấm, phân tích tiếng đàn</h2>
     <p>Bản demo tách hai câu hỏi nghiên cứu. Ảnh cho biết đầu ngón nằm ở đâu trên cần đàn. Tín hiệu âm thanh cho biết cao độ nào đang nổi trội.</p>
     <div class="d-flex flex-wrap gap-2">
       <a class="btn btn-primary" href="{% url 'aiassist:research_debug' %}">Mở CV Debugger</a>
       <a class="btn btn-outline-primary" href="{% url 'aiassist:research_demo_audio' %}">Thử phân tích WAV</a>
+      <a class="btn btn-outline-primary" href="{% url 'aiassist:research_synthetic' %}">Dữ liệu mô phỏng và kiểm thử</a>
     </div>
   </section>
   <div class="demo-grid">

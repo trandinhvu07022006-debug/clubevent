@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "dataset_code": "",
+  "dataset_version": "",
+  "source_type": "kmg_real_research_data",
+  "allowed_modalities": ["image", "wav", "video"],
+  "subjects": [],
+  "sessions": [],
+  "samples": [],
+  "player_session_split": {"train": [], "validation": [], "test": []}
+}

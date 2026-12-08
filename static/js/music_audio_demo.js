@@ -128,6 +128,23 @@ get("sine").onclick = () => {
   run({sampleRate, samples, channels: 1}, "Tín hiệu tổng hợp 440 Hz");
 };
 
+const fixture = get("fixture");
+if (fixture) fixture.onclick = async () => {
+  const turn = ++revision;
+  get("wav").value = "";
+  current = null;
+  get("result").hidden = true;
+  get("status").textContent = "Đang đọc WAV mô phỏng…";
+  try {
+    const response = await fetch(fixture.dataset.url);
+    if (!response.ok) throw new Error("Mẫu WAV mô phỏng chưa sẵn sàng.");
+    const buffer = await response.arrayBuffer();
+    if (turn === revision) run(decodeWav(buffer), fixture.dataset.sample + " · WAV mô phỏng");
+  } catch (error) {
+    if (turn === revision) get("status").textContent = error.message;
+  }
+};
+
 new MutationObserver(() => {
   if (current) {
     drawWaveform(current);

@@ -12,6 +12,7 @@
         <input type="file" class="form-control" id="audio-wav" accept=".wav,audio/wav,audio/x-wav">
       </div>
       <button type="button" class="btn btn-outline-primary" id="audio-sine">Thử La 440 Hz tổng hợp</button>
+      {% if synthetic_sample %}<button type="button" class="btn btn-outline-primary" id="audio-fixture" data-url="{{ synthetic_sample.url }}" data-sample="{{ synthetic_sample.key }}">Phân tích mẫu {{ synthetic_sample.key }}</button>{% endif %}
     </div>
     <p class="small mt-2 mb-0 text-body-secondary">Mono hoặc stereo, 8–96 kHz, tối đa 20 giây và 8 MiB.</p>
   </div>

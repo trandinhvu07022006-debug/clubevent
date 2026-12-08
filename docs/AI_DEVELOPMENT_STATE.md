@@ -89,3 +89,10 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 - Demo dùng CV Debugger trên ba ảnh QA có ghi nguồn, prototype WAV với FFT/YIN trong trình duyệt và dashboard tiếng Việt. Launcher dùng DB SQLite tạm trên loopback.
 - SQLite 787 ca với 21 skip, 61 ca tập trung, 6 ca Node và 4 cấu hình Chrome đạt. Kết quả guitar audio thật và CV độc lập còn chờ dữ liệu. [Hướng dẫn](music-coach-demo/DEMO_GUIDE.md) · [Kiểm thử](music-coach-demo/TEST_REPORT.md)
 - Bàn giao GitHub gồm mã và tài liệu đã rà. Ba ảnh có ghi nguồn, hai WAV tổng hợp và manifest mẫu được chuẩn bị trong thư mục cục bộ bỏ qua bởi Git. [Bộ mẫu](music-coach-demo/SAMPLE_DATA.md)
+
+### Bàn giao Synthetic Evaluation v0.4.1
+
+- Worktree `D:\clubevent\kmg-synthetic-dataset-evaluation`, nhánh `feature/kmg-synthetic-dataset-evaluation` từ Academic Demo `0ec9eb1`.
+- CLI kiểm 196 media, 288 lượt geometry và 100 WAV. 92 WAV có tiêu chí đạt, 8 WAV đa âm dùng để thăm dò. Dashboard đọc báo cáo cục bộ qua quyền Research Studio.
+- SQLite và MySQL cách ly đều xác minh 16 bảng, 519 dòng seed, lượt hai tạo 0 và rollback metadata synthetic. Full suite 795 ca mỗi backend, SQLite skip 21 và MySQL skip 4.
+- Hồi quy 20 ảnh thật giữ kết quả baseline. Benchmark trên guitar thật chờ ground truth độc lập. [Hướng dẫn](music-coach-synthetic/DEMO_GUIDE.md) · [Kiểm thử và lệnh push đề xuất](music-coach-synthetic/TEST_REPORT.md)

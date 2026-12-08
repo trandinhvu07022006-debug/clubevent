@@ -11,6 +11,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", required=True, type=Path)
     parser.add_argument("--photos", type=Path, help="Existing verified Music Coach QA thumbnail directory.")
+    parser.add_argument("--synthetic-kit", type=Path, help="Extracted synthetic fixture kit.")
+    parser.add_argument("--synthetic-reports", type=Path, help="Directory containing synthetic run reports.")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     if not args.checkpoint.is_file():
@@ -29,6 +31,8 @@ def main():
         MUSIC_COACH_ENABLED="0",
         MUSIC_COACH_MODEL_PATH=str(args.checkpoint.resolve()),
         MUSIC_COACH_DEMO_PHOTOS=str(args.photos.resolve()) if args.photos else "",
+        MUSIC_COACH_SYNTHETIC_KIT=str(args.synthetic_kit.resolve()) if args.synthetic_kit else "",
+        MUSIC_COACH_SYNTHETIC_REPORTS=str(args.synthetic_reports.resolve()) if args.synthetic_reports else "",
     )
     import django
     from django.contrib.auth import get_user_model
