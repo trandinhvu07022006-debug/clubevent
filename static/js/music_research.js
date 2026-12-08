@@ -129,7 +129,10 @@
   function changed() {
     revision += 1;
     mapping = null;
-    if (project) el("research-output").hidden = true;
+    if (project) {
+      el("research-output").hidden = true;
+      el("research-homography").hidden = true;
+    }
     showMarker();
     showFinger();
     paint();
@@ -168,17 +171,59 @@
   }
 
   if (project) {
-    el("research-upload").onchange = async event => {
-      const file = event.target.files[0];
-      if (!file) return;
-      if (file.size > 12_000_000) { status.textContent = "Ảnh quá lớn."; return; }
+    function clearImage() {
       corners.length = wires.length = 0;
       detection = null;
       ready = false;
       canvas.hidden = true;
       changed();
-      try { await load(file, revision); }
-      catch { status.textContent = "Không đọc được ảnh."; }
+      return revision;
+    }
+    const example = el("research-example");
+    if (example) {
+      const examples = JSON.parse(el("research-demo-images").textContent);
+      example.onchange = async () => {
+        const selected = examples.find(item => item.id === example.value);
+        if (!selected) {
+          el("research-example-source").hidden = true;
+          clearImage();
+          status.textContent = "Chọn ảnh hoặc nhập dữ liệu thử từng tầng.";
+          return;
+        }
+        el("research-upload").value = "";
+        const turn = clearImage();
+        el("research-example-source").hidden = true;
+        status.textContent = "Đang mở ảnh minh họa…";
+        try {
+          const response = await fetch(selected.endpoint, {cache: "no-store"});
+          if (!response.ok) throw new Error("Ảnh mẫu chưa có hoặc checksum không khớp. Bạn có thể mở ảnh từ máy.");
+          await load(await response.blob(), turn);
+          if (turn !== revision) return;
+          corners.push(...selected.corners);
+          el("research-chord").value = selected.target;
+          el("research-example-credit").textContent = selected.attribution + " · " + selected.license + " · ";
+          el("research-example-page").href = selected.page_url;
+          el("research-example-license").href = selected.license_url;
+          el("research-example-source").hidden = false;
+          status.textContent = "Ảnh minh họa với bốn mốc ước lượng. Chọn công đoạn để chạy trên ảnh.";
+          showMarker();
+          paint();
+        } catch (error) {
+          if (turn === revision) status.textContent = error.message;
+        }
+      };
+    }
+    el("research-upload").onchange = async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (example) {
+        example.value = "";
+        el("research-example-source").hidden = true;
+      }
+      const turn = clearImage();
+      if (file.size > 12_000_000) { status.textContent = "Ảnh quá lớn."; return; }
+      try { await load(file, turn); }
+      catch { if (turn === revision) status.textContent = "Không đọc được ảnh."; }
     };
     root.querySelectorAll("[data-layer]").forEach(control => control.onchange = () => {
       if (control.checked) layers.add(control.dataset.layer);
@@ -196,6 +241,17 @@
       const cellsText = cells => cells.map(([string, fret]) => string + "/" + fret).join(", ") || "—";
       el("research-verdict").textContent = verdict ? verdict.status + " · " + labels[verdict.reason] +
         " · Thiếu " + cellsText(verdict.missing) + " · Thừa " + cellsText(verdict.extra) : "";
+      const timingLabels = {image_input: "Đọc ảnh", hand_detection: "Phát hiện tay", calibration: "Hiệu chỉnh",
+        projection: "Chiếu điểm", mapping: "Ánh xạ ô", chord_evaluation: "Đối chiếu"};
+      el("research-timing").textContent = Object.entries(result.timing_ms)
+        .map(([key, ms]) => timingLabels[key] + " " + ms.toLocaleString("vi-VN", {maximumFractionDigits: 3}) + " ms")
+        .join(" · ");
+      const matrix = el("research-homography");
+      matrix.hidden = !mapping?.homography;
+      if (!matrix.hidden) {
+        const h = mapping.homography;
+        matrix.textContent = [0, 3, 6].map(i => h.slice(i, i + 3).map(n => n.toFixed(5).padStart(10)).join(" ")).join("\n");
+      }
       const plane = el("research-plane");
       plane.hidden = !mapping;
       const traces = mapping?.traces || [];

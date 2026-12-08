@@ -4,6 +4,18 @@
 <div class="row g-3" id="research-image" data-endpoint="{% url 'aiassist:research_debug_api' %}">
   <section class="col-lg-7">
     <div class="card p-3">
+      {% if demo_images %}
+        {{ demo_images|json_script:"research-demo-images" }}
+        <label for="research-example" class="form-label">Ảnh trình diễn có nguồn</label>
+        <select id="research-example" class="form-select">
+          <option value="">Chọn ảnh minh họa</option>
+          {% for image in demo_images %}<option value="{{ image.id }}">{{ image.label }}</option>{% endfor %}
+        </select>
+        <p id="research-example-source" class="small text-body-secondary my-2" hidden>
+          <span id="research-example-credit"></span>
+          <a id="research-example-page">Ảnh gốc</a> · <a id="research-example-license">Giấy phép</a> · Bản QA thu nhỏ, lớp đánh dấu từ Lab.
+        </p>
+      {% endif %}
       <label for="research-upload" class="form-label">Ảnh guitar</label>
       <input id="research-upload" class="form-control" type="file" accept="image/jpeg,image/png,image/webp">
       <label class="mt-2">Phóng to <input id="research-zoom" type="range" min="100" max="250" step="25" value="100"></label>
@@ -15,6 +27,7 @@
         <button type="button" id="research-undo" class="btn btn-outline-secondary">Xóa mốc cuối</button>
       </div>
       <p id="research-marker-hint" class="text-body-secondary small mt-2 mb-0"></p>
+      <p class="small mb-0 mt-2">Vàng · mốc cần đàn. Tím · khung tay. Xanh lục · mốc tay. Đỏ · đầu ngón bị loại.</p>
       <details class="mt-3"><summary>Lớp hiển thị</summary>
         <label class="me-3"><input type="checkbox" data-layer="hand" checked> Mốc và khung bàn tay</label>
         <label class="me-3"><input type="checkbox" data-layer="grid" checked> Dây và ngăn</label>
@@ -48,6 +61,7 @@
       <div id="research-output" hidden class="mt-3">
         <p id="research-detection"></p>
         <p id="research-verdict"></p>
+        <p id="research-timing" class="small text-body-secondary"></p>
         <details open><summary>Lưới cần đàn sau phép chiếu</summary>
           <canvas id="research-plane" width="450" height="160" aria-label="Mặt phẳng cần đàn" hidden></canvas>
           <div class="table-responsive">
@@ -57,9 +71,19 @@
             </table>
           </div>
         </details>
-        <details><summary>Thời gian và tọa độ 21 mốc</summary><pre id="research-details" class="research-details"></pre></details>
+        <details><summary>Tọa độ mốc tay và dữ liệu xử lý</summary><pre id="research-details" class="research-details"></pre></details>
       </div>
     </div>
+    <details class="card p-3 mt-3">
+      <summary class="fw-semibold">Homography hoạt động thế nào?</summary>
+      <ol class="mt-2 mb-2">
+        <li>Đặt bốn giao điểm ngoài theo thứ tự đầu lược/dây 6, đầu lược/dây 1, cuối ngăn 3/dây 1, cuối ngăn 3/dây 6.</li>
+        <li>Ghép bốn điểm với (0,0), (0,1), (1,1), (1,0). Giải tám phương trình cho ma trận <var>H</var> kích thước 3 × 3 với <var>h₃₃</var> = 1.</li>
+        <li>Tính <var>(U,V,W)ᵀ = H(x,y,1)ᵀ</var> rồi chia phối cảnh <var>(u,v) = (U/W,V/W)</var>. Sáu dây nằm theo trục <var>v</var> và ba ngăn theo trục <var>u</var>.</li>
+        <li>Chọn dây gần nhất và ngăn chứa điểm. Loại điểm nằm ngoài vùng, sát thanh ngăn hoặc giữa hai dây. Ô ứng viên từ ảnh 2D chưa xác nhận lực bấm hay tiếp xúc.</li>
+      </ol>
+      <pre id="research-homography" class="research-details mb-0" hidden></pre>
+    </details>
   </section>
 </div>
 {% endblock %}

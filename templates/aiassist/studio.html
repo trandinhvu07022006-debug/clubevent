@@ -17,6 +17,9 @@
         <a class="btn btn-outline-primary" href="{% url 'aiassist:research_debug' %}">
           {% kmg_icon "music" "sm" %} Nghiên cứu Music Coach
         </a>
+        <a class="btn btn-outline-primary" href="{% url 'aiassist:research_demo' %}">
+          Trình diễn nghiên cứu
+        </a>
       {% endif %}
       <form method="post" action="{% url 'aiassist:studio_run_pipeline' %}" class="d-inline">
         {% csrf_token %}

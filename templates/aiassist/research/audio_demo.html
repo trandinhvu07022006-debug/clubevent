@@ -1,0 +1,46 @@
+{% extends "aiassist/research/base.html" %}
+{% load static %}
+{% block research_content %}
+<section id="audio-demo" class="research-demo" aria-labelledby="audio-title">
+  <div class="demo-intro demo-intro-compact">
+    <p class="demo-kicker">Prototype · phân tích nốt đơn</p>
+    <h2 id="audio-title">Từ waveform đến tên nốt</h2>
+    <p>WAV được đọc và phân tích ngay trong trình duyệt. Dùng một nốt ngân rõ để đối chiếu tần số cơ bản và đỉnh phổ.</p>
+    <div class="d-flex flex-wrap align-items-end gap-2">
+      <div>
+        <label for="audio-wav" class="form-label">Mở WAV PCM</label>
+        <input type="file" class="form-control" id="audio-wav" accept=".wav,audio/wav,audio/x-wav">
+      </div>
+      <button type="button" class="btn btn-outline-primary" id="audio-sine">Thử La 440 Hz tổng hợp</button>
+    </div>
+    <p class="small mt-2 mb-0 text-body-secondary">Mono hoặc stereo, 8–96 kHz, tối đa 20 giây và 8 MiB.</p>
+  </div>
+  <p id="audio-status" class="my-3" role="status">Chọn tệp WAV hoặc tín hiệu tổng hợp.</p>
+  <div id="audio-result" hidden>
+    <div class="demo-audio-summary">
+      <div><span>Tên nốt</span><strong id="audio-note">—</strong></div>
+      <div><span>Tần số YIN</span><strong id="audio-pitch">—</strong></div>
+      <div><span>MIDI gần nhất</span><strong id="audio-midi">—</strong></div>
+      <div><span>Đỉnh FFT</span><strong id="audio-peak">—</strong></div>
+    </div>
+    <p id="audio-meta" class="small my-3"></p>
+    <div class="demo-grid">
+      <section class="demo-panel">
+        <h3>Waveform</h3>
+        <canvas id="audio-waveform" width="760" height="240" role="img" aria-label="Biên độ waveform theo thời gian"></canvas>
+        <p class="small text-body-secondary mb-0">Vùng tô là khung được dùng cho FFT và YIN. Trục ngang tính bằng giây.</p>
+      </section>
+      <section class="demo-panel">
+        <h3>Phổ FFT</h3>
+        <canvas id="audio-spectrum" width="760" height="240" role="img" aria-label="Phổ biên độ tương đối theo Hz"></canvas>
+        <p class="small text-body-secondary mb-0">Cửa sổ Hann. 0 dB tương ứng đỉnh phổ của khung.</p>
+      </section>
+    </div>
+  </div>
+  <details class="demo-panel mt-3">
+    <summary class="fw-semibold">Tại sao đỉnh FFT có thể khác tần số YIN?</summary>
+    <p class="mt-2 mb-0">FFT cho biết tần số nào có năng lượng lớn. Một họa âm có thể mạnh hơn tần số cơ bản. YIN tìm chu kỳ lặp trong miền thời gian. Kết quả của prototype có thể lệch quãng tám khi họa âm mạnh hoặc khi nhiều nốt vang cùng lúc.</p>
+  </details>
+</section>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/music_audio_demo.js' %}" type="module"></script>{% endblock %}

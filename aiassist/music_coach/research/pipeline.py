@@ -4,7 +4,7 @@ from math import hypot, isfinite
 from time import perf_counter_ns
 
 from ..engine import ALTERNATIVES, CHORDS, FINGERS
-from ..geometry import Fretboard, point
+from ..geometry import Fretboard
 
 
 class MeasuredFretboard(Fretboard):
@@ -127,7 +127,7 @@ def project_fingertips(corners, fingertips, method="A", wire_ends=None, *, timin
     if timings is not None:
         timings.update(calibration=round(calibration_ms, 3), projection=round(projection_ms, 3),
                        mapping=round(mapping_ms, 3))
-    return {"corners": corners, "grid": grid, "traces": traces,
+    return {"corners": corners, "grid": grid, "traces": traces, "homography": [*board.h, 1],
             "calibration": "measured_fret_wires" if method == "C" and wire_ends else "four_corners"}
 
 

@@ -60,12 +60,6 @@ def research_only(view):
     return never_cache(_studio_required(enabled))
 
 
-@research_only
-@require_GET
-def debug(request):
-    return render(request, "aiassist/research/debug.html", {"chords": CHORDS})
-
-
 def _strict_json(raw):
     def reject(name):
         raise ValueError(f"Giá trị số không hữu hạn: {name}.")

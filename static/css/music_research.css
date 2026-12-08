@@ -11,3 +11,49 @@
   border-radius: .3rem; background: var(--bs-body-bg); color: var(--bs-body-color); font: inherit;
 }
 .research-form .errorlist { color: var(--bs-danger-text-emphasis); padding-inline-start: 1.3rem; }
+
+.research-demo {
+  --demo-accent: #176c69;
+  --demo-signal: #146b69;
+  --demo-intro: #edf7f2;
+  --demo-intro-end: #f9fcfa;
+}
+[data-bs-theme="dark"] .research-demo {
+  --demo-accent: #8fdfca;
+  --demo-signal: #92e0d1;
+  --demo-intro: #172e2b;
+  --demo-intro-end: #1e272c;
+}
+.demo-intro, .demo-panel {
+  border: 1px solid var(--bs-border-color);
+  border-radius: .9rem;
+}
+.demo-intro {
+  background: linear-gradient(120deg, var(--demo-intro), var(--demo-intro-end));
+  padding: clamp(1.25rem, 4vw, 3rem);
+  margin-bottom: 1rem;
+}
+.demo-intro-compact { padding: clamp(1.25rem, 3vw, 2rem); }
+.demo-intro h2 { max-width: 22ch; font-size: clamp(1.85rem, 4vw, 3.15rem); }
+.demo-intro p { max-width: 64ch; }
+.demo-kicker { color: var(--demo-accent); font-size: .85rem; font-weight: 700; margin-bottom: .5rem; }
+.demo-grid, .demo-audio-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.demo-panel { background: var(--bs-body-bg); padding: 1.15rem; min-width: 0; }
+.demo-panel h3 { font-size: 1.22rem; margin-bottom: .55rem; }
+.demo-panel-wide { grid-column: 1 / -1; }
+.demo-panel :last-child { margin-bottom: 0; }
+.demo-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; margin-top: .8rem; }
+.demo-flow div, .demo-audio-summary div {
+  background: var(--bs-tertiary-bg);
+  border-radius: .55rem;
+  padding: .8rem;
+}
+.demo-flow strong, .demo-audio-summary strong { display: block; color: var(--demo-accent); }
+.demo-flow span, .demo-audio-summary span { display: block; font-size: .9rem; }
+.demo-audio-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.demo-audio-summary strong { font-size: clamp(1.15rem, 2.4vw, 1.65rem); line-height: 1.35; overflow-wrap: anywhere; }
+.demo-panel canvas { display: block; width: 100%; height: auto; color: var(--bs-body-color); }
+@media (max-width: 740px) {
+  .demo-grid { grid-template-columns: minmax(0, 1fr); }
+  .demo-flow, .demo-audio-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

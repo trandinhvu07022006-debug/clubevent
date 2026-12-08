@@ -82,3 +82,9 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 - Đã đối chiếu 144/144 ảnh với COCO nguồn. Polygon dùng trong bước đề xuất. Mã người chơi, phiên thật và ghép tablature còn cần xác minh.
 - Research Lab có luồng duyệt đề xuất độc lập, lịch sử nhãn, lọc ảnh và nhập manifest riêng. Test độc lập chờ ground truth.
 - SQLite 785 ca với 21 skip và MySQL 8.4.13 785 ca với 3 skip. GitHub Actions của `69155f9` đạt 4/4 job. Thay đổi ở worktree nghiên cứu chờ duyệt commit. [Báo cáo và bàn giao](music-coach-research/V031_TEST_REPORT.md)
+
+### Bàn giao Academic Research Demo v0.4
+
+- Nhánh cục bộ `feature/kmg-academic-research-demo` từ baseline `69155f9` và bản sao Foundation `c596be7`. Worktree nghiên cứu gốc giữ nguyên.
+- Demo dùng CV Debugger trên ba ảnh QA có ghi nguồn, prototype WAV với FFT/YIN trong trình duyệt và dashboard tiếng Việt. Launcher dùng DB SQLite tạm trên loopback.
+- SQLite 787 ca với 21 skip, 61 ca tập trung, 6 ca Node và 4 cấu hình Chrome đạt. Kết quả guitar audio thật và CV độc lập còn chờ dữ liệu. [Hướng dẫn](music-coach-demo/DEMO_GUIDE.md) · [Kiểm thử](music-coach-demo/TEST_REPORT.md)

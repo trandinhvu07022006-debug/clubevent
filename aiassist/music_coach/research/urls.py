@@ -1,9 +1,12 @@
 from django.urls import path
 
-from . import studio
+from . import demo, studio
 
 urlpatterns = [
-    path("debug/", studio.debug, name="research_debug"),
+    path("demo/", demo.dashboard, name="research_demo"),
+    path("demo/audio/", demo.audio, name="research_demo_audio"),
+    path("demo/photo/<str:photo_id>/", demo.photo, name="research_demo_photo"),
+    path("debug/", demo.debug, name="research_debug"),
     path("debug/analyze/", studio.debug_api, name="research_debug_api"),
     path("datasets/", studio.datasets, name="research_datasets"),
     path("datasets/<int:dataset_id>/", studio.dataset_detail, name="research_dataset"),

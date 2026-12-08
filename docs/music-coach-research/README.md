@@ -27,6 +27,7 @@ Danh mục hợp âm cần seed bằng `seed_music_coach --apply` trên DB thử
 
 ## Đọc theo nhiệm vụ
 
+- [Academic Research Demo v0.4](../music-coach-demo/RESEARCH_OVERVIEW.md) · [Kịch bản trình diễn 5 phút](../music-coach-demo/DEMO_GUIDE.md)
 - [Báo cáo kỹ thuật v0.3.1 và giao thức nhập ảnh](V031_TECHNICAL_REPORT.md) · [Kiểm thử và bàn giao v0.3.1](V031_TEST_REPORT.md)
 - [Baseline và runtime](BASELINE_REPORT.md) · [Kiến trúc](ARCHITECTURE.md)
 - [CV pipeline](CV_PIPELINE.md) · [Hướng dẫn CV Debugger](DEBUGGER_GUIDE.md)
