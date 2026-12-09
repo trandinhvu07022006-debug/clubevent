@@ -69,4 +69,4 @@ Các số đo dưới đây dùng bản Before Experience 2.0 và bản After tr
 
 ## Phạm vi xác minh
 
-Kiểm thử màn hình và tương tác chạy trên Chrome cục bộ qua Playwright. Firefox, Safari và thiết bị cảm ứng vật lý chưa nằm trong lần xác minh này. Preview 8805 dùng fixture cách ly với dữ liệu demo. Cổng 8775 tiếp tục chạy bản được kiểm tra ban đầu. Nhánh sửa lưu cục bộ, chưa push hoặc deploy.
+Kiểm thử màn hình và tương tác chạy trên Chrome cục bộ qua Playwright. Firefox, Safari và thiết bị cảm ứng vật lý chưa nằm trong lần xác minh này. Preview 8805 dùng fixture cách ly với dữ liệu demo. Cổng 8775 tiếp tục chạy bản được kiểm tra ban đầu. Bản sửa đã lên GitHub trên nhánh `feature/kmg-global-layout`. Production chưa được triển khai.
