@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load static ui %}
 {% block title %}Công việc BTC{% endblock %}
 
 {% block content %}
@@ -10,7 +10,8 @@
     padding: 1rem;
     border: 1px solid var(--app-border);
     height: 100%;
-    min-height: 400px;
+    min-height: 12rem;
+    min-width: 0;
     box-shadow: 0 4px 15px rgba(0,0,0,0.02);
   }
   .kanban-header {
@@ -30,19 +31,24 @@
     padding: 1rem;
     margin-bottom: 1rem;
     box-shadow: 0 2px 4px rgba(0,0,0,0.02);
-    transition: box-shadow 0.2s;
+    overflow-wrap: anywhere;
   }
-  .task-card:hover {
-    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-  }
+
   /* Màu 3 trạng thái (task-todo/doing/done/overdue) lấy từ app.css mục 8 -
      KHÔNG định nghĩa lại ở đây: trước đây trang này ép "Đang làm" thành xanh
      bằng !important, lệch với màu hổ phách dùng ở mọi trang khác. */
   /* Màu gạch chân cột theo trạng thái (thay cho inline style) */
   .kanban-header.is-doing { border-bottom-color: #e8973a; }
   .kanban-header.is-done  { border-bottom-color: var(--bs-success); }
-  .kanban-scroll { min-height: 500px; }
-  .task-status-select { width: 110px; }
+  .kanban-scroll { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--kmg-space-12); }
+  .kanban-col.is-target { outline: 2px solid var(--brand-text); background: var(--app-active); }
+  .task-card[aria-busy="true"] { opacity: .72; }
+  .task-card .btn, .task-status-select { min-height: 44px; }
+  .task-card form .btn { flex: none; }
+  .task-status-select { min-width: 0; }
+  @media (max-width: 850px) {
+    .kanban-scroll { grid-template-columns: 1fr; }
+  }
   
 </style>
 
@@ -65,15 +71,13 @@
 <div class="card border-0 shadow-sm mb-4">
   <div class="card-body">
     <div class="d-flex justify-content-between align-items-center small mb-2">
-      <span class="fw-semibold">Hoàn thành {{ done_count }}/{{ total_count }} công việc</span>
+      <span class="fw-semibold" id="kanban-count">Hoàn thành {{ done_count }}/{{ total_count }} công việc</span>
       <div class="text-end">
-        <strong class="fs-5">{{ event.task_progress }}%</strong>
-        {% if overdue_count %}
-          <span class="text-danger fw-medium ms-2"><i class="bi bi-exclamation-circle-fill"></i> {{ overdue_count }} việc quá hạn</span>
-        {% endif %}
+        <strong class="fs-5" id="kanban-percent">{{ event.task_progress }}%</strong>
+        <span class="text-danger fw-medium ms-2" id="kanban-overdue"{% if not overdue_count %} hidden{% endif %}>{{ overdue_count }} việc quá hạn</span>
       </div>
     </div>
-    <div class="progress progress-lg rounded-pill bg-dark-subtle" role="progressbar" aria-valuenow="{{ event.task_progress }}" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress progress-lg rounded-pill bg-dark-subtle" id="kanban-progress" role="progressbar" aria-label="Tiến độ công việc" aria-valuenow="{{ event.task_progress }}" aria-valuemin="0" aria-valuemax="100">
       <div class="progress-bar {% if event.task_progress == 100 %}bg-success{% else %}bg-primary{% endif %}" style="width:{{ event.task_progress }}%"></div>
     </div>
   </div>
@@ -86,51 +90,51 @@
     <p class="text-muted mb-4">Nhấn nút "Gợi ý AI" để tạo nhanh kế hoạch tổ chức cho sự kiện này.</p>
   </div>
 {% else %}
-  <div class="row g-4 flex-nowrap overflow-auto pb-3 kanban-scroll">
+  <p class="small text-body-secondary mb-2" id="kanban-status" role="status">Chọn trạng thái và bấm Lưu để di chuyển công việc.</p>
+  <div class="kanban-scroll pb-3" id="kanban-board">
     <!-- Cột Chưa làm -->
-    <div class="col-11 col-md-6 col-lg-4">
-      <div class="kanban-col">
+    <div>
+      <section class="kanban-col" data-kanban-column="TODO" aria-label="Chưa làm">
         <div class="kanban-header">
           <span>Chưa làm</span>
-          <span class="badge bg-secondary rounded-pill">TODO</span>
         </div>
         {% for task in tasks %}
           {% if task.status == 'TODO' %}
             {% include "organizing/partials/task_card.html" %}
           {% endif %}
         {% endfor %}
-      </div>
+      </section>
     </div>
 
     <!-- Cột Đang làm -->
-    <div class="col-11 col-md-6 col-lg-4">
-      <div class="kanban-col">
+    <div>
+      <section class="kanban-col" data-kanban-column="DOING" aria-label="Đang làm">
         <div class="kanban-header is-doing">
           <span class="text-primary">Đang làm</span>
-          <span class="badge bg-primary rounded-pill">DOING</span>
         </div>
         {% for task in tasks %}
           {% if task.status == 'DOING' %}
             {% include "organizing/partials/task_card.html" %}
           {% endif %}
         {% endfor %}
-      </div>
+      </section>
     </div>
 
     <!-- Cột Đã xong -->
-    <div class="col-11 col-md-6 col-lg-4">
-      <div class="kanban-col">
+    <div>
+      <section class="kanban-col" data-kanban-column="DONE" aria-label="Hoàn thành">
         <div class="kanban-header is-done">
           <span class="text-success">Hoàn thành</span>
-          <span class="badge bg-success rounded-pill">DONE</span>
         </div>
         {% for task in tasks %}
           {% if task.status == 'DONE' %}
             {% include "organizing/partials/task_card.html" %}
           {% endif %}
         {% endfor %}
-      </div>
+      </section>
     </div>
   </div>
 {% endif %}
 {% endblock %}
+
+{% block scripts %}<script src="{% static 'js/kanban.js' %}" defer></script>{% endblock %}

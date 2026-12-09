@@ -3,7 +3,7 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}{{ club.name }}{% endblock %}{% block title_suffix %} · {{ club.name }}{% endblock %}</title>
   {% comment %}
     Thẻ meta mô tả + Open Graph: chia sẻ link lên Facebook/Zalo sẽ hiện thẻ xem
@@ -26,7 +26,8 @@
   <script>
     (function () {
       try {
-        document.documentElement.dataset.shortcutsCollapsed = localStorage.getItem("sidebar_collapsed") === "true";
+        document.documentElement.dataset.railCollapsed = localStorage.getItem("kmg.rail.collapsed") === "true";
+        document.documentElement.dataset.reducedMotion = localStorage.getItem("kmg.motion.reduce") === "true";
         var t = localStorage.getItem("theme");
         if (t === "dark" || t === "light")
           document.documentElement.setAttribute("data-bs-theme", t);
@@ -50,6 +51,7 @@
   <link rel="stylesheet" href="{% static 'css/sidebar.css' %}">
   <link rel="stylesheet" href="{% static 'css/components/icons.css' %}">
   <link rel="stylesheet" href="{% static 'css/app_shell.css' %}">
+  <link rel="stylesheet" href="{% static 'css/interaction.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
 <body class="{% if user.is_authenticated %}is-app{% else %}is-public{% endif %} {% block body_class %}{% endblock %}">
@@ -58,7 +60,9 @@
 {% with rm=request.resolver_match club_access=user.has_active_club_access latest_notices=recent_notifications %}
 {% if user.is_authenticated %}
   {% include "partials/app_header.html" %}
+  <div class="app-frame">
   {% include "partials/app_menu.html" %}
+  <div class="app-content{% if rm.namespace == 'operations' or rm.namespace == 'organizing' or rm.namespace == 'organization' or rm.namespace == 'finance' or rm.namespace == 'evaluations' or rm.namespace == 'aiassist' or rm.namespace == 'registrations' %} app-content--wide{% endif %}">
 {% else %}
   {% include "partials/public_nav.html" %}
 {% endif %}
@@ -70,7 +74,7 @@
   {% if messages %}
     <div class="app-messages">
     {% for m in messages %}
-      <div class="alert alert-{{ m.tags|default:'info' }} alert-dismissible border-0 shadow-sm fade show">
+      <div class="alert alert-{% if m.level_tag == 'error' %}danger{% else %}{{ m.level_tag|default:'info' }}{% endif %} alert-dismissible border-0 shadow-sm fade show" role="{% if m.level >= 30 %}alert{% else %}status{% endif %}" data-result-cue="{% if m.level_tag == 'success' or m.level_tag == 'warning' or m.level_tag == 'error' %}{{ m.level_tag }}{% endif %}">
         {{ m }}
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
       </div>
@@ -91,12 +95,17 @@
         </span>
       </div>
   </footer>
+  </div>
+  </div>
 {% else %}
   {% include "partials/public_footer.html" %}
 {% endif %}
 {% endwith %}
 
+{% include "partials/experience_settings.html" %}
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/sonic.js' %}" defer></script>
+<script src="{% static 'js/experience.js' %}" defer></script>
 <script>
   // Nút đổi sáng/tối: lật data-bs-theme trên <html> và ghi nhớ vào localStorage.
   (function () {
@@ -109,23 +118,6 @@
         try { localStorage.setItem("theme", next); } catch (e) {}
       });
     });
-
-    var collapseButton = document.getElementById("sidebarCollapseBtn");
-    if (collapseButton) {
-      var root = document.documentElement;
-      function updateShortcuts(collapsed) {
-        root.dataset.shortcutsCollapsed = collapsed;
-        collapseButton.setAttribute("aria-expanded", String(!collapsed));
-        collapseButton.setAttribute("aria-label", collapsed ? "Mở rộng lối tắt" : "Thu gọn lối tắt");
-        collapseButton.title = collapseButton.getAttribute("aria-label");
-      }
-      updateShortcuts(root.dataset.shortcutsCollapsed === "true");
-      collapseButton.addEventListener("click", function () {
-        var collapsed = root.dataset.shortcutsCollapsed !== "true";
-        updateShortcuts(collapsed);
-        try { localStorage.setItem("sidebar_collapsed", String(collapsed)); } catch (e) {}
-      });
-    }
 
     // CHỐNG GỬI TRÙNG cho MỌI form POST: đang gửi thì không gửi lại nữa.
     // Lỗi thật: mạng chậm + bấm đúp "Đăng ký" -> đặt 2 vé. Server cũng chặn
@@ -163,7 +155,7 @@
     }
   })();
 </script>
-{% include "partials/floating_chat.html" %}
+{% if not user.is_authenticated and request.resolver_match.view_name == 'pages:home' %}{% include "partials/floating_chat.html" %}{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

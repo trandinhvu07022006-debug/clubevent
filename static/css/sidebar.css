@@ -4,13 +4,6 @@
   --bs-offcanvas-bg: var(--app-surface);
 }
 .app-drawer .offcanvas-header { border-bottom: 1px solid var(--app-border); }
-.app-group-label, .home-shortcut-heading h2 {
-  color: var(--app-muted);
-  font-size: .875rem;
-  font-weight: 600;
-  margin: 0;
-}
-.app-group-label { padding-inline: var(--kmg-space-8); padding-bottom: var(--kmg-space-8); }
 .app-shortcuts { display: grid; gap: var(--kmg-space-4); min-width: 0; }
 .app-shortcuts > :is(a, button) {
   min-height: 44px;

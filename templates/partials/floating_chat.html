@@ -6,16 +6,16 @@
     position: fixed;
     bottom: 24px;
     right: 24px;
-    z-index: 1060;
+    z-index: var(--kmg-z-assistant);
   }
   #floating-chat-btn {
     width: 52px;
     height: 52px;
     box-shadow: 0 4px 16px rgba(0,0,0,0.18);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: transform var(--kmg-motion-panel) var(--kmg-motion-ease), box-shadow var(--kmg-motion-panel);
   }
   #floating-chat-btn:hover {
-    transform: scale(1.08);
+    transform: translateY(-2px);
     box-shadow: 0 6px 20px rgba(0,0,0,0.25);
   }
   #floating-chat-box {
@@ -24,15 +24,15 @@
     right: 24px;
     width: 350px;
     max-width: calc(100vw - 32px);
-    height: 480px;
-    max-height: calc(100vh - 120px);
+    height: 30rem;
+    max-height: calc(100dvh - 120px);
     border-radius: 16px;
     overflow: hidden;
-    z-index: 1060;
+    z-index: var(--kmg-z-assistant);
     box-shadow: 0 8px 30px rgba(0,0,0,0.2);
     display: flex;
     flex-direction: column;
-    animation: floatingSlideUp 0.25s ease-out;
+    animation: floatingSlideUp var(--kmg-motion-modal) var(--kmg-motion-ease);
   }
   @keyframes floatingSlideUp {
     from { opacity: 0; transform: translateY(12px) scale(0.96); }
@@ -72,7 +72,7 @@
     height: 6px;
     background: var(--bs-secondary);
     border-radius: 50%;
-    animation: fchatTyping 1.4s infinite ease-in-out both;
+    animation: fchatTyping .8s 2 ease-in-out both;
   }
   .fchat-typing .dot:nth-child(1) { animation-delay: -0.32s; }
   .fchat-typing .dot:nth-child(2) { animation-delay: -0.16s; }

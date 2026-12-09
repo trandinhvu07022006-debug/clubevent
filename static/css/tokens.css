@@ -1,5 +1,5 @@
 /* =========================================================================
-   KMG DESIGN TOKENS 1.0 (Light & Dark Unified Source of Truth)
+   KMG DESIGN TOKENS 2.0 (Light & Dark Unified Source of Truth)
    -------------------------------------------------------------------------
    Giữ nguyên bản sắc Xanh mực (#34477d), vàng KMG và bề mặt trung tính, đồng bộ giữa app chính, workspace tổ chức và cổng công khai.
    ========================================================================= */
@@ -16,10 +16,10 @@
   --accent-soft: rgba(168, 125, 38, 0.14);
 
   /* Bề mặt & viền */
-  --app-bg: #f0f2f5;
+  --app-bg: #f6f4ef;
   --app-surface: #ffffff;
-  --app-surface-2: #f5f6f8;
-  --app-border: #e4e6eb;
+  --app-surface-2: #f1eee7;
+  --app-border: #dedbd2;
   --app-muted: #65676b;
   --app-header-bg: #1c2440;
   --app-active: #eaf0fa;
@@ -34,6 +34,18 @@
   --kmg-space-16: 1rem;
   --kmg-space-24: 1.5rem;
   --kmg-space-32: 2rem;
+  --kmg-space-48: 3rem;
+  --kmg-space-64: 4rem;
+  --kmg-rail-width: 15.5rem;
+  --kmg-z-header: 1030;
+  --kmg-z-assistant: 1020;
+  --kmg-shadow-raised: 0 4px 12px rgba(0, 0, 0, .09);
+  --kmg-motion-press: 100ms;
+  --kmg-motion-panel: 180ms;
+  --kmg-motion-tab: 200ms;
+  --kmg-motion-modal: 220ms;
+  --kmg-motion-result: 280ms;
+  --kmg-motion-ease: cubic-bezier(.2, .75, .25, 1);
 
   /* Tương thích Bootstrap 5.3 */
   --bs-primary: var(--brand);
@@ -84,10 +96,10 @@
   --accent-rgb: 217, 164, 65;
   --accent-soft: rgba(217, 164, 65, 0.18);
 
-  --app-bg: #18191a;
-  --app-surface: #242526;
-  --app-surface-2: #3a3b3c;
-  --app-border: #484a4c;
+  --app-bg: #171a22;
+  --app-surface: #222630;
+  --app-surface-2: #303540;
+  --app-border: #424957;
   --app-muted: #b0b3b8;
   --app-header-bg: #171d30;
   --app-active: #30384b;

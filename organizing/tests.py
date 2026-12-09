@@ -1,5 +1,6 @@
 """Unit test cho M3 - Phân công công việc BTC."""
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Role, User
@@ -79,3 +80,23 @@ class TaskTests(TestCase):
         first = self.event.tasks.first()
         first.mark(TaskStatus.DONE)
         self.assertEqual(self.event.task_progress, 25)
+
+    def test_kanban_move_returns_only_confirmed_status_and_preserves_permissions(self):
+        task = Task.objects.create(event=self.event, title="Duyệt âm thanh", assignee=self.staff)
+        url = reverse("organizing:set_status", args=[task.pk])
+        data = {"status": TaskStatus.DONE}
+        self.client.force_login(self.other_staff)
+        response = self.client.post(url, data, HTTP_ACCEPT="application/json")
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("error", response.json())
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.TODO)
+
+        self.client.force_login(self.staff)
+        response = self.client.post(url, data, HTTP_ACCEPT="application/json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], TaskStatus.DONE)
+        self.assertEqual(response.json()["column_order"], [task.pk])
+        self.assertEqual(response.json()["counts"], {"total": 1, "done": 1, "overdue": 0, "percent": 100})
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.DONE)

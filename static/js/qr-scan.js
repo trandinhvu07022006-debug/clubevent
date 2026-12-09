@@ -38,7 +38,8 @@
   var detector = null;
   var lastCode = "", lastTime = 0, lastDecode = 0;
   var wantCamera = false;           // để bật lại khi tab hiện trở lại
-  var audioCtx = null;
+  var cameraAttempt = 0;
+  var cameraPending = false;
 
   // ---------------------------------------------------------------- tiện ích
   function el(tag, cls, text) {
@@ -48,28 +49,13 @@
     return e;
   }
 
-  function beep(freq, seconds) {
-    if (!audioCtx) return;
-    try {
-      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.frequency.value = freq;
-      g.gain.value = 0.15;
-      o.connect(g); g.connect(audioCtx.destination);
-      o.start(); o.stop(audioCtx.currentTime + seconds);
-    } catch (e) {}
-  }
-
   function feedback(result) {
-    if (result === "OK") {
-      if (navigator.vibrate) navigator.vibrate(120);
-      beep(880, 0.12);
-    } else if (result === "VERIFY") {
-      // Âm trung tính: chưa phải lỗi, chỉ là cần BTC nhìn giấy tờ
-      if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
-      beep(600, 0.2);
-    } else {
-      if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
-      beep(220, 0.3);
+    if (navigator.vibrate) {
+      navigator.vibrate(result === "OK" ? 120 : result === "VERIFY" ? [60, 40, 60] : [80, 60, 80]);
+    }
+    if (!stream && !cameraPending) {
+      window.KMGSound?.play(result === "OK" ? "checkin_success" :
+        result === "VERIFY" || result === "USED" ? "warning" : "error");
     }
   }
 
@@ -245,26 +231,34 @@
   }
 
   function startCamera() {
-    if (!audioCtx) {
-      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-    }
+    if (cameraPending || document.hidden) return;
+    var attempt = ++cameraAttempt;
+    cameraPending = true;
+    btnCamera.disabled = true;
+    window.KMGSound?.setQuiet("qr-camera", true);
     return pickDecoder().then(function () {
       return navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: "environment" } }, audio: false
       });
     }).then(function (s) {
+      if (attempt !== cameraAttempt || document.hidden) {
+        s.getTracks().forEach(function (t) { t.stop(); });
+        return;
+      }
       stream = s;
       video.srcObject = s;
       video.setAttribute("playsinline", "");   // thiếu thì iPhone mở toàn màn hình
       video.muted = true;
       return video.play();
     }).then(function () {
+      if (attempt !== cameraAttempt || !stream) return;
       wantCamera = true;
       state = "SCANNING";
       cameraBox.hidden = false;
       setCameraButton(true);
       requestAnimationFrame(loop);
     }).catch(function (err) {
+      if (attempt !== cameraAttempt) return;
       stopCamera();
       var msg = "Không bật được camera.";
       if (err && err.name === "NotAllowedError")
@@ -272,12 +266,21 @@
       else if (err && err.name === "NotFoundError") msg = "Không tìm thấy camera.";
       cameraNote.hidden = false;
       cameraNote.textContent = msg + " Bạn vẫn có thể nhập mã bên dưới.";
+    }).finally(function () {
+      if (attempt !== cameraAttempt) return;
+      cameraPending = false;
+      btnCamera.disabled = false;
     });
   }
 
   function stopCamera() {
+    cameraAttempt++;
+    cameraPending = false;
+    if (btnCamera) btnCamera.disabled = false;
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     stream = null;
+    video.srcObject = null;
+    window.KMGSound?.setQuiet("qr-camera", false);
     state = "IDLE";
     if (cameraBox) cameraBox.hidden = true;
     if (btnCamera) setCameraButton(false);
@@ -343,7 +346,7 @@
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) {
       stopPolling();
-      if (stream) { var keep = wantCamera; stopCamera(); wantCamera = keep; }
+      if (stream || cameraPending) { var keep = wantCamera; stopCamera(); wantCamera = keep; }
     } else {
       refreshProgress();
       startPolling();

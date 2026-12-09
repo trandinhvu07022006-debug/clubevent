@@ -66,10 +66,12 @@
     }
 
     /** Bong bóng "đang gõ" (3 chấm) thay cho dòng chữ chờ. */
+    const status = document.getElementById("chat-status");
+
     function addTyping() {
         const div = document.createElement("div");
         div.className = "chat-msg chat-bot chat-typing";
-        div.setAttribute("aria-label", "Đang tra cứu");
+        div.setAttribute("aria-hidden", "true");
         for (let i = 0; i < 3; i++) {
             const dot = document.createElement("span");
             dot.className = "typing-dot";
@@ -95,6 +97,7 @@
         question = (question || "").trim();
         if (!question || busy) return;          // chặn gửi trùng
         setBusy(true);
+        status.textContent = "Đang tra cứu…";
         addMessage(question, "user");
         input.value = "";
         const waiting = addTyping();
@@ -110,6 +113,8 @@
                 const data = await resp.json().catch(function () { return {}; });
                 waiting.remove();
                 addMessage(data.error || "Có lỗi xảy ra khi xử lý yêu cầu.", "bot");
+                status.textContent = "Chưa xử lý được câu hỏi.";
+                window.KMGSound?.play("error");
                 return;
             }
 
@@ -119,6 +124,9 @@
                 waiting.remove();
                 addMessage(data.text || data.error || "Không có kết quả.", "bot",
                            data.links, data.source, data.sources);
+                const completed = Boolean(data.text && !data.error);
+                status.textContent = completed ? "Đã trả lời" : "Chưa nhận được câu trả lời.";
+                window.KMGSound?.play(completed ? "ai_complete" : "warning");
                 return;
             }
 
@@ -126,6 +134,7 @@
             const botBubble = document.createElement("div");
             botBubble.className = "chat-msg chat-bot";
             log.appendChild(botBubble);
+            status.textContent = "Đang nhận câu trả lời…";
 
             const reader = resp.body.getReader();
             const decoder = new TextDecoder();
@@ -210,13 +219,19 @@
                     });
                     botBubble.appendChild(fb);
                 }
-            } else if (!accumulated) {
-                botBubble.textContent = "Không có kết quả.";
+                status.textContent = finalData.error ? "Chưa hoàn thành câu trả lời." : "Đã trả lời";
+                window.KMGSound?.play(finalData.error ? "error" : "ai_complete");
+            } else {
+                if (!accumulated) botBubble.textContent = "Không có kết quả.";
+                status.textContent = "Kết nối bị gián đoạn. Bạn có thể gửi lại câu hỏi.";
+                window.KMGSound?.play("warning");
             }
             log.scrollTop = log.scrollHeight;
         } catch (err) {
             waiting.remove();
             addMessage("Không kết nối được máy chủ. Bạn thử lại nhé.", "bot");
+            status.textContent = navigator.onLine ? "Lỗi kết nối" : "Bạn đang ngoại tuyến";
+            window.KMGSound?.play("error");
         } finally {
             setBusy(false);
             input.focus();

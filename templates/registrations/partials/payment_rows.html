@@ -1,0 +1,38 @@
+{% load ui %}
+{% for g in groups %}
+  <tr data-pending-payment>
+    <td>
+      <span class="checkin-code">{{ g.content }}</span>
+      <div class="text-xs text-muted">
+        {% for t in g.tickets %}{{ t.code }}{% if not forloop.last %}, {% endif %}{% endfor %}
+      </div>
+    </td>
+    <td>
+      <div class="text-truncate" style="max-width: 170px;" title="{{ g.user.full_name }}">{{ g.user.full_name|default:g.user.username }}</div>
+      <small class="text-muted">{{ g.user.mssv|default:"-" }}</small>
+    </td>
+    <td>
+      <div class="text-truncate" style="max-width: 170px;" title="{{ g.event.name }}">{{ g.event.name }}</div>
+      <small class="text-muted">{{ g.ticket_type.name }}</small>
+    </td>
+    <td class="text-center">{{ g.tickets|length }}</td>
+    <td class="text-end fw-semibold">{{ g.total|vnd }}đ</td>
+    <td class="small {% if g.is_expired %}text-danger{% endif %}">
+      {{ g.deadline|date:"H:i d/m" }}
+      {% if g.is_expired %}<br>quá hạn{% endif %}
+    </td>
+    <td class="text-end">
+      <form method="post" data-confirm-payment action="{% url 'registrations:payment_confirm_booking' g.ref %}"
+            data-confirm="Xác nhận đã nhận {{ g.total|vnd }}đ cho {{ g.tickets|length }} vé của giao dịch {{ g.ref }}?"
+            onsubmit="return confirm(this.dataset.confirm)">
+        {% csrf_token %}
+        <input type="hidden" name="q" value="{{ keyword }}">
+        <button class="btn btn-sm btn-success text-nowrap">{% kmg_icon "check" "sm" %} Đã nhận tiền</button>
+      </form>
+    </td>
+  </tr>
+{% empty %}
+  <tr id="payment-empty"><td colspan="7" class="text-center text-muted py-4">
+    {% if keyword %}Không tìm thấy giao dịch nào khớp "{{ keyword }}".{% else %}Không có giao dịch nào chờ xác nhận.{% endif %}
+  </td></tr>
+{% endfor %}

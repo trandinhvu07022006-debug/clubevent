@@ -1,33 +1,102 @@
-{% load ui %}
-<aside id="appSidebar" class="offcanvas offcanvas-start app-drawer" tabindex="-1" aria-labelledby="appMenuTitle">
+{% load ui kmg_navigation %}
+{% kmg_navigation user club_access as nav %}
+<aside id="appSidebar" class="offcanvas-lg offcanvas-start app-drawer" tabindex="-1" aria-labelledby="appMenuTitle">
   <div class="offcanvas-header">
     <h2 id="appMenuTitle" class="offcanvas-title h5">Menu KMG</h2>
-    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Đóng menu"></button>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Đóng menu"></button>
   </div>
-  <div class="offcanvas-body">
-    <h3 class="app-group-label">Lối tắt</h3>
-    {% include "partials/app_shortcuts.html" %}
-    {% if user.is_staff_btc or user.is_admin_role %}
-    <details class="app-menu-group">
-      <summary>Quản lý</summary>
-      <nav class="app-shortcuts" aria-label="Quản lý">
-        {% if user.is_staff_btc and can_assign %}<a href="{% url 'organizing:assign' %}">{% kmg_icon "send" %} Giao việc</a>{% endif %}
-        {% if user.is_staff_btc and can_review %}<a href="{% url 'recruitment:review_list' %}">{% kmg_icon "users" %} Duyệt tuyển thành viên{% if pending_applications_count %}<small class="ms-auto">{{ pending_applications_count }}</small>{% endif %}</a>{% endif %}
-        {% if user.is_staff_btc %}<a href="{% url 'registrations:payment_list' %}">{% kmg_icon "wallet" %} Xác nhận thanh toán{% if pending_tickets_count %}<small class="ms-auto">{{ pending_tickets_count }}</small>{% endif %}</a>{% endif %}
-        {% if user.is_lead %}<a href="{% url 'events:dashboard' %}">{% kmg_icon "sliders" %} Thống kê sự kiện</a>{% endif %}
-        {% if user.is_admin_role %}
-        <a href="{% url 'accounts:user_list' %}">{% kmg_icon "users" %} Tài khoản</a>
-        <a href="{% url 'accounts:audit_log' %}">{% kmg_icon "clipboard-list" %} Nhật ký thao tác</a>
-        {% endif %}
-      </nav>
-    </details>
-    {% endif %}
-    <details class="app-menu-group">
-      <summary>Cài đặt</summary>
-      <div class="app-shortcuts">
-        <a href="{% url 'accounts:password_change' %}">{% kmg_icon "key" %} Đổi mật khẩu</a>
-        <button type="button" class="themeToggleBtn">{% kmg_icon "sun" %} Đổi giao diện sáng/tối</button>
-      </div>
-    </details>
+  <div class="app-rail-header">
+    <span>Điều hướng</span>
+    <button class="app-action" id="sidebarCollapseBtn" type="button" aria-controls="app-menu-links" aria-expanded="true" aria-label="Thu gọn điều hướng">
+      {% kmg_icon "arrow-left" "sm" %}
+    </button>
+  </div>
+  <div class="offcanvas-body" id="app-menu-links">
+    <nav class="app-menu-nav" aria-label="Menu đầy đủ">
+      <a class="app-menu-home" href="{% url 'pages:dashboard' %}"{% if rm.view_name == 'pages:dashboard' %} aria-current="page"{% endif %}>{% kmg_icon "home" %} Tổng quan</a>
+      <details class="app-menu-group"{% if rm.namespace == 'events' or rm.namespace == 'registrations' or rm.namespace == 'feedback' %} open{% endif %}>
+        <summary>{% kmg_icon "calendar" %} Sự kiện và Vé</summary>
+        <div class="app-shortcuts">
+          <a href="{% url 'events:list' %}"{% if rm.view_name == 'events:list' %} aria-current="page"{% endif %}>Danh sách show</a>
+          <a href="{% url 'events:calendar' %}"{% if rm.view_name == 'events:calendar' %} aria-current="page"{% endif %}>Lịch sự kiện</a>
+          <a href="{% url 'registrations:my_tickets' %}"{% if rm.view_name == 'registrations:my_tickets' %} aria-current="page"{% endif %}>Vé của tôi</a>
+          {% if nav.legacy_access and user.is_lead %}
+          <a href="{% url 'events:create' %}"{% if rm.view_name == 'events:create' %} aria-current="page"{% endif %}>Tạo show</a>
+          <a href="{% url 'events:dashboard' %}"{% if rm.view_name == 'events:dashboard' %} aria-current="page"{% endif %}>Quản lý và thống kê show</a>
+          {% endif %}
+          {% if nav.legacy_access and user.is_staff_btc %}
+          <a href="{% url 'registrations:payment_list' %}"{% if rm.view_name == 'registrations:payment_list' %} aria-current="page"{% endif %}>Xác nhận thanh toán{% if pending_tickets_count %}<small class="ms-auto">{{ pending_tickets_count }}</small>{% endif %}</a>
+          {% endif %}
+        </div>
+      </details>
+      <details class="app-menu-group"{% if rm.namespace == 'organization' or rm.namespace == 'organizing' or rm.namespace == 'operations' or rm.namespace == 'recruitment' or rm.view_name == 'programs:document_vault' or rm.view_name == 'programs:document_detail' or rm.view_name == 'programs:proposal_hub' or rm.view_name == 'programs:proposal_detail' %} open{% endif %}>
+        <summary>{% kmg_icon "users" %} Không gian CLB</summary>
+        <div class="app-shortcuts">
+          {% if club_access %}<a href="{% url 'organization:workspace_home' %}"{% if rm.view_name == 'organization:workspace_home' %} aria-current="page"{% endif %}>Không gian làm việc</a>{% endif %}
+          {% if nav.legacy_access and user.is_club_member %}<a href="{% url 'organizing:department_list' %}"{% if rm.view_name == 'organizing:department_list' %} aria-current="page"{% endif %}>Các Ban</a>{% endif %}
+          {% if nav.internal_events %}<a href="{% url 'operations:event_hub' %}"{% if rm.view_name == 'operations:event_hub' %} aria-current="page"{% endif %}>Sự kiện nội bộ</a>{% endif %}
+          {% if nav.tasks %}<a href="{% url 'operations:task_list' %}"{% if rm.view_name == 'operations:task_list' %} aria-current="page"{% endif %}>Công việc CLB</a>{% endif %}
+          {% if nav.legacy_access and user.is_staff_btc %}
+          <a href="{% url 'organizing:my_tasks' %}"{% if rm.view_name == 'organizing:my_tasks' %} aria-current="page"{% endif %}>Công việc BTC</a>
+          {% if can_assign %}<a href="{% url 'organizing:assign' %}"{% if rm.view_name == 'organizing:assign' %} aria-current="page"{% endif %}>Giao việc BTC</a>{% endif %}
+          {% endif %}
+          {% if club_access %}
+          <a href="{% url 'programs:document_vault' %}"{% if rm.view_name == 'programs:document_vault' %} aria-current="page"{% endif %}>Kho tài liệu</a>
+          <a href="{% url 'programs:proposal_hub' %}"{% if rm.view_name == 'programs:proposal_hub' %} aria-current="page"{% endif %}>Đề xuất</a>
+          {% endif %}
+          <a href="{% url 'recruitment:home' %}"{% if rm.view_name == 'recruitment:home' %} aria-current="page"{% endif %}>{% if user.is_club_member %}Tuyển thành viên{% else %}Ứng tuyển thành viên{% if recruit_open %}<small class="ms-auto" aria-label="Đợt tuyển đang mở">Mở</small>{% endif %}{% endif %}</a>
+          {% if not user.is_club_member %}<a href="{% url 'accounts:membership_status' %}">Trạng thái thành viên</a>{% endif %}
+          <a href="{% url 'pages:about' %}"{% if rm.view_name == 'pages:about' %} aria-current="page"{% endif %}>Giới thiệu CLB</a>
+        </div>
+      </details>
+      {% if club_access %}
+      <details class="app-menu-group"{% if rm.view_name == 'programs:training_practice_hub' or rm.view_name == 'social:music_hub' or rm.view_name == 'social:playlist_detail' %} open{% endif %}>
+        <summary>{% kmg_icon "music" %} Đào tạo và Âm nhạc</summary>
+        <div class="app-shortcuts">
+          <a href="{% url 'programs:training_practice_hub' %}"{% if rm.view_name == 'programs:training_practice_hub' %} aria-current="page"{% endif %}>Lịch tập, đào tạo và kỹ năng</a>
+          <a href="{% url 'social:music_hub' %}"{% if rm.view_name == 'social:music_hub' %} aria-current="page"{% endif %}>Góc âm nhạc</a>
+        </div>
+      </details>
+      {% endif %}
+      <details class="app-menu-group"{% if rm.namespace == 'aiassist' %} open{% endif %}>
+        <summary>{% kmg_icon "sparkles" %} KMG AI</summary>
+        <div class="app-shortcuts">
+          <a href="{% url 'aiassist:chat' %}"{% if rm.view_name == 'aiassist:chat' %} aria-current="page"{% endif %}>Trò chuyện với KMG AI</a>
+          {% if nav.music_coach %}<a href="{% url 'aiassist:music_coach' %}"{% if rm.view_name == 'aiassist:music_coach' %} aria-current="page"{% endif %}>Phòng luyện đàn</a>{% endif %}
+          {% if nav.studio %}<a href="{% url 'aiassist:studio' %}"{% if rm.view_name == 'aiassist:studio' %} aria-current="page"{% endif %}>AI Studio</a>{% endif %}
+          {% if nav.research %}<a href="{% url 'aiassist:research_demo' %}"{% if rm.view_name == 'aiassist:research_demo' %} aria-current="page"{% endif %}>Phòng nghiên cứu</a>{% endif %}
+        </div>
+      </details>
+      <details class="app-menu-group"{% if rm.namespace == 'notifications' or rm.namespace == 'social' %} open{% endif %}>
+        <summary>{% kmg_icon "message" %} Cộng đồng</summary>
+        <div class="app-shortcuts">
+          {% if club_access %}
+          <a href="{% url 'social:feed' %}"{% if rm.view_name == 'social:feed' %} aria-current="page"{% endif %}>Bảng tin nội bộ</a>
+          <a href="{% url 'social:messaging_inbox' %}"{% if rm.view_name == 'social:messaging_inbox' %} aria-current="page"{% endif %}>Tin nhắn</a>
+          {% endif %}
+          <a href="{% url 'notifications:list' %}"{% if rm.view_name == 'notifications:list' %} aria-current="page"{% endif %}>Thông báo</a>
+        </div>
+      </details>
+      {% if club_access or nav.legacy_access and user.is_staff_btc %}
+      <details class="app-menu-group"{% if rm.view_name == 'organization:governance_center' or rm.view_name == 'organization:advisor_overview' or rm.namespace == 'finance' or rm.namespace == 'evaluations' or rm.namespace == 'accounts' or rm.view_name == 'recruitment:review_list' %} open{% endif %}>
+        <summary>{% kmg_icon "sliders" %} Quản lý</summary>
+        <div class="app-shortcuts">
+          {% if nav.governance %}<a href="{% url 'organization:governance_center' %}"{% if rm.view_name == 'organization:governance_center' %} aria-current="page"{% endif %}>Quản trị tổ chức</a>{% endif %}
+          {% if nav.advisor %}<a href="{% url 'organization:advisor_overview' %}"{% if rm.view_name == 'organization:advisor_overview' %} aria-current="page"{% endif %}>Cổng giám sát</a>{% endif %}
+          {% if club_access %}
+          <a href="{% url 'finance:hub' %}"{% if rm.view_name == 'finance:hub' %} aria-current="page"{% endif %}>Tài chính</a>
+          <a href="{% url 'evaluations:hub' %}"{% if rm.view_name == 'evaluations:hub' %} aria-current="page"{% endif %}>Đánh giá</a>
+          {% endif %}
+          {% if nav.legacy_access and user.is_staff_btc and can_review %}
+          <a href="{% url 'recruitment:review_list' %}"{% if rm.view_name == 'recruitment:review_list' %} aria-current="page"{% endif %}>Duyệt tuyển thành viên{% if pending_applications_count %}<small class="ms-auto">{{ pending_applications_count }}</small>{% endif %}</a>
+          {% endif %}
+          {% if nav.legacy_access and user.is_admin_role %}
+          <a href="{% url 'accounts:user_list' %}"{% if rm.view_name == 'accounts:user_list' %} aria-current="page"{% endif %}>Tài khoản và phân quyền</a>
+          <a href="{% url 'accounts:audit_log' %}"{% if rm.view_name == 'accounts:audit_log' %} aria-current="page"{% endif %}>Nhật ký thao tác</a>
+          {% endif %}
+        </div>
+      </details>
+      {% endif %}
+    </nav>
   </div>
 </aside>

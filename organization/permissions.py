@@ -705,11 +705,9 @@ class PermissionEngine:
             )
 
     @classmethod
-    def summarize_actor_context(cls, user) -> dict:
-        """Tổng hợp toàn bộ tư cách, chức vụ, ban và quyền hiệu lực để hiển thị UI & `/api/v1/auth/me/`."""
-        appointments = cls.get_active_appointments(user)
-        grants = cls.get_active_grants(user)
-        cm = user.club_membership_record if getattr(user, "is_authenticated", False) else None
+    def preload_actor_permissions(cls, user) -> dict:
+        """Load the same effective permissions once for several checks in one request."""
+        authenticated = getattr(user, "is_authenticated", False) and user.pk
         dept_memberships = (
             list(
                 DepartmentMembership.objects.select_related("department").filter(
@@ -718,15 +716,24 @@ class PermissionEngine:
                     department__is_active=True,
                 )
             )
-            if getattr(user, "is_authenticated", False) and user.pk
-            else []
+            if authenticated else []
         )
-        preloaded = {
-            "cm": cm,
-            "appointments": appointments,
-            "grants": grants,
+        return {
+            "cm": user.club_membership_record if authenticated else None,
+            "appointments": cls.get_active_appointments(user),
+            "grants": cls.get_active_grants(user),
             "active_dept_ids": {dm.department_id for dm in dept_memberships},
+            "department_memberships": dept_memberships,
         }
+
+    @classmethod
+    def summarize_actor_context(cls, user, *, _preloaded=None) -> dict:
+        """Tổng hợp toàn bộ tư cách, chức vụ, ban và quyền hiệu lực để hiển thị UI & `/api/v1/auth/me/`."""
+        preloaded = _preloaded if _preloaded is not None else cls.preload_actor_permissions(user)
+        appointments = preloaded["appointments"]
+        grants = preloaded["grants"]
+        cm = preloaded["cm"]
+        dept_memberships = preloaded["department_memberships"]
         return {
             "club_status": cm.status if cm else "GUEST",
             "member_code": cm.member_code if cm else None,

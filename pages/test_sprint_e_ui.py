@@ -1,7 +1,7 @@
 """Sprint E UI tests: role-based navigation, KMG Soft Icons 1.0, i18n, Light/Dark & legacy/new unification."""
 from __future__ import annotations
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import AccountStatus, Role, User
@@ -75,7 +75,7 @@ class SprintEProductUITests(TestCase):
         self.assertEqual(html.count('class="app-tab"'), 5)
         for label in ("Trang chủ", "Câu lạc bộ", "Âm nhạc", "Sự kiện", "KMG AI"):
             self.assertIn(label, html)
-        self.assertIn('aria-label="Lối tắt cá nhân"', html)
+        self.assertIn('aria-label="Menu đầy đủ"', html)
         self.assertIn('aria-current="page"', html)
         self.assertNotIn(reverse("accounts:user_list"), html)
         self.assertNotIn(reverse("aiassist:studio"), html)
@@ -141,3 +141,20 @@ class SprintEProductUITests(TestCase):
         self.assertNotIn("LLMOps", studio_html)
         self.assertNotIn("modun", studio_html.lower())
         self.assertNotIn("Eval Suite", studio_html)
+
+    @override_settings(MUSIC_COACH_RESEARCH_ENABLED=True, KMG_ENV="test")
+    def test_studio_navigation_matches_backend_for_non_legacy_leadership(self):
+        chair = self.lead
+        chair.role = Role.MEMBER
+        chair.save(update_fields=["role"])
+        self.assertFalse(chair.is_lead)
+        self.client.force_login(chair)
+        dashboard = self.client.get(reverse("pages:dashboard"))
+        self.assertContains(dashboard, reverse("aiassist:studio"))
+        self.assertContains(dashboard, reverse("aiassist:research_demo"))
+        self.assertNotContains(dashboard, reverse("events:create"))
+        self.assertEqual(self.client.get(reverse("aiassist:studio")).status_code, 200)
+
+        with self.settings(KMG_ENV="production"):
+            self.assertNotContains(self.client.get(reverse("pages:dashboard")), reverse("aiassist:research_demo"))
+            self.assertEqual(self.client.get(reverse("aiassist:research_demo")).status_code, 404)

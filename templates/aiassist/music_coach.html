@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}KMG Music Coach{% endblock %}
 {% block content %}
-<section class="container py-3" id="music-coach" data-endpoint="{% url 'aiassist:music_coach_analyze' %}">
+<section class="container py-3" id="music-coach" data-sound-quiet data-endpoint="{% url 'aiassist:music_coach_analyze' %}">
   <a href="{% url 'aiassist:chat' %}" class="text-decoration-none">← Trợ lý KMG</a>
   <header class="my-3"><h1 class="h3">KMG Music Coach</h1><p class="text-body-secondary">Phòng thử nghiệm CV · Kiểm tra vị trí bấm hợp âm cơ bản</p></header>
   <div class="alert alert-secondary">Chỉ phân tích ảnh bạn chủ động gửi đến máy chủ KMG. Không ghi video, không lưu ảnh trong module, không gửi dịch vụ AI bên ngoài. Kết quả vị trí 2D chưa xác nhận dây được bấm hay âm thanh đúng.</div>

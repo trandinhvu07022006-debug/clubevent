@@ -7,7 +7,7 @@ from django import forms
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import Case, Count, IntegerField, Q, Value, When
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -501,20 +501,40 @@ def department_delete(request, slug):
 def task_set_status(request, pk):
     """F3.4 - Cập nhật tiến độ. Chỉ người phụ trách hoặc Trưởng BTC được đổi."""
     task = get_object_or_404(Task, pk=pk)
+    wants_json = request.headers.get("Accept") == "application/json"
 
     if not task.can_be_edited_by(request.user):
+        if wants_json:
+            return JsonResponse({"error": "Bạn không phụ trách công việc này."}, status=403)
         messages.error(request, "Bạn không phụ trách công việc này.")
         return redirect("organizing:my_tasks")
 
     new_status = request.POST.get("status", "")
     if new_status not in TaskStatus.values:
+        if wants_json:
+            return JsonResponse({"error": "Trạng thái không hợp lệ."}, status=400)
         messages.error(request, "Trạng thái không hợp lệ.")
         return redirect("organizing:my_tasks")
 
     task.note = request.POST.get("note", task.note)[:255]
     task.mark(new_status)
-    messages.success(request,
-                     f"'{task.title}' -> {task.get_status_display()}.")
+    message = f"'{task.title}' → {task.get_status_display()}."
+    if wants_json:
+        counts = None
+        column_order = []
+        if task.event_id:
+            counts = task.event.tasks.aggregate(
+                total=Count("pk"),
+                done=Count("pk", filter=Q(status=TaskStatus.DONE)),
+                overdue=Count("pk", filter=Q(deadline__lt=timezone.now()) & ~Q(status=TaskStatus.DONE)),
+            )
+            counts["percent"] = round(100 * counts["done"] / counts["total"]) if counts["total"] else 0
+            column_order = list(task.event.tasks.filter(status=task.status).values_list("pk", flat=True))
+        return JsonResponse({
+            "status": task.status, "message": message, "counts": counts,
+            "is_overdue": task.is_overdue, "column_order": column_order,
+        })
+    messages.success(request, message)
     # Chỉ quay về trang nội bộ - chặn open redirect qua tham số next
     nxt = request.POST.get("next", "")
     if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):

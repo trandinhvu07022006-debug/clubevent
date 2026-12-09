@@ -5,28 +5,38 @@
 {% block content %}
 <style>
   .chat-container {
-    height: calc(100vh - 200px);
-    min-height: 500px;
+    height: clamp(26rem, calc(100dvh - 14rem), 49rem);
+    min-width: 0;
     display: flex;
     flex-direction: column;
     border: 1px solid var(--app-border);
     border-radius: 1rem;
     overflow: hidden;
     background: var(--app-surface);
-    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    box-shadow: var(--kmg-shadow-raised);
   }
   .chat-footer {
-    padding: 1rem;
+    padding: var(--kmg-space-12);
+    flex: none;
     background: var(--app-surface);
     border-top: 1px solid var(--app-border);
   }
   /* Câu hỏi mẫu. KHÔNG dùng tên .chip: app.css đã có .chip (bộ lọc danh mục)
      với nền/chiều cao riêng -> hai luật đè nhau làm nút méo. */
-  .chat-suggest { border-radius: 20px; white-space: nowrap; }
+  .chat-suggest { min-height: 44px; border-radius: var(--kmg-radius-md); text-align: start; }
+  .chat-log { min-height: 0; flex: 1; overflow-wrap: anywhere; }
+  #chat-suggestions {
+    display: flex;
+    gap: var(--kmg-space-8);
+    overflow-x: auto;
+    margin: var(--kmg-space-8) 0;
+    overscroll-behavior-inline: contain;
+  }
+  #chat-suggestions > button { flex: 0 0 auto; max-width: 15rem; white-space: normal; }
   .chat-suggest:hover:not(:disabled) { background: var(--brand); color: #fff; border-color: var(--brand); }
   /* Nút gửi tròn trong ô nhập (thay cho inline style) */
   .chat-send-btn {
-    width: 40px; height: 40px; padding: 0;
+    width: 44px; height: 44px; padding: 0;
     display: flex; align-items: center; justify-content: center;
   }
   /* Thiết bị cảm ứng: nới lên 44px cho đúng chuẩn Apple HIG / WCAG 2.5.5.
@@ -44,7 +54,7 @@
     background: var(--bs-gray-500);
     border-radius: 50%;
     margin: 0 2px;
-    animation: typing 1.4s infinite ease-in-out both;
+    animation: typing .8s 2 ease-in-out both;
   }
   .typing-dot:nth-child(1) { animation-delay: -0.32s; }
   .typing-dot:nth-child(2) { animation-delay: -0.16s; }
@@ -55,7 +65,7 @@
 </style>
 
 <div class="row justify-content-center">
-  <div class="col-lg-8">
+  <div class="col-xl-10">
     <header class="studio-header">
       <div>
         <h1>KMG AI</h1>
@@ -80,12 +90,13 @@
           </button>
         </div>
       </div>
-      <div class="chat-log" id="chat-log" aria-live="polite">
+      <div class="chat-log" id="chat-log" role="log" aria-label="Tin nhắn KMG AI" tabindex="0">
         <div class="chat-msg chat-bot">{% kmg_icon "music" size="sm" css_class="text-primary" %} Chào bạn! Bạn muốn tìm lịch tập, xem thông tin sự kiện hay lên lộ trình luyện nhạc?</div>
       </div>
 
       <div class="chat-footer">
-        <div class="d-flex flex-wrap gap-2 mb-3" id="chat-suggestions">
+        <p id="chat-status" class="small text-body-secondary mb-1" role="status">Sẵn sàng</p>
+        <div id="chat-suggestions" aria-label="Câu hỏi gợi ý">
           {% for s in suggestions %}
             <button type="button" class="btn btn-sm btn-outline-secondary chat-suggest shadow-sm" data-question="{{ s }}">{{ s }}</button>
           {% endfor %}
@@ -93,8 +104,9 @@
         
         <form id="chat-form" class="position-relative" data-api="{% url 'aiassist:chat_api' %}" data-stream-api="{% url 'aiassist:chat_stream_api' %}" data-feedback-api="{% url 'aiassist:chat_feedback_api' %}">
           {% csrf_token %}
+          <label class="visually-hidden" for="chat-input">Câu hỏi của bạn</label>
           <input id="chat-input" class="form-control form-control-lg rounded-pill pe-5 shadow-sm bg-body" autocomplete="off" placeholder="Nhập câu hỏi của bạn..." maxlength="500" required>
-          <button type="submit" class="btn btn-primary rounded-circle position-absolute top-50 end-0 translate-middle-y me-1 shadow-sm chat-send-btn" aria-label="Gửi câu hỏi">
+          <button type="submit" class="btn btn-primary rounded-circle position-absolute top-50 end-0 translate-middle-y me-1 shadow-sm chat-send-btn" aria-label="Gửi câu hỏi" data-sound="press">
             {% kmg_icon "send" size="sm" %}
           </button>
         </form>

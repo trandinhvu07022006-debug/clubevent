@@ -1,7 +1,7 @@
 {% load ui %}
-<div class="task-card {% if task.is_overdue %}task-overdue{% elif task.status == 'DONE' %}task-done{% elif task.status == 'DOING' %}task-doing{% else %}task-todo{% endif %}">
+<div data-task-id="{{ task.pk }}" data-task-status="{{ task.status }}" class="task-card {% if task.is_overdue %}task-overdue{% elif task.status == 'DONE' %}task-done{% elif task.status == 'DOING' %}task-doing{% else %}task-todo{% endif %}">
   <div class="d-flex justify-content-between align-items-start mb-2">
-    <h6 class="mb-0 fw-bold">{{ task.title }}</h6>
+    <h3 class="h6 mb-0 fw-bold">{{ task.title }}</h3>
     {% if task.priority == 'URGENT' %}
       <span class="badge bg-danger ms-2">Gấp</span>
     {% elif task.priority == 'HIGH' %}
@@ -32,7 +32,7 @@
   {% if task.deadline %}
     <div class="small mb-2 {% if task.is_overdue %}text-danger fw-bold{% else %}text-muted{% endif %}">
       {% kmg_icon "clock" "sm" %} Hạn: {{ task.deadline|date:"H:i d/m" }}
-      {% if task.is_overdue %}<span class="badge bg-danger ms-1">Quá hạn</span>{% endif %}
+      <span data-task-overdue class="badge bg-danger ms-1"{% if not task.is_overdue %} hidden{% endif %}>Quá hạn</span>
     </div>
   {% endif %}
 
@@ -46,24 +46,23 @@
 
   <hr class="my-2 opacity-10">
 
-  <div class="d-flex justify-content-between align-items-center">
-    <form method="post" action="{% url 'organizing:set_status' task.pk %}" class="d-flex gap-1 mb-0">
+  <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+    <form method="post" action="{% url 'organizing:set_status' task.pk %}" class="d-flex gap-1 mb-0" data-kanban-move>
       {% csrf_token %}
       <input type="hidden" name="next" value="{% url 'organizing:board' event.pk %}">
-      <select name="status" class="form-select form-select-sm border-0 bg-light-subtle task-status-select" onchange="this.form.submit()">
+      <select name="status" class="form-select form-select-sm border-0 bg-light-subtle task-status-select" aria-label="Trạng thái công việc {{ task.title }}">
         <option value="TODO" {% if task.status == 'TODO' %}selected{% endif %}>Chưa làm</option>
         <option value="DOING" {% if task.status == 'DOING' %}selected{% endif %}>Đang làm</option>
         <option value="DONE" {% if task.status == 'DONE' %}selected{% endif %}>Hoàn thành</option>
       </select>
+      <button class="btn btn-sm btn-outline-primary" type="submit">Lưu</button>
     </form>
     <div>
       <a href="{% url 'organizing:update' task.pk %}" class="btn btn-sm btn-outline-secondary px-2 border-0" title="Sửa">{% kmg_icon "edit" "sm" %}</a>
-      {% if task.status != 'DONE' %}
-        <form method="post" action="{% url 'organizing:delete' task.pk %}" class="d-inline" onsubmit="return confirm('Bạn có chắc muốn xoá việc này?');">
-          {% csrf_token %}
-          <button class="btn btn-sm btn-outline-danger px-2 border-0" title="Xoá">{% kmg_icon "trash" "sm" %}</button>
-        </form>
-      {% endif %}
+      <form method="post" action="{% url 'organizing:delete' task.pk %}" class="d-inline" data-kanban-delete{% if task.status == 'DONE' %} hidden{% endif %} onsubmit="return confirm('Bạn có chắc muốn xoá việc này?');">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-outline-danger px-2 border-0" title="Xoá">{% kmg_icon "trash" "sm" %}</button>
+      </form>
     </div>
   </div>
 </div>

@@ -103,3 +103,10 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 - Shell có tối đa năm mục chính, lối tắt Trang chủ theo ngữ cảnh và một dãy điều hướng công cụ nghiên cứu. Mẫu thực nghiệm, endpoint và cổng bảo mật dùng lại từ baseline.
 - Full SQLite 795 ca với 21 skip. MySQL QA 69 ca với 1 skip. Playwright audit 312 lượt và ma trận bổ sung 264 lượt đều có 0 lỗi giao diện nghiêm trọng, 0 tràn ngang. Cặp ảnh trước/sau đóng gói cục bộ.
 - Bàn giao trên nhánh riêng, chờ phê duyệt push. [Báo cáo kiểm thử](ui-ux-redesign/REGRESSION_REPORT.md) · [Ảnh trước/sau](ui-ux-redesign/BEFORE_AFTER.md)
+
+### Bàn giao KMG Experience 2.0
+
+- Ngày 09/12/2026. Worktree `D:/clubevent/kmg-experience-2.0`, nhánh `feature/kmg-experience-2.0`, nền `092898f`. Đã giải phóng khóa.
+- Rail, offcanvas, truy cập AI Studio/Research theo PermissionEngine, giảm chuyển động, Web Audio và xác nhận thật ở AI/Vé/Kanban/QR. Audit MySQL chỉ đọc và không có migration mới.
+- Toàn bộ Django 798 ca trên mỗi backend cách ly, SQLite 21 skip, MySQL 4 skip. Hồi quy sau review 68 ca trên mỗi backend, Playwright 440 lượt và ma trận bổ sung 836 lượt. AI offline và DSP WAV đạt.
+- Bản bàn giao local, lệnh push chờ chủ dự án. Chưa có xác nhận Redis, Firefox/WebKit, thiết bị thật hay Core Web Vitals ngoài thực địa. [Báo cáo bàn giao](ui-ux-refresh/FINAL_ACCEPTANCE_REPORT.md)

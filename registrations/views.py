@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
@@ -259,14 +260,32 @@ def payment_list(request):
 @staff_required
 def payment_confirm_booking(request, ref):
     """F4.7 - Xác nhận cả nhóm vé cùng mã giao dịch."""
+    keyword = request.POST.get("q", "")
+    wants_json = request.headers.get("Accept") == "application/json"
     try:
         tickets = confirm_booking(request.user, ref)
-        messages.success(request,
-                         f"Đã xác nhận {len(tickets)} vé của giao dịch {ref}.")
-    except BookingError as e:
-        messages.error(request, str(e))
+    except BookingError as exc:
+        if wants_json:
+            return JsonResponse({"error": str(exc)}, status=400)
+        messages.error(request, str(exc))
+    else:
+        message = f"Đã xác nhận {len(tickets)} vé của giao dịch {ref}."
+        if wants_json:
+            groups = pending_bookings(keyword.strip())
+            return JsonResponse({
+                "confirmed": True,
+                "message": message,
+                "groups": len(groups),
+                "tickets": sum(len(group["tickets"]) for group in groups),
+                "amount": sum(group["total"] for group in groups),
+                "rows_html": render_to_string(
+                    "registrations/partials/payment_rows.html",
+                    {"groups": groups, "keyword": keyword},
+                    request=request,
+                ),
+            })
+        messages.success(request, message)
     # Giữ lại từ khoá tìm kiếm để BTC xác nhận tiếp các giao dịch khác
-    keyword = request.POST.get("q", "")
     url = reverse("registrations:payment_list")
     return redirect(f"{url}?{urlencode({'q': keyword})}" if keyword else url)
 

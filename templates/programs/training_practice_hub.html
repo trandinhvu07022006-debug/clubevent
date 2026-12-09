@@ -23,7 +23,7 @@
 <!-- PHẦN 1: KHÓA ĐÀO TẠO CHUYÊN MÔN -->
 <div class="row g-4 mb-5">
   <div class="{% if manage_training_depts and not is_advisor %}col-xl-8{% else %}col-12{% endif %}">
-    <div class="kmg-card p-4">
+    <div class="kmg-card p-3 p-md-4">
       <h2 class="h5 fw-bold mb-3"><i class="bi bi-mortarboard me-2"></i>Các Khóa / Buổi Đào tạo ({{ courses|length }})</h2>
       {% if courses %}
       <div class="vstack gap-3">
@@ -107,7 +107,7 @@
 
   {% if manage_training_depts and not is_advisor %}
   <div class="col-xl-4">
-    <div class="kmg-card p-4">
+    <div class="kmg-card p-3 p-md-4">
       <h2 class="h5 fw-bold mb-3">{% kmg_icon "plus" "sm" "me-2 text-primary" %}Mở Khóa Đào tạo mới</h2>
       <form method="post" class="row g-2">
         {% csrf_token %}
@@ -173,8 +173,8 @@
 <!-- PHẦN 2: LỊCH TẬP LUYỆN BAND / REHEARSAL (`BE-04`) -->
 <div class="row g-4">
   <div class="{% if manage_training_depts and not is_advisor %}col-xl-8{% else %}col-12{% endif %}">
-    <div class="kmg-card p-4">
-      <h2 class="h5 fw-bold mb-3">{% kmg_icon "calendar" "sm" "me-2" %}Lịch Tập luyện Band / Rehearsal ({{ sessions|length }})</h2>
+    <div class="kmg-card p-3 p-md-4">
+      <h2 class="h5 fw-bold mb-3">{% kmg_icon "calendar" "sm" "me-2" %}Lịch tập Band ({{ sessions|length }})</h2>
       {% if sessions %}
       <div class="vstack gap-3">
         {% for item in sessions %}
@@ -186,7 +186,7 @@
                 <span class="badge text-bg-light border">{{ s.department.name }}</span>
                 <span class="badge text-bg-secondary">{{ s.get_status_display }}</span>
                 {% if s.club_event %}
-                  <span class="badge text-bg-info">Chuẩn bị: {{ s.club_event.event.name }}</span>
+                  <span class="badge text-bg-info text-wrap text-start">Chuẩn bị: {{ s.club_event.event.name }}</span>
                 {% endif %}
               </div>
               <h3 class="h6 fw-bold mb-1">{{ s.title }}</h3>
@@ -222,7 +222,7 @@
           {% if item.participants %}
           <div class="d-flex flex-wrap gap-2 mt-2">
             {% for part in item.participants %}
-              <span class="badge text-bg-light border small">
+              <span class="badge text-bg-light border small text-wrap text-start">
                 {{ part.user.public_name }} ({{ part.assigned_role }}) · {{ part.get_response_status_display }}
               </span>
             {% endfor %}
@@ -240,7 +240,7 @@
 
   {% if manage_training_depts and not is_advisor %}
   <div class="col-xl-4">
-    <div class="kmg-card p-4">
+    <div class="kmg-card p-3 p-md-4">
       <h2 class="h5 fw-bold mb-3">{% kmg_icon "mic" "sm" "me-2 text-primary" %}Lên lịch Tập luyện Band</h2>
       <form method="post" class="row g-2">
         {% csrf_token %}

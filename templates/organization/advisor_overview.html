@@ -129,10 +129,10 @@
 {# Phase 5: Quỹ CLB & Vinh danh Thành viên #}
 {% if fund_summary %}
 <div class="row g-3 mb-4">
-  <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Quỹ CLB (đã ghi sổ)</div><div class="h4 fw-bold mb-0">{{ fund_summary.net_club_balance|vnd }}đ</div></div></div>
-  <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Thu quỹ đã ghi sổ</div><div class="h4 fw-bold text-success mb-0">{{ fund_summary.confirmed_income|vnd }}đ</div></div></div>
-  <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Chi quỹ đã ghi sổ</div><div class="h4 fw-bold text-danger mb-0">{{ fund_summary.confirmed_expense|vnd }}đ</div></div></div>
-  <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Phiếu quỹ chờ duyệt</div><div class="h4 fw-bold text-warning mb-0">{{ fund_summary.pending_count }}</div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Quỹ CLB (đã ghi sổ)</div><div class="h4 fw-bold text-break mb-0">{{ fund_summary.net_club_balance|vnd }}đ</div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Thu quỹ đã ghi sổ</div><div class="h4 fw-bold text-break text-success mb-0">{{ fund_summary.confirmed_income|vnd }}đ</div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Chi quỹ đã ghi sổ</div><div class="h4 fw-bold text-break text-danger mb-0">{{ fund_summary.confirmed_expense|vnd }}đ</div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Phiếu quỹ chờ duyệt</div><div class="h4 fw-bold text-break text-warning mb-0">{{ fund_summary.pending_count }}</div></div></div>
 </div>
 {% endif %}
 

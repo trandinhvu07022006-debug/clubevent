@@ -17,9 +17,13 @@ from playwright.sync_api import Browser, BrowserContext, Page, sync_playwright
 VIEWPORTS_FULL: tuple[tuple[int, int], ...] = (
     (320, 640),
     (360, 740),
+    (375, 812),
     (390, 844),
+    (430, 932),
+    (640, 360),
     (768, 1024),
     (1024, 768),
+    (1280, 800),
     (1366, 900),
     (1440, 900),
     (1920, 1080),
@@ -59,8 +63,12 @@ def _login_user(page: Page, base_url: str, username: str, password: str) -> None
     page.goto(f"{base_url}/taikhoan/dangnhap/", wait_until="networkidle")
     page.fill('input[name="username"]', username)
     page.fill('input[name="password"]', password)
-    with page.expect_navigation(wait_until="networkidle"):
+    with page.expect_navigation(wait_until="networkidle") as navigation:
         page.click('form[method="post"] button[type="submit"], form[method="post"] button.btn-primary')
+    response = navigation.value
+    assert response and response.ok and "/taikhoan/dangnhap/" not in page.url, (
+        f"Could not authenticate role {username}, status {response.status if response else 'unknown'}"
+    )
 
 
 def _set_theme(page: Page, theme: str) -> None:
@@ -292,13 +300,14 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     collapse = page_mob.locator("#sidebarCollapseBtn")
     collapse.click()
     assert collapse.get_attribute("aria-expanded") == "false"
-    first_shortcut = page_mob.locator("#home-shortcut-links a").first
-    page_mob.keyboard.press("Tab")
-    assert first_shortcut.get_attribute("title")
-    assert first_shortcut.evaluate("(link) => document.activeElement === link && link.matches(':focus-visible')")
-    collapse.click()
+    assert not page_mob.locator("#app-menu-links").is_visible()
+    assert collapse.evaluate("(button) => document.activeElement === button")
+    collapse.press("Enter")
     assert collapse.get_attribute("aria-expanded") == "true"
-    notes.append("Desktop shortcut rail collapses while keeping keyboard focus and link labels.")
+    page_mob.keyboard.press("Tab")
+    first_link = page_mob.get_by_role("navigation", name="Menu đầy đủ").get_by_role("link").first
+    assert first_link.evaluate("(link) => document.activeElement === link && link.matches(':focus-visible')")
+    notes.append("Desktop navigation collapses and restores keyboard navigation.")
     ctx_mob.close()
 
     # 3. UT-08: Delegated Deputy Head access check

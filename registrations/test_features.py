@@ -170,6 +170,26 @@ class BookingRefTests(Base):
         self.assertEqual(r.status_code, 302)
         self.assertEqual(Ticket.objects.filter(status=TicketStatus.CONFIRMED).count(), 2)
 
+    def test_payment_confirmation_json_reports_only_saved_booking(self):
+        tickets = self.book(self.a, self.paid, 2)
+        url = reverse("registrations:payment_confirm_booking", args=[tickets[0].booking_ref])
+        self.client.force_login(self.staff)
+        response = self.client.post(url, HTTP_ACCEPT="application/json")
+        self.assertEqual(response.status_code, 200)
+        self.assertIs(response.json()["confirmed"], True)
+        self.assertEqual(response.json()["tickets"], 0)
+        self.assertIn("Đã xác nhận 2 vé", response.json()["message"])
+        self.assertIn('id="payment-empty"', response.json()["rows_html"])
+        self.assertNotIn(tickets[0].booking_ref, response.json()["rows_html"])
+        self.assertEqual(
+            set(Ticket.objects.filter(pk__in=[ticket.pk for ticket in tickets]).values_list("status", flat=True)),
+            {TicketStatus.CONFIRMED},
+        )
+
+        repeat = self.client.post(url, HTTP_ACCEPT="application/json")
+        self.assertEqual(repeat.status_code, 400)
+        self.assertIn("error", repeat.json())
+
     def test_member_cannot_confirm_booking(self):
         t = self.book(self.a, self.paid, 1)
         self.client.force_login(self.b)

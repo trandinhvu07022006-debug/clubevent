@@ -1,0 +1,64 @@
+/* Shared motion and controls. Keep camera, canvas and analysis coordinates static. */
+:where(.btn, .app-action, .app-menu-home, .app-shortcuts a, .app-menu-nav summary) {
+  transition: background-color var(--kmg-motion-panel), color var(--kmg-motion-panel),
+    border-color var(--kmg-motion-panel), scale var(--kmg-motion-press) var(--kmg-motion-ease);
+}
+:where(.btn, .app-action, .app-menu-home, .app-shortcuts a, .app-menu-nav summary):active:not(:disabled) {
+  scale: .985;
+}
+.app-tab, .studio-tabs .nav-link {
+  transition: border-color var(--kmg-motion-tab), color var(--kmg-motion-tab), background-color var(--kmg-motion-tab);
+}
+.offcanvas, .offcanvas-lg { --bs-offcanvas-transition: transform var(--kmg-motion-panel) var(--kmg-motion-ease); }
+.modal.fade .modal-dialog {
+  transition: transform var(--kmg-motion-modal) var(--kmg-motion-ease);
+  transform: translateY(-.5rem);
+}
+.modal.show .modal-dialog { transform: none; }
+.dropdown-menu.show { animation: kmg-appear var(--kmg-motion-panel) var(--kmg-motion-ease); }
+.app-messages [data-result-cue]:not([data-result-cue=""]) {
+  animation: kmg-appear var(--kmg-motion-result) var(--kmg-motion-ease);
+}
+@keyframes kmg-appear {
+  from { opacity: .45; }
+  to { opacity: 1; }
+}
+:where(main, header, aside, footer, .modal) :focus-visible {
+  outline: 2px solid var(--brand-text);
+  outline-offset: 2px;
+}
+.experience-option { display: flex; align-items: center; gap: var(--kmg-space-8); min-height: 44px; }
+.experience-option .form-check-input { flex: none; margin-top: 0; }
+.experience-option label { flex: 1; padding-block: var(--kmg-space-12); }
+.experience-volume { height: 44px; }
+main :where(.table-responsive, .kanban-scroll) {
+  max-width: 100%;
+  min-width: 0;
+  overscroll-behavior-inline: contain;
+}
+@media (max-width: 991.98px) {
+  #floating-chat-container { display: none; }
+  main :is(.page-header-actions, .booking-actions, .checkin-actions) .btn { min-height: 44px; }
+}
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+html[data-reduced-motion="true"] :active { scale: none; }
+@media (prefers-reduced-motion: reduce) {
+  :active { scale: none; }
+}
+
+.task-card [data-kanban-delete][hidden] { display: none !important; }

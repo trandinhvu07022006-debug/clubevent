@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load static ui %}
 {% block title %}Xác nhận thanh toán{% endblock %}
 
 {% block content %}
@@ -14,9 +14,9 @@
 </header>
 
 <div class="row g-3 mb-3">
-  <div class="col-6 col-md-3"><div class="stat-tile"><div class="num">{{ groups|length }}</div><div class="lbl">giao dịch chờ</div></div></div>
-  <div class="col-6 col-md-3"><div class="stat-tile"><div class="num">{{ ticket_count }}</div><div class="lbl">vé chờ</div></div></div>
-  <div class="col-12 col-md-6"><div class="stat-tile"><div class="num">{{ total_amount|vnd }}đ</div><div class="lbl">tổng tiền cần đối chiếu</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-tile"><div class="num" id="payment-groups">{{ groups|length }}</div><div class="lbl">giao dịch chờ</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-tile"><div class="num" id="payment-tickets">{{ ticket_count }}</div><div class="lbl">vé chờ</div></div></div>
+  <div class="col-12 col-md-6"><div class="stat-tile"><div class="num" id="payment-amount">{{ total_amount|vnd }}đ</div><div class="lbl">tổng tiền cần đối chiếu</div></div></div>
 </div>
 
 <form class="row g-2 mb-3" role="search">
@@ -28,8 +28,9 @@
   {% if keyword %}<div class="col-auto"><a href="{% url 'registrations:payment_list' %}" class="btn btn-link">Bỏ lọc</a></div>{% endif %}
 </form>
 
+<p class="small text-body-secondary mb-2" id="payment-status" role="status"></p>
 <div class="card shadow-sm">
-  <div class="table-responsive">
+  <div class="table-responsive" tabindex="0" role="region" aria-label="Giao dịch thanh toán">
     <table class="table table-hover align-middle mb-0">
       <thead class="table-light">
         <tr>
@@ -42,45 +43,12 @@
           <th></th>
         </tr>
       </thead>
-      <tbody>
-        {% for g in groups %}
-          <tr>
-            <td>
-              <span class="checkin-code">{{ g.content }}</span>
-              <div class="text-xs text-muted">
-                {% for t in g.tickets %}{{ t.code }}{% if not forloop.last %}, {% endif %}{% endfor %}
-              </div>
-            </td>
-            <td>
-              <div class="text-truncate" style="max-width: 170px;" title="{{ g.user.full_name }}">{{ g.user.full_name|default:g.user.username }}</div>
-              <small class="text-muted">{{ g.user.mssv|default:"-" }}</small>
-            </td>
-            <td>
-              <div class="text-truncate" style="max-width: 170px;" title="{{ g.event.name }}">{{ g.event.name }}</div>
-              <small class="text-muted">{{ g.ticket_type.name }}</small>
-            </td>
-            <td class="text-center">{{ g.tickets|length }}</td>
-            <td class="text-end fw-semibold">{{ g.total|vnd }}đ</td>
-            <td class="small {% if g.is_expired %}text-danger{% endif %}">
-              {{ g.deadline|date:"H:i d/m" }}
-              {% if g.is_expired %}<br>quá hạn{% endif %}
-            </td>
-            <td class="text-end">
-              <form method="post" action="{% url 'registrations:payment_confirm_booking' g.ref %}"
-                    onsubmit="return confirm('Xác nhận đã nhận {{ g.total|vnd }}đ cho {{ g.tickets|length }} vé của giao dịch {{ g.ref }}?')">
-                {% csrf_token %}
-                <input type="hidden" name="q" value="{{ keyword }}">
-                <button class="btn btn-sm btn-success text-nowrap">{% kmg_icon "check" "sm" %} Đã nhận tiền</button>
-              </form>
-            </td>
-          </tr>
-        {% empty %}
-          <tr><td colspan="7" class="text-center text-muted py-4">
-            {% if keyword %}Không tìm thấy giao dịch nào khớp "{{ keyword }}".{% else %}Không có giao dịch nào chờ xác nhận.{% endif %}
-          </td></tr>
-        {% endfor %}
+      <tbody id="payment-rows">
+        {% include "registrations/partials/payment_rows.html" %}
       </tbody>
     </table>
   </div>
 </div>
 {% endblock %}
+
+{% block scripts %}<script src="{% static 'js/payment-confirm.js' %}" defer></script>{% endblock %}

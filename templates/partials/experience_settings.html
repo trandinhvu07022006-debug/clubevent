@@ -1,0 +1,36 @@
+{% load ui %}
+<div class="modal fade" id="experienceSettings" tabindex="-1" aria-labelledby="experienceTitle">
+  <div class="modal-dialog modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="experienceTitle">Tùy chọn giao diện</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-check form-switch experience-option">
+          <input class="form-check-input" type="checkbox" id="experienceMotion">
+          <label class="form-check-label" for="experienceMotion">Giảm chuyển động</label>
+        </div>
+        <p class="small text-body-secondary">KMG cũng áp dụng tùy chọn giảm chuyển động của thiết bị.</p>
+        <div class="form-check form-switch experience-option">
+          <input class="form-check-input" type="checkbox" id="experienceSound" aria-describedby="experienceSoundHelp">
+          <label class="form-check-label" for="experienceSound">Âm thanh giao diện</label>
+        </div>
+        <p class="small text-body-secondary" id="experienceSoundHelp">Mặc định tắt. Các tùy chọn được lưu trên trình duyệt này.</p>
+        <fieldset id="experienceSoundOptions">
+          <div class="d-flex justify-content-between gap-2">
+            <label for="experienceVolume">Âm lượng</label>
+            <output for="experienceVolume" id="experienceVolumeValue">25%</output>
+          </div>
+          <input class="form-range experience-volume" type="range" id="experienceVolume" min="0" max="100" value="25">
+          <legend class="fs-6 mt-2">Nhóm âm thanh</legend>
+          <div class="form-check experience-option"><input class="form-check-input" type="checkbox" id="soundNavigation" data-sound-category="navigation"><label class="form-check-label" for="soundNavigation">Điều hướng</label></div>
+          <div class="form-check experience-option"><input class="form-check-input" type="checkbox" id="soundFeedback" data-sound-category="feedback"><label class="form-check-label" for="soundFeedback">Phản hồi thao tác</label></div>
+          <div class="form-check experience-option"><input class="form-check-input" type="checkbox" id="soundNotification" data-sound-category="notification"><label class="form-check-label" for="soundNotification">Thông báo</label></div>
+          <button type="button" class="btn btn-outline-secondary mt-2" id="experiencePreview">{% kmg_icon "music" "sm" %} Nghe thử</button>
+        </fieldset>
+        <p class="small text-body-secondary mb-0 mt-2" role="status" id="experienceStatus"></p>
+      </div>
+    </div>
+  </div>
+</div>

@@ -77,7 +77,8 @@ def workspace_home(request):
     - Nếu thuộc >= 2 Ban: hiển thị toàn bộ danh sách Ban để thành viên tự chọn ngữ cảnh làm việc.
     """
     actor = request.user
-    ctx = PermissionEngine.summarize_actor_context(actor)
+    permission_inputs = PermissionEngine.preload_actor_permissions(actor)
+    ctx = PermissionEngine.summarize_actor_context(actor, _preloaded=permission_inputs)
     if ctx["is_advisor"] and not ctx["departments"] and not ctx["can_access_club_governance"]:
         return redirect("organization:advisor_overview")
 
@@ -257,6 +258,7 @@ def workspace_home(request):
         "organization/workspace_home.html",
         {
             "actor_ctx": ctx,
+            "actor_permission_inputs": permission_inputs,
             "my_depts": my_depts,
             "other_depts": other_depts,
             "my_skills": my_skills,

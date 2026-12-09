@@ -10,7 +10,7 @@
       <a class="app-tab" href="{% url 'pages:dashboard' %}" {% if rm.namespace == 'pages' and rm.url_name == 'dashboard' %}aria-current="page"{% endif %}>
         {% kmg_icon "home" %}<span>Trang chủ</span>
       </a>
-      <a class="app-tab" href="{% if club_access or user.is_staff_btc %}{% url 'organization:workspace_home' %}{% else %}{% url 'pages:about' %}{% endif %}" {% if rm.namespace == 'organization' or rm.namespace == 'operations' or rm.namespace == 'organizing' or rm.namespace == 'finance' or rm.namespace == 'recruitment' or rm.namespace == 'evaluations' or rm.namespace == 'social' and rm.url_name == 'feed' or rm.namespace == 'pages' and rm.url_name == 'about' %}aria-current="page"{% endif %}>
+      <a class="app-tab" href="{% if club_access %}{% url 'organization:workspace_home' %}{% else %}{% url 'pages:about' %}{% endif %}" {% if rm.namespace == 'organization' or rm.namespace == 'operations' or rm.namespace == 'organizing' or rm.namespace == 'finance' or rm.namespace == 'recruitment' or rm.namespace == 'evaluations' or rm.namespace == 'social' and rm.url_name == 'feed' or rm.namespace == 'pages' and rm.url_name == 'about' %}aria-current="page"{% endif %}>
         {% kmg_icon "users" %}<span>Câu lạc bộ</span>
       </a>
       {% if club_access %}
@@ -27,7 +27,7 @@
     </nav>
 
     <div class="app-actions">
-      <button class="app-action" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Mở menu" title="Mở menu">
+      <button class="app-action app-menu-trigger" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Mở menu" title="Mở menu">
         {% kmg_icon "grid" %}
       </button>
       {% if club_access %}
@@ -51,6 +51,8 @@
           <li><button class="dropdown-item themeToggleBtn" type="button">
             <span class="theme-icon-light">{% kmg_icon "sun" "sm" "me-2" %}</span><span class="theme-icon-dark">{% kmg_icon "moon" "sm" "me-2" %}</span>Đổi giao diện sáng/tối
           </button></li>
+          <li><a class="dropdown-item" href="{% url 'accounts:sessions' %}">{% kmg_icon "shield" "sm" "me-2" %}Thiết bị và phiên đăng nhập</a></li>
+          <li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#experienceSettings">{% kmg_icon "sliders" "sm" "me-2" %}Tùy chọn giao diện</button></li>
           <li><hr class="dropdown-divider"></li>
           <li><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
             <button type="submit" class="dropdown-item text-danger">{% kmg_icon "logout" "sm" "me-2" %}Đăng xuất</button>

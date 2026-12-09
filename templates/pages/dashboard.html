@@ -4,13 +4,6 @@
 
 {% block content %}
 <div class="home-layout">
-  <aside class="home-shortcut-rail" aria-labelledby="home-shortcut-title">
-    <div class="home-shortcut-heading">
-      <h2 id="home-shortcut-title">Lối tắt</h2>
-      <button class="app-action" id="sidebarCollapseBtn" type="button" aria-controls="home-shortcut-links" aria-expanded="true" aria-label="Thu gọn lối tắt" title="Thu gọn lối tắt">{% kmg_icon "arrow-left" "sm" %}</button>
-    </div>
-    {% include "partials/app_shortcuts.html" with collapsible=True %}
-  </aside>
   <div class="home-main">
 <div class="dash-head">
   <div>
@@ -45,9 +38,8 @@
   <a class="kpi" href="{% url 'notifications:list' %}"><span class="ico">{% kmg_icon "bell" size="md" %}</span><span><span class="num d-block">{{ unread_count|default:0 }}</span><span class="lbl">thông báo chưa đọc</span></span></a>
 </div></details>
 
-<div class="home-columns">
+<div class="home-columns home-personal">
   <div class="home-stream d-flex flex-column gap-3">
-    {% include "pages/partials/home_activity.html" %}
     {% if pending_groups or feedback_due %}
     <section class="panel" aria-labelledby="todo-title">
       <div class="panel-head"><h2 id="todo-title">{% kmg_icon "sparkles" size="sm" css_class="text-warning" %} Cần bạn xử lý</h2></div>
@@ -74,14 +66,7 @@
     </section>
     {% endif %}
 
-    {% if suggestions %}
-    <section aria-labelledby="sug-title">
-      <h2 class="h6 fw-bold mb-3" id="sug-title">{% kmg_icon "sparkles" "sm" "text-primary" %} Có thể bạn quan tâm</h2>
-      <div class="row g-3">
-        {% for ev in suggestions %}<div class="col-sm-6">{% include "pages/partials/mini_event.html" with ev=ev %}</div>{% endfor %}
-      </div>
-    </section>
-    {% endif %}
+    {% include "pages/partials/home_activity.html" %}
   </div>
 
   <div class="home-agenda d-flex flex-column gap-3">
@@ -163,6 +148,15 @@
     {% endif %}
 
   </div>
+
+    {% if suggestions %}
+    <section class="home-suggestions" aria-labelledby="sug-title">
+      <h2 class="h6 fw-bold mb-3" id="sug-title">{% kmg_icon "sparkles" "sm" "text-primary" %} Có thể bạn quan tâm</h2>
+      <div class="row g-3">
+        {% for ev in suggestions %}<div class="col-sm-6">{% include "pages/partials/mini_event.html" with ev=ev %}</div>{% endfor %}
+      </div>
+    </section>
+    {% endif %}
 </div>
 
 {% else %}

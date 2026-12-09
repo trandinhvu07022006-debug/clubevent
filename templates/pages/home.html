@@ -17,7 +17,7 @@
 {% endcomment %}
 
 {# 1. HERO #}
-<section class="lp-hero" style="--hero-img: url('{% static 'img/scene-sunset.jpg' %}')">
+<section class="lp-hero compact" style="--hero-img: url('{% static 'img/scene-sunset.jpg' %}')">
   <div class="container">
     <div class="row align-items-center g-4 g-lg-5">
       <div class="col-lg-6">
@@ -25,7 +25,7 @@
         <h1 class="mt-2">{{ profile.motto }}.</h1>
         <p class="lead mb-4">{{ profile.summary }}</p>
         <div class="d-flex flex-wrap gap-2">
-          <a href="{% url 'events:list' %}?when=upcoming" class="btn btn-light btn-lg px-4">{% kmg_icon "calendar" "sm" %} Xem show sắp tới</a>
+          <a href="{% url 'events:list' %}?when=upcoming" class="btn btn-light btn-lg px-4">{% kmg_icon "calendar" "sm" %} Xem sự kiện sắp tới</a>
           <a href="{% url 'recruitment:home' %}" class="btn btn-outline-light btn-lg px-4">
             Tuyển thành viên {% if recruit_round %}<span class="badge text-bg-success ms-1">Đang mở</span>{% endif %}
           </a>

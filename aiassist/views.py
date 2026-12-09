@@ -112,16 +112,12 @@ def chat_page(request):
     user = request.user
     access = None
     if user.is_authenticated and not user.is_server_admin and not user.is_locked:
-        access = {
-            "cm": user.club_membership_record,
-            "appointments": PermissionEngine.get_active_appointments(user),
-            "active_dept_ids": PermissionEngine.get_active_department_ids(user),
-            "grants": PermissionEngine.get_active_grants(user),
-        }
+        access = PermissionEngine.preload_actor_permissions(user)
     return render(
         request,
         "aiassist/chat.html",
         {
+            "actor_permission_inputs": access,
             "suggestions": _suggestions_for_user(user, _preloaded=access),
             "can_open_studio": _has_studio_access(user, _preloaded=access),
             "music_coach_enabled": getattr(settings, "MUSIC_COACH_ENABLED", False) is True,

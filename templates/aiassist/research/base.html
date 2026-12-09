@@ -3,6 +3,7 @@
 {% block title %}Nghiên cứu Music Coach · AI Studio{% endblock %}
 {% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/music_research.css' %}">{% endblock %}
 {% block content %}
+<span hidden data-sound-quiet></span>
 {% with section=request.resolver_match.url_name %}
 <div class="research-layout">
   <header class="research-titlebar">

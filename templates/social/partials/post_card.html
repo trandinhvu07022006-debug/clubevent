@@ -45,12 +45,12 @@
   </div>
 
   {% if item.content %}
-    <p class="mb-2" style="white-space: pre-line;">{{ item.content }}</p>
+    <p class="mb-2 text-break" style="white-space: pre-line;">{{ item.content }}</p>
   {% endif %}
 
   {% if item.link_url %}
     <div class="mb-2 small">
-      <a href="{{ item.link_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">
+      <a href="{{ item.link_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary mw-100 text-break text-start">
         {% kmg_icon "arrow-right" "sm" "me-1" %}{{ item.link_url|truncatechars:65 }}
       </a>
     </div>
