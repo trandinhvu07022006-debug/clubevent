@@ -46,4 +46,4 @@ Mở **Âm thanh và chuyển động** trong menu tài khoản. Panel có 14 n�
 - Chrome xác minh rail, vùng đọc, hộp menu cảm ứng, focus Escape, vùng chạm ≥ 44px, viewport thu khi bàn phím mở, hover và giảm chuyển động. Form thực tế đăng bài riêng tư kèm ảnh trên fixture riêng, có xác minh quyền tải. Music Coach nhận ảnh qua UI, đặt bốn mốc bằng bàn phím và hiển thị phân tích qua phản hồi mock.
 - Playwright đo tín hiệu Web Audio thật cho cả 14 hiệu ứng. Kiểm tra tắt mặc định, tắt nhóm, âm lượng 0% và âm thanh vẫn hoạt động khi giảm chuyển động. Luồng AI offline phát một âm hoàn tất, kéo thả Kanban lưu trạng thái qua POST và check-in thành công phát cue tương ứng.
 - Chrome dùng viewport cảm ứng và bàn phím ảo giả lập. Chưa đo thiết bị vật lý, Firefox/WebKit hoặc loa ngoài. Chưa thực hiện quét QR qua camera vật lý, phân tích CV từ camera vật lý hoặc giao dịch SePay sản xuất.
-- Preview 3.0 tại `http://127.0.0.1:8817/tong-quan/`. Nhánh bàn giao cục bộ, chưa triển khai production.
+- Preview 3.0 tại `http://127.0.0.1:8817/tong-quan/`. Bản bàn giao `02ee668` đã lên GitHub trên nhánh `feature/kmg-experience-3.0`. Production chưa được triển khai.
