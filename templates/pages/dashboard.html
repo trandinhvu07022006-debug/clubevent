@@ -7,7 +7,7 @@
   <div class="home-main">
 <div class="dash-head">
   <div>
-    <h1>Trang chủ</h1>
+    <h1>{% if space == 'org' %}Tổng quan tổ chức{% else %}Trang chủ{% endif %}</h1>
     <p class="sub mt-1 mb-0">{{ greeting }}, {{ user.full_name|default:user.username }} · {{ today|date:"d/m/Y" }}</p>
 
   </div>
@@ -92,7 +92,13 @@
     </section>
     {% endif %}
 
-    {% include "pages/partials/home_activity.html" %}
+    {% if club_access %}
+    <nav class="home-quick" aria-label="Lối tắt thành viên">
+      <a href="{% url 'social:feed' %}">{% kmg_icon "message" %} Bảng tin</a>
+      <a href="{% url 'organization:workspace_home' %}">{% kmg_icon "grid" %} Không gian CLB</a>
+      <a href="{% url 'social:music_hub' %}">{% kmg_icon "music" %} Góc âm nhạc</a>
+    </nav>
+    {% endif %}
 
     {% if suggestions %}
     <section class="home-suggestions" aria-labelledby="sug-title">
@@ -104,7 +110,8 @@
     {% endif %}
   </div>
 
-  <div class="home-agenda">
+  <aside class="home-agenda" aria-label="Thông báo và thông tin thành viên">
+    {% include "pages/partials/home_activity.html" %}
     {% if not user.is_club_member %}
     <section class="panel" aria-labelledby="join-title">
       <div class="panel-head"><h2 id="join-title">{% kmg_icon "users" "sm" "text-primary" %} Trở thành thành viên</h2></div>
@@ -155,9 +162,7 @@
     </section>
     {% endif %}
 
-  </div>
-
-
+  </aside>
 </div>
 
 {% else %}

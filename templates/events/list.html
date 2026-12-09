@@ -72,6 +72,7 @@
     min-height: 200px;
     display: flex; flex-wrap: wrap; gap: 1rem;
     align-items: flex-end; justify-content: space-between;
+    background-color: #1c2440;
     background-image: linear-gradient(115deg, rgba(12,16,28,.82), rgba(12,16,28,.35)),
                       url("{% static 'img/scene-sunset.jpg' %}");
     background-size: cover; background-position: center;
@@ -169,10 +170,10 @@
 </div>
 
 {% comment %} 3. LƯỚI SỰ KIỆN {% endcomment %}
-<div class="row g-3 g-lg-4">
+<div class="event-layout">
   {% for event in events %}
-    <div class="col-12 col-sm-6 col-lg-4">
-      <article class="card h-100 card-event ev-card border-0 shadow-sm overflow-hidden">
+    <div>
+      <article class="card h-100 card-event ev-card border-0 overflow-hidden">
         <div class="ev-cover">
           {% if event.cover %}
             <img src="{{ event.cover.url }}" class="card-img-top event-cover" loading="lazy" decoding="async"
@@ -248,8 +249,8 @@
       </article>
     </div>
   {% empty %}
-    <div class="col-12">
-      <div class="card border-0 shadow-sm text-center text-secondary py-5">
+    <div class="event-empty">
+      <div class="card border-0 text-center text-secondary py-4">
         <div class="display-6 mb-2"><i class="bi bi-calendar-x"></i></div>
         <p class="mb-1 fw-semibold">Không tìm thấy sự kiện nào</p>
         {% if current_status or keyword or current_category or current_when %}

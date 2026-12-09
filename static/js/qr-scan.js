@@ -53,10 +53,9 @@
     if (navigator.vibrate) {
       navigator.vibrate(result === "OK" ? 120 : result === "VERIFY" ? [60, 40, 60] : [80, 60, 80]);
     }
-    if (!stream && !cameraPending) {
-      window.KMGSound?.play(result === "OK" ? "checkin_success" :
-        result === "VERIFY" || result === "USED" ? "warning" : "error");
-    }
+    var kind = result === "OK" ? "success" : result === "VERIFY" || result === "USED" ? "warning" : "error";
+    window.KMGInteraction?.feedback(resultBox.firstElementChild, kind);
+    window.KMGSound?.play(kind === "success" ? "checkin_success" : kind);
   }
 
   // ----------------------------------------------------------- hiện kết quả
@@ -235,7 +234,6 @@
     var attempt = ++cameraAttempt;
     cameraPending = true;
     btnCamera.disabled = true;
-    window.KMGSound?.setQuiet("qr-camera", true);
     return pickDecoder().then(function () {
       return navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: "environment" } }, audio: false
@@ -280,7 +278,6 @@
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     stream = null;
     video.srcObject = null;
-    window.KMGSound?.setQuiet("qr-camera", false);
     state = "IDLE";
     if (cameraBox) cameraBox.hidden = true;
     if (btnCamera) setCameraButton(false);

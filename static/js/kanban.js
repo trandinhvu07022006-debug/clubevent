@@ -65,12 +65,14 @@
       column.insertBefore(card, next || null);
       updateProgress(result.counts);
       notice.textContent = result.message;
+      window.KMGInteraction?.feedback(card, "success");
       window.KMGSound?.play("drop");
     } catch (error) {
       notice.textContent = navigator.onLine
         ? (error.message && error instanceof Error && error.name !== "TypeError" && error.name !== "SyntaxError"
           ? error.message : "Chưa nhận được xác nhận lưu. Tải lại bảng để kiểm tra trạng thái.")
         : "Bạn đang ngoại tuyến. Thử lại khi có kết nối.";
+      window.KMGInteraction?.feedback(notice, "error");
       window.KMGSound?.play("error");
     } finally {
       saving = false;
@@ -96,6 +98,7 @@
       return;
     }
     dragging = card;
+    card.classList.add("is-dragging");
     event.dataTransfer.setData("text/plain", "");
     event.dataTransfer.effectAllowed = "move";
     window.KMGSound?.play("drag_start");
@@ -123,6 +126,7 @@
     clearTarget();
   });
   board.addEventListener("dragend", () => {
+    dragging?.classList.remove("is-dragging");
     dragging = undefined;
     clearTarget();
   });

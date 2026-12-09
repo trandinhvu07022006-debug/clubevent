@@ -62,3 +62,34 @@ html[data-reduced-motion="true"] :active { scale: none; }
 }
 
 .task-card [data-kanban-delete][hidden] { display: none !important; }
+
+
+.experience-cues {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: .375rem;
+}
+.experience-cues .btn { min-height: 44px; font-size: .875rem; }
+.home-quick a, .ev-card, .social-composer > summary {
+  transition: transform var(--kmg-motion-panel) var(--kmg-motion-ease), background-color var(--kmg-motion-panel);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-reduced-motion="true"]) :is(.home-quick a, .ev-card, .social-composer > summary):hover {
+    transform: translateY(-2px);
+  }
+}
+.home-quick a:hover, .social-composer > summary:hover { background-color: var(--app-active); }
+:where(.home-quick a, .social-composer > summary):active { scale: .98; }
+.app-menu-group[open] > .app-shortcuts,
+.social-composer[open] > form,
+.tab-pane.active {
+  animation: kmg-panel-enter var(--kmg-motion-tab) var(--kmg-motion-ease);
+}
+@keyframes kmg-panel-enter {
+  from { opacity: .55; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.task-card.is-dragging { opacity: .62; }
+#mc-message[data-state="busy"], #chat-status[data-state="busy"] { color: var(--brand-text); }
+#mc-message[data-state="complete"] { color: var(--bs-success-text-emphasis); }
+#mc-message[data-state="error"] { color: var(--bs-danger-text-emphasis); }

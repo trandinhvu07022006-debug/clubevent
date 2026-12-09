@@ -20,7 +20,7 @@
 }
 
 .kmg-hero {
-  background: linear-gradient(135deg, #1b2441 0%, var(--kmg-ink) 58%, #3f5799 100%);
+  background: #1b2441 linear-gradient(135deg, #1b2441 0%, var(--kmg-ink) 58%, #3f5799 100%);
   color: #ffffff;
   position: relative;
   overflow: hidden;

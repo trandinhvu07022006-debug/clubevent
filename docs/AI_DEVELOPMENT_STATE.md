@@ -117,3 +117,11 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 - Ngày 09/12/2026. Worktree `D:/clubevent/kmg-global-layout`, nhánh `feature/kmg-global-layout`, nền `1e5e4f2`. Đã giải phóng khóa.
 - Audit trực tiếp 8775. Bản kiểm tra ứng viên trên 8805 dùng fixture riêng. Ma trận Chrome 540 lượt mỗi pha Before/After, 450 test Django liên quan và 8 lượt chạy lại tập trung đạt. Quyền, feature flags và schema giữ nguyên.
 - Bản sửa `264f2da` đã lên GitHub trên nhánh `feature/kmg-global-layout` theo yêu cầu chủ dự án. [Số đo và ảnh đối chiếu](layout-fix/REPORT.md)
+
+
+### Bàn giao KMG Experience 3.0
+
+- Ngày 09/12/2026. Worktree `D:/clubevent/kmg-experience-3.0`, nhánh `feature/kmg-experience-3.0`, nền `8bea3ab`. Đã giải phóng khóa.
+- Bảy bố cục theo nhóm trang, rail thu gọn, bảng tin có vùng đọc riêng. Hệ thống tương tác tập trung và 14 mẫu âm Web Audio nguyên bản. Giữ nguyên API, flags và quyền nghiệp vụ.
+- Chromium có 660 lượt mỗi pha Before/After, audit chuẩn thêm 440 lượt. Django 799 test với 21 skip, 95 test tập trung đạt, bộ đánh giá AI đạt. Bản preview SQLite riêng trên cổng 8817.
+- Bàn giao cục bộ. [Báo cáo và ảnh](experience-3/REPORT.md) · [Đối chiếu chức năng](experience-3/FEATURE_PARITY_MATRIX.md)

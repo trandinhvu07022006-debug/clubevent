@@ -52,7 +52,7 @@
             <span class="theme-icon-light">{% kmg_icon "sun" "sm" "me-2" %}</span><span class="theme-icon-dark">{% kmg_icon "moon" "sm" "me-2" %}</span>Đổi giao diện sáng/tối
           </button></li>
           <li><a class="dropdown-item" href="{% url 'accounts:sessions' %}">{% kmg_icon "shield" "sm" "me-2" %}Thiết bị và phiên đăng nhập</a></li>
-          <li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#experienceSettings">{% kmg_icon "sliders" "sm" "me-2" %}Tùy chọn giao diện</button></li>
+          <li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#experienceSettings">{% kmg_icon "sliders" "sm" "me-2" %}Âm thanh và chuyển động</button></li>
           <li><hr class="dropdown-divider"></li>
           <li><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
             <button type="submit" class="dropdown-item text-danger">{% kmg_icon "logout" "sm" "me-2" %}Đăng xuất</button>

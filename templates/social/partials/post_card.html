@@ -1,8 +1,8 @@
 {% load ui %}
-<article class="kmg-card p-3 p-md-4 mb-3">
-  <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
-    <div class="d-flex align-items-center gap-2">
-      <div class="kmg-dept-icon" style="width:2.5rem;height:2.5rem;font-size:1.1rem;">
+<article class="kmg-card social-post">
+  <header class="social-post-head">
+    <div class="social-post-author">
+      <div class="kmg-dept-icon social-post-avatar">
         {% if item.author_avatar %}
           <img src="{{ item.author_avatar }}" alt="{{ item.author_name }}" class="rounded-circle w-100 h-100 object-fit-cover">
         {% else %}
@@ -29,8 +29,8 @@
       </div>
     </div>
 
-    <div class="d-flex flex-wrap gap-1 align-items-center">
-      <a href="{% url 'social:post_detail' item.id %}" class="btn btn-sm btn-outline-secondary" title="Mở trang chi tiết">
+    <div class="social-post-actions">
+      <a href="{% url 'social:post_detail' item.id %}" class="btn btn-sm btn-outline-secondary" title="Mở trang chi tiết" aria-label="Mở trang chi tiết">
         <i class="bi bi-box-arrow-up-right"></i>
       </a>
       {% if item.can_delete %}
@@ -38,11 +38,11 @@
         {% csrf_token %}
         <input type="hidden" name="action" value="delete_post">
         <input type="hidden" name="post_id" value="{{ item.id }}">
-        <button type="submit" class="btn btn-sm btn-outline-danger" title="Xoá bài viết">{% kmg_icon "trash" "sm" %}</button>
+        <button type="submit" class="btn btn-sm btn-outline-danger" title="Xoá bài viết" aria-label="Xoá bài viết">{% kmg_icon "trash" "sm" %}</button>
       </form>
       {% endif %}
     </div>
-  </div>
+  </header>
 
   {% if item.content %}
     <p class="mb-2 text-break" style="white-space: pre-line;">{{ item.content }}</p>
@@ -57,13 +57,13 @@
   {% endif %}
 
   {% if item.attachments %}
-    <div class="row g-2 mb-3">
+    <div class="social-media-grid">
       {% for att in item.attachments %}
-        <div class="col-md-6">
+        <div>
           {% if att.attachment_type == 'IMAGE' %}
             <a href="{% url 'social:attachment_download' att.id %}" target="_blank" rel="noopener">
               <img src="{% url 'social:attachment_download' att.id %}" alt="{{ att.original_filename }}"
-                   class="img-fluid rounded-3 border" style="max-height: 320px; width: 100%; object-fit: cover;">
+                   class="social-media" loading="lazy">
             </a>
           {% else %}
             <a href="{% url 'social:attachment_download' att.id %}" class="btn btn-sm btn-outline-secondary w-100 text-start text-truncate">
@@ -116,7 +116,7 @@
             <input type="hidden" name="action" value="react_post">
             <input type="hidden" name="post_id" value="{{ item.id }}">
             <input type="hidden" name="reaction_type" value="{{ r_code }}">
-            <button type="submit" class="btn btn-sm {% if item.my_reaction == r_code %}btn-primary{% else %}btn-outline-secondary{% endif %} py-0 px-2" style="font-size:0.78rem;">
+            <button type="submit" class="btn btn-sm {% if item.my_reaction == r_code %}btn-primary{% else %}btn-quiet{% endif %} py-0 px-2" aria-pressed="{% if item.my_reaction == r_code %}true{% else %}false{% endif %}">
               {% if r_code == 'LIKE' %}<i class="bi bi-hand-thumbs-up"></i>
               {% elif r_code == 'LOVE' %}<i class="bi bi-heart"></i>
               {% elif r_code == 'FIRE' %}<i class="bi bi-fire"></i>

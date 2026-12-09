@@ -298,9 +298,14 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     notes.append("Member mobile drawer, five primary links, theme persistence and research URL denial verified.")
     page_mob.set_viewport_size({"width": 1366, "height": 900})
     collapse = page_mob.locator("#sidebarCollapseBtn")
+    page_mob.locator(".app-menu-group > summary").filter(has_text="Sự kiện và Vé").click()
+    show_link = page_mob.get_by_role("navigation", name="Menu đầy đủ").get_by_role("link", name="Danh sách show")
+    assert show_link.is_visible()
     collapse.click()
     assert collapse.get_attribute("aria-expanded") == "false"
-    assert not page_mob.locator("#app-menu-links").is_visible()
+    assert round(page_mob.locator("#appSidebar").bounding_box()["width"]) == 76
+    assert page_mob.get_by_role("navigation", name="Menu đầy đủ").get_by_role("link", name="Bảng tin nội bộ").is_visible()
+    assert not show_link.is_visible()
     assert collapse.evaluate("(button) => document.activeElement === button")
     collapse.press("Enter")
     assert collapse.get_attribute("aria-expanded") == "true"
@@ -331,6 +336,79 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     assert 'value="create_transaction"' not in adv_html, "Advisor UI must not expose transaction create form"
     notes.append("Advisor redirected to /workspace/giam-sat/ and finance hub strictly read-only.")
     ctx_adv.close()
+
+    # Verify genuine synthesis in Chromium. An analyser reads the samples
+    # connected to the native audio destination without replacing Web Audio.
+    ctx_sound = browser.new_context()
+    ctx_sound.add_init_script("""
+      (() => {
+        const connect = GainNode.prototype.connect;
+        window.kmgAudioProof = { peaks: [], voices: 0 };
+        GainNode.prototype.connect = function (destination, ...args) {
+          if (destination === this.context.destination) {
+            const analyser = this.context.createAnalyser();
+            connect.call(this, analyser);
+            const samples = new Float32Array(analyser.fftSize);
+            function watch() {
+              analyser.getFloatTimeDomainData(samples);
+              const peak = Math.max(...samples.map(Math.abs));
+              if (peak > .001) kmgAudioProof.peaks.push(peak);
+              requestAnimationFrame(watch);
+            }
+            requestAnimationFrame(watch);
+          }
+          return connect.call(this, destination, ...args);
+        };
+        const start = OscillatorNode.prototype.start;
+        OscillatorNode.prototype.start = function (...args) {
+          kmgAudioProof.voices++;
+          return start.apply(this, args);
+        };
+      })();
+    """)
+    page_sound = ctx_sound.new_page()
+    page_sound.goto(f"{base_url}/", wait_until="domcontentloaded")
+    page_sound.get_by_role("button", name="Âm thanh và chuyển động", exact=True).click()
+    sound = page_sound.locator("#experienceSound")
+    sample = page_sound.locator('[data-preview-cue="ai_complete"]')
+    assert not sound.is_checked()
+    assert not sample.is_enabled()
+    assert page_sound.evaluate("kmgAudioProof.voices") == 0
+    sound.check()
+    assert page_sound.locator("[data-preview-cue]").count() == 14
+    page_sound.wait_for_function("kmgAudioProof.peaks.length > 0")
+    for sample in page_sound.locator("[data-preview-cue]").all():
+        # Let the previous cue finish before checking the next cue's samples.
+        page_sound.wait_for_timeout(380)
+        page_sound.evaluate("kmgAudioProof.peaks.length = 0")
+        sample.click()
+        page_sound.wait_for_function("kmgAudioProof.peaks.length > 0")
+
+    page_sound.locator("#soundFeedback").uncheck()
+    page_sound.wait_for_timeout(400)
+    before = page_sound.evaluate("kmgAudioProof.voices")
+    page_sound.locator('[data-preview-cue="ai_complete"]').click()
+    assert page_sound.evaluate("kmgAudioProof.voices") == before
+    assert "không phát được" in page_sound.locator("#experienceStatus").inner_text()
+    page_sound.locator("#soundFeedback").check()
+    page_sound.emulate_media(reduced_motion="reduce")
+    page_sound.wait_for_timeout(380)
+    page_sound.evaluate("kmgAudioProof.peaks.length = 0")
+    sample = page_sound.locator('[data-preview-cue="ai_complete"]')
+    sample.click()
+    page_sound.wait_for_function("kmgAudioProof.peaks.length > 0")
+    assert sample.evaluate("el => el.getAnimations().length") == 0
+    volume = page_sound.locator("#experienceVolume")
+    volume.press("Home")
+    assert page_sound.evaluate("KMGSound.getSettings().volume") == 0
+    assert page_sound.locator("#experienceVolumeValue").inner_text() == "0%"
+    before = page_sound.evaluate("kmgAudioProof.voices")
+    sample.click()
+    assert page_sound.evaluate("kmgAudioProof.voices") == before
+    sound.uncheck()
+    assert not sample.is_enabled()
+    ctx_sound.close()
+    notes.append("Native Web Audio rendered samples for all 14 cues; default, category, motion and mute verified.")
 
     return notes
 

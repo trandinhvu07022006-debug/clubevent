@@ -4,9 +4,9 @@
 
 {% block content %}
 <style>
-  .chat-page { max-width: var(--kmg-reading-width); margin-inline: auto; }
+  .chat-page { width: min(100%, 60rem); margin-inline: auto; }
   .chat-container {
-    height: clamp(26rem, calc(100dvh - 14rem), 49rem);
+    height: clamp(24rem, calc(100dvh - 14rem), 49rem);
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -48,6 +48,11 @@
     #chat-input   { padding-right: 3.5rem; }
   }
   
+  .chat-container:has([aria-busy="true"]) #chat-status { color: var(--brand-text); }
+  @media (max-width: 767.98px) {
+    html[data-kmg-keyboard="true"] .chat-container { height: max(15rem, calc(var(--kmg-visible-height, 100dvh) - 4rem)); }
+    .chat-footer input { min-height: 52px; }
+  }
   .chat-typing { display: flex; gap: 2px; align-items: center; min-height: 2.6rem; }
   .typing-dot {
     display: inline-block;
@@ -82,7 +87,7 @@
       <a class="nav-link" href="{% url 'aiassist:music_coach' %}">Phòng luyện đàn</a>
     </nav>
     {% endif %}
-    <div class="chat-container shadow-sm">
+    <div class="chat-container">
       <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-body-tertiary rounded-top">
         <span class="small text-muted d-inline-flex align-items-center gap-1">{% kmg_icon "message" size="sm" %} Hội thoại</span>
         <div class="d-flex align-items-center gap-3">

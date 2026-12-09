@@ -3,7 +3,7 @@
   <div class="modal-dialog modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
-        <h2 class="modal-title h5" id="experienceTitle">Tùy chọn giao diện</h2>
+        <h2 class="modal-title h5" id="experienceTitle">Âm thanh và chuyển động</h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
       </div>
       <div class="modal-body">
@@ -27,7 +27,23 @@
           <div class="form-check experience-option"><input class="form-check-input" type="checkbox" id="soundNavigation" data-sound-category="navigation"><label class="form-check-label" for="soundNavigation">Điều hướng</label></div>
           <div class="form-check experience-option"><input class="form-check-input" type="checkbox" id="soundFeedback" data-sound-category="feedback"><label class="form-check-label" for="soundFeedback">Phản hồi thao tác</label></div>
           <div class="form-check experience-option"><input class="form-check-input" type="checkbox" id="soundNotification" data-sound-category="notification"><label class="form-check-label" for="soundNotification">Thông báo</label></div>
-          <button type="button" class="btn btn-outline-secondary mt-2" id="experiencePreview">{% kmg_icon "music" "sm" %} Nghe thử</button>
+          <h3 class="fs-6 mt-3">Nghe thử từng hiệu ứng</h3>
+          <div class="experience-cues" aria-label="Hiệu ứng âm thanh">
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="press">Nhấn nút</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="select">Chọn menu</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="tab">Chuyển tab</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="panel_open">Mở bảng</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="panel_close">Đóng bảng</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="drag_start">Bắt đầu kéo</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="drop">Thả công việc</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="success">Thành công</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="warning">Cảnh báo</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="error">Lỗi</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="checkin_success">Check-in</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="ai_complete">AI trả lời xong</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="ticket_confirmed">Xác nhận vé</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="notification">Thông báo</button>
+          </div>
         </fieldset>
         <p class="small text-body-secondary mb-0 mt-2" role="status" id="experienceStatus"></p>
       </div>

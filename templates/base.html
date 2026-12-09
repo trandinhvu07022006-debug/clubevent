@@ -1,9 +1,9 @@
-{% load static ui %}
+{% load static ui kmg_navigation %}
 <!doctype html>
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>{% block title %}{{ club.name }}{% endblock %}{% block title_suffix %} · {{ club.name }}{% endblock %}</title>
   {% comment %}
     Thẻ meta mô tả + Open Graph: chia sẻ link lên Facebook/Zalo sẽ hiện thẻ xem
@@ -26,7 +26,9 @@
   <script>
     (function () {
       try {
-        document.documentElement.dataset.railCollapsed = localStorage.getItem("kmg.rail.collapsed") === "true";
+        var rail = localStorage.getItem("kmg.rail.collapsed");
+        document.documentElement.dataset.railCollapsed = rail === null ?
+          matchMedia("(min-width: 992px) and (max-width: 1199.98px)").matches : rail === "true";
         document.documentElement.dataset.reducedMotion = localStorage.getItem("kmg.motion.reduce") === "true";
         var t = localStorage.getItem("theme");
         if (t === "dark" || t === "light")
@@ -52,17 +54,19 @@
   <link rel="stylesheet" href="{% static 'css/components/icons.css' %}">
   <link rel="stylesheet" href="{% static 'css/app_shell.css' %}">
   <link rel="stylesheet" href="{% static 'css/interaction.css' %}">
+  <link rel="stylesheet" href="{% static 'css/experience_layout.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
 <body class="{% if user.is_authenticated %}is-app{% else %}is-public{% endif %} {% block body_class %}{% endblock %}">
 <a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
 
 {% with rm=request.resolver_match club_access=user.has_active_club_access latest_notices=recent_notifications %}
+{% kmg_shell_layout rm as shell_layout %}
 {% if user.is_authenticated %}
   {% include "partials/app_header.html" %}
   <div class="app-frame">
   {% include "partials/app_menu.html" %}
-  <div class="app-content{% if rm.namespace == 'operations' or rm.namespace == 'organizing' or rm.namespace == 'organization' or rm.namespace == 'finance' or rm.namespace == 'evaluations' or rm.namespace == 'aiassist' or rm.namespace == 'registrations' or rm.namespace == 'programs' or rm.namespace == 'social' or rm.namespace == 'events' or rm.view_name == 'accounts:user_list' or rm.view_name == 'accounts:audit_log' or rm.view_name == 'pages:dashboard' %} app-content--wide{% endif %}">
+  <div class="app-content app-content--{{ shell_layout }}">
 {% else %}
   {% include "partials/public_nav.html" %}
 {% endif %}
@@ -155,7 +159,6 @@
     }
   })();
 </script>
-{% if not user.is_authenticated and request.resolver_match.view_name == 'pages:home' %}{% include "partials/floating_chat.html" %}{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

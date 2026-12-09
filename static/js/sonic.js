@@ -21,41 +21,45 @@
     }
   } catch (_) {}
 
-  // Each note is [frequency, offset, decay]. The short triangle partial gives
-  // taps a wooden attack, while sine chords keep confirmations soft.
+  // Each note is [frequency, offset, decay]. Plucked cues use a harmonic
+  // waveform, while short triangle attacks and sine chords suggest wood and keys.
   const cues = {
     press: ["navigation", "triangle", [[260, 0, .045]]],
-    select: ["navigation", "sine", [[440, 0, .075]]],
+    select: ["navigation", "pluck", [[440, 0, .09]]],
+    tab: ["navigation", "sine", [[349, 0, .045], [466, .028, .085]]],
     toggle_on: ["navigation", "sine", [[392, 0, .07], [523, .045, .09]]],
     toggle_off: ["navigation", "sine", [[523, 0, .06], [392, .04, .08]]],
     panel_open: ["navigation", "triangle", [[294, 0, .07], [440, .025, .09]]],
     panel_close: ["navigation", "triangle", [[392, 0, .06], [294, .025, .07]]],
     drag_start: ["navigation", "triangle", [[196, 0, .06]]],
     drop: ["feedback", "triangle", [[262, 0, .055], [330, .025, .1]]],
-    success: ["feedback", "sine", [[392, 0, .13], [587, .045, .16]]],
+    success: ["feedback", "pluck", [[392, 0, .13], [587, .045, .16]]],
     warning: ["feedback", "triangle", [[330, 0, .12], [294, .08, .12]]],
     error: ["feedback", "sine", [[262, 0, .1], [196, .06, .16]]],
     notification: ["notification", "sine", [[523, 0, .16], [659, .07, .16]]],
     ticket_confirmed: ["feedback", "sine", [[392, 0, .17], [494, .045, .18], [587, .09, .2]]],
     checkin_success: ["feedback", "triangle", [[440, 0, .07], [659, .035, .12]]],
-    ai_complete: ["feedback", "sine", [[330, 0, .12], [494, .04, .16], [659, .075, .17]]],
+    ai_complete: ["feedback", "pluck", [[330, 0, .12], [494, .04, .16], [659, .075, .17]]],
   };
   const active = new Set();
   const quiet = new Set();
   const lastCue = new Map();
   let lastPlay = -Infinity;
+  let lastCategory;
   let context;
   let master;
+  let pluck;
 
   function blocked() {
     return document.hidden || quiet.size > 0 || document.querySelector("[data-sound-quiet]");
   }
 
   async function unlock(event) {
-    if (!event.isTrusted || !Audio || !settings.enabled || blocked()) return false;
+    if (!event?.isTrusted || !Audio || !settings.enabled || blocked()) return false;
     try {
       if (!context) {
         context = new Audio();
+        pluck = context.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, .31, .17, .07]));
         master = context.createGain();
         master.gain.value = settings.volume;
         master.connect(context.destination);
@@ -81,10 +85,12 @@
         blocked() || context?.state !== "running" || active.size >= 3) return false;
     const [category, waveform, notes] = cues[name];
     const now = performance.now();
-    if (!settings.categories[category] || now - lastPlay < 45 ||
+    const feedbackAfterNavigation = category === "feedback" && lastCategory === "navigation";
+    if (!settings.categories[category] || (now - lastPlay < 45 && !feedbackAfterNavigation) ||
         now - (lastCue.get(name) ?? -Infinity) < (category === "navigation" ? 110 : 300)) return false;
 
     lastPlay = now;
+    lastCategory = category;
     lastCue.set(name, now);
     const time = context.currentTime;
     const voice = new Set();
@@ -94,10 +100,11 @@
         const at = time + offset;
         const tone = context.createOscillator();
         const envelope = context.createGain();
-        tone.type = waveform;
+        if (waveform === "pluck") tone.setPeriodicWave(pluck);
+        else tone.type = waveform;
         tone.frequency.value = frequency;
         envelope.gain.setValueAtTime(.0001, at);
-        envelope.gain.exponentialRampToValueAtTime(waveform === "triangle" ? .14 : .22, at + .008);
+        envelope.gain.exponentialRampToValueAtTime(waveform === "sine" ? .22 : .14, at + .006);
         envelope.gain.exponentialRampToValueAtTime(.0001, at + decay);
         tone.connect(envelope);
         envelope.connect(master);

@@ -91,6 +91,7 @@
             suggestions.querySelectorAll("button").forEach(function (b) { b.disabled = value; });
         }
         log.setAttribute("aria-busy", value ? "true" : "false");
+        status.dataset.state = value ? "busy" : "idle";
     }
 
     async function ask(question) {
@@ -114,6 +115,7 @@
                 waiting.remove();
                 addMessage(data.error || "Có lỗi xảy ra khi xử lý yêu cầu.", "bot");
                 status.textContent = "Chưa xử lý được câu hỏi.";
+                window.KMGInteraction?.feedback(status, "error");
                 window.KMGSound?.play("error");
                 return;
             }
@@ -126,6 +128,7 @@
                            data.links, data.source, data.sources);
                 const completed = Boolean(data.text && !data.error);
                 status.textContent = completed ? "Đã trả lời" : "Chưa nhận được câu trả lời.";
+                window.KMGInteraction?.feedback(status, completed ? "success" : "warning");
                 window.KMGSound?.play(completed ? "ai_complete" : "warning");
                 return;
             }
@@ -220,10 +223,12 @@
                     botBubble.appendChild(fb);
                 }
                 status.textContent = finalData.error ? "Chưa hoàn thành câu trả lời." : "Đã trả lời";
+                window.KMGInteraction?.feedback(botBubble, finalData.error ? "error" : "success");
                 window.KMGSound?.play(finalData.error ? "error" : "ai_complete");
             } else {
                 if (!accumulated) botBubble.textContent = "Không có kết quả.";
                 status.textContent = "Kết nối bị gián đoạn. Bạn có thể gửi lại câu hỏi.";
+                window.KMGInteraction?.feedback(status, "warning");
                 window.KMGSound?.play("warning");
             }
             log.scrollTop = log.scrollHeight;
@@ -231,6 +236,7 @@
             waiting.remove();
             addMessage("Không kết nối được máy chủ. Bạn thử lại nhé.", "bot");
             status.textContent = navigator.onLine ? "Lỗi kết nối" : "Bạn đang ngoại tuyến";
+            window.KMGInteraction?.feedback(status, "error");
             window.KMGSound?.play("error");
         } finally {
             setBusy(false);

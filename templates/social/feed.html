@@ -3,25 +3,14 @@
 {% block title %}Bảng tin Nội bộ — CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-  <div>
-    <h1 class="h3 fw-bold mb-1">Mạng xã hội Nội bộ KMG</h1>
-    <p class="text-body-secondary small mb-0">
-      Không gian giao lưu, chia sẻ âm nhạc &amp; sinh hoạt nội bộ với phân quyền phạm vi nhiều lớp.
-    </p>
-  </div>
-  <div class="d-flex flex-wrap gap-2">
-    <a href="?scope={{ scope }}&digest=1" class="btn btn-primary btn-sm">
-      {% kmg_icon "sparkles" "sm" "me-1" %}AI Tóm tắt Bảng tin
-    </a>
-    <a href="{% url 'social:messaging_inbox' %}" class="btn btn-outline-primary btn-sm">
-      <i class="bi bi-shield-lock me-1"></i>Nhắn tin Bảo mật
-    </a>
-    <a href="{% url 'social:music_hub' %}" class="btn btn-outline-secondary btn-sm">
-      {% kmg_icon "guitar" "sm" "me-1" %}Playlist &amp; Tặng nhạc
-    </a>
-  </div>
-</div>
+<div class="social-layout">
+  <section class="social-stream" aria-labelledby="feed-title">
+    <header class="social-heading">
+      <h1 id="feed-title">Bảng tin nội bộ</h1>
+      <a href="?scope={{ scope }}&amp;digest=1" class="btn btn-outline-primary">
+        {% kmg_icon "sparkles" "sm" %} Tóm tắt
+      </a>
+    </header>
 
 {% if ai_digest %}
 <div class="kmg-card p-3 p-md-4 mb-4 border-primary border-opacity-25 bg-primary bg-opacity-10">
@@ -36,45 +25,46 @@
 {% endif %}
 
 <!-- Bộ lọc phạm vi -->
-<ul class="nav nav-pills gap-1 mb-4">
+<nav aria-label="Phạm vi bảng tin"><ul class="nav social-scopes">
   <li class="nav-item">
-    <a class="nav-link {% if scope == 'ALL' %}active{% endif %}" href="{% url 'social:feed' %}?scope=ALL">Tất cả bảng tin</a>
+    <a class="nav-link {% if scope == 'ALL' %}active{% endif %}"{% if scope == 'ALL' %} aria-current="page"{% endif %} href="{% url 'social:feed' %}?scope=ALL">Tất cả bảng tin</a>
   </li>
   <li class="nav-item">
-    <a class="nav-link {% if scope == 'CLUB' %}active{% endif %}" href="{% url 'social:feed' %}?scope=CLUB">Toàn CLB</a>
+    <a class="nav-link {% if scope == 'CLUB' %}active{% endif %}"{% if scope == 'CLUB' %} aria-current="page"{% endif %} href="{% url 'social:feed' %}?scope=CLUB">Toàn CLB</a>
   </li>
   <li class="nav-item">
-    <a class="nav-link {% if scope == 'MY_DEPTS' %}active{% endif %}" href="{% url 'social:feed' %}?scope=MY_DEPTS">Ban của tôi</a>
+    <a class="nav-link {% if scope == 'MY_DEPTS' %}active{% endif %}"{% if scope == 'MY_DEPTS' %} aria-current="page"{% endif %} href="{% url 'social:feed' %}?scope=MY_DEPTS">Ban của tôi</a>
   </li>
   <li class="nav-item">
-    <a class="nav-link {% if scope == 'CUSTOM' %}active{% endif %}" href="{% url 'social:feed' %}?scope=CUSTOM">Nhóm tùy chọn</a>
+    <a class="nav-link {% if scope == 'CUSTOM' %}active{% endif %}"{% if scope == 'CUSTOM' %} aria-current="page"{% endif %} href="{% url 'social:feed' %}?scope=CUSTOM">Nhóm tùy chọn</a>
   </li>
   <li class="nav-item">
-    <a class="nav-link {% if scope == 'PERSONAL' %}active{% endif %}" href="{% url 'social:feed' %}?scope=PERSONAL">{% kmg_icon "lock" "sm" "me-1" %}Nhật ký riêng tư</a>
+    <a class="nav-link {% if scope == 'PERSONAL' %}active{% endif %}"{% if scope == 'PERSONAL' %} aria-current="page"{% endif %} href="{% url 'social:feed' %}?scope=PERSONAL">{% kmg_icon "lock" "sm" "me-1" %}Nhật ký riêng tư</a>
   </li>
   {% if can_moderate_any %}
   <li class="nav-item ms-auto">
-    <a class="nav-link {% if scope == 'MODERATION' %}active bg-danger{% else %}text-danger border border-danger-subtle{% endif %}" href="{% url 'social:feed' %}?scope=MODERATION">
+    <a class="nav-link scope-moderation{% if scope == 'MODERATION' %} active{% endif %}"{% if scope == 'MODERATION' %} aria-current="page"{% endif %} href="{% url 'social:feed' %}?scope=MODERATION">
       {% kmg_icon "alert" "sm" "me-1" %}Kiểm duyệt ({{ moderation_queue|length }})
     </a>
   </li>
   {% endif %}
-</ul>
-
-<div class="row g-4">
-  <div class="col-lg-8">
+</ul></nav>
     {% if scope != 'MODERATION' and not is_advisor %}
-    <div class="kmg-card p-3 p-md-4 mb-4">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-pencil-square me-2 text-primary"></i>Đăng bài viết mới</h2>
+    <details class="social-composer">
+      <summary>
+        {% include "partials/avatar.html" with person=user size="avatar-sm" %}
+        <span>Chia sẻ với KMG</span>{% kmg_icon "edit" "sm" %}
+      </summary>
       <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         <input type="hidden" name="action" value="create_post">
         <div class="mb-2">
-          <textarea name="content" class="form-control" rows="3" placeholder="Chia sẻ cảm hứng âm nhạc, khoảnh khắc tập band hoặc ghi chú cá nhân..."></textarea>
+          <label class="visually-hidden" for="feed-content">Nội dung bài viết</label>
+          <textarea id="feed-content" name="content" class="form-control" rows="3" placeholder="Chia sẻ cảm hứng âm nhạc, khoảnh khắc tập band hoặc ghi chú cá nhân..."></textarea>
         </div>
         <div class="row g-2 mb-2">
           <div class="col-md-4">
-            <label class="form-label small fw-semibold mb-1">Phạm vi hiển thị</label>
+            <label class="form-label small fw-semibold mb-1" for="postVisSelect">Phạm vi hiển thị</label>
             <select name="visibility" id="postVisSelect" class="form-select form-select-sm">
               {% for v_code, v_label in visibility_choices %}
                 <option value="{{ v_code }}" {% if v_code == 'CLUB' %}selected{% endif %}>{{ v_label }}</option>
@@ -82,8 +72,8 @@
             </select>
           </div>
           <div class="col-md-4">
-            <label class="form-label small fw-semibold mb-1">Ban (nếu Nội bộ Ban)</label>
-            <select name="department_id" class="form-select form-select-sm">
+            <label class="form-label small fw-semibold mb-1" for="feed-department">Ban</label>
+            <select id="feed-department" name="department_id" class="form-select form-select-sm">
               <option value="">-- Không áp dụng --</option>
               {% for d in postable_depts %}
                 <option value="{{ d.id }}">{{ d.name }}</option>
@@ -91,13 +81,13 @@
             </select>
           </div>
           <div class="col-md-4">
-            <label class="form-label small fw-semibold mb-1">Liên kết đính kèm (tuỳ chọn)</label>
-            <input type="url" name="link_url" class="form-control form-control-sm" placeholder="https://...">
+            <label class="form-label small fw-semibold mb-1" for="feed-link">Liên kết đính kèm</label>
+            <input id="feed-link" type="url" name="link_url" class="form-control form-control-sm" placeholder="https://...">
           </div>
         </div>
         <div class="mb-2" id="customAudienceWrapper">
-          <label class="form-label small fw-semibold mb-1">Thành viên được xem (chỉ dùng cho Nhóm tùy chọn)</label>
-          <select name="audience_user_ids" class="form-select form-select-sm" multiple size="3">
+          <label class="form-label small fw-semibold mb-1" for="feed-audience">Thành viên được xem (chỉ dùng cho Nhóm tùy chọn)</label>
+          <select id="feed-audience" name="audience_user_ids" class="form-select form-select-sm" multiple size="3">
             {% for p in peer_members %}
               <option value="{{ p.id }}">{{ p.public_name }} (@{{ p.username }})</option>
             {% endfor %}
@@ -105,7 +95,7 @@
         </div>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2">
           <div>
-            <input type="file" name="attachments" class="form-control form-control-sm" multiple accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.mp3,.wav">
+            <input type="file" name="attachments" aria-label="Ảnh hoặc tệp đính kèm" class="form-control form-control-sm" multiple accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.mp3,.wav">
             <div class="form-text" style="font-size:0.72rem;">Ảnh/tệp lưu tại kho bảo mật riêng tư, tự động xoá dữ liệu ẩn.</div>
           </div>
           <button type="submit" class="btn btn-primary btn-sm px-4">
@@ -113,7 +103,7 @@
           </button>
         </div>
       </form>
-    </div>
+    </details>
     {% elif is_advisor %}
     <div class="alert alert-info small border-0 shadow-sm mb-4">
       {% kmg_icon "eye" "sm" "me-1" %}Bạn đang truy cập Bảng tin Nội bộ ở chế độ <strong>Cố vấn chỉ đọc</strong>.
@@ -171,10 +161,15 @@
         </div>
       {% endfor %}
     {% endif %}
-  </div>
-
-  <div class="col-lg-4">
-    <div class="kmg-card p-3 p-md-4 mb-3">
+  </section>
+  <aside class="social-aside" aria-label="Lối tắt cộng đồng">
+    <section class="social-resources">
+      <h2>Không gian cộng đồng</h2>
+      <a href="{% url 'social:messaging_inbox' %}">{% kmg_icon "message" %} Nhắn tin</a>
+      <a href="{% url 'social:music_hub' %}">{% kmg_icon "music" %} Playlist và tặng nhạc</a>
+      <a href="{% url 'organization:workspace_home' %}">{% kmg_icon "users" %} Không gian CLB</a>
+    </section>
+    <div class="social-resources">
       <h2 class="h6 fw-bold mb-2"><i class="bi bi-shield-lock text-primary me-1"></i>Nguyên tắc Phạm vi &amp; Bảo mật</h2>
       <ul class="small text-body-secondary ps-3 mb-0">
         <li class="mb-1"><strong>Nhật ký riêng tư:</strong> Chỉ mình bạn đọc được, không đưa vào hàng đợi kiểm duyệt.</li>
@@ -182,7 +177,7 @@
         <li><strong>Lưu trữ riêng tư:</strong> Ảnh/tệp đính kèm được bảo vệ theo quyền xem bài viết, không công khai đại trà.</li>
       </ul>
     </div>
-    <div class="kmg-card p-3 p-md-4">
+    <div class="social-resources">
       <h2 class="h6 fw-bold mb-2">{% kmg_icon "layers" "sm" "me-1" %}Lọc nhanh theo Ban của bạn</h2>
       <div class="d-flex flex-column gap-1">
         {% for d in postable_depts %}
@@ -194,6 +189,6 @@
         {% endfor %}
       </div>
     </div>
-  </div>
+  </aside>
 </div>
 {% endblock %}

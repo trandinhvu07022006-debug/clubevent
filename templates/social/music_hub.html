@@ -16,8 +16,8 @@
   </a>
 </div>
 
-<div class="row g-4 mb-4">
-  <div class="col-lg-6">
+<div class="music-layout">
+  <div>
     <div class="kmg-card p-4 h-100">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="h5 fw-bold mb-0"><i class="bi bi-collection-play me-2 text-primary"></i>Playlist của tôi</h2>
@@ -66,7 +66,7 @@
   </div>
 
   <!-- Tặng bài hát chống trùng tên BE-05 + SEC-04 -->
-  <div class="col-lg-6">
+  <div>
     <div class="kmg-card p-4 h-100">
       <h2 class="h5 fw-bold mb-2"><i class="bi bi-gift me-2 text-warning"></i>Gửi tặng Bài hát cho Thành viên KMG</h2>
       <p class="small text-body-secondary mb-3">
@@ -110,8 +110,8 @@
 </div>
 
 <!-- Quà tặng âm nhạc nhận được & Cộng đồng chia sẻ -->
-<div class="row g-4">
-  <div class="col-lg-6">
+<div class="music-layout">
+  <div>
     <div class="kmg-card p-4 h-100">
       <h2 class="h6 fw-bold mb-3">{% kmg_icon "music" "sm" "me-2 text-success" %}Bài hát được tặng cho tôi</h2>
       {% for sh in received_shares %}
@@ -149,7 +149,7 @@
     </div>
   </div>
 
-  <div class="col-lg-6">
+  <div>
     <div class="kmg-card p-4 h-100">
       <h2 class="h6 fw-bold mb-3"><i class="bi bi-globe-asia-australia me-2 text-primary"></i>Playlist được Thành viên CLB chia sẻ</h2>
       {% for pl in club_shared_playlists %}

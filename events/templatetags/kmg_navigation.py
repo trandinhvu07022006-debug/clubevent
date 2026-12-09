@@ -34,3 +34,30 @@ def kmg_navigation(context, user, club_access):
         "advisor": PermissionEngine.authorize(user, "club.overview.supervise", _preloaded=preloaded),
         "internal_events": PermissionEngine.authorize(user, "club.event.view_internal", _preloaded=preloaded),
     }
+
+
+@register.simple_tag
+def kmg_shell_layout(route):
+    """Choose a presentation layout without changing route authorization."""
+    if route is None:
+        return "reading"
+    namespace, name = route.namespace, route.url_name or ""
+    if namespace == "aiassist":
+        if name.startswith(("research_", "studio")):
+            return "research"
+        return "music" if name.startswith("music_coach") else "chat"
+    if namespace == "social":
+        if name in {"feed", "post_detail"}:
+            return "feed"
+        if name in {"music_hub", "playlist_detail"}:
+            return "music"
+        return "workspace"
+    if namespace in {"events", "registrations", "feedback"}:
+        return "event"
+    if namespace in {"operations", "organizing", "organization", "programs", "recruitment"}:
+        return "workspace"
+    if namespace in {"finance", "evaluations"} or route.view_name in {
+        "accounts:user_list", "accounts:audit_log", "pages:dashboard",
+    }:
+        return "management"
+    return "reading"

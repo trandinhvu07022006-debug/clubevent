@@ -15,17 +15,6 @@ body.is-app {
   border-bottom: 1px solid var(--app-border);
 }
 
-.app-shell-bar {
-  display: grid;
-  grid-template-columns: 1fr minmax(0, auto) 1fr;
-  align-items: center;
-  margin-inline: auto;
-  max-width: var(--kmg-shell-width);
-  padding-inline: var(--kmg-gutter);
-  min-height: 64px;
-  gap: var(--kmg-space-16);
-}
-
 .app-wordmark {
   display: inline-flex;
   align-items: center;
@@ -39,12 +28,6 @@ body.is-app {
 .app-wordmark strong { display: block; font-size: 1.125rem; letter-spacing: .02em; }
 .app-wordmark small { display: block; color: var(--app-muted); font-size: .75rem; }
 
-.app-primary {
-  display: flex;
-  align-self: stretch;
-  min-width: 0;
-  gap: var(--kmg-space-4);
-}
 .app-tab {
   display: inline-flex;
   justify-content: center;
@@ -155,7 +138,6 @@ body.is-app {
 @container app-page (min-width: 57rem) {
   .home-layout .home-stats--org .kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .home-layout .home-stats--org .kpi-grid > :last-child { grid-column: auto; }
-  .home-columns { grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); }
 }
 .home-notice {
   width: 100%;
@@ -180,13 +162,8 @@ body.is-app {
 }
 @media (max-width: 991.98px) {
   .app-shell-header { position: relative; }
-  .app-shell-bar { grid-template-columns: minmax(0, 1fr) auto; padding-inline: var(--kmg-gutter); gap: 0 var(--kmg-space-8); padding-top: var(--kmg-space-4); }
-  .app-primary { order: 3; grid-column: 1 / -1; padding-top: var(--kmg-space-4); }
-  .app-tab { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; font-size: .75rem; padding: var(--kmg-space-4) 2px; min-height: 52px; }
 }
 @media (max-width: 375px) {
-  .app-shell-bar { padding-inline: var(--kmg-space-8); }
-  .app-tab { font-size: .6875rem; }
   .home-layout .panel-row { gap: var(--kmg-space-8); }
   .home-layout .panel-row .btn { max-width: 6rem; }
 }
@@ -239,7 +216,6 @@ body.is-app {
   min-height: calc(100dvh - 64px);
   container: app-page / inline-size;
 }
-.app-content--wide { --kmg-page-width: 100%; }
 .app-content > main.container,
 .app-content > .app-context > .container,
 .app-content > .app-footer > .container {
@@ -291,51 +267,8 @@ body.is-app {
 #appSidebar { --bs-offcanvas-bg: var(--app-surface); background-color: var(--app-surface) !important; }
 #appSidebar .offcanvas-body { display: block; padding: var(--kmg-space-12); }
 
-@media (min-width: 992px) {
-  .app-frame { display: grid; grid-template-columns: var(--kmg-rail-width) minmax(0, 1fr); }
-  .app-menu-trigger { display: none; }
-  #appSidebar {
-    position: sticky;
-    top: 64px;
-    height: calc(100dvh - 64px);
-    align-self: start;
-    overflow-y: auto;
-    border-inline-end: 1px solid var(--app-border);
-    scrollbar-width: thin;
-  }
-  .app-rail-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--kmg-space-8);
-    padding: var(--kmg-space-8) var(--kmg-space-12) 0 var(--kmg-space-24);
-    color: var(--app-muted);
-    font-size: .8125rem;
-    font-weight: 650;
-  }
-  html[data-rail-collapsed="true"] .app-frame { grid-template-columns: 3.5rem minmax(0, 1fr); }
-  html[data-rail-collapsed="true"] .app-rail-header { padding-inline: 0; justify-content: center; }
-  html[data-rail-collapsed="true"] .app-rail-header span,
-  html[data-rail-collapsed="true"] #appSidebar .offcanvas-body { display: none; }
-  html[data-rail-collapsed="true"] #sidebarCollapseBtn svg { rotate: 180deg; }
-}
 @media (max-width: 575.98px) {
-  body.is-app { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
-  .app-primary {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: var(--kmg-z-header);
-    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    background: var(--app-surface);
-    border-top: 1px solid var(--app-border);
-  }
-  .app-primary .app-tab { border: 0; border-top: 3px solid transparent; min-height: 55px; }
-  .app-primary .app-tab[aria-current="page"] { border-top-color: var(--brand-text); }
   #appSidebar .offcanvas-body { padding-bottom: calc(var(--kmg-space-16) + env(safe-area-inset-bottom)); }
-  .app-content { min-height: calc(100dvh - 120px); }
-  main :is(a, button, input, select, textarea, [tabindex]) {
-    scroll-margin-block-end: calc(64px + env(safe-area-inset-bottom));
-  }
   .app-content > main.container,
   .app-content > .app-context > .container,
   .app-content > .app-footer > .container {

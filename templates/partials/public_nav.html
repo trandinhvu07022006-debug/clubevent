@@ -35,6 +35,9 @@
               Tuyển thành viên {% if recruit_open %}<span class="badge rounded-pill text-bg-success">Đang mở</span>{% endif %}
             </a>
           </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'aiassist:chat' %}"{% if rm.view_name == 'aiassist:chat' %} aria-current="page"{% endif %}>KMG AI</a>
+          </li>
           <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle {% if rm.url_name == 'for_members' or rm.url_name == 'for_organizers' %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Hướng dẫn</a>
             <ul class="dropdown-menu shadow">
@@ -44,6 +47,7 @@
           </li>
         </ul>
         <div class="d-flex flex-wrap align-items-center gap-2 py-3 py-lg-0">
+          <button class="btn btn-sm btn-outline-secondary px-2" type="button" data-bs-toggle="modal" data-bs-target="#experienceSettings" aria-label="Âm thanh và chuyển động" title="Âm thanh và chuyển động">{% kmg_icon "sliders" "sm" %}</button>
           <button class="btn btn-sm btn-outline-secondary px-2 themeToggleBtn" type="button" title="Đổi giao diện sáng/tối" aria-label="Đổi giao diện sáng/tối">
             <span class="theme-icon-light">{% kmg_icon "sun" "sm" %}</span><span class="theme-icon-dark">{% kmg_icon "moon" "sm" %}</span>
           </button>

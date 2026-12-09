@@ -49,16 +49,16 @@
 {% endif %}
 
 <!-- Bảng điều khiển công việc cá nhân -->
-<div class="row g-3 mb-4">
-  <div class="col-6 col-xl-3"><a href="{% url 'operations:task_list' %}" class="text-decoration-none"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Nhiệm vụ đang mở</div><div class="h3 fw-bold mb-0">{{ task_kpis.open }}</div></div></a></div>
-  <div class="col-6 col-xl-3"><a href="{% url 'operations:task_list' %}" class="text-decoration-none"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Quá hạn / Cần sửa</div><div class="h3 fw-bold text-danger mb-0">{{ task_kpis.overdue }} / {{ task_kpis.revision }}</div></div></a></div>
-  <div class="col-6 col-xl-3"><a href="{% url 'operations:event_hub' %}" class="text-decoration-none"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Sự kiện chờ phản hồi</div><div class="h3 fw-bold text-primary mb-0">{{ pending_rsvps|length }}</div></div></a></div>
-  <div class="col-6 col-xl-3"><a href="{% url 'operations:task_list' %}" class="text-decoration-none"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Đã hoàn thành</div><div class="h3 fw-bold text-success mb-0">{{ task_kpis.approved_total }}</div></div></a></div>
+<div class="workspace-kpis">
+  <div><a href="{% url 'operations:task_list' %}" class="text-decoration-none"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Nhiệm vụ đang mở</div><div class="h3 fw-bold mb-0">{{ task_kpis.open }}</div></div></a></div>
+  <div><a href="{% url 'operations:task_list' %}" class="text-decoration-none"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Quá hạn / Cần sửa</div><div class="h3 fw-bold text-danger mb-0">{{ task_kpis.overdue }} / {{ task_kpis.revision }}</div></div></a></div>
+  <div><a href="{% url 'operations:event_hub' %}" class="text-decoration-none"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Sự kiện chờ phản hồi</div><div class="h3 fw-bold text-primary mb-0">{{ pending_rsvps|length }}</div></div></a></div>
+  <div><a href="{% url 'operations:task_list' %}" class="text-decoration-none"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Đã hoàn thành</div><div class="h3 fw-bold text-success mb-0">{{ task_kpis.approved_total }}</div></div></a></div>
 </div>
 
 <!-- Ưu tiên 1: Việc cần xử lý & Thông báo chính thức -->
-<div class="row g-4 mb-4 align-items-start">
-  <div class="col-lg-6">
+<div class="workspace-layout">
+  <div>
     <div class="kmg-card p-3 p-lg-4">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="h6 fw-bold mb-0">{% kmg_icon "clipboard-list" size="sm" css_class="text-primary" %} Việc sắp đến hạn</h2>
@@ -67,7 +67,7 @@
       {% for t in open_my_tasks %}
         <div class="d-flex justify-content-between small border-bottom py-1">
           <a href="{% url 'operations:task_detail' t.pk %}" class="text-decoration-none">{{ t.title }} <span class="text-body-secondary">· {{ t.department.name }}</span></a>
-          <span class="{% if t.is_overdue %}text-danger fw-semibold{% else %}text-body-secondary{% endif %}">{{ t.deadline|date:"H:i d/m" }}</span>
+          <span class="workspace-deadline {% if t.is_overdue %}text-danger fw-semibold{% else %}text-body-secondary{% endif %}">{{ t.deadline|date:"H:i d/m" }}</span>
         </div>
       {% empty %}
         <p class="small text-body-secondary mb-0">Không có nhiệm vụ đang mở.</p>
@@ -75,12 +75,12 @@
       {% for att in pending_rsvps %}
         <div class="d-flex justify-content-between small border-bottom py-1">
           <a href="{% url 'operations:event_detail' att.club_event_id %}" class="text-decoration-none">{% kmg_icon "calendar" "sm" "text-primary" %} Xác nhận tham gia: {{ att.club_event.event.name }}</a>
-          <span class="text-body-secondary">{% if att.club_event.rsvp_freeze_at %}chốt {{ att.club_event.rsvp_freeze_at|date:"H:i d/m" }}{% endif %}</span>
+          <span class="text-body-secondary workspace-deadline">{% if att.club_event.rsvp_freeze_at %}chốt {{ att.club_event.rsvp_freeze_at|date:"H:i d/m" }}{% endif %}</span>
         </div>
       {% endfor %}
     </div>
   </div>
-  <div class="col-lg-6">
+  <div>
     <div class="kmg-card p-3 p-lg-4">
       <h2 class="h6 fw-bold mb-3">{% kmg_icon "bell" size="sm" css_class="text-primary" %} Thông báo chính thức</h2>
       {% for a in announcements %}

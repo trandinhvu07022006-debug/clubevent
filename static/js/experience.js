@@ -3,7 +3,16 @@
 
   const root = document.documentElement;
   const sound = window.KMGSound;
+  const narrowRail = matchMedia("(min-width: 992px) and (max-width: 1199.98px)");
+  const desktop = matchMedia("(min-width: 992px)");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const rail = document.getElementById("sidebarCollapseBtn");
+  const sidebar = document.getElementById("appSidebar");
+
+  const read = key => { try { return localStorage.getItem(key); } catch (_) { return null; } };
+  const save = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
+  const motionEnabled = () => !reducedMotion.matches && root.dataset.reducedMotion !== "true";
+
   if (rail) {
     function setCollapsed(collapsed) {
       root.dataset.railCollapsed = String(collapsed);
@@ -12,93 +21,150 @@
       rail.setAttribute("aria-label", label);
       rail.title = label;
     }
-    setCollapsed(root.dataset.railCollapsed === "true");
+
+    function syncRail() {
+      const preference = read("kmg.rail.collapsed");
+      setCollapsed(preference === null ? narrowRail.matches : preference === "true");
+    }
+
+    syncRail();
+    narrowRail.addEventListener("change", syncRail);
     rail.addEventListener("click", () => {
       const collapsed = root.dataset.railCollapsed !== "true";
       setCollapsed(collapsed);
-      try { localStorage.setItem("kmg.rail.collapsed", String(collapsed)); } catch (_) {}
+      save("kmg.rail.collapsed", String(collapsed));
       sound?.play(collapsed ? "panel_close" : "panel_open");
     });
+    sidebar.querySelectorAll(".app-menu-nav > details > summary, .app-menu-home").forEach(control => {
+      control.title = control.textContent.trim();
+    });
+    sidebar.addEventListener("click", event => {
+      const summary = event.target.closest(".app-menu-group > summary");
+      if (!summary || !desktop.matches || root.dataset.railCollapsed !== "true") return;
+      event.preventDefault();
+      setCollapsed(false);
+      summary.parentElement.open = true;
+    });
   }
+
+  const phone = matchMedia("(max-width: 767.98px)");
+  const viewport = window.visualViewport;
+  if (viewport && sidebar) {
+    let restingHeight = viewport.height;
+    function updateKeyboard() {
+      const editing = document.activeElement?.matches(
+        'textarea, [contenteditable="true"], input:not([type]), input:is([type="search"], [type="text"], [type="email"], [type="url"], [type="password"], [type="number"], [type="tel"])'
+      );
+      if (!editing || !phone.matches) restingHeight = viewport.height;
+      const keyboard = phone.matches && editing && viewport.scale === 1 && restingHeight - viewport.height > 110;
+      root.dataset.kmgKeyboard = String(Boolean(keyboard));
+      root.style.setProperty("--kmg-visible-height", viewport.height + "px");
+    }
+    viewport.addEventListener("resize", updateKeyboard, { passive: true });
+    document.addEventListener("focusin", updateKeyboard);
+    document.addEventListener("focusout", () => requestAnimationFrame(updateKeyboard));
+  }
+
+  const pulseKinds = { press: "rgba(127, 152, 230, .65)", success: "rgba(61, 162, 126, .66)", warning: "rgba(185, 133, 50, .78)", error: "rgba(201, 76, 92, .72)" };
+
+  function feedback(element, kind) {
+    if (!element?.animate || !motionEnabled() || !Object.hasOwn(pulseKinds, kind)) return;
+    const ring = pulseKinds[kind];
+    element.animate([
+      { outline: "2px solid " + ring, outlineOffset: "0px" },
+      { outline: "2px solid transparent", outlineOffset: "7px" },
+    ], { duration: kind === "press" ? 290 : 430, easing: "cubic-bezier(.2,.75,.25,1)" });
+  }
+
+  window.KMGInteraction = Object.freeze({ feedback });
 
   const modal = document.getElementById("experienceSettings");
-  let accountButton;
-  modal.addEventListener("show.bs.modal", event => {
-    const menu = event.relatedTarget?.closest(".app-account-menu");
-    accountButton = menu?.parentElement.querySelector(".app-account");
-  });
-  modal.addEventListener("hidden.bs.modal", () => accountButton?.focus());
-
-  const motion = document.getElementById("experienceMotion");
-  motion.checked = root.dataset.reducedMotion === "true";
-  motion.addEventListener("change", () => {
-    root.dataset.reducedMotion = String(motion.checked);
-    try { localStorage.setItem("kmg.motion.reduce", String(motion.checked)); } catch (_) {}
-    sound?.play(motion.checked ? "toggle_on" : "toggle_off");
-  });
-
-  const enabled = document.getElementById("experienceSound");
-  const fieldset = document.getElementById("experienceSoundOptions");
-  const volume = document.getElementById("experienceVolume");
-  const value = document.getElementById("experienceVolumeValue");
-  const status = document.getElementById("experienceStatus");
-  if (!sound?.available) {
-    enabled.disabled = true;
-    fieldset.disabled = true;
-    status.textContent = "Trình duyệt này không hỗ trợ âm thanh giao diện.";
-    return;
-  }
-  const preferences = sound.getSettings();
-  enabled.checked = preferences.enabled;
-  fieldset.disabled = !enabled.checked;
-  volume.value = Math.round(preferences.volume * 100);
-  value.textContent = volume.value + "%";
-
-  enabled.addEventListener("change", async event => {
-    sound.setEnabled(enabled.checked);
-    fieldset.disabled = !enabled.checked;
-    status.textContent = "";
-    if (enabled.checked && await sound.unlock(event)) sound.play("toggle_on");
-  });
-  volume.addEventListener("input", () => {
-    value.textContent = volume.value + "%";
-    sound.setVolume(Number(volume.value) / 100);
-  });
-  for (const input of fieldset.querySelectorAll("[data-sound-category]")) {
-    const category = input.dataset.soundCategory;
-    input.checked = preferences.categories[category];
-    input.addEventListener("change", () => {
-      sound.setCategoryEnabled(category, input.checked);
-      sound.play(input.checked ? "toggle_on" : "toggle_off");
+  if (modal) {
+    let accountButton;
+    modal.addEventListener("show.bs.modal", event => {
+      const menu = event.relatedTarget?.closest(".app-account-menu");
+      accountButton = menu?.parentElement.querySelector(".app-account");
     });
-  }
-  document.getElementById("experiencePreview").addEventListener("click", async event => {
-    const ready = await sound.unlock(event);
-    const available = sound.getSettings();
-    const cue = available.categories.feedback ? "success"
-      : available.categories.navigation ? "select"
-      : available.categories.notification ? "notification" : null;
-    const played = ready && cue && sound.play(cue);
-    status.textContent = played ? "Đã phát âm mẫu." : "Âm mẫu đang tạm tắt hoặc không phát được.";
-  });
+    modal.addEventListener("hidden.bs.modal", () => accountButton?.focus());
 
-  // Native activations only. No hover, typing, scroll or generic success-on-click.
+    const motion = document.getElementById("experienceMotion");
+    motion.checked = root.dataset.reducedMotion === "true";
+    motion.addEventListener("change", () => {
+      root.dataset.reducedMotion = String(motion.checked);
+      save("kmg.motion.reduce", String(motion.checked));
+      sound?.play(motion.checked ? "toggle_on" : "toggle_off");
+    });
+
+    const enabled = document.getElementById("experienceSound");
+    const fieldset = document.getElementById("experienceSoundOptions");
+    const volume = document.getElementById("experienceVolume");
+    const value = document.getElementById("experienceVolumeValue");
+    const status = document.getElementById("experienceStatus");
+    if (!sound?.available) {
+      enabled.disabled = true;
+      fieldset.disabled = true;
+      status.textContent = "Trình duyệt này không hỗ trợ âm thanh giao diện.";
+    } else {
+      const preferences = sound.getSettings();
+      enabled.checked = preferences.enabled;
+      fieldset.disabled = !enabled.checked;
+      volume.value = Math.round(preferences.volume * 100);
+      value.textContent = volume.value + "%";
+
+      enabled.addEventListener("change", async event => {
+        sound.setEnabled(enabled.checked);
+        fieldset.disabled = !enabled.checked;
+        status.textContent = "";
+        if (enabled.checked && await sound.unlock(event)) sound.play("toggle_on");
+      });
+      volume.addEventListener("input", () => {
+        value.textContent = volume.value + "%";
+        sound.setVolume(Number(volume.value) / 100);
+      });
+      for (const input of fieldset.querySelectorAll("[data-sound-category]")) {
+        const category = input.dataset.soundCategory;
+        input.checked = preferences.categories[category];
+        input.addEventListener("change", () => {
+          sound.setCategoryEnabled(category, input.checked);
+          sound.play(input.checked ? "toggle_on" : "toggle_off");
+        });
+      }
+      fieldset.addEventListener("click", async event => {
+        const sample = event.target.closest("[data-preview-cue]");
+        if (!sample) return;
+        const ready = await sound.unlock(event);
+        const played = ready && sound.play(sample.dataset.previewCue);
+        status.textContent = played ? "Đã phát: " + sample.textContent + "." : "Âm mẫu đang tạm tắt hoặc không phát được.";
+        if (played) feedback(sample, "press");
+      });
+    }
+  }
+
+  // Wire effects to actual activations and Bootstrap state changes. A click on a
+  // disclosure plays when the panel changes state, so it isn't counted twice.
   document.addEventListener("click", event => {
     if (!event.isTrusted || event.defaultPrevented) return;
-    const action = event.target.closest("[data-sound], .app-tab, .app-menu-nav a");
-    if (action) sound.play(action.dataset.sound || "select");
+    const item = event.target.closest("[data-sound], .app-tab, .app-menu-nav a, .social-scopes a, .segmented a, .studio-tabs a, .btn-primary, .home-quick a");
+    if (!item || item.matches(":disabled, [aria-disabled='true'], [data-bs-toggle], [data-preview-cue]")) return;
+    feedback(item, "press");
+    const cue = item.dataset.sound || (item.matches(".studio-tabs a, .segmented a, .social-scopes a") ? "tab"
+      : item.matches(".app-tab, .app-menu-nav a, .home-quick a") ? "select" : "press");
+    sound?.play(cue);
   });
   document.addEventListener("toggle", event => {
-    if (event.isTrusted && event.target.matches(".app-menu-group")) {
-      sound.play(event.target.open ? "panel_open" : "panel_close");
+    if (event.target.matches(".app-menu-group, .home-stats, .social-composer")) {
+      sound?.play(event.target.open ? "panel_open" : "panel_close");
     }
   }, true);
-  for (const component of ["modal", "offcanvas", "dropdown", "tab"]) {
-    document.addEventListener("shown.bs." + component, event => {
-      sound.play(event.target.dataset.panelCue || (component === "tab" ? "select" : "panel_open"));
-    });
+  for (const component of ["modal", "offcanvas", "dropdown", "collapse", "tab"]) {
+    document.addEventListener("shown.bs." + component, event => sound?.play(
+      event.target.dataset.panelCue || (component === "tab" ? "tab" : "panel_open")
+    ));
     if (component !== "tab") {
-      document.addEventListener("hidden.bs." + component, () => sound.play("panel_close"));
+      document.addEventListener("hidden.bs." + component, () => sound?.play("panel_close"));
     }
   }
+  document.querySelectorAll("[data-result-cue]:not([data-result-cue=''])").forEach(message => {
+    feedback(message, message.dataset.resultCue);
+  });
 })();
