@@ -4,6 +4,7 @@
 
 {% block content %}
 <style>
+  .chat-page { max-width: var(--kmg-reading-width); margin-inline: auto; }
   .chat-container {
     height: clamp(26rem, calc(100dvh - 14rem), 49rem);
     min-width: 0;
@@ -25,6 +26,7 @@
      với nền/chiều cao riêng -> hai luật đè nhau làm nút méo. */
   .chat-suggest { min-height: 44px; border-radius: var(--kmg-radius-md); text-align: start; }
   .chat-log { min-height: 0; flex: 1; overflow-wrap: anywhere; }
+  .chat-log .chat-msg { max-inline-size: min(85%, 68ch); }
   #chat-suggestions {
     display: flex;
     gap: var(--kmg-space-8);
@@ -64,8 +66,7 @@
   }
 </style>
 
-<div class="row justify-content-center">
-  <div class="col-xl-10">
+<div class="chat-page">
     <header class="studio-header">
       <div>
         <h1>KMG AI</h1>
@@ -112,7 +113,6 @@
         </form>
       </div>
     </div>
-  </div>
 </div>
 {% endblock %}
 

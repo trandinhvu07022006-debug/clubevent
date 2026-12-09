@@ -29,13 +29,17 @@
 
 <!-- 1. HEADER THƯƠNG HIỆU CÔNG KHAI -->
 <header class="kmg-public-header sticky-top py-2">
-  <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
-    <a href="{% url 'public_portal:home' %}" class="d-flex align-items-center gap-2 text-decoration-none text-reset fw-bold fs-5">
+  <div class="container portal-header-layout">
+    <a href="{% url 'public_portal:home' %}" class="portal-brand d-flex align-items-center gap-2 text-decoration-none text-reset fw-bold fs-5">
       <img src="{% static 'img/logo.jpg' %}" alt="Logo KMG" class="rounded-circle" style="width: 38px; height: 38px; object-fit: cover;">
       <span>KMG <span style="color: var(--kmg-gold);">Music Club</span></span>
     </a>
 
-    <nav class="d-none d-lg-flex align-items-center gap-4 small fw-semibold">
+    <button class="btn btn-sm btn-outline-light portal-menu-toggle" type="button" data-bs-toggle="collapse"
+            data-bs-target="#portalLinks" aria-expanded="false" aria-controls="portalLinks">
+      {% kmg_icon "grid" "sm" %} Menu
+    </button>
+    <nav class="collapse portal-links small fw-semibold" id="portalLinks" aria-label="Điều hướng cổng CLB">
       <a href="#gioi-thieu" class="text-decoration-none text-reset">Văn hoá CLB</a>
       <a href="#co-cau-ban" class="text-decoration-none text-reset">Cơ cấu 3 Ban</a>
       <a href="#su-kien" class="text-decoration-none text-reset">Sự kiện &amp; Vé</a>
@@ -43,7 +47,7 @@
       <a href="#lien-he" class="text-decoration-none text-reset">Tuyển thành viên &amp; Liên hệ</a>
     </nav>
 
-    <div class="d-flex align-items-center gap-2">
+    <div class="portal-actions d-flex flex-wrap align-items-center gap-2">
       <button class="btn btn-sm btn-outline-secondary themeToggleBtn" type="button" title="Đổi giao diện Sáng/Tối">
         <i class="bi bi-circle-half"></i>
       </button>
@@ -441,6 +445,7 @@
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'js/sonic.js' %}" defer></script>
 <script src="{% static 'js/experience.js' %}" defer></script>
+<script src="{% static 'js/portal_nav.js' %}" defer></script>
 <script>
   (function () {
     document.querySelectorAll(".themeToggleBtn").forEach(function (btn) {

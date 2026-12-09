@@ -16,6 +16,7 @@ from organization.models import (
     ScopeType,
 )
 from organization.services import bootstrap_organization_catalog
+from organizing.models import Department as LegacyDepartment
 
 
 class SprintEProductUITests(TestCase):
@@ -158,3 +159,18 @@ class SprintEProductUITests(TestCase):
         with self.settings(KMG_ENV="production"):
             self.assertNotContains(self.client.get(reverse("pages:dashboard")), reverse("aiassist:research_demo"))
             self.assertEqual(self.client.get(reverse("aiassist:research_demo")).status_code, 404)
+
+    def test_dashboard_distinguishes_unassigned_admin_from_empty_department_catalog(self):
+        department = LegacyDepartment.objects.create(name="Ban thử nghiệm bố cục", slug="ban-thu-bo-cuc")
+        self.client.force_login(self.admin)
+        dashboard = self.client.get(reverse("pages:dashboard"))
+        self.assertContains(dashboard, "Bạn chưa trực thuộc Ban nào.")
+        self.assertContains(dashboard, "Tạo Ban mới")
+        self.assertNotContains(dashboard, "Tạo Ban đầu tiên")
+        self.assertContains(dashboard, department.name)
+        self.assertContains(dashboard, 'class="home-role-stats mb-2"')
+
+        self.client.force_login(self.member)
+        response = self.client.get(reverse("pages:dashboard"), {"space": "org"})
+        self.assertNotContains(response, reverse("organizing:department_create"))
+        self.assertNotContains(response, 'class="home-role-stats mb-2"')

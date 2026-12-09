@@ -36,7 +36,14 @@
   --kmg-space-32: 2rem;
   --kmg-space-48: 3rem;
   --kmg-space-64: 4rem;
-  --kmg-rail-width: 15.5rem;
+  --kmg-rail-width: 13.5rem;
+  --kmg-shell-width: 100rem;
+  --kmg-public-width: 90rem;
+  --kmg-reading-width: 76rem;
+  --kmg-gutter: clamp(1rem, 2.3vw, 2.5rem);
+  --kmg-layout-gap: clamp(1.25rem, 1.6vw, 1.5rem);
+  --kmg-page-title: clamp(1.5rem, 1.075rem + 1.3vw, 2rem);
+  --kmg-card-title: clamp(1rem, .91rem + .24vw, 1.125rem);
   --kmg-z-header: 1030;
   --kmg-z-assistant: 1020;
   --kmg-shadow-raised: 0 4px 12px rgba(0, 0, 0, .09);
@@ -97,9 +104,9 @@
   --accent-soft: rgba(217, 164, 65, 0.18);
 
   --app-bg: #171a22;
-  --app-surface: #222630;
-  --app-surface-2: #303540;
-  --app-border: #424957;
+  --app-surface: #232834;
+  --app-surface-2: #2c3443;
+  --app-border: #414b5e;
   --app-muted: #b0b3b8;
   --app-header-bg: #171d30;
   --app-active: #30384b;

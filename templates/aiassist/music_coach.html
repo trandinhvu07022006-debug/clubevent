@@ -2,12 +2,12 @@
 {% load static %}
 {% block title %}KMG Music Coach{% endblock %}
 {% block content %}
-<section class="container py-3" id="music-coach" data-sound-quiet data-endpoint="{% url 'aiassist:music_coach_analyze' %}">
+<section class="py-2" id="music-coach" data-sound-quiet data-endpoint="{% url 'aiassist:music_coach_analyze' %}">
   <a href="{% url 'aiassist:chat' %}" class="text-decoration-none">← Trợ lý KMG</a>
   <header class="my-3"><h1 class="h3">KMG Music Coach</h1><p class="text-body-secondary">Phòng thử nghiệm CV · Kiểm tra vị trí bấm hợp âm cơ bản</p></header>
   <div class="alert alert-secondary">Chỉ phân tích ảnh bạn chủ động gửi đến máy chủ KMG. Không ghi video, không lưu ảnh trong module, không gửi dịch vụ AI bên ngoài. Kết quả vị trí 2D chưa xác nhận dây được bấm hay âm thanh đúng.</div>
-  <div class="row g-3">
-    <div class="col-lg-7">
+  <div class="row g-3 layout-pair">
+    <div>
       <div class="card p-3">
         <label for="mc-file" class="form-label">1. Chọn ảnh rõ cần đàn và một bàn tay bấm</label>
         <input id="mc-file" class="form-control" type="file" accept="image/jpeg,image/png,image/webp">
@@ -20,7 +20,7 @@
         <button id="mc-reset" class="btn btn-sm btn-outline-secondary align-self-start" type="button">Xóa mốc</button>
       </div>
     </div>
-    <div class="col-lg-5">
+    <div>
       <div class="card p-3">
         <form id="mc-form">{% csrf_token %}
           <label for="mc-chord" class="form-label">3. Hợp âm mục tiêu</label>

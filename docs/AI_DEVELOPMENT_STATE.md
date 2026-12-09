@@ -110,3 +110,10 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 - Rail, offcanvas, truy cập AI Studio/Research theo PermissionEngine, giảm chuyển động, Web Audio và xác nhận thật ở AI/Vé/Kanban/QR. Audit MySQL chỉ đọc và không có migration mới.
 - Toàn bộ Django 798 ca trên mỗi backend cách ly, SQLite 21 skip, MySQL 4 skip. Hồi quy sau review 68 ca trên mỗi backend, Playwright 440 lượt và ma trận bổ sung 836 lượt. AI offline và DSP WAV đạt.
 - Bản bàn giao local, lệnh push chờ chủ dự án. Chưa có xác nhận Redis, Firefox/WebKit, thiết bị thật hay Core Web Vitals ngoài thực địa. [Báo cáo bàn giao](ui-ux-refresh/FINAL_ACCEPTANCE_REPORT.md)
+
+
+### Bàn giao KMG-UX-FIX-02
+
+- Ngày 09/12/2026. Worktree `D:/clubevent/kmg-global-layout`, nhánh `feature/kmg-global-layout`, nền `1e5e4f2`. Đã giải phóng khóa.
+- Audit trực tiếp 8775. Bản kiểm tra ứng viên trên 8805 dùng fixture riêng. Ma trận Chrome 540 lượt mỗi pha Before/After, 450 test Django liên quan và 8 lượt chạy lại tập trung đạt. Quyền, feature flags và schema giữ nguyên.
+- Bản bàn giao cục bộ. [Số đo và ảnh đối chiếu](layout-fix/REPORT.md)

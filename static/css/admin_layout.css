@@ -1,0 +1,44 @@
+/* Width and grid for the Django admin stylesheet's native landmarks. */
+:root, html[data-theme="dark"] {
+  --header-bg: #24365a;
+  --header-branding-color: #f3dca5;
+  --header-link-color: #f6f4ef;
+}
+html[data-theme="dark"] {
+  --body-bg: #171a22;
+  --darkened-bg: #232834;
+  --selected-row: #2c3443;
+  --hairline-color: #3b4456;
+  --border-color: #46546a;
+}
+body:not(.login, .popup) #container {
+  max-width: 100rem;
+  min-width: 0;
+  margin-inline: auto;
+}
+body:not(.login, .popup) :is(#header, #content) {
+  padding-inline: clamp(1rem, 2.3vw, 2.5rem);
+}
+.dashboard #content.colMS {
+  width: auto;
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.dashboard #content h1 { grid-column: 1 / -1; margin-bottom: 0; font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2rem); }
+.dashboard #content :is(#content-main, #content-related) {
+  float: none;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+.dashboard #content .module { margin-bottom: 1rem; }
+.dashboard #content td a { white-space: nowrap; }
+@media (min-width: 1024px) {
+  .dashboard #content.colMS {
+    grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+    gap: 1.5rem;
+  }
+}

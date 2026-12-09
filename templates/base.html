@@ -62,7 +62,7 @@
   {% include "partials/app_header.html" %}
   <div class="app-frame">
   {% include "partials/app_menu.html" %}
-  <div class="app-content{% if rm.namespace == 'operations' or rm.namespace == 'organizing' or rm.namespace == 'organization' or rm.namespace == 'finance' or rm.namespace == 'evaluations' or rm.namespace == 'aiassist' or rm.namespace == 'registrations' %} app-content--wide{% endif %}">
+  <div class="app-content{% if rm.namespace == 'operations' or rm.namespace == 'organizing' or rm.namespace == 'organization' or rm.namespace == 'finance' or rm.namespace == 'evaluations' or rm.namespace == 'aiassist' or rm.namespace == 'registrations' or rm.namespace == 'programs' or rm.namespace == 'social' or rm.namespace == 'events' or rm.view_name == 'accounts:user_list' or rm.view_name == 'accounts:audit_log' or rm.view_name == 'pages:dashboard' %} app-content--wide{% endif %}">
 {% else %}
   {% include "partials/public_nav.html" %}
 {% endif %}

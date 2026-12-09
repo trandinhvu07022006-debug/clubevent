@@ -1,11 +1,11 @@
 {% load ui %}
-<div class="text-center py-5 my-4">
-  <div class="mb-3 text-secondary">
-    {% kmg_icon icon|default:'clipboard-list' "xl" "opacity-50" %}
+<div class="empty-state text-center">
+  <div class="mb-2 text-secondary">
+    {% kmg_icon icon|default:'clipboard-list' "lg" "opacity-50" %}
   </div>
   <h5 class="fw-bold mb-2">{{ title }}</h5>
   {% if desc %}
-    <p class="text-muted mb-4 prose mx-auto">{{ desc }}</p>
+    <p class="text-muted mb-3 prose mx-auto">{{ desc }}</p>
   {% endif %}
   {% if action_url and action_label %}
     <a href="{{ action_url }}" class="btn btn-outline-primary btn-sm">

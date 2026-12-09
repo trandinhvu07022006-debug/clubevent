@@ -3,8 +3,8 @@
 {% block title %}Hồ sơ{% endblock %}
 
 {% block content %}
-<div class="row g-4">
-  <div class="col-lg-5">
+<div class="row g-4 layout-pair layout-pair--profile">
+  <div>
     <div class="card shadow-sm">
       <div class="card-body">
         <div class="d-flex align-items-center gap-3 mb-3">
@@ -24,7 +24,7 @@
           </div>
         </div>
 
-        <div class="row g-2 mb-3 text-center">
+        <div class="row g-2 mb-3 text-center profile-summary">
           <div class="col-4"><div class="stat-tile"><div class="num">{{ stats.attended }}</div><div class="lbl">sự kiện đã dự</div></div></div>
           <div class="col-4"><div class="stat-tile"><div class="num">{{ stats.booked }}</div><div class="lbl">vé còn hiệu lực</div></div></div>
           <div class="col-4"><div class="stat-tile"><div class="num fs-6 pt-2">{{ stats.spent|vnd }}đ</div><div class="lbl">đã chi cho vé</div></div></div>
@@ -52,11 +52,11 @@
     </div>
   </div>
 
-  <div class="col-lg-7">
+  <div>
     {% comment %} F8.1 - Lịch sử tham gia + F8.2 chứng nhận cho sự kiện đã diễn ra. {% endcomment %}
     <div class="card shadow-sm">
       <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center mb-2">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
           <h2 class="h5 fw-bold mb-0"><i class="bi bi-clock-history text-primary"></i> Lịch sử tham gia</h2>
           <span class="badge bg-primary-subtle text-primary-emphasis">{{ attended|length }} sự kiện</span>
         </div>

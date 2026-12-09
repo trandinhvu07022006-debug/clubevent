@@ -465,3 +465,14 @@ a.onboard-step:hover .label { color: var(--brand-text); }
   background: var(--brand);
 }
 
+
+/* Keep public navigation, content bands and footer on the same reading grid. */
+body.is-public > main.container,
+body.is-public > main.landing .container,
+.site-nav .container,
+.site-footer > .container,
+.public-subbar > .container {
+  width: 100%;
+  max-width: var(--kmg-public-width);
+  padding-inline: var(--kmg-gutter);
+}

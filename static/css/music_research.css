@@ -21,7 +21,7 @@
   flex-wrap: wrap;
   gap: var(--kmg-space-12);
 }
-.research-title-row h1 { margin: 0; font-size: clamp(1.5rem, 2.2vw, 1.75rem); font-weight: 650; }
+.research-title-row h1 { margin: 0; font-size: var(--kmg-page-title); font-weight: 650; }
 .research-titlebar .studio-tabs { margin-top: var(--kmg-space-12); }
 .research-title-row .btn { flex-shrink: 0; }
 .research-overview { padding: var(--kmg-space-16) 0 var(--kmg-space-24); }
@@ -29,7 +29,8 @@
 .demo-grid, .research-summary, .research-cv-layout, .research-groups {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--kmg-space-16);
+  gap: var(--kmg-layout-gap);
+  align-items: start;
 }
 .demo-panel {
   border: 1px solid var(--app-border);
@@ -95,12 +96,12 @@
 .research-audio-links li { border-block-end: 1px solid var(--app-border); }
 .research-audio-links a { display: flex; align-items: center; min-height: 44px; }
 
-@media (min-width: 768px) {
+@container app-page (min-width: 49rem) {
   .demo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .research-summary { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
   .research-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .demo-flow, .demo-audio-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-@media (min-width: 992px) {
-  .research-cv-layout { grid-template-columns: minmax(0, 1.9fr) minmax(18rem, 1fr); }
+@container app-page (min-width: 57rem) {
+  .research-cv-layout { grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); }
 }
