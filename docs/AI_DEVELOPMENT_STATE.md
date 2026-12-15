@@ -69,3 +69,9 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 - Chi tiết khắc phục `AUD-001`–`AUD-014`: xem `docs/audit/08_INDEPENDENT_REVIEW_REMEDIATION.md` và `docs/audit/09_RELEASE_CANDIDATE_READINESS.md`.
 - Nhánh `main` không bị thay đổi (`315535c`).
 - Trên nhánh `feature/kmg-system-stabilization` có thêm migration `aiassist/migrations/0006_clubknowledge_visibility.py` và `aiassist/migrations/0007_rc1_security_hardening.py` (sau `0005`). Nếu DB đã chạy `migrate` trên nhánh mới và cần quay về `main`, chạy `python manage.py migrate aiassist 0004` trước khi `git checkout main`.
+
+### Bàn giao AI-TASK-11 ngày 2026-12-15
+
+- Nhánh feature/ai-task-11-knowledge-activation-evaluation từ 69155f9. Báo cáo ở [AI-TASK-11](ai/AI_TASK_11/12_FINAL_ACCEPTANCE_REPORT.md).
+- Website MySQL local vẫn 55 tri thức, 9 approved/active và 46 pending. Đã kiểm restore 112 bảng. V2 đủ 46 mục và 411 input. Diễn tập bật 31 mục trên MySQL tổng hợp, lần hai ghi 0, rollback sạch.
+- Baseline, sau bật thử và sau sửa mỗi lượt 411/411, offline mock. Sau sửa xác nhận 11 PASS, 46 PARTIAL, 228 FAIL, 126 NEEDS_REVIEW, 0 exception. Test SQLite 770 ca với 21 skip, MySQL chọn lọc 212 ca với 1 skip, bổ sung 9/9. Chờ duyệt live và đánh giá phần còn lại.

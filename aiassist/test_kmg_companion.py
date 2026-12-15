@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
@@ -49,9 +52,35 @@ class DatasetImporterTests(TestCase):
         second = import_knowledge_jsonl(DEFAULT_CANDIDATES_PATH, dry_run=False)
         self.assertEqual(second["created"], 0)
         self.assertEqual(second["skipped_admin_conflict"], 1)
+        self.assertEqual(second["skipped_unchanged"], 45)
         self.assertEqual(ClubKnowledge.objects.count(), 46)
         k01.refresh_from_db()
         self.assertEqual(k01.content, "Nội dung do BCN chỉnh sửa thủ công.")
+
+    def test_import_preserves_approved_knowledge_even_without_admin_edit_flag(self):
+        approved = ClubKnowledge.objects.create(
+            knowledge_id="K01", title="Tiêu đề đã duyệt", content="Nội dung đã duyệt",
+            visibility=KnowledgeVisibility.INTERNAL, version="3.1",
+            revision_history=[{"action": "approved"}], source_urls=["https://example.com/reference"],
+        )
+        original = ClubKnowledge.objects.filter(pk=approved.pk).values().get()
+        result = import_knowledge_jsonl(DEFAULT_CANDIDATES_PATH)
+
+        self.assertEqual(result["created"], 45)
+        self.assertEqual(result["skipped_approved"], 1)
+        self.assertEqual(ClubKnowledge.objects.filter(pk=approved.pk).values().get(), original)
+
+    def test_import_with_invalid_line_does_not_write_valid_rows(self):
+        valid_line = DEFAULT_CANDIDATES_PATH.read_text(encoding="utf-8").splitlines()[0]
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "mixed.jsonl"
+            path.write_text(valid_line + '\n{"fields": {}}\n', encoding="utf-8")
+            result = import_knowledge_jsonl(path)
+
+        self.assertEqual(result["valid_rows"], 1)
+        self.assertTrue(result["errors"])
+        self.assertEqual(result["created"], 0)
+        self.assertFalse(ClubKnowledge.objects.exists())
 
 
 class RouterMusicAndSecurityTests(TestCase):

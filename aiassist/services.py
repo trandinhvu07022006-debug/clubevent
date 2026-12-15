@@ -1129,6 +1129,18 @@ def visible_knowledge_levels(user=None) -> tuple[str, ...]:
     return tuple(levels)
 
 
+def available_knowledge(visibility_levels):
+    """Áp dụng cùng vòng đời tri thức cho mọi đường truy xuất."""
+    from django.db.models import Q
+    from django.utils import timezone
+    from .models import ApprovalStatus, ClubKnowledge, KnowledgeVisibility
+
+    allowed = set(visibility_levels).intersection(KnowledgeVisibility.values)
+    return ClubKnowledge.objects.filter(
+        is_active=True, approval_status=ApprovalStatus.APPROVED, visibility__in=allowed,
+    ).filter(Q(effective_date__isnull=True) | Q(effective_date__lte=timezone.localdate()))
+
+
 def retrieve_knowledge_with_sources(
     query: str = "", limit: int = 5, user=None, *, return_classification: bool = False
 ):
@@ -1137,18 +1149,7 @@ def retrieve_knowledge_with_sources(
     Chỉ truy xuất các mục đã phê duyệt (`APPROVED`), còn hiệu lực và nằm trong phạm vi quyền.
     """
     try:
-        from django.db.models import Q
-        from django.utils import timezone
-        from .models import ApprovalStatus, ClubKnowledge
-        allowed_levels = visible_knowledge_levels(user)
-        today = timezone.localdate()
-        items = list(
-            ClubKnowledge.objects.filter(
-                is_active=True,
-                approval_status=ApprovalStatus.APPROVED,
-                visibility__in=allowed_levels,
-            ).filter(Q(effective_date__isnull=True) | Q(effective_date__lte=today))
-        )
+        items = list(available_knowledge(visible_knowledge_levels(user)))
     except Exception:
         logger.warning("Không đọc được Kho tri thức CLB", exc_info=True)
         return ("", [], DataClassification.PUBLIC.value) if return_classification else ("", [])
