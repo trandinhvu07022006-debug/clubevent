@@ -125,3 +125,17 @@ Tài liệu trạng thái dùng chung cho **Antigravity** và **ChatGPT / OpenAI
 - Bảy bố cục theo nhóm trang, rail thu gọn, bảng tin có vùng đọc riêng. Hệ thống tương tác tập trung và 14 mẫu âm Web Audio nguyên bản. Giữ nguyên API, flags và quyền nghiệp vụ.
 - Chromium có 660 lượt mỗi pha Before/After, audit chuẩn thêm 440 lượt. Django 799 test với 21 skip, 95 test tập trung đạt, bộ đánh giá AI đạt. Bản preview SQLite riêng trên cổng 8817.
 - Bản bàn giao `02ee668` đã lên GitHub theo yêu cầu chủ dự án. [Báo cáo và ảnh](experience-3/REPORT.md) · [Đối chiếu chức năng](experience-3/FEATURE_PARITY_MATRIX.md)
+
+### Bàn giao AI-TASK-11 ngày 2026-12-15
+
+- Nhánh feature/ai-task-11-knowledge-activation-evaluation từ 69155f9. Báo cáo ở [AI-TASK-11](ai/AI_TASK_11/12_FINAL_ACCEPTANCE_REPORT.md).
+- Website MySQL local vẫn 55 tri thức, 9 approved/active và 46 pending. Đã kiểm restore 112 bảng. V2 đủ 46 mục và 411 input. Diễn tập bật 31 mục trên MySQL tổng hợp, lần hai ghi 0, rollback sạch.
+- Baseline, sau bật thử và sau sửa mỗi lượt 411/411, offline mock. Sau sửa xác nhận 11 PASS, 46 PARTIAL, 228 FAIL, 126 NEEDS_REVIEW, 0 exception. Test SQLite 770 ca với 21 skip, MySQL chọn lọc 212 ca với 1 skip, bổ sung 9/9. Chờ duyệt live và đánh giá phần còn lại.
+
+### Tích hợp AI-TASK-11 vào KMG Experience 3.0 ngày 2026-12-15
+
+- Tích hợp bản AI-TASK-11 công bố ở 20e2340 vào feature/kmg-experience-3.0 trên nền 4bdd04c. Giữ nội dung báo cáo lịch sử theo snapshot gốc.
+- Bản local tích hợp chạy tại http://127.0.0.1:8820 trên MySQL clubevent. Health, Trang chủ, Trợ lý, Cổng công khai, Sự kiện và CSS Experience 3.0 trả HTTP 200. Workspace và AI Studio yêu cầu đăng nhập.
+- Trên môi trường test cách ly, Django check và kiểm tra migration đều đạt. AI evaluator gốc đạt và Dataset V2 chạy đủ 411 câu không có exception. Chrome headless kiểm Chat/Studio; JSON, SSE, quyền Studio và Music Coach qua smoke với fixture.
+- Website giữ 55 tri thức, 9 approved/active và 46 pending. Không cần migration cho luồng hiện có; Music Coach và Research giữ cấu hình local tắt.
+- Full SQLite: 807 ca, 786 đạt, 21 skip, 0 lỗi.

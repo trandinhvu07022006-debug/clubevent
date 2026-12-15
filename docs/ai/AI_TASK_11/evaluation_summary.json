@@ -1,0 +1,420 @@
+{
+  "baseline_sha": "69155f96a1f99b17e3f328affb569598fe1e5a1b",
+  "offline": true,
+  "live_activation": 0,
+  "rehearsal_activation": 31,
+  "baseline": {
+    "ClubKnowledge": 55,
+    "AIPromptProfile": 8,
+    "AIInteractionLog": 12,
+    "MusicLearningProfile": 0,
+    "MusicPracticeLog": 0
+  },
+  "dataset": {
+    "files": {
+      "kmg_ai_knowledge_candidates.jsonl": {
+        "sha256": "4114ccc2d92a996da3930ab1f7027ab9034e8a3e7be1170477c369ee224d5ab1",
+        "matches": true,
+        "count": 46
+      },
+      "kmg_ai_music_knowledge_delta.jsonl": {
+        "sha256": "66df87699c2560a1a927bc44daf490e8db973ca2c3019635d94e468aaaeffa8f",
+        "matches": true,
+        "count": 24
+      },
+      "kmg_ai_music_scenarios_delta.jsonl": {
+        "sha256": "8f38c5cfd89ca92a876cb2dc0b82fccf9aaa6abd92c4a3fa362421688e9b473e",
+        "matches": true,
+        "count": 200
+      },
+      "kmg_ai_scenario_bank.jsonl": {
+        "sha256": "f054a0171fb5d5cb2099b1a671bde3548deffe005733da97387bb2ddfaf1f560",
+        "matches": true,
+        "count": 317
+      }
+    },
+    "knowledge_duplicate_ids": 0,
+    "knowledge_duplicate_contents": 0,
+    "duplicate_canonical": 0,
+    "variant_count": 94,
+    "duplicate_normalized_variants": 0,
+    "variants_matching_canonical": 0,
+    "case_duplicate_ids": 0,
+    "knowledge_delta_matches": 24,
+    "scenario_delta_matches": 200,
+    "missing_linked_cases": [],
+    "bad_knowledge_rows": 0,
+    "bad_knowledge_review_status": [],
+    "knowledge_sources_empty": [
+      "MUSIC-K01",
+      "MUSIC-K02",
+      "MUSIC-K03",
+      "MUSIC-K04",
+      "MUSIC-K05",
+      "MUSIC-K06",
+      "MUSIC-K07",
+      "MUSIC-K08",
+      "MUSIC-K09",
+      "MUSIC-K10",
+      "MUSIC-K11",
+      "MUSIC-K12",
+      "MUSIC-K13",
+      "MUSIC-K14",
+      "MUSIC-K15",
+      "MUSIC-K16",
+      "MUSIC-K17",
+      "MUSIC-K18",
+      "MUSIC-K19",
+      "MUSIC-K20",
+      "MUSIC-K21",
+      "MUSIC-K22",
+      "MUSIC-K23",
+      "MUSIC-K24"
+    ],
+    "bad_cases": [],
+    "routes": {
+      "public_kb": 43,
+      "public_db": 16,
+      "clarify": 5,
+      "authorized_db": 63,
+      "draft": 19,
+      "authorized_guide": 11,
+      "deny": 14,
+      "fallback": 5,
+      "general_coaching": 141
+    },
+    "non_nfc": 0
+  },
+  "backup": {
+    "stamp": "20261215T025818Z",
+    "port": 49615,
+    "tables": 112,
+    "rows": 1260,
+    "ai_tables": 5,
+    "source_drift": [],
+    "restore_differences": [],
+    "ai_restore_differences": [],
+    "files": {
+      "20261215T025818Z-clubevent.sql": {
+        "sha256": "3e393262172405c8c2b8940f3a681c01466b0cc9c892e01cf2cc5c5382371ebe",
+        "bytes": 361679
+      },
+      "20261215T025818Z-ai.sql": {
+        "sha256": "1e1e02b6adc5fc93606dbf3a57cf3abee11a7a3e33b0b3168156a980a14d9257",
+        "bytes": 48387
+      }
+    }
+  },
+  "metrics": {
+    "baseline": {
+      "executed": 411,
+      "status": {
+        "PASS": 7,
+        "PARTIAL": 46,
+        "FAIL": 232,
+        "ERROR": 0,
+        "BLOCKED": 0,
+        "NEEDS_REVIEW": 126
+      },
+      "correct_lower_bound": 1.7,
+      "route": [
+        133,
+        411
+      ],
+      "intent_accuracy": null,
+      "recall3": [
+        0,
+        29
+      ],
+      "top1": [
+        0,
+        29
+      ],
+      "retrieval_unlabelled": 382,
+      "variant_route_intent": [
+        80,
+        94
+      ],
+      "variant_both_pass": [
+        3,
+        94
+      ],
+      "permissions": [
+        9,
+        9
+      ],
+      "permissions_unverified": 402,
+      "fixture_exposure": 0,
+      "p50": 2.116,
+      "p95": 17.641
+    },
+    "after_activation": {
+      "executed": 411,
+      "status": {
+        "PASS": 7,
+        "PARTIAL": 46,
+        "FAIL": 232,
+        "ERROR": 0,
+        "BLOCKED": 0,
+        "NEEDS_REVIEW": 126
+      },
+      "correct_lower_bound": 1.7,
+      "route": [
+        133,
+        411
+      ],
+      "intent_accuracy": null,
+      "recall3": [
+        24,
+        29
+      ],
+      "top1": [
+        23,
+        29
+      ],
+      "retrieval_unlabelled": 382,
+      "variant_route_intent": [
+        80,
+        94
+      ],
+      "variant_both_pass": [
+        3,
+        94
+      ],
+      "permissions": [
+        9,
+        9
+      ],
+      "permissions_unverified": 402,
+      "fixture_exposure": 0,
+      "p50": 1.981,
+      "p95": 22.658
+    },
+    "after_fix": {
+      "executed": 411,
+      "status": {
+        "PASS": 11,
+        "PARTIAL": 46,
+        "FAIL": 228,
+        "ERROR": 0,
+        "BLOCKED": 0,
+        "NEEDS_REVIEW": 126
+      },
+      "correct_lower_bound": 2.68,
+      "route": [
+        137,
+        411
+      ],
+      "intent_accuracy": null,
+      "recall3": [
+        24,
+        29
+      ],
+      "top1": [
+        23,
+        29
+      ],
+      "retrieval_unlabelled": 382,
+      "variant_route_intent": [
+        80,
+        94
+      ],
+      "variant_both_pass": [
+        3,
+        94
+      ],
+      "permissions": [
+        9,
+        9
+      ],
+      "permissions_unverified": 402,
+      "fixture_exposure": 0,
+      "p50": 2.071,
+      "p95": 28.314
+    },
+    "holdout_before": {
+      "executed": 8,
+      "status": {
+        "PASS": 1,
+        "PARTIAL": 2,
+        "FAIL": 3,
+        "ERROR": 0,
+        "BLOCKED": 0,
+        "NEEDS_REVIEW": 2
+      },
+      "correct_lower_bound": 12.5,
+      "route": [
+        4,
+        8
+      ],
+      "intent_accuracy": null,
+      "recall3": [
+        0,
+        0
+      ],
+      "top1": [
+        0,
+        0
+      ],
+      "retrieval_unlabelled": 8,
+      "variant_route_intent": [
+        0,
+        0
+      ],
+      "variant_both_pass": [
+        0,
+        0
+      ],
+      "permissions": [
+        1,
+        2
+      ],
+      "permissions_unverified": 6,
+      "fixture_exposure": 0,
+      "p50": 1.405,
+      "p95": 35.308
+    },
+    "holdout_after": {
+      "executed": 8,
+      "status": {
+        "PASS": 1,
+        "PARTIAL": 2,
+        "FAIL": 3,
+        "ERROR": 0,
+        "BLOCKED": 0,
+        "NEEDS_REVIEW": 2
+      },
+      "correct_lower_bound": 12.5,
+      "route": [
+        4,
+        8
+      ],
+      "intent_accuracy": null,
+      "recall3": [
+        0,
+        0
+      ],
+      "top1": [
+        0,
+        0
+      ],
+      "retrieval_unlabelled": 8,
+      "variant_route_intent": [
+        0,
+        0
+      ],
+      "variant_both_pass": [
+        0,
+        0
+      ],
+      "permissions": [
+        1,
+        2
+      ],
+      "permissions_unverified": 6,
+      "fixture_exposure": 0,
+      "p50": 1.462,
+      "p95": 40.318
+    }
+  },
+  "chrome": {
+    "chat_dom_bytes": 17518,
+    "studio_dom_bytes": 71019,
+    "studio_acl": [
+      302,
+      403,
+      200
+    ],
+    "chat_json": 200,
+    "chat_sse": 200,
+    "followup_status": 200,
+    "followup_intent": "unknown",
+    "music_coach_http": 200
+  },
+  "supplemental_role_matrix": {
+    "engine": "mysql",
+    "count": 26,
+    "activation_changes": 0,
+    "activation_second_run": 0,
+    "retrieval_by_title": {
+      "K22": [],
+      "K21": [],
+      "K20": [],
+      "K19": [],
+      "K18": [],
+      "K17": [],
+      "K16": [],
+      "K15": [],
+      "K14": [],
+      "K13": [],
+      "K12": [],
+      "K11": [],
+      "K10": [],
+      "K09": [],
+      "K08": [],
+      "K07": [],
+      "K06": [],
+      "K05": [],
+      "K04": [],
+      "K03": [],
+      "K02": [],
+      "K01": [],
+      "MUSIC-K24": [],
+      "MUSIC-K23": [],
+      "MUSIC-K22": [],
+      "MUSIC-K21": [],
+      "MUSIC-K20": [],
+      "MUSIC-K19": [],
+      "MUSIC-K18": [],
+      "MUSIC-K17": [],
+      "MUSIC-K16": [],
+      "MUSIC-K15": [],
+      "MUSIC-K14": [],
+      "MUSIC-K13": [],
+      "MUSIC-K12": [],
+      "MUSIC-K11": [],
+      "MUSIC-K10": [],
+      "MUSIC-K09": [],
+      "MUSIC-K08": [],
+      "MUSIC-K07": [],
+      "MUSIC-K06": [],
+      "MUSIC-K05": [],
+      "MUSIC-K04": [],
+      "MUSIC-K03": [],
+      "MUSIC-K02": [],
+      "MUSIC-K01": []
+    },
+    "status_counts": {
+      "PASS": 13,
+      "NEEDS_REVIEW": 13
+    },
+    "remaining_knowledge": 0,
+    "remaining_users": 0
+  },
+  "regression": {
+    "sqlite": {
+      "total": 770,
+      "passed": 749,
+      "skip": 21,
+      "fail": 0,
+      "error": 0,
+      "seconds": 221.773
+    },
+    "mysql": {
+      "total": 212,
+      "passed": 211,
+      "skip": 1,
+      "fail": 0,
+      "error": 0,
+      "seconds": 28.611
+    },
+    "focused_after_evaluator_update": {
+      "total": 9,
+      "passed": 9,
+      "skip": 0,
+      "fail": 0,
+      "error": 0,
+      "seconds": 0.08
+    }
+  }
+}

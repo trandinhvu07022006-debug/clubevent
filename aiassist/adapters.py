@@ -20,9 +20,9 @@ from .core.contracts import Actor, Message, ModelProvider, ModelReply, ToolCall
 from .core.retrieval import Document, search as bm25_search
 from .core.tools import Field, ReadTool, ToolRegistry
 from .egress import DataClassification, max_classification
-from .models import ApprovalStatus, ClubKnowledge, KnowledgeVisibility
+from .models import ClubKnowledge, KnowledgeVisibility
 from .privacy import known_names, redact, sanitize_untrusted_input
-from .services import RETRIEVAL_STOPWORDS, _ask_ai
+from .services import RETRIEVAL_STOPWORDS, _ask_ai, available_knowledge
 
 
 def build_server_actor(user) -> Actor:
@@ -92,11 +92,9 @@ _KB_PERMISSION_MAP = {
 def _kb_documents() -> list[tuple[ClubKnowledge, Document]]:
     """Build normalized BM25 documents for active, approved ClubKnowledge with classification permissions."""
     docs: list[tuple[ClubKnowledge, Document]] = []
-    for item in ClubKnowledge.objects.filter(
-        is_active=True, approval_status=ApprovalStatus.APPROVED
-    ).order_by("priority", "-updated_at"):
+    for item in available_knowledge(_KB_PERMISSION_MAP).order_by("priority", "-updated_at"):
         norm_text = prepare_query(f"{item.title} {item.keywords} {item.content}")
-        perm = _KB_PERMISSION_MAP.get(item.visibility, "club.event.view_internal")
+        perm = _KB_PERMISSION_MAP[item.visibility]
         docs.append((
             item,
             Document(
@@ -135,6 +133,7 @@ def retrieve_knowledge_bm25(query: str, actor: Actor | None = None, limit: int =
             continue
         out.append({
             "id": item.pk,
+            "knowledge_id": item.knowledge_id,
             "title": sanitize_untrusted_input(redact(item.title)),
             "category": item.get_category_display(),
             "visibility": item.visibility,

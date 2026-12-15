@@ -317,6 +317,55 @@ def _rule_classification(intent_code: str) -> str:
     return "INTERNAL"
 
 
+def _unanswered(question, user, history):
+    """Khi AI không trả lời, trích mục công khai khớp rõ ràng với câu hỏi độc lập."""
+    from django.db import DatabaseError
+    from .models import KnowledgeCategory, KnowledgeVisibility
+    from .privacy import has_prompt_injection_signal, redact, sanitize_untrusted_input
+    from .services import available_knowledge
+
+    fallback = {
+        "intent": "unknown", "source": "rules", "text": UNKNOWN_TEXT, "links": [],
+        "meta": {"classification": "INTERNAL" if user and user.is_authenticated else "PUBLIC"},
+    }
+    if history:
+        return fallback
+    query = re.sub(r"\s+(?:a|nhe|nha|voi)$", "", prepare_query(question))
+    if len(query.split()) < 2:
+        return fallback
+    try:
+        candidates = list(available_knowledge([KnowledgeVisibility.PUBLIC]).filter(
+            category__in=(KnowledgeCategory.GENERAL, KnowledgeCategory.MUSIC,
+                          KnowledgeCategory.STUDENT_LIFE, KnowledgeCategory.TECH),
+        ))
+    except DatabaseError:
+        return fallback
+
+    matches = [
+        item for item in candidates
+        if query == prepare_query(item.title)
+        or query in {prepare_query(alias) for alias in item.keywords.split(",")}
+    ]
+    if len(matches) != 1:
+        return fallback
+    item = matches[0]
+    if has_prompt_injection_signal(item.content):
+        return fallback
+    text = sanitize_untrusted_input(redact(item.content))
+    if not text:
+        return fallback
+    return {
+        "intent": "knowledge", "source": "knowledge", "text": text, "links": [],
+        "sources": [{
+            "title": sanitize_untrusted_input(redact(item.title)),
+            **({"knowledge_id": item.knowledge_id} if item.knowledge_id else {}),
+            "category": item.get_category_display(), "visibility": item.visibility,
+            "version": item.version,
+        }],
+        "meta": {"classification": "PUBLIC"},
+    }
+
+
 def answer(question, user=None, allow_ai=True, history=None):
     """
     Trả lời một câu hỏi.
@@ -342,9 +391,7 @@ def answer(question, user=None, allow_ai=True, history=None):
             ai_result = _answer_with_ai(question, history=history, user=user)
             if ai_result is not None:
                 return ai_result
-        return {"intent": "unknown", "source": "rules",
-                "text": UNKNOWN_TEXT, "links": [],
-                "meta": {"classification": "PUBLIC" if not (user and user.is_authenticated) else "INTERNAL"}}
+        return _unanswered(question, user, history)
 
     is_logged_in = bool(user and user.is_authenticated)
     if intent["login_required"] and not is_logged_in:
@@ -451,9 +498,7 @@ def stream_answer(question, user=None, allow_ai=True, history=None):
                         }
                         return
                 except services.AIError:
-                    if emitted_any or not getattr(settings, "AI_FALLBACK_PROVIDER", ""):
-                        if not emitted_any:
-                            yield {"token": UNKNOWN_TEXT, "done": False}
+                    if emitted_any:
                         yield {
                             "done": True,
                             "text": UNKNOWN_TEXT,
@@ -462,6 +507,11 @@ def stream_answer(question, user=None, allow_ai=True, history=None):
                             "source": "rules",
                             "meta": {"classification": "PUBLIC" if not (user and user.is_authenticated) else "INTERNAL"},
                         }
+                        return
+                    if not getattr(settings, "AI_FALLBACK_PROVIDER", ""):
+                        result = _unanswered(question, user, history)
+                        yield {"token": result["text"], "done": False}
+                        yield {**result, "done": True}
                         return
 
             ai_result = _answer_with_ai(question, history=history, user=user)
@@ -488,17 +538,10 @@ def stream_answer(question, user=None, allow_ai=True, history=None):
                 return
 
         # Fallback câu chưa hiểu
-        words = re.findall(r"\S+|\s+", UNKNOWN_TEXT)
-        for w in words:
-            yield {"token": w, "done": False}
-        yield {
-            "done": True,
-            "text": UNKNOWN_TEXT,
-            "links": [],
-            "intent": "unknown",
-            "source": "rules",
-            "meta": {"classification": "PUBLIC" if not (user and user.is_authenticated) else "INTERNAL"},
-        }
+        result = _unanswered(question, user, history)
+        for word in re.findall(r"\S+|\s+", result["text"]):
+            yield {"token": word, "done": False}
+        yield {**result, "done": True}
         return
 
     is_logged_in = bool(user and user.is_authenticated)
