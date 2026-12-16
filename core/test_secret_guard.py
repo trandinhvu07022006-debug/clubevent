@@ -62,12 +62,28 @@ class SecretGuardTests(SimpleTestCase):
     def test_cache_url_and_proxy_headers_configured_when_set(self):
         probe = """
 import json
+import os
+import django
 import config.settings as s
+from django.test import RequestFactory, override_settings
+from core.security import get_client_ip
+
+os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings"
+django.setup()
+factory = RequestFactory()
+with override_settings(
+    SECURE_PROXY_SSL_HEADER=s.SECURE_PROXY_SSL_HEADER,
+    TRUST_X_FORWARDED_FOR=s.TRUST_X_FORWARDED_FOR,
+):
+    secure = factory.get("/", headers={"X-Forwarded-Proto": "https", "X-Forwarded-For": "192.0.2.5"})
+    insecure = factory.get("/", headers={"X-Forwarded-Proto": "http"})
+    request_security = [secure.is_secure(), insecure.is_secure(), get_client_ip(secure)]
 print(json.dumps({
     "backend": s.CACHES["default"]["BACKEND"],
     "location": s.CACHES["default"].get("LOCATION", ""),
     "trust_xff": s.TRUST_X_FORWARDED_FOR,
     "proxy_ssl": list(s.SECURE_PROXY_SSL_HEADER or ()),
+    "request_security": request_security,
 }))
 """
         env = {k: v for k, v in os.environ.items() if k not in KEY_NAMES}
@@ -96,6 +112,7 @@ print(json.dumps({
         self.assertEqual(data["location"], "redis://127.0.0.1:6379/1")
         self.assertTrue(data["trust_xff"])
         self.assertEqual(data["proxy_ssl"], ["HTTP_X_FORWARDED_PROTO", "https"])
+        self.assertEqual(data["request_security"], [True, False, "192.0.2.5"])
 
     def test_production_defaults_fail_closed_demo_seed_and_forwarded_host(self):
         probe = """
@@ -140,6 +157,28 @@ print(json.dumps({
         res = self._boot("False", SECRET_KEY=dup, CERT_SIGNING_KEY=dup)
         self.assertNotEqual(res.returncode, 0)
         self.assertIn("ImproperlyConfigured", res.stderr)
+
+    def test_production_rejects_published_and_generated_secret_placeholders(self):
+        for placeholder in (
+            "doi-chuoi-nay-thanh-mot-chuoi-ngau-nhien-dai",
+            "django-insecure-generated-project-key-0123456789",
+        ):
+            with self.subTest(kind=placeholder.split("-", 1)[0]):
+                result = self._boot("False", SECRET_KEY=placeholder)
+                self.assertRefused(result, "SECRET_KEY")
+                self.assertNotIn(placeholder, result.stderr)
+
+    def test_production_requires_valid_host_patterns(self):
+        for host in ("https://kmg.example", "kmg.example:443", "kmg.example/path", "*.kmg.example"):
+            with self.subTest(host=host):
+                self.assertRefused(self._boot(
+                    "False", ALLOWED_HOSTS=f"localhost,{host}", ALLOW_WILDCARD_ALLOWED_HOSTS="True",
+                ), "ALLOWED_HOSTS")
+        self.assertRefused(self._boot("False", ALLOWED_HOSTS=".kmg.example"), "ALLOWED_HOSTS")
+        for hosts in ("localhost,127.0.0.1,[::1],kmg.example", ".kmg.example"):
+            with self.subTest(hosts=hosts):
+                result = self._boot("False", ALLOWED_HOSTS=hosts, ALLOW_WILDCARD_ALLOWED_HOSTS="True")
+                self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_production_refuses_empty_or_wildcard_allowed_hosts_and_demo_seed(self):
         self.assertRefused(self._boot("False", ALLOWED_HOSTS=None), "ALLOWED_HOSTS")

@@ -5,7 +5,9 @@ Mọi thông tin bí mật (SECRET_KEY, mật khẩu DB, API key AI) đọc từ
 môi trường trong file .env - KHÔNG hard-code, KHÔNG commit lên Git.
 """
 import os
+import re
 import sys
+from ipaddress import IPv6Address
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -76,11 +78,27 @@ def _is_weak_secret(value: str) -> bool:
     lowered = cleaned.lower()
     if not cleaned or len(cleaned) < 32:
         return True
-    if lowered.startswith(("dev-only", "test-only", "changeme", "default", "replace-me")):
+    if lowered == "doi-chuoi-nay-thanh-mot-chuoi-ngau-nhien-dai":
+        return True
+    if lowered.startswith(("dev-only", "test-only", "changeme", "default", "replace-me", "django-insecure-")):
         return True
     if len(set(cleaned)) < 8:
         return True
     return False
+
+
+def _is_valid_allowed_host(host: str) -> bool:
+    if host == "*":
+        return True
+    if host.startswith("[") and host.endswith("]") and "%" not in host:
+        try:
+            IPv6Address(host[1:-1])
+        except ValueError:
+            return False
+        return True
+    label = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+    hostname = host.removeprefix(".").lower()
+    return len(hostname) <= 253 and re.fullmatch(rf"{label}(?:\.{label})*", hostname) is not None
 
 
 if not DEBUG:
@@ -103,10 +121,15 @@ if not DEBUG:
     if not ALLOWED_HOSTS:
         raise ImproperlyConfigured("ALLOWED_HOSTS không được để trống khi chạy với DEBUG=False.")
     if not ALLOW_WILDCARD_ALLOWED_HOSTS and any(
-        host == "*" or host.startswith("*.") for host in ALLOWED_HOSTS
+        host == "*" or host.startswith((".", "*.")) for host in ALLOWED_HOSTS
     ):
         raise ImproperlyConfigured(
-            "ALLOWED_HOSTS không được chứa wildcard '*' khi DEBUG=False trừ khi bật ALLOW_WILDCARD_ALLOWED_HOSTS=True."
+            "ALLOWED_HOSTS không được chứa wildcard khi DEBUG=False trừ khi bật ALLOW_WILDCARD_ALLOWED_HOSTS=True."
+        )
+    if not all(_is_valid_allowed_host(host) for host in ALLOWED_HOSTS):
+        raise ImproperlyConfigured(
+            "ALLOWED_HOSTS phải chứa hostname hoặc địa chỉ IP hợp lệ, không kèm giao thức, cổng hay đường dẫn. "
+            "Dùng tiền tố '.' cho tên miền và tên miền con nếu đã cho phép wildcard."
         )
     if ALLOW_DEMO_SEED:
         raise ImproperlyConfigured("ALLOW_DEMO_SEED phải tắt (False) khi chạy với DEBUG=False.")
