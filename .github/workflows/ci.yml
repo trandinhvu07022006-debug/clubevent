@@ -2,7 +2,7 @@ name: Clubevent CI
 
 on:
   push:
-    branches: [main, "feature/**", "fix/kmg-ai-mysql-data-recovery"]
+    branches: [main, "feature/**", "fix/kmg-ai-mysql-data-recovery", "fix/kmg-security-hardening"]
   pull_request:
     branches: [main]
 
@@ -193,7 +193,7 @@ jobs:
           before, after = workload["before"], workload["after"]
           assert before["inbox_output"] == after["inbox_output"]
           old_indexes, new_indexes = (result["index_audit"] for result in (before, after))
-          assert (new_indexes["tables"], new_indexes["fk_count"], new_indexes["total"]) == (112, 255, 468)
+          assert (new_indexes["tables"], new_indexes["fk_count"], new_indexes["total"]) == (128, 274, 512)
           assert not new_indexes["fk_gaps"] and not new_indexes["pending_migrations"]
           assert {key: value for key, value in old_indexes.items() if key != "table_indexes"} == {
               key: value for key, value in new_indexes.items() if key != "table_indexes"
@@ -319,6 +319,8 @@ jobs:
           docker compose exec -T -e MYSQL_PWD="$DB_PASSWORD" db mysqladmin ping -h 127.0.0.1 -u"$DB_USER"
           docker compose exec -T redis redis-cli ping | grep -q PONG
           docker compose exec -T web python deployment/healthcheck.py
+          docker compose exec -T web python manage.py shell -c 'from django.core.cache import caches; from django.core.cache.backends.redis import RedisCache; cache = caches["default"]; assert isinstance(cache, RedisCache); cache.set("compose-ci-cache-canary", True, timeout=60)'
+          docker compose exec -T web python manage.py shell -c 'from django.core.cache import cache; assert cache.get("compose-ci-cache-canary") is True; cache.delete("compose-ci-cache-canary")'
           docker compose exec -T web python -c "import os, django; os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings'); django.setup(); from django.db import connection; c = connection.cursor(); c.execute('SELECT COUNT(*) FROM django_migrations'); assert c.fetchone()[0] > 0"
           python3 - <<'PY'
           import json
@@ -518,7 +520,7 @@ jobs:
               "backup_bytes": sum(entry["bytes"] for entry in manifest["artifacts"].values()),
               "free_bytes_at_backup": manifest["database_free_bytes"], "restore": receipt, "application_smoke": "PASS",
           }
-          assert public["tables"] == 112 and public["rpo_seconds"] <= 86400 and public["rto_seconds"] <= 7200
+          assert public["tables"] == 128 and public["rpo_seconds"] <= 86400 and public["rto_seconds"] <= 7200
           (evidence / "compose-drill.json").write_text(json.dumps(public, indent=2, sort_keys=True))
           print("DR_COMPOSE_RESULT=" + json.dumps(public, sort_keys=True))
           PY

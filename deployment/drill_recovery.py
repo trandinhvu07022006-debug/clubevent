@@ -130,6 +130,7 @@ def seed_application(scale, roots):
     from accounts.models import User
     from events.models import Event, EventStatus
     from events.services import cert_token
+    from music_coach_data.models import Instrument
     from registrations.models import Ticket, TicketStatus, TicketType
     from social.crypto import encrypt_message_text, generate_wrapped_dek, unwrap_dek
     from social.models import ChatMessage, Conversation, ConversationMember, ConversationType
@@ -149,6 +150,7 @@ def seed_application(scale, roots):
     (roots["media_root"] / media_name).write_bytes(b"synthetic media content\x00\xff")
     User.objects.filter(pk=user.pk).update(avatar=media_name)
     (roots["vault_root"] / "dr-vault.bin").write_bytes(b"synthetic private content\x00")
+    instrument = Instrument.objects.create(code="dr-synthetic", name="DR synthetic instrument", tuning=["E", "A"])
     wrapped = generate_wrapped_dek()
     conversation = Conversation.objects.create(title="DR synthetic canary", conv_type=ConversationType.CUSTOM_GROUP,
                                                 encrypted_dek=wrapped, created_by=user)
@@ -164,7 +166,8 @@ def seed_application(scale, roots):
     ticket = Ticket.objects.create(user=user, event=event, ticket_type=kind, status=TicketStatus.CHECKED_IN,
                                    checked_in_at=point - timedelta(days=1))
     return counts, {"user": user.pk, "password": password, "media": media_name, "message": message.pk, "plaintext": plaintext,
-                    "cert_code": ticket.code, "cert_token": cert_token(ticket), "business": business_evidence(user)}
+                    "cert_code": ticket.code, "cert_token": cert_token(ticket), "business": business_evidence(user),
+                    "instrument": instrument.pk}
 
 
 def business_evidence(user):
@@ -192,6 +195,7 @@ def verify_application(fixture, roots):
     from django.urls import reverse
     from accounts.models import User
     from events.services import verify_certificate
+    from music_coach_data.models import Instrument
     from social.crypto import decrypt_message_text, unwrap_dek
     from social.models import ChatMessage
 
@@ -212,6 +216,8 @@ def verify_application(fixture, roots):
     user.avatar.close()
     if (roots["vault_root"] / "dr-vault.bin").read_bytes() != b"synthetic private content\x00":
         raise ValueError("Restored Vault canary is unusable")
+    if Instrument.objects.get(pk=fixture["instrument"]).tuning != ["E", "A"]:
+        raise ValueError("Restored Music Coach canary differs")
     client = Client()
     if client.get("/health/").status_code != 200 or client.get(reverse("events:list")).status_code != 200:
         raise RuntimeError("Public UAT smoke failed")
@@ -352,12 +358,13 @@ def run_drill(root, source, target, scale):
             else:
                 raise RuntimeError("Backup interruption was not observed")
         partial_name, _, partial_args = prepared("partial")
+        expected_tables = len(dr_checks.supported_tables())
         with patch.object(volume_archive, "restore_archive", side_effect=InterruptedError("synthetic interruption")):
             try:
                 mysql_backup.restore_mysql_backup(**partial_args)
             except InterruptedError:
                 partial = json.loads((partial_args["state_dir"] / "restore-state.json").read_text())
-                if partial["state"] != "FAILED" or target_objects(partial_name) != 112:
+                if partial["state"] != "FAILED" or target_objects(partial_name) != expected_tables:
                     raise RuntimeError("Interrupted restore did not preserve isolated partial state")
             else:
                 raise RuntimeError("Restore interruption was not observed")
@@ -367,7 +374,10 @@ def run_drill(root, source, target, scale):
             pass
         else:
             raise RuntimeError("Retry reused a partial target")
-        results["DR-T10"] = {"state": "FAILED_ISOLATED", "partial_tables": 112, "good_backup": bool(recovery.validate_backup(package))}
+        results["DR-T10"] = {
+            "state": "FAILED_ISOLATED", "partial_tables": expected_tables,
+            "good_backup": bool(recovery.validate_backup(package)),
+        }
 
         import tarfile
         unsafe = root / "unsafe-package"

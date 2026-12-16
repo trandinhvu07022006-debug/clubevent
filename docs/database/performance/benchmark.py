@@ -314,9 +314,12 @@ def indexes():
     for table, name, nonunique, _seq, column, sub, index_type, visible, direction, expression in rows:
         definition = catalog[table].setdefault(name, [nonunique, index_type, visible, []])
         definition[3].append((column, sub, direction, expression))
-    manifest = json.loads(Path("docs/database/data_readiness/data_source_manifest.json").read_text(encoding="utf-8"))
+    manifest_path = Path(__file__).resolve().parents[1] / "data_readiness" / "data_source_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     expected = {row["table"] for row in manifest["tables"]}
-    if len(tables) != 112 or {row[0] for row in tables} != expected or any(engine != "InnoDB" or not col.startswith("utf8mb4_") for _, engine, col, _ in tables):
+    if {row[0] for row in tables} != expected or any(
+        engine != "InnoDB" or not col.startswith("utf8mb4_") for _, engine, col, _ in tables
+    ):
         raise RuntimeError("Unexpected schema for index audit")
     keys = defaultdict(list)
     for table, constraint, column in fks:

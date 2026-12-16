@@ -1,7 +1,7 @@
 # Kiểm kê nguồn dữ liệu SQL-TASK-02
 
 Danh mục được đối chiếu với inventory SQL-TASK-01, Django model và bảng đã migrate trong DB kiểm thử. Chủ sở hữu dưới đây là đầu mối đề xuất. Nguồn thật chờ cung cấp và xác nhận. Ba nguồn D-01 là organization.Department, operations.ClubTask và organization.MembershipApplication.
- Tổng cộng 112 bảng và 23 nhóm nguồn. Manifest JSON lưu đầu mối, phiên bản, ngày cập nhật, mức nhạy cảm, khóa và trạng thái phê duyệt.
+SQL-TASK-02 kiểm kê 112 bảng và 23 nhóm nguồn. Manifest của bản tích hợp Experience 3.0 có 128 bảng và 24 nhóm nguồn. Nhóm bổ sung `APP-MUSIC-COACH` gồm 16 bảng cần được sao lưu và đối soát khi khôi phục, nằm ngoài phạm vi nhập dữ liệu thành viên. Manifest JSON lưu đầu mối, phiên bản, ngày cập nhật, mức nhạy cảm, khóa và trạng thái phê duyệt.
 | Bảng | Model Django | Phân loại | Nguồn | Chính sách |
 |---|---|---|---|---|
 | accounts_accountstatushistory | accounts.AccountStatusHistory | HISTORICAL | APP-ACCOUNTS | Bảo toàn lịch sử. Chỉ nhận nguồn có thời điểm và khóa đối chiếu. |

@@ -359,6 +359,132 @@
       "conflict_policy": "Khóa tự nhiên tường minh, chặn khi trùng hoặc mơ hồ; bảo toàn dữ liệu hiện hữu"
     },
     {
+      "source_id": "APP-MUSIC-COACH",
+      "owner": "Đầu mối Music Coach (chờ xác nhận)",
+      "provided_by": "Danh mục ứng dụng và quy trình Music Coach",
+      "version": "experience-3.0",
+      "updated_at": "2026-12-17",
+      "approval": "AWAITING_DATA",
+      "sensitivity": [
+        "HIGH_PII",
+        "LOW_INTERNAL"
+      ],
+      "targets": [
+        {
+          "table": "music_analysis_error",
+          "model": "music_coach_data.AnalysisError",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "music_analysis_result",
+          "model": "music_coach_data.AnalysisResult",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "music_chord",
+          "model": "music_coach_data.Chord",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "music_dataset",
+          "model": "music_coach_data.Dataset",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "music_dataset_sample",
+          "model": "music_coach_data.DatasetSample",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "music_dataset_subject",
+          "model": "music_coach_data.DatasetSubject",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "music_error_type",
+          "model": "music_coach_data.ErrorType",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "music_evaluation_run",
+          "model": "music_coach_data.EvaluationRun",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "music_exercise",
+          "model": "music_coach_data.Exercise",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "music_finger_position",
+          "model": "music_coach_data.FingerPosition",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "music_instrument",
+          "model": "music_coach_data.Instrument",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "music_learning_profile",
+          "model": "music_coach_data.LearningProfile",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "music_metric_definition",
+          "model": "music_coach_data.MetricDefinition",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "music_model_version",
+          "model": "music_coach_data.ModelVersion",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "music_practice_session",
+          "model": "music_coach_data.PracticeSession",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "music_voicing",
+          "model": "music_coach_data.Voicing",
+          "key": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
       "source_id": "APP-NOTIFICATIONS",
       "owner": "Đầu mối nghiệp vụ app notifications (chờ xác nhận)",
       "provided_by": "Workflow hoặc hệ thống tạo bản ghi",
@@ -1509,6 +1635,182 @@
         "id"
       ],
       "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "music_analysis_error",
+      "model": "music_coach_data.AnalysisError",
+      "classification": "EXCLUDED",
+      "source_id": "APP-MUSIC-COACH",
+      "sensitivity": "HIGH_PII",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn qua backup và restore. Dữ liệu Music Coach nằm ngoài gói import thành viên."
+    },
+    {
+      "table": "music_analysis_result",
+      "model": "music_coach_data.AnalysisResult",
+      "classification": "EXCLUDED",
+      "source_id": "APP-MUSIC-COACH",
+      "sensitivity": "HIGH_PII",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn qua backup và restore. Dữ liệu Music Coach nằm ngoài gói import thành viên."
+    },
+    {
+      "table": "music_chord",
+      "model": "music_coach_data.Chord",
+      "classification": "EXCLUDED",
+      "source_id": "APP-MUSIC-COACH",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn qua backup và restore. Dữ liệu Music Coach nằm ngoài gói import thành viên."
+    },
+    {
+      "table": "music_dataset",
+      "model": "music_coach_data.Dataset",
+      "classification": "EXCLUDED",
+      "source_id": "APP-MUSIC-COACH",
+      "sensitivity": "HIGH_PII",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn qua backup và restore. Dữ liệu Music Coach nằm ngoài gói import thành viên."
+    },
+    {
+      "table": "music_dataset_sample",
+      "model": "music_coach_data.DatasetSample",
+      "classification": "EXCLUDED",
+      "source_id": "APP-MUSIC-COACH",
+      "sensitivity": "HIGH_PII",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn qua backup và restore. Dữ liệu Music Coach nằm ngoài gói import thành viên."
+    },
+    {
+      "table": "music_dataset_subject",
+      "model": "music_coach_data.DatasetSubject",
+      "classification": "EXCLUDED",
+      "source_id": "APP-MUSIC-COACH",
+      "sensitivity": "HIGH_PII",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn qua backup và restore. Dữ liệu Music Coach nằm ngoài gói import thành viên."
+    },
+    {
+      "table": "music_error_type",
+      "model": "music_coach_data.ErrorType",
+      "classification": "EXCLUDED",
+      "source_id": "APP-MUSIC-COACH",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn qua backup và restore. Dữ liệu Music Coach nằm ngoài gói import thành viên."
+    },
+    {
+      "table": "music_evaluation_run",
+      "model": "music_coach_data.EvaluationRun",
+      "classification": "EXCLUDED",
+      "source_id": "APP-MUSIC-COACH",
+      "sensitivity": "HIGH_PII",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn qua backup và restore. Dữ liệu Music Coach nằm ngoài gói import thành viên."
+    },
+    {
+      "table": "music_exercise",
+      "model": "music_coach_data.Exercise",
+      "classification": "EXCLUDED",
+      "source_id": "APP-MUSIC-COACH",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn qua backup và restore. Dữ liệu Music Coach nằm ngoài gói import thành viên."
+    },
+    {
+      "table": "music_finger_position",
+      "model": "music_coach_data.FingerPosition",
+      "classification": "EXCLUDED",
+      "source_id": "APP-MUSIC-COACH",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn qua backup và restore. Dữ liệu Music Coach nằm ngoài gói import thành viên."
+    },
+    {
+      "table": "music_instrument",
+      "model": "music_coach_data.Instrument",
+      "classification": "EXCLUDED",
+      "source_id": "APP-MUSIC-COACH",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn qua backup và restore. Dữ liệu Music Coach nằm ngoài gói import thành viên."
+    },
+    {
+      "table": "music_learning_profile",
+      "model": "music_coach_data.LearningProfile",
+      "classification": "EXCLUDED",
+      "source_id": "APP-MUSIC-COACH",
+      "sensitivity": "HIGH_PII",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn qua backup và restore. Dữ liệu Music Coach nằm ngoài gói import thành viên."
+    },
+    {
+      "table": "music_metric_definition",
+      "model": "music_coach_data.MetricDefinition",
+      "classification": "EXCLUDED",
+      "source_id": "APP-MUSIC-COACH",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn qua backup và restore. Dữ liệu Music Coach nằm ngoài gói import thành viên."
+    },
+    {
+      "table": "music_model_version",
+      "model": "music_coach_data.ModelVersion",
+      "classification": "EXCLUDED",
+      "source_id": "APP-MUSIC-COACH",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn qua backup và restore. Dữ liệu Music Coach nằm ngoài gói import thành viên."
+    },
+    {
+      "table": "music_practice_session",
+      "model": "music_coach_data.PracticeSession",
+      "classification": "EXCLUDED",
+      "source_id": "APP-MUSIC-COACH",
+      "sensitivity": "HIGH_PII",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn qua backup và restore. Dữ liệu Music Coach nằm ngoài gói import thành viên."
+    },
+    {
+      "table": "music_voicing",
+      "model": "music_coach_data.Voicing",
+      "classification": "EXCLUDED",
+      "source_id": "APP-MUSIC-COACH",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Bảo toàn qua backup và restore. Dữ liệu Music Coach nằm ngoài gói import thành viên."
     },
     {
       "table": "notifications_notification",

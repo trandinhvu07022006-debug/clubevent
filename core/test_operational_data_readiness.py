@@ -210,7 +210,8 @@ class OperationalDataReadinessTests(TestCase):
         targets = {table["table"] for table in data["tables"]}
         with connection.cursor() as cursor:
             tables = set(connection.introspection.table_names(cursor))
-        self.assertEqual(len(targets), 112)
+        self.assertEqual(len(targets), 128)
+        self.assertEqual(len(data["tables"]), len(targets))
         self.assertEqual(targets, tables)
         self.assertEqual(targets - {"django_migrations"}, {m._meta.db_table for m in apps.get_models(include_auto_created=True)})
         self.assertEqual(set(data["canonical_models"]), {"organization.Department", "operations.ClubTask", "organization.MembershipApplication"})
