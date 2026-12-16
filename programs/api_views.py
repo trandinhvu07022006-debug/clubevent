@@ -20,7 +20,7 @@ from accounts.models import User
 from operations.models import ClubTask
 from organization.api_views import _parse_json_body, api_error, api_ok
 from organization.models import Department, Position, Skill
-from organization.permissions import PermissionEngine, api_club_access_required, api_login_required
+from organization.permissions import PermissionEngine, api_club_access_required, api_login_before_csrf, api_login_required
 from organization.services import GovernanceError
 
 from .models import (
@@ -413,7 +413,7 @@ def api_proposal_convert(request, pk: int):
 # 3. TRAINING & PRACTICE SESSIONS API
 # ---------------------------------------------------------------------------
 @require_http_methods(["GET", "POST"])
-@api_login_required
+@api_login_before_csrf
 @_api_guard
 @api_club_access_required
 def api_training_courses(request):
@@ -451,7 +451,7 @@ def api_training_courses(request):
 
 
 @require_POST
-@api_login_required
+@api_login_before_csrf
 @_api_guard
 @api_club_access_required
 def api_training_enroll(request, pk: int):
@@ -461,7 +461,7 @@ def api_training_enroll(request, pk: int):
 
 
 @require_http_methods(["GET", "POST"])
-@api_login_required
+@api_login_before_csrf
 @_api_guard
 @api_club_access_required
 def api_practice_sessions(request):
@@ -502,7 +502,7 @@ def api_practice_sessions(request):
 
 
 @require_POST
-@api_login_required
+@api_login_before_csrf
 @_api_guard
 @api_club_access_required
 def api_practice_attendance(request, pk: int):

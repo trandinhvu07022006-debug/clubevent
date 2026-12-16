@@ -1,6 +1,7 @@
 from datetime import timedelta
 
-from django.test import TestCase
+from django.conf import settings
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -190,3 +191,22 @@ class InternalApiAccessTests(TestCase):
             self.assertEqual(self._post(name, {
                 **self.schedule_data, "department_id": self.practice.department_id,
             }).status_code, 201)
+
+    def test_anonymous_writes_return_401_and_authenticated_writes_require_csrf(self):
+        client = Client(enforce_csrf_checks=True)
+        endpoints = (
+            ("recognitions", ()), ("recognition_verify", (self.awards[2].pk,)),
+            ("training_courses", ()), ("training_enroll", (self.course.pk,)),
+            ("practice_sessions", ()), ("practice_attendance", (self.practice.pk,)),
+        )
+        for name, args in endpoints:
+            with self.subTest(endpoint=name):
+                self._assert_denied(client.post(reverse(f"api_v1:{name}", args=args)), 401, "AUTHENTICATION_REQUIRED")
+
+        client.force_login(self.member)
+        url = reverse("api_v1:training_enroll", args=[self.course.pk])
+        self.assertEqual(client.post(url).status_code, 403)
+        self.assertFalse(self.course.enrollments.exists())
+        token = "a" * 32
+        client.cookies[settings.CSRF_COOKIE_NAME] = token
+        self.assertEqual(client.post(url, headers={"X-CSRFToken": token}).status_code, 201)

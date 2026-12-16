@@ -14,7 +14,12 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from accounts.models import User
 from organization.api_views import _parse_json_body, api_error, api_ok
 from organization.models import Department
-from organization.permissions import api_club_access_required, api_login_required, require_club_api_access
+from organization.permissions import (
+    api_club_access_required,
+    api_login_before_csrf,
+    api_login_required,
+    require_club_api_access,
+)
 from organization.services import GovernanceError
 
 from .analytics import (
@@ -198,7 +203,7 @@ def api_evaluation_response(request, pk: int):
 
 
 @require_http_methods(["GET", "POST"])
-@api_login_required
+@api_login_before_csrf
 @_api_guard
 def api_recognitions(request):
     actor = request.user
@@ -230,7 +235,7 @@ def api_recognitions(request):
 
 
 @require_POST
-@api_login_required
+@api_login_before_csrf
 @_api_guard
 @api_club_access_required
 def api_recognition_verify(request, pk: int):

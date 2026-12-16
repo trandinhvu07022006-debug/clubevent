@@ -20,6 +20,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt, csrf_protect
 
 from accounts.models import AccountStatus
 
@@ -847,6 +848,11 @@ def api_login_required(view_func):
         return view_func(request, *args, **kwargs)
 
     return wrapper
+
+
+def api_login_before_csrf(view_func):
+    """Return a JSON 401 first, then enforce CSRF for authenticated requests."""
+    return csrf_exempt(api_login_required(csrf_protect(view_func)))
 
 
 def require_club_api_access(user):
