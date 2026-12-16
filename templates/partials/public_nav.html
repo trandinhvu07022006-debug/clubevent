@@ -58,4 +58,13 @@
     </div>
   </nav>
 </header>
+{% if rm.namespace != 'accounts' %}
+<nav class="app-primary kmg-guest-dock" aria-label="Điều hướng nhanh">
+  <a class="app-tab" href="{% url 'pages:home' %}"{% if rm.view_name == 'pages:home' %} aria-current="page"{% endif %}>{% kmg_icon "home" %}<span>Trang chủ</span></a>
+  <a class="app-tab" href="{% url 'events:list' %}"{% if rm.namespace == 'events' %} aria-current="page"{% endif %}>{% kmg_icon "calendar" %}<span>Sự kiện</span></a>
+  <a class="app-tab" href="{% url 'aiassist:chat' %}"{% if rm.namespace == 'aiassist' %} aria-current="page"{% endif %}>{% kmg_icon "sparkles" %}<span>KMG AI</span></a>
+  <a class="app-tab" href="{% url 'registrations:my_tickets' %}">{% kmg_icon "ticket" %}<span>Vé của tôi</span></a>
+  <a class="app-tab" href="{% url 'accounts:login' %}">{% kmg_icon "user" %}<span>Đăng nhập</span></a>
+</nav>
+{% endif %}
 {% endwith %}

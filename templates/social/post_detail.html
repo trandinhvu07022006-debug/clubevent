@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load static ui %}
 {% block title %}Chi tiết bài viết #{{ item.id }} — Mạng xã hội KMG{% endblock %}
 
 {% block content %}
@@ -14,3 +14,5 @@
   </div>
 </div>
 {% endblock %}
+
+{% block scripts %}<script src="{% static 'js/feed_reactions.js' %}" defer></script>{% endblock %}

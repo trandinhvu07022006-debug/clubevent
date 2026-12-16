@@ -74,8 +74,10 @@ class SprintEProductUITests(TestCase):
         html = res.content.decode("utf-8")
 
         self.assertEqual(html.count('class="app-tab"'), 5)
-        for label in ("Trang chủ", "Câu lạc bộ", "Âm nhạc", "Sự kiện", "KMG AI"):
+        for label in ("Trang chủ", "Sự kiện", "KMG AI", "Thông báo", "Cá nhân"):
             self.assertIn(label, html)
+        for route in ("social:feed", "social:music_hub", "organization:workspace_home", "registrations:my_tickets"):
+            self.assertIn(reverse(route), html)
         self.assertIn('aria-label="Menu đầy đủ"', html)
         self.assertIn('aria-current="page"', html)
         self.assertNotIn(reverse("accounts:user_list"), html)

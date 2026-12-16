@@ -28,6 +28,15 @@
 
 {% if space == 'me' %}
 {# ======================= KHÔNG GIAN CÁ NHÂN ======================= #}
+<nav class="home-quick kmg-member-shortcuts" aria-label="Lối tắt cá nhân">
+  {% if club_access %}
+  <a href="{% url 'social:feed' %}">{% kmg_icon "message" %} Cộng đồng</a>
+  <a href="{% url 'organization:workspace_home' %}">{% kmg_icon "grid" %} Workspace</a>
+  <a href="{% url 'social:music_hub' %}">{% kmg_icon "music" %} Góc âm nhạc</a>
+  {% endif %}
+  <a href="{% url 'registrations:my_tickets' %}">{% kmg_icon "ticket" %} Vé của tôi</a>
+  <a href="{% url 'events:calendar' %}">{% kmg_icon "calendar" %} Lịch CLB</a>
+</nav>
 <details class="home-stats">
   <summary>Số liệu tổng quan <span class="home-stats-note">{{ stats.booked }} vé · {{ unread_count|default:0 }} thông báo mới</span></summary>
   <p class="small mb-2 ps-2">{{ user.get_role_display }}{% for department in user.led_departments.all %} · Trưởng {{ department.name }}{% endfor %}</p>
@@ -90,14 +99,6 @@
       <a class="panel-row" href="{% url 'programs:training_practice_hub' %}">Xem buổi tập và đào tạo {% kmg_icon "chevron-right" "sm" "ms-auto" %}</a>
       <a class="panel-row" href="{% if user.is_staff_btc %}{% url 'organizing:my_tasks' %}{% else %}{% url 'operations:task_list' %}{% endif %}">Việc của tôi {% kmg_icon "chevron-right" "sm" "ms-auto" %}</a>
     </section>
-    {% endif %}
-
-    {% if club_access %}
-    <nav class="home-quick" aria-label="Lối tắt thành viên">
-      <a href="{% url 'social:feed' %}">{% kmg_icon "message" %} Bảng tin</a>
-      <a href="{% url 'organization:workspace_home' %}">{% kmg_icon "grid" %} Không gian CLB</a>
-      <a href="{% url 'social:music_hub' %}">{% kmg_icon "music" %} Góc âm nhạc</a>
-    </nav>
     {% endif %}
 
     {% if suggestions %}

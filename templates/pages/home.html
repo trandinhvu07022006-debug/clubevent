@@ -16,62 +16,56 @@
   đợt - tránh danh sách thành viên bị loãng.
 {% endcomment %}
 
-{# 1. HERO #}
-<section class="lp-hero compact" style="--hero-img: url('{% static 'img/scene-sunset.jpg' %}')">
+{# Lời giới thiệu và show kế tiếp lấy từ danh sách sự kiện hiện hành. #}
+<section class="kmg-listen" aria-labelledby="kmg-landing-title">
   <div class="container">
-    <div class="row align-items-center g-4 g-lg-5">
-      <div class="col-lg-6">
-        <span class="lp-eyebrow">{% kmg_icon "guitar" "sm" %} {{ club.name }} · {{ club.full_name }}</span>
-        <h1 class="mt-2">{{ profile.motto }}.</h1>
-        <p class="lead mb-4">{{ profile.summary }}</p>
-        <div class="d-flex flex-wrap gap-2">
-          <a href="{% url 'events:list' %}?when=upcoming" class="btn btn-light btn-lg px-4">{% kmg_icon "calendar" "sm" %} Xem sự kiện sắp tới</a>
-          <a href="{% url 'recruitment:home' %}" class="btn btn-outline-light btn-lg px-4">
-            Tuyển thành viên {% if recruit_round %}<span class="badge text-bg-success ms-1">Đang mở</span>{% endif %}
-          </a>
-        </div>
-        <div class="hero-trust">
-          <span>{% kmg_icon "check-circle" "sm" %} CLB lâu đời nhất Học viện</span>
-          {% with a=achievements.0 %}<span>{% kmg_icon "check-circle" "sm" %} {{ a.0 }} {{ a.1 }}</span>{% endwith %}
-          <span>{% kmg_icon "check-circle" "sm" %} Không cần biết chơi nhạc cụ</span>
+    <div class="kmg-listen-grid">
+      <div>
+        <p class="kmg-listen-kicker">{% kmg_icon "guitar" %} {{ club.full_name }}</p>
+        <h1 id="kmg-landing-title">Gặp nhau qua âm nhạc.</h1>
+        <p class="kmg-listen-intro">Đi xem show, tập cùng bạn bè và tìm thấy cộng đồng yêu nhạc tại Học viện Kỹ thuật Mật mã.</p>
+        <div class="kmg-listen-actions">
+          <a href="{% url 'events:list' %}?when=upcoming" class="btn btn-primary px-4">{% kmg_icon "calendar" "sm" %} Khám phá sự kiện</a>
+          <a href="{% url 'recruitment:home' %}">Tuyển thành viên {% kmg_icon "arrow-right" "sm" %}{% if recruit_round %}<span class="badge text-bg-success">Đang mở</span>{% endif %}</a>
         </div>
       </div>
-      <div class="col-lg-6 d-none d-lg-block">
+      <div class="kmg-listen-feature">
+        <img src="{% static 'img/kmg-acoustic-session.webp' %}" alt="Tay người chơi gảy dây đàn guitar acoustic" width="1254" height="1254" fetchpriority="high">
         {% with ev=events.0 %}
-        <div class="hero-preview">
-          <div class="bar"><span></span><span></span><span></span></div>
-          {% if ev %}
-            {% if ev.cover %}<img src="{{ ev.cover.url }}" alt="">{% else %}{% with n=ev|default_cover %}<img src="{% static n %}" alt="">{% endwith %}{% endif %}
-            <div class="p-3 p-xl-4">
-              <span class="category-tag"><i class="bi {{ ev.category_icon }}"></i> {{ ev.get_category_display }}</span>
-              <div class="fw-bold fs-5 mt-1">{{ ev.name }}</div>
-              <div class="small text-body-secondary mb-3">{% kmg_icon "clock" "sm" %} {{ ev.starts_at|date:"H:i · d/m/Y" }} · {% kmg_icon "map-pin" "sm" %} {{ ev.location }}</div>
-              {% if ev.total_quota %}
-                <div class="d-flex justify-content-between small mb-1"><span class="text-body-secondary">Đã đăng ký</span><strong>{{ ev.total_sold }}/{{ ev.total_quota }}</strong></div>
-                <div class="bar-thin mb-3"><span style="width: {% widthratio ev.total_sold ev.total_quota 100 %}%"></span></div>
-              {% endif %}
-              {% comment %} Hết chỗ mà ghi "Đặt vé ngay" là nói sai: trang chi tiết chỉ còn nút vào danh sách chờ. {% endcomment %}
-              <a href="{% url 'events:detail' ev.pk %}" class="btn btn-primary w-100">{% if ev.is_registerable and ev.seats_left %}Đặt vé ngay{% elif ev.is_registerable and ev.total_quota %}Hết chỗ - vào danh sách chờ{% else %}Xem chi tiết{% endif %}</a>
-            </div>
-          {% else %}
-            <img src="{% static 'img/scene-2.jpg' %}" alt="">
-            <div class="p-4">
-              <div class="fw-bold fs-5">Show tiếp theo đang được chuẩn bị</div>
-              <p class="small text-body-secondary mb-0">Tạo tài khoản để nhận thông báo khi mở bán vé.</p>
-            </div>
-          {% endif %}
+        <div class="kmg-listen-event">
+          <div class="date-tile" aria-hidden="true">
+            {% if ev %}<span class="d">{{ ev.starts_at|date:"d" }}</span><span class="m">Th{{ ev.starts_at|date:"n" }}</span>
+            {% else %}{% kmg_icon "calendar" %}{% endif %}
+          </div>
+          <div class="kmg-listen-event-copy">
+            {% if ev %}
+              <small>Sự kiện sắp tới</small>
+              <h2>{{ ev.name }}</h2>
+              <small>{{ ev.starts_at|date:"H:i · d/m/Y" }} · {{ ev.location }}</small>
+            {% else %}
+              <h2>Lịch sự kiện KMG</h2>
+              <small>Show tiếp theo đang được chuẩn bị.</small>
+            {% endif %}
+          </div>
+          <a class="kmg-listen-event-action" href="{% if ev %}{% url 'events:detail' ev.pk %}{% else %}{% url 'events:list' %}{% endif %}" aria-label="{% if ev %}Xem {{ ev.name }}{% else %}Xem lịch sự kiện{% endif %}">
+            {% kmg_icon "arrow-right" %}
+          </a>
         </div>
         {% endwith %}
       </div>
     </div>
+    <nav class="kmg-home-shortcuts" aria-label="Lối tắt trang chủ">
+      <a href="{% url 'events:calendar' %}">{% kmg_icon "calendar" %}<span>Lịch CLB</span></a>
+      <a href="{% url 'registrations:my_tickets' %}">{% kmg_icon "ticket" %}<span>Vé của tôi</span></a>
+      <a href="{% url 'aiassist:chat' %}">{% kmg_icon "sparkles" %}<span>Hỏi KMG AI</span></a>
+    </nav>
   </div>
 </section>
 
 {# 2. BẠN LÀ AI? #}
-<section class="lp-section">
+<section class="lp-section kmg-home-paths">
   <div class="container">
     <div class="lp-head center">
-      <span class="lp-eyebrow">Bạn là ai?</span>
       <h2 class="lp-title mt-1">Chọn lối đi của bạn</h2>
     </div>
     <div class="row g-4">

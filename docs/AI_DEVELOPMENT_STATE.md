@@ -78,6 +78,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 | — | — | — | Đã giải phóng khóa sau kiểm thử và đối soát khôi phục KMG AI | 2026-12-03 |
 
 - **Hàng đợi bàn giao còn lại (Chủ dự án / BCN / Môi trường ngoài):**
+  - [KMG UI Redesign] **CHỜ DUYỆT (2026-12-17):** Mốc `c0eb72b` trên `fix/kmg-security-hardening`. Đã cập nhật giao diện và âm thanh tương tác, giữ nguyên dữ liệu nghiệp vụ. MySQL/Redis cách ly: Django 298/298, AI evaluator đạt, 324 lượt Chromium mỗi pha trên 14 kích thước và hai theme. Preview http://127.0.0.1:8821/ đang chạy. Đã giải phóng khóa. [Báo cáo](ui-redesign/FINAL_REPORT.md) · [Kiểm thử](ui-redesign/TEST_RESULTS.md)
   - **FRZ-01–04 chờ quyết định xử lý.** Hồ sơ Feature Freeze đã nghiệm thu. Các phát hiện là đầu vào cho quyết định xử lý tiếp theo của Chủ dự án. [Phát hiện](final_report/SYSTEM_OVERVIEW.md).
   - **Nghiên cứu KMG AI** tiếp tục theo chiến lược đã duyệt tại `aa210d3`. Benchmark Local LLM, cài công cụ, tải mô hình, gửi dữ liệu Cloud, fine-tuning và kích hoạt tri thức cần phê duyệt tương ứng trước khi thực thi. [Chiến lược nghiên cứu AI](final_report/AI_RESEARCH_STRATEGY.md).
   - `SQL-TASK-05 / DR-G9` **CLOSED:** Chủ dự án phê duyệt phạm vi kiểm thử cách ly tại `a916b4b`, CI 4/4, 775 test mỗi backend. [CI 46815045662](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46815045662) · [Báo cáo TASK 05](audit/21_SQL_DISASTER_RECOVERY_REPORT.md)

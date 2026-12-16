@@ -3,16 +3,8 @@
 {% block title %}{{ event.name }}{% endblock %}
 
 {% block content %}
-<div class="hero px-4 py-5 mb-4 position-relative overflow-hidden border-0">
-  {% if event.cover %}
-    <img src="{{ event.cover.url }}" class="position-absolute w-100 h-100 object-fit-cover top-0 start-0 z-0" alt="">
-  {% else %}
-    {% with n=event|default_cover %}
-      <img src="{% static n %}" class="position-absolute w-100 h-100 object-fit-cover top-0 start-0 z-0" alt="">
-    {% endwith %}
-  {% endif %}
-  <div class="cover-overlay z-1"></div>
-  <div class="position-relative z-2 text-white">
+<section class="kmg-show-hero mb-4" aria-labelledby="show-title">
+  <div class="kmg-show-copy">
     <div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
       <span class="status-pill
         {% if event.status == 'OPEN' %}bg-success-subtle text-success-emphasis
@@ -27,15 +19,20 @@
         <span class="status-pill bg-danger text-white"><i class="bi bi-broadcast"></i> Đang diễn ra</span>
       {% endif %}
     </div>
-    <h1 class="text-white">{{ event.name }}</h1>
-    <p class="lead mb-3 text-white-50">
+    <h1 id="show-title">{{ event.name }}</h1>
+    <p class="kmg-show-meta mb-3">
       {{ event.starts_at|date:"H:i - l, d/m/Y" }}{% if event.ends_at %} → {% if event.ends_at|date:"dmY" == event.starts_at|date:"dmY" %}{{ event.ends_at|date:"H:i" }}{% else %}{{ event.ends_at|date:"H:i d/m/Y" }}{% endif %}{% endif %}
       · {{ event.location }}<br>
       <small>Hạn đăng ký: {{ event.register_deadline|date:"H:i d/m/Y" }}{% if event.is_registerable %} (còn {{ event.register_deadline|khoang }}){% endif %}</small>
     </p>
     <div class="d-flex flex-wrap gap-2">
+      {% if event.is_registerable %}
+        <button type="button" class="btn btn-light fw-semibold" data-show-tickets>
+          {% kmg_icon "ticket" "sm" %} Xem vé và đăng ký
+        </button>
+      {% endif %}
       {% if event.status != 'DRAFT' %}
-        <a href="{% url 'events:ics' event.pk %}" class="btn btn-light btn-sm fw-semibold" data-on-dark-image>
+        <a href="{% url 'events:ics' event.pk %}" class="btn btn-outline-light btn-sm fw-semibold" data-on-dark-image>
           {% kmg_icon "calendar" "sm" %} Thêm vào lịch
         </a>
       {% endif %}
@@ -50,7 +47,12 @@
       {% endif %}
     </div>
   </div>
-</div>
+  {% if event.cover %}
+    <img class="kmg-show-cover" src="{{ event.cover.url }}" alt="">
+  {% else %}
+    {% with n=event|default_cover %}<img class="kmg-show-cover" src="{% static n %}" alt="">{% endwith %}
+  {% endif %}
+</section>
 
 {% include "events/partials/event_tabs.html" %}
 
@@ -330,6 +332,12 @@
     });
     // Chia sẻ: dùng bảng chia sẻ của điện thoại nếu có, không thì sao chép link
     var sb = document.getElementById("share-btn");
+    document.querySelector("[data-show-tickets]")?.addEventListener("click", function () {
+      const tab = document.querySelector('.event-tabs [data-bs-target="#tab-tickets"]');
+      if (!tab) return;
+      window.bootstrap.Tab.getOrCreateInstance(tab).show();
+      tab.focus();
+    });
     if (sb) sb.addEventListener("click", function () {
       var url = sb.dataset.url, label = sb.querySelector("span");
       if (navigator.share) {

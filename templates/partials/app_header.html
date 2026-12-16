@@ -10,19 +10,17 @@
       <a class="app-tab" href="{% url 'pages:dashboard' %}" {% if rm.namespace == 'pages' and rm.url_name == 'dashboard' %}aria-current="page"{% endif %}>
         {% kmg_icon "home" %}<span>Trang chủ</span>
       </a>
-      <a class="app-tab" href="{% if club_access %}{% url 'organization:workspace_home' %}{% else %}{% url 'pages:about' %}{% endif %}" {% if rm.namespace == 'organization' or rm.namespace == 'operations' or rm.namespace == 'organizing' or rm.namespace == 'finance' or rm.namespace == 'recruitment' or rm.namespace == 'evaluations' or rm.namespace == 'social' and rm.url_name == 'feed' or rm.namespace == 'pages' and rm.url_name == 'about' %}aria-current="page"{% endif %}>
-        {% kmg_icon "users" %}<span>Câu lạc bộ</span>
-      </a>
-      {% if club_access %}
-      <a class="app-tab" href="{% url 'social:music_hub' %}" {% if rm.namespace == 'social' and rm.url_name == 'music_hub' or rm.namespace == 'social' and rm.url_name == 'playlist_detail' or rm.namespace == 'programs' %}aria-current="page"{% endif %}>
-        {% kmg_icon "music" %}<span>Âm nhạc</span>
-      </a>
-      {% endif %}
       <a class="app-tab" href="{% url 'events:list' %}" {% if rm.namespace == 'events' or rm.namespace == 'registrations' %}aria-current="page"{% endif %}>
         {% kmg_icon "calendar" %}<span>Sự kiện</span>
       </a>
       <a class="app-tab" href="{% url 'aiassist:chat' %}" {% if rm.namespace == 'aiassist' %}aria-current="page"{% endif %}>
         {% kmg_icon "sparkles" %}<span>KMG AI</span>
+      </a>
+      <a class="app-tab" href="{% url 'notifications:list' %}" {% if rm.namespace == 'notifications' %}aria-current="page"{% endif %}>
+        {% kmg_icon "bell" %}<span>Thông báo</span>
+      </a>
+      <a class="app-tab" href="{% url 'accounts:profile' %}" {% if rm.namespace == 'accounts' %}aria-current="page"{% endif %}>
+        {% kmg_icon "user" %}<span>Cá nhân</span>
       </a>
     </nav>
 

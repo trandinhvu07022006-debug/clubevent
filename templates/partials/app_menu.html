@@ -14,14 +14,14 @@
     <nav class="app-menu-nav" aria-label="Menu đầy đủ">
       <a class="app-menu-home" href="{% url 'pages:dashboard' %}"{% if rm.view_name == 'pages:dashboard' %} aria-current="page"{% endif %}>{% kmg_icon "home" %}<span class="app-menu-label">Tổng quan</span></a>
       {% if club_access %}
-      <a class="app-menu-home" href="{% url 'social:feed' %}"{% if rm.view_name == 'social:feed' %} aria-current="page"{% endif %}>{% kmg_icon "message" %}<span class="app-menu-label">Bảng tin nội bộ</span></a>
+      <a class="app-menu-home" href="{% url 'social:feed' %}"{% if rm.view_name == 'social:feed' or rm.view_name == 'social:post_detail' %} aria-current="page"{% endif %}>{% kmg_icon "message" %}<span class="app-menu-label">Cộng đồng</span></a>
       {% endif %}
+      <a class="app-menu-home" href="{% url 'registrations:my_tickets' %}"{% if rm.view_name == 'registrations:my_tickets' %} aria-current="page"{% endif %}>{% kmg_icon "ticket" %}<span class="app-menu-label">Vé của tôi</span></a>
       <details class="app-menu-group"{% if rm.namespace == 'events' or rm.namespace == 'registrations' or rm.namespace == 'feedback' %} open{% endif %}>
         <summary>{% kmg_icon "calendar" %}<span class="app-menu-label">Sự kiện và Vé</span></summary>
         <div class="app-shortcuts">
           <a href="{% url 'events:list' %}"{% if rm.view_name == 'events:list' %} aria-current="page"{% endif %}>Danh sách show</a>
           <a href="{% url 'events:calendar' %}"{% if rm.view_name == 'events:calendar' %} aria-current="page"{% endif %}>Lịch sự kiện</a>
-          <a href="{% url 'registrations:my_tickets' %}"{% if rm.view_name == 'registrations:my_tickets' %} aria-current="page"{% endif %}>Vé của tôi</a>
           {% if nav.legacy_access and user.is_lead %}
           <a href="{% url 'events:create' %}"{% if rm.view_name == 'events:create' %} aria-current="page"{% endif %}>Tạo show</a>
           <a href="{% url 'events:dashboard' %}"{% if rm.view_name == 'events:dashboard' %} aria-current="page"{% endif %}>Quản lý và thống kê show</a>

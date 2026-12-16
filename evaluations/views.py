@@ -109,7 +109,11 @@ def evaluation_hub(request):
                 decision = request.POST.get("decision", "")
                 is_pub = request.POST.get("is_public") == "1" if "is_public" in request.POST else None
                 verify_recognition(actor, rec, approve=(decision == "approve"), is_public=is_pub)
-                messages.success(request, "Đã cập nhật trạng thái vinh danh.")
+                messages.success(
+                    request,
+                    "Đã cập nhật trạng thái vinh danh.",
+                    extra_tags="kmg-recognition" if decision == "approve" else "",
+                )
             return redirect("evaluations:hub")
         except (GovernanceError, PermissionDenied, ValidationError) as exc:
             messages.error(request, "; ".join(getattr(exc, "messages", [str(exc)])))

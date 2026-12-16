@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load static ui %}
 {% block title %}Bảng tin Nội bộ — CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
@@ -164,31 +164,33 @@
   </section>
   <aside class="social-aside" aria-label="Lối tắt cộng đồng">
     <section class="social-resources">
-      <h2>Không gian cộng đồng</h2>
+      <h2>Lối tắt cộng đồng</h2>
       <a href="{% url 'social:messaging_inbox' %}">{% kmg_icon "message" %} Nhắn tin</a>
       <a href="{% url 'social:music_hub' %}">{% kmg_icon "music" %} Playlist và tặng nhạc</a>
       <a href="{% url 'organization:workspace_home' %}">{% kmg_icon "users" %} Không gian CLB</a>
     </section>
-    <div class="social-resources">
-      <h2 class="h6 fw-bold mb-2"><i class="bi bi-shield-lock text-primary me-1"></i>Nguyên tắc Phạm vi &amp; Bảo mật</h2>
+    <details class="social-resources">
+      <summary>{% kmg_icon "shield" "sm" %} Phạm vi và quyền riêng tư</summary>
       <ul class="small text-body-secondary ps-3 mb-0">
         <li class="mb-1"><strong>Nhật ký riêng tư:</strong> Chỉ mình bạn đọc được, không đưa vào hàng đợi kiểm duyệt.</li>
         <li class="mb-1"><strong>Kiểm tra quyền khi chia sẻ:</strong> Chia sẻ bài Nội bộ Ban ra Toàn CLB vẫn tự động che nội dung gốc với người ngoài Ban.</li>
         <li><strong>Lưu trữ riêng tư:</strong> Ảnh/tệp đính kèm được bảo vệ theo quyền xem bài viết, không công khai đại trà.</li>
       </ul>
-    </div>
-    <div class="social-resources">
+    </details>
+    {% if postable_depts %}
+    <section class="social-resources">
       <h2 class="h6 fw-bold mb-2">{% kmg_icon "layers" "sm" "me-1" %}Lọc nhanh theo Ban của bạn</h2>
       <div class="d-flex flex-column gap-1">
         {% for d in postable_depts %}
           <a href="{% url 'social:feed' %}?scope=DEPARTMENT&dept={{ d.slug }}" class="btn btn-sm {% if selected_dept and selected_dept.id == d.id %}btn-primary{% else %}btn-outline-secondary{% endif %} text-start">
             <i class="bi {{ d.icon }} me-1"></i>{{ d.name }}
           </a>
-        {% empty %}
-          <span class="small text-body-secondary">Bạn chưa thuộc Ban chuyên môn cụ thể.</span>
         {% endfor %}
       </div>
-    </div>
+    </section>
+    {% endif %}
   </aside>
 </div>
 {% endblock %}
+
+{% block scripts %}<script src="{% static 'js/feed_reactions.js' %}" defer></script>{% endblock %}

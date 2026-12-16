@@ -33,6 +33,10 @@
     panel_close: ["navigation", "triangle", [[392, 0, .06], [294, .025, .07]]],
     drag_start: ["navigation", "triangle", [[196, 0, .06]]],
     drop: ["feedback", "triangle", [[262, 0, .055], [330, .025, .1]]],
+    task_complete: ["feedback", "pluck", [[349, 0, .115], [523, .045, .13], [698, .08, .14]]],
+    reaction: ["feedback", "pluck", [[523, 0, .055], [784, .026, .09]]],
+    message_sent: ["feedback", "triangle", [[330, 0, .05], [554, .04, .085]]],
+    recognition: ["feedback", "sine", [[392, 0, .14], [587, .06, .17], [784, .12, .2]]],
     success: ["feedback", "pluck", [[392, 0, .13], [587, .045, .16]]],
     warning: ["feedback", "triangle", [[330, 0, .12], [294, .08, .12]]],
     error: ["feedback", "sine", [[262, 0, .1], [196, .06, .16]]],
@@ -82,13 +86,15 @@
 
   function play(name) {
     if (!settings.enabled || !Object.prototype.hasOwnProperty.call(cues, name) || !settings.volume ||
-        blocked() || context?.state !== "running" || active.size >= 3) return false;
+        blocked() || context?.state !== "running") return false;
     const [category, waveform, notes] = cues[name];
     const now = performance.now();
     const feedbackAfterNavigation = category === "feedback" && lastCategory === "navigation";
-    if (!settings.categories[category] || (now - lastPlay < 45 && !feedbackAfterNavigation) ||
+    if (!settings.categories[category] || (active.size > 0 && !feedbackAfterNavigation) ||
+        (now - lastPlay < 45 && !feedbackAfterNavigation) ||
         now - (lastCue.get(name) ?? -Infinity) < (category === "navigation" ? 110 : 300)) return false;
 
+    if (feedbackAfterNavigation) stopAll();
     lastPlay = now;
     lastCategory = category;
     lastCue.set(name, now);

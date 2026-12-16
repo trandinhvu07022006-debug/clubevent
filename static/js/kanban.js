@@ -66,7 +66,7 @@
       updateProgress(result.counts);
       notice.textContent = result.message;
       window.KMGInteraction?.feedback(card, "success");
-      window.KMGSound?.play("drop");
+      window.KMGSound?.play(result.status === "DONE" ? "task_complete" : "drop");
     } catch (error) {
       notice.textContent = navigator.onLine
         ? (error.message && error instanceof Error && error.name !== "TypeError" && error.name !== "SyntaxError"

@@ -1,5 +1,5 @@
 {% load ui %}
-<article class="kmg-card social-post">
+<article class="kmg-card social-post" data-reaction-group="{{ item.id }}">
   <header class="social-post-head">
     <div class="social-post-author">
       <div class="kmg-dept-icon social-post-avatar">
@@ -45,7 +45,7 @@
   </header>
 
   {% if item.content %}
-    <p class="mb-2 text-break" style="white-space: pre-line;">{{ item.content }}</p>
+    <p class="mb-2 text-break" data-reaction-surface style="white-space: pre-line;">{{ item.content }}</p>
   {% endif %}
 
   {% if item.link_url %}
@@ -111,12 +111,12 @@
     <div class="d-flex flex-wrap gap-1 align-items-center">
       {% for r_code, r_label in reaction_choices %}
         {% if item.can_interact %}
-          <form method="post" action="{{ form_action|default:'' }}" class="d-inline">
+          <form method="post" action="{{ form_action|default:'' }}" class="d-inline" data-reaction-form>
             {% csrf_token %}
             <input type="hidden" name="action" value="react_post">
             <input type="hidden" name="post_id" value="{{ item.id }}">
             <input type="hidden" name="reaction_type" value="{{ r_code }}">
-            <button type="submit" class="btn btn-sm {% if item.my_reaction == r_code %}btn-primary{% else %}btn-quiet{% endif %} py-0 px-2" aria-pressed="{% if item.my_reaction == r_code %}true{% else %}false{% endif %}">
+            <button type="submit" class="btn btn-sm {% if item.my_reaction == r_code %}btn-primary{% else %}btn-quiet{% endif %} py-0 px-2" data-reaction-id="{{ r_code }}" aria-pressed="{% if item.my_reaction == r_code %}true{% else %}false{% endif %}">
               {% if r_code == 'LIKE' %}<i class="bi bi-hand-thumbs-up"></i>
               {% elif r_code == 'LOVE' %}<i class="bi bi-heart"></i>
               {% elif r_code == 'FIRE' %}<i class="bi bi-fire"></i>
@@ -127,9 +127,10 @@
           </form>
         {% endif %}
       {% endfor %}
-      <span class="small text-body-secondary ms-1">
+      <span class="small text-body-secondary ms-1" data-reaction-count>
         {{ item.reaction_total }} cảm xúc · {{ item.comment_count }} bình luận
       </span>
+      <span class="small text-body-secondary w-100" role="status" data-reaction-status hidden></span>
     </div>
 
     {% if item.can_interact %}

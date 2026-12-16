@@ -49,7 +49,7 @@
 
   const phone = matchMedia("(max-width: 767.98px)");
   const viewport = window.visualViewport;
-  if (viewport && sidebar) {
+  if (viewport && (sidebar || document.querySelector(".kmg-guest-dock"))) {
     let restingHeight = viewport.height;
     function updateKeyboard() {
       const editing = document.activeElement?.matches(
@@ -144,11 +144,11 @@
   // disclosure plays when the panel changes state, so it isn't counted twice.
   document.addEventListener("click", event => {
     if (!event.isTrusted || event.defaultPrevented) return;
-    const item = event.target.closest("[data-sound], .app-tab, .app-menu-nav a, .social-scopes a, .segmented a, .studio-tabs a, .btn-primary, .home-quick a");
+    const item = event.target.closest("[data-sound], .app-tab, .app-menu-nav a, .social-scopes a, .segmented a, .studio-tabs a, .btn-primary, .home-quick a, .kmg-home-shortcuts a");
     if (!item || item.matches(":disabled, [aria-disabled='true'], [data-bs-toggle], [data-preview-cue]")) return;
     feedback(item, "press");
     const cue = item.dataset.sound || (item.matches(".studio-tabs a, .segmented a, .social-scopes a") ? "tab"
-      : item.matches(".app-tab, .app-menu-nav a, .home-quick a") ? "select" : "press");
+      : item.matches(".app-tab, .app-menu-nav a, .home-quick a, .kmg-home-shortcuts a") ? "select" : "press");
     sound?.play(cue);
   });
   document.addEventListener("toggle", event => {
@@ -166,5 +166,6 @@
   }
   document.querySelectorAll("[data-result-cue]:not([data-result-cue=''])").forEach(message => {
     feedback(message, message.dataset.resultCue);
+    if (message.hasAttribute("data-recognition-approved")) sound?.play("recognition");
   });
 })();

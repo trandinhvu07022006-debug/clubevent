@@ -4,7 +4,13 @@
     border-color var(--kmg-motion-panel), scale var(--kmg-motion-press) var(--kmg-motion-ease);
 }
 :where(.btn, .app-action, .app-menu-home, .app-shortcuts a, .app-menu-nav summary):active:not(:disabled) {
-  scale: .985;
+  scale: .975;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-reduced-motion="true"]) :is(.kmg-listen-actions .btn, .kmg-listen-event-action, .app-action):hover:not(:active) {
+    translate: 0 -1px;
+    transition: translate 150ms var(--kmg-motion-ease), background-color 150ms;
+  }
 }
 .app-tab, .studio-tabs .nav-link {
   transition: border-color var(--kmg-motion-tab), color var(--kmg-motion-tab), background-color var(--kmg-motion-tab);
@@ -18,6 +24,13 @@
 .dropdown-menu.show { animation: kmg-appear var(--kmg-motion-panel) var(--kmg-motion-ease); }
 .app-messages [data-result-cue]:not([data-result-cue=""]) {
   animation: kmg-appear var(--kmg-motion-result) var(--kmg-motion-ease);
+}
+.app-messages [data-recognition-approved] {
+  animation: kmg-recognition 560ms var(--kmg-motion-ease) both;
+}
+@keyframes kmg-recognition {
+  from { opacity: .6; transform: translateY(4px) scale(.985); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes kmg-appear {
   from { opacity: .45; }
@@ -90,6 +103,34 @@ html[data-reduced-motion="true"] :active { scale: none; }
   to { opacity: 1; transform: translateY(0); }
 }
 .task-card.is-dragging { opacity: .62; }
+.social-post [data-reaction-id] { position: relative; min-height: 44px; }
+.social-post [data-reaction-id][aria-disabled="true"] { cursor: progress; }
+.kmg-reaction-pop .bi { display: inline-block; animation: kmg-reaction-hop 330ms var(--kmg-motion-ease); }
+.kmg-reaction-pop::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 35%;
+  left: 1rem;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #d4a54b;
+  box-shadow: -9px -5px #d4a54b, 7px -8px #8094d0, 13px 2px #d4a54b;
+  pointer-events: none;
+  animation: kmg-reaction-sparks 340ms ease-out both;
+}
+@keyframes kmg-reaction-hop {
+  40% { transform: translateY(-2px) scale(1.16); }
+}
+@keyframes kmg-reaction-sparks {
+  from { opacity: .9; transform: scale(.5); }
+  to { opacity: 0; transform: translateY(-7px) scale(1.3); }
+}
+html[data-reduced-motion="true"] .kmg-reaction-pop::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .kmg-reaction-pop::after { display: none; }
+}
 #mc-message[data-state="busy"], #chat-status[data-state="busy"] { color: var(--brand-text); }
 #mc-message[data-state="complete"] { color: var(--bs-success-text-emphasis); }
 #mc-message[data-state="error"] { color: var(--bs-danger-text-emphasis); }
