@@ -169,3 +169,10 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 - Trên môi trường test cách ly, Django check và kiểm tra migration đều đạt. AI evaluator gốc đạt và Dataset V2 chạy đủ 411 câu không có exception. Chrome headless kiểm Chat/Studio; JSON, SSE, quyền Studio và Music Coach qua smoke với fixture.
 - Website giữ 55 tri thức, 9 approved/active và 46 pending. Không cần migration cho luồng hiện có; Music Coach và Research giữ cấu hình local tắt.
 - Full SQLite: 807 ca, 786 đạt, 21 skip, 0 lỗi.
+
+### Bàn giao KMG Security Hardening ngày 2026-12-17
+
+- Nhánh `fix/kmg-security-hardening` tại worktree riêng. Baseline tích hợp `0aa1c7f` từ Experience 3.0/AI-TASK-11 `d49bf22` và SQL/AI recovery `cd06ad4`. Commit mã cuối `8b711f2`. Hai checkout người dùng đang chỉnh tiếp tục giữ các thay đổi chưa commit.
+- Chuẩn hóa quyền API nội bộ và CSRF, từ chối khóa mẫu và host production không hợp lệ, giữ nguồn IP đã xác minh qua TLS terminator, đối soát đủ schema Music Coach trong khôi phục. Hồ sơ [bảo mật](../SECURITY_HARDENING_REPORT.md), [hồi quy](../REGRESSION_TEST_REPORT.md), [bảo toàn tính năng](../FEATURE_PRESERVATION_MATRIX.md) và [rollback](../ROLLBACK_PLAN.md).
+- SQLite 869 ca, 38 skip, coverage 76,91%. MySQL 8.4.13 với LocMem 868 ca, 6 skip, coverage 78,09% tại `f0a76d6`; kiểm tra tập trung trên commit ứng dụng cuối 49 ca, 3 skip. Playwright 440 lượt mỗi lần, AI 411 đầu vào không đổi kết quả, 46 ứng viên tổng hợp vẫn pending trong giao dịch thử, DR 128 bảng đã đối soát.
+- Quyết định **NO-GO production**. Còn chờ Redis 7 và Docker Compose thực, chuỗi TLS terminator, audit image phát hành và phê duyệt UAT/AI. Venv dùng chung và lockfile tham chiếu có Django/Pillow cũ; bộ cài production mới cách ly đã audit và chạy test tập trung. Nhánh bàn giao chỉ tồn tại cục bộ. Khóa tệp của nhiệm vụ đã được giải phóng.
