@@ -1,6 +1,9 @@
 """Chống vượt hạn mức bằng request đồng thời và kiểm tra cửa sổ trượt."""
 from concurrent.futures import ThreadPoolExecutor
+import json
 import os
+import subprocess
+import sys
 from time import monotonic, sleep
 import uuid
 from unittest import skipUnless
@@ -45,6 +48,36 @@ class RateLimitConcurrencyTests(SimpleTestCase):
 
 @skipUnless(os.environ.get("KMG_TEST_REDIS_URL"), "Redis integration runs in CI with a dedicated Redis service")
 class RedisRateLimitTests(SimpleTestCase):
+    def test_workers_share_limits_and_keep_independent_clients_separate(self):
+        probe = """
+import json
+import sys
+from django.test import RequestFactory
+from core.security import is_rate_limited
+
+scope, address, principal = sys.argv[1:]
+request = RequestFactory().get("/", REMOTE_ADDR=address)
+print(json.dumps([
+    is_rate_limited(request, scope + "-ip", 1, 60),
+    is_rate_limited(request, scope + "-account", 1, 60, identifier=principal, per_ip=False),
+]))
+"""
+        scope = "worker-" + uuid.uuid4().hex
+        env = {**os.environ, "DJANGO_SETTINGS_MODULE": "config.settings_test"}
+        for ip, principal, expected in (
+            ("192.0.2.10", "one", [False, False]),
+            ("192.0.2.10", "one", [True, True]),
+            ("192.0.2.20", "one", [False, True]),
+            ("192.0.2.30", "two", [False, False]),
+        ):
+            with self.subTest(ip=ip, principal=principal):
+                result = subprocess.run(
+                    [sys.executable, "-c", probe, scope, ip, principal], env=env,
+                    capture_output=True, encoding="utf-8", timeout=30,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout), expected)
+
     def test_atomic_limit_across_independent_thread_connections(self):
         config = {"default": {
             "BACKEND": "django.core.cache.backends.redis.RedisCache",

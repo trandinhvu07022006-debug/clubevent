@@ -102,6 +102,7 @@ services:
     image: nginx:stable-alpine
     environment:
       PROXY_SCHEME: ${PROXY_SCHEME:-http}
+      NGINX_TRUSTED_TLS_PROXY: ${NGINX_TRUSTED_TLS_PROXY:-unix:}
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${HTTP_PORT:-8080}:80"
     volumes:

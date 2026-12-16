@@ -92,3 +92,17 @@ class NginxConfigSecurityTests(SimpleTestCase):
         self.assertIn("Content-Security-Policy", nginx_conf)
         self.assertIn("Content-Security-Policy-Report-Only", nginx_conf)
         self.assertIn("frame-ancestors 'none'", nginx_conf)
+
+    def test_compose_cache_and_forwarded_headers_use_the_internal_proxy(self):
+        root = Path(settings.BASE_DIR)
+        compose = (root / "compose.yaml").read_text(encoding="utf-8")
+        nginx = (root / "deployment" / "nginx.conf.template").read_text(encoding="utf-8")
+        self.assertIn("CACHE_URL: redis://redis:6379/1", compose)
+        self.assertIn('TRUST_PROXY_HEADERS: "True"', compose)
+        self.assertIn('TRUST_X_FORWARDED_FOR: "True"', compose)
+        self.assertIn('NGINX_TRUSTED_TLS_PROXY: ${NGINX_TRUSTED_TLS_PROXY:-unix:}', compose)
+        self.assertIn('"${BIND_ADDRESS:-127.0.0.1}:${HTTP_PORT:-8080}:80"', compose)
+        self.assertIn("proxy_set_header X-Forwarded-Proto ${PROXY_SCHEME};", nginx)
+        self.assertIn("proxy_set_header X-Forwarded-For $remote_addr;", nginx)
+        self.assertIn("set_real_ip_from ${NGINX_TRUSTED_TLS_PROXY};", nginx)
+        self.assertIn("real_ip_header X-Real-IP;", nginx)

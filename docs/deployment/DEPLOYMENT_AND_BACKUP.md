@@ -38,6 +38,8 @@ USE_HTTPS=True
 
 Đây là placeholder, phải thay bằng domain thật. Giữ `BIND_ADDRESS=127.0.0.1`; không cho người dùng đi thẳng vào cổng HTTP nội bộ. Không dùng header client để tự quyết định HTTPS; template Nginx ghi đè header bằng cấu hình cố định. Nếu TLS terminator ở máy khác, thiết kế lại bind/firewall và chuỗi IP tin cậy trước khi mở.
 
+Để áp dụng hạn mức theo IP qua hai lớp proxy, cấu hình TLS terminator ghi đè `X-Real-IP` bằng địa chỉ máy khách đã xác minh. Đặt `NGINX_TRUSTED_TLS_PROXY` thành đúng một địa chỉ nguồn của terminator mà Nginx trong container nhìn thấy. Địa chỉ này có thể là địa chỉ gateway của mạng Docker. Giữ cổng HTTP nội bộ trên loopback và chỉ cấp đường truy cập cho terminator tin cậy. Xác nhận hai máy khách có hai IP độc lập trong log giới hạn tần suất. Nếu bỏ trống biến, Nginx dùng địa chỉ kết nối TCP trực tiếp.
+
 Chạy lại Compose để áp dụng env. Kiểm tra đăng nhập/form POST/CSRF, cookie Secure, OTP, upload/tải tệp và camera QR trên thiết bị thật. HTTPS termination và kênh gửi không được repo tự cấp hay tự cấu hình tài khoản.
 
 ## Scheduler và monitoring
