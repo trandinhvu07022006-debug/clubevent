@@ -78,169 +78,158 @@ class OrganizationImportersCoverageTests(TestCase):
         cls.dept = Department.objects.first()
         cls.skill = Skill.objects.first()
 
-    def test_tabular_readers_and_report_dict(self):
-        rep = ImportReport(kind="members", file_path="x.csv", dry_run=True, total_rows=1, created=1)
-        self.assertEqual(rep.as_dict()["error_count"], 0)
+    def execute_import(self, kind, path, **options):
+        preview = run_org_import(kind=kind, file_path=path, **options)
+        self.assertTrue(preview.ok, preview.errors)
+        result = run_org_import(
+            kind=kind, file_path=path, dry_run=False, approval_token=preview.approval_token, **options
+        )
+        self.assertTrue(result.ok, result.errors)
+        return result
 
+    def test_tabular_readers_and_report_dict(self):
+        rep = ImportReport(kind="members", dry_run=True, total_rows=1, created=1)
+        self.assertEqual(rep.as_dict()["error_count"], 0)
         with tempfile.TemporaryDirectory() as tmp:
             tmp_dir = Path(tmp)
             with self.assertRaises(CommandError):
                 read_tabular_file(tmp_dir / "missing.csv")
-
             bad_ext = tmp_dir / "bad.txt"
             bad_ext.write_text("hi", encoding="utf-8")
             with self.assertRaises(CommandError):
                 read_tabular_file(bad_ext)
-
             empty_csv = tmp_dir / "empty.csv"
             empty_csv.write_text("", encoding="utf-8")
-            self.assertEqual(read_tabular_file(empty_csv), [])
-
+            with self.assertRaisesRegex(CommandError, "MISSING_HEADER"):
+                read_tabular_file(empty_csv)
             xlsx_path = _write_minimal_xlsx_with_shared_strings(tmp_dir / "test.xlsx")
-            rows = _read_xlsx_stdlib(xlsx_path)
-            self.assertEqual(rows, [{"department_code": "TEST_XLSX", "department_name": "Ban Test XLSX"}])
-
-            with self.assertRaises(CommandError):
-                run_org_import(kind="invalid_kind", file_path=empty_csv)
-
+            self.assertEqual(_read_xlsx_stdlib(xlsx_path), [{"department_code": "TEST_XLSX", "department_name": "Ban Test XLSX"}])
+            invalid = run_org_import(kind="invalid_kind", file_path=empty_csv)
+            self.assertEqual(invalid.errors, [{"row": 0, "field": "", "code": "UNSUPPORTED_KIND"}])
         self.assertIsNotNone(_parse_dt("2026-05-01"))
         self.assertIsNotNone(_parse_dt("2026-05-01T10:30:00"))
         self.assertIsNone(_parse_dt(""))
 
     def test_import_structure_create_update_skip_and_errors(self):
         with tempfile.TemporaryDirectory() as tmp:
-            p = _write_csv(
-                Path(tmp) / "structure.csv",
-                [
-                    "department_code",
-                    "department_name",
-                    "slug",
-                    "short_description",
-                    "skill_category_code",
-                    "skill_category_name",
-                    "skill_code",
-                    "skill_name",
-                ],
-                [
-                    ["", "Missing Code", "missing", "", "", "", "", ""],
-                    ["NEW_DEPT", "Ban Mới", self.dept.slug, "Dup slug", "", "", "", ""],
-                    ["NEW_DEPT", "Ban Mới", "ban-moi-imp", "Mô tả", "NEW_CAT", "Nhóm Mới", "NEW_SK", "Kỹ năng Mới"],
-                ],
-            )
+            headers = ["department_code", "department_name", "slug", "short_description",
+                       "skill_category_code", "skill_category_name", "skill_code", "skill_name"]
+            good = ["NEW_DEPT", "Ban Mới", "ban-moi-imp", "Mô tả", "NEW_CAT", "Nhóm Mới", "NEW_SK", "Kỹ năng Mới"]
+            p = _write_csv(Path(tmp) / "structure.csv", headers, [
+                ["", "Missing Code", "missing", "", "", "", "", ""],
+                ["CONFLICT_DEPT", "Ban Trùng", self.dept.slug, "Dup slug", "", "", "", ""],
+                good,
+            ])
             r1 = run_org_import(kind="structure", file_path=p)
-            self.assertEqual(r1.created, 1)
+            self.assertEqual(r1.created, 0)
+            self.assertEqual(r1.planned["created"], 1)
             self.assertEqual(len(r1.errors), 2)
+            self.assertFalse(Department.objects.filter(code="NEW_DEPT").exists())
+            _write_csv(p, headers, [good])
+            self.assertEqual(self.execute_import("structure", p).created, 1)
             self.assertTrue(SkillCategory.objects.filter(code="NEW_CAT").exists())
             self.assertTrue(Skill.objects.filter(code="NEW_SK").exists())
-
-            p_upd = _write_csv(
-                Path(tmp) / "structure_upd.csv",
-                ["department_code", "department_name", "slug", "short_description"],
-                [["NEW_DEPT", "Ban Mới Cập Nhật", "ban-moi-imp", "Mô tả mới"]],
-            )
-            r2 = run_org_import(kind="structure", file_path=p_upd, update_existing=True)
-            self.assertEqual(r2.updated, 1)
-            r3 = run_org_import(kind="structure", file_path=p_upd, update_existing=False)
-            self.assertEqual(r3.skipped, 1)
+            p_upd = _write_csv(Path(tmp) / "structure_upd.csv", headers[:4],
+                               [["NEW_DEPT", "Ban Mới Cập Nhật", "ban-moi-imp", "Mô tả mới"]])
+            self.assertEqual(self.execute_import("structure", p_upd, update_existing=True).updated, 1)
+            self.assertEqual(self.execute_import("structure", p_upd).skipped, 1)
 
     def test_import_members_validation_update_and_skip(self):
         with tempfile.TemporaryDirectory() as tmp:
-            p = _write_csv(
-                Path(tmp) / "members.csv",
-                ["username", "full_name", "email", "mssv", "phone", "department_code", "role", "affiliation", "membership_status"],
-                [
-                    ["", "No Username", "", "", "", "", "", "", ""],
-                    ["u_ok1", "User Ok 1", "ok1@example.com", "AT200101", "0901111222", self.dept.code, "MEMBER", "KMA", "ACTIVE"],
-                    ["u_dup_email", "Dup Email", "ok1@example.com", "", "", "", "", "KMA", "ACTIVE"],
-                    ["u_dup_mssv", "Dup MSSV", "u2@example.com", "AT200101", "", "", "", "KMA", "ACTIVE"],
-                    ["u_bad_dept", "Bad Dept", "u3@example.com", "", "", "NO_DEPT", "", "KMA", "ACTIVE"],
-                    ["u_bad_phone", "Bad Phone", "u4@example.com", "", "---", "", "", "KMA", "ACTIVE"],
-                    ["u_bad_aff", "Bad Aff", "u5@example.com", "", "", "", "", "INVALID", "ACTIVE"],
-                    ["u_bad_status", "Bad Status", "u6@example.com", "", "", "", "", "KMA", "INVALID"],
-                ],
-            )
+            headers = ["username", "full_name", "email", "mssv", "phone", "department_code", "role",
+                       "affiliation", "membership_status", "joined_at"]
+            good = ["u_ok1", "User Ok 1", "ok1@example.com", "AT200101", "0901111222",
+                    self.dept.code, "MEMBER", "KMA", "ACTIVE", "2026-01-01"]
+            p = _write_csv(Path(tmp) / "members.csv", headers, [
+                ["", "No Username"], good,
+                ["u_dup_email", "Dup Email", "ok1@example.com"],
+                ["u_dup_mssv", "Dup MSSV", "u2@example.com", "AT200101"],
+                ["u_bad_dept", "Bad Dept", "u3@example.com", "", "", "NO_DEPT"],
+                ["u_bad_phone", "Bad Phone", "u4@example.com", "", "---"],
+                ["u_bad_aff", "Bad Aff", "u5@example.com", "", "", "", "", "INVALID"],
+                ["u_bad_status", "Bad Status", "u6@example.com", "", "", "", "", "KMA", "INVALID"],
+            ])
             r1 = run_org_import(kind="members", file_path=p)
-            self.assertEqual(r1.created, 1)
+            self.assertEqual(r1.created, 0)
+            self.assertEqual(r1.planned["created"], 1)
             self.assertEqual(len(r1.errors), 7)
-
-            # Duplicate against DB + update_existing + skip
+            self.assertFalse(User.objects.filter(username="u_ok1").exists())
+            _write_csv(p, headers, [good])
+            self.assertEqual(self.execute_import("members", p).created, 1)
             dept2 = Department.objects.exclude(pk=self.dept.pk).first()
-            p2 = _write_csv(
-                Path(tmp) / "members2.csv",
-                ["username", "full_name", "display_name", "school", "email", "mssv", "phone", "department_code"],
-                [
-                    ["u_db_email", "DB Email", "", "", "ok1@example.com", "", "", ""],
-                    ["u_db_mssv", "DB MSSV", "", "", "other@example.com", "AT200101", "", ""],
-                    ["u_db_phone", "DB Phone", "", "", "other2@example.com", "", "0901111222", ""],
-                    ["u_ok1", "User Ok 1 Updated", "Disp 1", "KMA", "", "", "", dept2.code],
-                ],
-            )
+            headers2 = ["username", "full_name", "display_name", "school", "email", "mssv", "phone", "department_code"]
+            good_update = ["u_ok1", "User Ok 1 Updated", "Disp 1", "KMA", "", "", "", dept2.code]
+            p2 = _write_csv(Path(tmp) / "members2.csv", headers2, [
+                ["u_db_email", "DB Email", "", "", "ok1@example.com"],
+                ["u_db_mssv", "DB MSSV", "", "", "other@example.com", "AT200101"],
+                ["u_db_phone", "DB Phone", "", "", "other2@example.com", "", "0901111222"],
+                good_update,
+            ])
             r2 = run_org_import(kind="members", file_path=p2, update_existing=True)
-            self.assertEqual(r2.updated, 1)
+            self.assertEqual(r2.updated, 0)
+            self.assertEqual(r2.planned["updated"], 1)
             self.assertEqual(len(r2.errors), 3)
-
-            r3 = run_org_import(kind="members", file_path=p2, update_existing=False)
-            self.assertEqual(r3.skipped, 1)
+            _write_csv(p2, headers2, [good_update])
+            self.assertEqual(self.execute_import("members", p2, update_existing=True).updated, 1)
+            self.assertEqual(self.execute_import("members", p2).skipped, 1)
+            self.assertFalse(User.objects.get(username="u_ok1").department_memberships.filter(department=dept2).exists())
 
     def test_import_skills_appointments_and_history(self):
-        member = User.objects.create_user(
-            username="imp_member",
-            password="Password123!",
-            email="imp_member@example.com",
-            role=Role.MEMBER,
-        )
+        from organization.models import ClubMembership, DepartmentMembership
+        member = User.objects.create_user(username="imp_member", email="imp_member@example.com", role=Role.MEMBER)
+        ClubMembership.objects.create(user=member, member_code="SYN-IMP")
+        DepartmentMembership.objects.create(user=member, department=self.dept)
         with tempfile.TemporaryDirectory() as tmp:
-            p_sk = _write_csv(
-                Path(tmp) / "skills.csv",
-                ["username_or_email", "skill_code", "proficiency", "verified_by"],
-                [
-                    ["nobody", self.skill.code, "INTERMEDIATE", ""],
-                    ["imp_member@example.com", "NO_SUCH_SKILL", "INTERMEDIATE", ""],
-                    ["imp_member", self.skill.code, "BAD_PROF", ""],
-                    ["imp_member", self.skill.code, "ADVANCED", "imp_admin"],
-                ],
-            )
+            folder = Path(tmp)
+            headers = ["username_or_email", "skill_code", "proficiency", "verified_by"]
+            skill = ["imp_member", self.skill.code, "ADVANCED", ""]
+            p_sk = _write_csv(folder / "skills.csv", headers, [
+                ["nobody", self.skill.code], ["imp_member@example.com", "NO_SUCH_SKILL"],
+                ["imp_member", self.skill.code, "BAD_PROF"], skill,
+            ])
             rs1 = run_org_import(kind="skills", file_path=p_sk)
-            self.assertEqual(rs1.created, 1)
+            self.assertEqual(rs1.planned["created"], 1)
+            self.assertEqual(rs1.created, 0)
             self.assertEqual(len(rs1.errors), 3)
-            rs2 = run_org_import(kind="skills", file_path=p_sk, update_existing=True)
-            self.assertEqual(rs2.updated, 1)
-            rs3 = run_org_import(kind="skills", file_path=p_sk, update_existing=False)
-            self.assertEqual(rs3.skipped, 1)
+            _write_csv(p_sk, headers, [skill])
+            self.assertEqual(self.execute_import("skills", p_sk).created, 1)
+            _write_csv(p_sk, headers, [skill[:2] + ["MASTER", ""]])
+            self.assertEqual(self.execute_import("skills", p_sk, update_existing=True).updated, 1)
+            self.assertEqual(self.execute_import("skills", p_sk).skipped, 1)
 
-            p_appt = _write_csv(
-                Path(tmp) / "appts.csv",
-                ["username", "position_code", "department_code", "ends_at"],
-                [
-                    ["nobody", PositionCode.DEPUTY_HEAD, self.dept.code, ""],
-                    ["imp_member", "BAD_POS", self.dept.code, ""],
-                    ["imp_member", PositionCode.DEPUTY_HEAD, "BAD_DEPT", ""],
-                    ["imp_member", PositionCode.DEPUTY_HEAD, self.dept.code, ""],
-                ],
-            )
-            # Non-admin approver must be rejected (IMP-02)
-            with self.assertRaises(CommandError):
-                run_org_import(kind="appointments", file_path=p_appt, approve_by_username="imp_member")
-
-            ra = run_org_import(kind="appointments", file_path=p_appt, approve_by_username="imp_admin")
-            self.assertEqual(ra.created, 1)
+            headers = ["username", "position_code", "department_code", "term_label", "ends_at"]
+            appointment = ["imp_member", PositionCode.DEPUTY_HEAD, self.dept.code, "SYN-TERM", ""]
+            p_appt = _write_csv(folder / "appts.csv", headers, [
+                ["nobody", PositionCode.DEPUTY_HEAD, self.dept.code, "SYN-TERM"],
+                ["imp_member", "BAD_POS", self.dept.code, "SYN-TERM"],
+                ["imp_member", PositionCode.DEPUTY_HEAD, "BAD_DEPT", "SYN-TERM"],
+                appointment,
+            ])
+            unauthorized = run_org_import(kind="appointments", file_path=p_appt, approve_by_username="imp_member")
+            self.assertEqual(unauthorized.errors[0]["code"], "APPROVER_REQUIRED")
+            ra = run_org_import(kind="appointments", file_path=p_appt, actor=self.admin)
+            self.assertEqual(ra.planned["created"], 1)
+            self.assertEqual(ra.created, 0)
             self.assertEqual(len(ra.errors), 3)
+            _write_csv(p_appt, headers, [appointment])
+            self.assertEqual(self.execute_import("appointments", p_appt, actor=self.admin).created, 1)
+            self.assertEqual(self.execute_import("appointments", p_appt, actor=self.admin).skipped, 1)
 
-            p_hist = _write_csv(
-                Path(tmp) / "history.csv",
-                ["username", "event_type", "title", "department_code", "note"],
-                [
-                    ["nobody", LifecycleEventType.JOINED_DEPT, "Title", "", ""],
-                    ["imp_member", "BAD_EVT", "Title", "", ""],
-                    ["imp_member", LifecycleEventType.JOINED_DEPT, "Title", "BAD_DEPT", ""],
-                    ["imp_member", LifecycleEventType.JOINED_DEPT, "Mốc nhập lịch sử", self.dept.code, "Ghi chú"],
-                ],
-            )
+            headers = ["username", "event_type", "title", "department_code", "note", "occurred_at"]
+            history = ["imp_member", LifecycleEventType.JOINED_DEPT, "Mốc nhập lịch sử", self.dept.code, "Ghi chú", "2026-01-01"]
+            p_hist = _write_csv(folder / "history.csv", headers, [
+                ["nobody", LifecycleEventType.JOINED_DEPT, "Title"],
+                ["imp_member", "BAD_EVT", "Title"],
+                ["imp_member", LifecycleEventType.JOINED_DEPT, "Title", "BAD_DEPT"],
+                history,
+            ])
             rh1 = run_org_import(kind="history", file_path=p_hist)
-            self.assertEqual(rh1.created, 1)
+            self.assertEqual(rh1.planned["created"], 1)
+            self.assertEqual(rh1.created, 0)
             self.assertEqual(len(rh1.errors), 3)
-            rh2 = run_org_import(kind="history", file_path=p_hist)
-            self.assertEqual(rh2.skipped, 1)
+            _write_csv(p_hist, headers, [history])
+            self.assertEqual(self.execute_import("history", p_hist).created, 1)
+            self.assertEqual(self.execute_import("history", p_hist).skipped, 1)
 
 
 class SqliteToMysqlCoverageTests(TestCase):
@@ -300,7 +289,23 @@ class SqliteToMysqlCoverageTests(TestCase):
 
             fake_conn = MagicMock()
             fake_conn.vendor = "mysql"
+            fake_conn.settings_dict = {
+                "NAME": "test_kmg_ci",
+                "HOST": "127.0.0.1",
+                "PORT": "3306",
+                "USER": "kmg",
+            }
             fake_conn.cursor.return_value = fake_cursor
+
+            def base_fetchone():
+                sql = fake_cursor.execute.call_args[0][0]
+                if "SELECT DATABASE()" in sql:
+                    return ("test_kmg_ci", "8.4.13", "STRICT_TRANS_TABLES", 1, "utf8mb4", "utf8mb4_0900_ai_ci")
+                if "SELECT @@FOREIGN_KEY_CHECKS" in sql:
+                    return (1,)
+                return (1,)
+
+            fake_cursor.fetchone.side_effect = base_fetchone
 
             # 0) Execute without backup_dir rejected
             with patch("deployment.sqlite_to_mysql.connections", {"default": fake_conn}):
@@ -321,7 +326,6 @@ class SqliteToMysqlCoverageTests(TestCase):
                 ("finance_fundcategory",),
                 ("finance_financialtransaction",),
             ]
-            fake_cursor.fetchone.return_value = (1,)
             with patch("deployment.sqlite_to_mysql.connections", {"default": fake_conn}):
                 rep_nonempty = run_sqlite_to_mysql_migration(
                     source_sqlite=src, dry_run=False, backup_dir=bdir / "b2", allow_nonempty=False
@@ -339,7 +343,6 @@ class SqliteToMysqlCoverageTests(TestCase):
                 return []
 
             fake_cursor.fetchall.side_effect = fetchall_mismatch
-            fake_cursor.fetchone.return_value = (1,)
             atomic_cm = MagicMock()
             with (
                 patch("deployment.sqlite_to_mysql.connections", {"default": fake_conn}),
@@ -362,6 +365,8 @@ class SqliteToMysqlCoverageTests(TestCase):
 
             def fetchone_side_effect():
                 sql = fake_cursor.execute.call_args[0][0]
+                if "SELECT DATABASE()" in sql:
+                    return ("test_kmg_ci", "8.4.13", "STRICT_TRANS_TABLES", 1, "utf8mb4", "utf8mb4_0900_ai_ci")
                 if "LEFT JOIN" in sql:
                     return (0,)
                 if "MIN(id)" in sql:
@@ -417,9 +422,22 @@ class SqliteToMysqlCoverageTests(TestCase):
                     ]
                 return []
 
+            def dry_fetchone():
+                sql = fake_cursor.execute.call_args[0][0]
+                if "SELECT DATABASE()" in sql:
+                    return ("test_kmg_ci", "8.4.13", "STRICT_TRANS_TABLES", 1, "utf8mb4", "utf8mb4_0900_ai_ci")
+                return (1,)
+
             fake_cursor.fetchall.side_effect = fetchall_side_effect
+            fake_cursor.fetchone.side_effect = dry_fetchone
             fake_conn = MagicMock()
             fake_conn.vendor = "mysql"
+            fake_conn.settings_dict = {
+                "NAME": "test_kmg_ci",
+                "HOST": "127.0.0.1",
+                "PORT": "3306",
+                "USER": "kmg",
+            }
             fake_conn.cursor.return_value = fake_cursor
 
             with patch("deployment.sqlite_to_mysql.connections", {"default": fake_conn}):
@@ -435,113 +453,139 @@ class SqliteToMysqlCoverageTests(TestCase):
 class MysqlBackupSecurityTests(TestCase):
     def test_backup_refuses_overwrite_and_restore_checks_keys_and_nonempty_dirs(self):
         from deployment import backup_restore as compose_backups
-        from deployment import mysql_backup
+        from deployment import dr_checks, mysql_backup, volume_archive
 
-        key_env = {k: f"{k}-secret-value-" + "x" * 32 for k in compose_backups.KEYS}
-        wrong_env = {k: f"{k}-wrong-value--" + "y" * 32 for k in compose_backups.KEYS}
+        key_env = {key: f"{key}-synthetic-" + "x" * 32 for key in compose_backups.KEYS}
+        wrong_env = key_env | {"CHAT_MASTER_KEK": "different-synthetic-key-" + "y" * 32}
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            bdir = root / "bkp"
-            m_src = root / "m_src"
-            v_src = root / "v_src"
-            m_src.mkdir()
-            v_src.mkdir()
-            (m_src / "a.txt").write_text("ok", encoding="utf-8")
+            backup_dir = root / "backup"
+            source, target = root / "source", root / "target"
+            for base in (source, target):
+                (base / "media").mkdir(parents=True)
+                (base / "private_vault").mkdir()
+            datadir = root / "mysql-data"
+            datadir.mkdir()
+            (source / "media" / "a.txt").write_text("ok", encoding="utf-8")
+            source_uuid = "00000000-0000-4000-a000-000000000000"
+            target_uuid = "00000000-0000-4000-a000-000000000001"
+            states = {"web": True}
+            writers = mysql_backup.WriterMaintenance(
+                lambda: states, lambda service: states.update({service: False}),
+                lambda service: states.update({service: True}),
+            )
+            backup_args = {
+                "destination": backup_dir, "db_name": "kmg", "db_user": "fixture", "db_password": "",
+                "source_server_uuid": source_uuid, "storage_root": source, "media_root": source / "media",
+                "vault_root": source / "private_vault", "key_env": key_env, "maintenance": True, "writers": writers,
+            }
+            restore_args = {
+                "source_dir": backup_dir, "target_db": "test_kmg_dr_fixture", "db_user": "fixture", "db_password": "",
+                "target_server_uuid": target_uuid, "storage_root": target, "target_media": target / "media",
+                "target_vault": target / "private_vault", "state_dir": root / "receipt",
+                "key_env": key_env, "isolated_target": True,
+            }
 
-            def fake_run(cmd, **kwargs):
-                if "stdout" in kwargs:
-                    kwargs["stdout"].write(b"-- sql\n")
-                return MagicMock(stdout="0\n")
+            def snapshot(connection, roots, *, timeout):
+                return ({
+                    "tables": {name: {"rows": 0, "sha256": "a" * 64, "ddl_sha256": "b" * 64}
+                               for name in dr_checks.supported_tables()},
+                    "foreign_keys": 255, "references": 0,
+                    "storage": {kind: volume_archive.storage_inventory(path) for kind, path in roots.items()},
+                }, 1024)
+
+            def fake_client(binary, config, options, **streams):
+                if binary == "mysqldump":
+                    self.assertEqual(states, {"web": False})
+                    streams["stdout"].write(b"-- synthetic SQL\n")
+                else:
+                    self.assertEqual(streams["stdin"].read(), b"-- synthetic SQL\n")
 
             with (
-                patch("deployment.mysql_backup.resolve_mysql_tool", return_value="mysqldump"),
-                patch("deployment.mysql_backup.subprocess.run", side_effect=fake_run),
+                patch.object(dr_checks, "connect", return_value=MagicMock()) as connect,
+                patch.object(dr_checks, "mysql_identity", side_effect=lambda conn, name, uuid: (
+                    {"database": name, "server_uuid": uuid, "version": "8.4.13"}, datadir,
+                )),
+                patch.object(dr_checks, "fetch", return_value=((1,),)),
+                patch.object(dr_checks, "require_empty_database") as empty_db,
+                patch.object(dr_checks, "snapshot", side_effect=snapshot),
+                patch.object(mysql_backup, "_mysql_command", side_effect=fake_client) as client,
             ):
-                mysql_backup.create_mysql_backup(
-                    destination=bdir,
-                    db_name="kmg",
-                    db_user="kmg",
-                    db_password="pw",
-                    media_root=m_src,
-                    vault_root=v_src,
-                    key_env=key_env,
-                )
-                # Cannot overwrite existing backup dir
+                mysql_backup.create_mysql_backup(**backup_args)
+                self.assertEqual(states, {"web": True})
                 with self.assertRaises(FileExistsError):
-                    mysql_backup.create_mysql_backup(
-                        destination=bdir,
-                        db_name="kmg",
-                        db_user="kmg",
-                        db_password="pw",
-                        media_root=m_src,
-                        vault_root=v_src,
-                        key_env=key_env,
-                    )
-
-            m_dst = root / "m_dst"
-            v_dst = root / "v_dst"
-            m_dst.mkdir()
-            v_dst.mkdir()
-
-            # Wrong key fingerprint rejected before any DB or file write
-            with self.assertRaisesRegex(ValueError, "Dấu vân tay khóa"):
-                mysql_backup.restore_mysql_backup(
-                    source_dir=bdir,
-                    target_db="kmg_new",
-                    db_user="kmg",
-                    db_password="pw",
-                    target_media=m_dst,
-                    target_vault=v_dst,
-                    key_env=wrong_env,
-                )
-
-            # Non-empty media dir rejected before DB import
-            (m_dst / "existing.txt").write_text("busy", encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "media đích"):
-                mysql_backup.restore_mysql_backup(
-                    source_dir=bdir,
-                    target_db="kmg_new",
-                    db_user="kmg",
-                    db_password="pw",
-                    target_media=m_dst,
-                    target_vault=v_dst,
-                    key_env=key_env,
-                )
-
-            # Happy-path restore into clean target dirs & empty DB
-            (m_dst / "existing.txt").unlink()
-
-            # Overlapping media/vault paths rejected before DB import (BK-01)
-            with self.assertRaisesRegex(ValueError, "trùng hoặc lồng nhau"):
-                mysql_backup.restore_mysql_backup(
-                    source_dir=bdir,
-                    target_db="kmg_new",
-                    db_user="kmg",
-                    db_password="pw",
-                    target_media=m_dst,
-                    target_vault=m_dst / "sub_vault",
-                    key_env=key_env,
-                )
-
-            with (
-                patch("deployment.mysql_backup.resolve_mysql_tool", return_value="mysql"),
-                patch("deployment.mysql_backup.subprocess.run", return_value=MagicMock(stdout="0\n")),
-            ):
-                restored_manifest = mysql_backup.restore_mysql_backup(
-                    source_dir=bdir,
-                    target_db="kmg_new",
-                    db_user="kmg",
-                    db_password="pw",
-                    target_media=m_dst,
-                    target_vault=v_dst,
-                    key_env=key_env,
-                )
-            self.assertEqual(restored_manifest["database_name"], "kmg")
-            self.assertEqual((m_dst / "a.txt").read_text(encoding="utf-8"), "ok")
+                    mysql_backup.create_mysql_backup(**backup_args)
+                client.assert_called_once()
+                connect.reset_mock()
+                marker = target / "media" / "existing.txt"
+                marker.write_text("busy", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "keys differ"):
+                    mysql_backup.restore_mysql_backup(**(restore_args | {"key_env": wrong_env}))
+                with self.assertRaisesRegex(ValueError, "empty storage"):
+                    mysql_backup.restore_mysql_backup(**restore_args)
+                self.assertEqual(marker.read_text(encoding="utf-8"), "busy")
+                marker.unlink()
+                with self.assertRaisesRegex(ValueError, "configured recovery storage root"):
+                    mysql_backup.restore_mysql_backup(**(restore_args | {"target_vault": target / "media" / "nested"}))
+                connect.assert_not_called()
+                restored = mysql_backup.restore_mysql_backup(**restore_args)
+                empty_db.assert_called_once()
+                self.assertEqual(client.call_count, 2)
+            self.assertEqual(restored["source_db"]["database"], "kmg")
+            self.assertEqual((target / "media" / "a.txt").read_text(encoding="utf-8"), "ok")
 
 
 class SqliteBackupGuardAndNaturalKeyTests(TestCase):
+    def test_migration_source_opens_read_only_with_uri_characters(self):
+        from deployment.sqlite_to_mysql import _open_sqlite_readonly
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "test #snapshot.sqlite3"
+            writer = sqlite3.connect(source)
+            try:
+                writer.execute("CREATE TABLE source (id INTEGER)")
+                writer.commit()
+            finally:
+                writer.close()
+            reader = _open_sqlite_readonly(source)
+            try:
+                self.assertEqual(reader.execute("SELECT COUNT(*) FROM source").fetchone()[0], 0)
+                with self.assertRaises(sqlite3.OperationalError):
+                    reader.execute("INSERT INTO source VALUES (1)")
+            finally:
+                reader.close()
+
+    def test_dry_run_reports_unreadable_source_and_sqlite_fk_violations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "source.sqlite3"
+            conn = sqlite3.connect(src)
+            try:
+                conn.executescript(
+                    "PRAGMA foreign_keys = OFF;"
+                    "CREATE TABLE parent (id INTEGER PRIMARY KEY);"
+                    "CREATE TABLE child (parent_id INTEGER REFERENCES parent(id));"
+                    "INSERT INTO child (parent_id) VALUES (99);"
+                )
+            finally:
+                conn.close()
+
+            with patch(
+                "deployment.sqlite_to_mysql._open_sqlite_readonly",
+                side_effect=sqlite3.OperationalError("test: source unavailable"),
+            ):
+                unreadable = run_sqlite_to_mysql_migration(source_sqlite=src)
+            self.assertFalse(unreadable.ok)
+            self.assertEqual(unreadable.failed_stage, "SOURCE_READONLY")
+            self.assertEqual(unreadable.error_type, "OperationalError")
+            self.assertEqual(unreadable.target_rows, {})
+
+            invalid = run_sqlite_to_mysql_migration(source_sqlite=src)
+            self.assertFalse(invalid.ok)
+            self.assertEqual(invalid.failed_stage, "SOURCE_INTEGRITY")
+            self.assertIn("foreign_key_check", invalid.errors[0])
+            self.assertEqual(invalid.target_rows, {})
+
     def test_backup_inside_repo_rejected_and_session_excluded(self):
         from deployment.sqlite_to_mysql import (
             REPO_ROOT,

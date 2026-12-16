@@ -23,6 +23,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.models import User
 from accounts.services import resolve_post_login_url
+from evaluations.analytics import can_view_club_analytics
 
 from .forms import MembershipApplicationForm, UserSkillDeclareForm
 from .models import (
@@ -210,7 +211,7 @@ def workspace_home(request):
         TrainingEnrollment,
         TrainingEnrollmentStatus,
     )
-    from programs.services import filter_accessible_documents
+    from programs.services import count_accessible_documents
 
     upcoming_window = timezone.now() - timedelta(hours=2)
     my_enrollments = list(
@@ -231,7 +232,7 @@ def workspace_home(request):
         )
         .order_by("session__starts_at")[:4]
     )
-    accessible_docs_count = len(filter_accessible_documents(actor))
+    accessible_docs_count = count_accessible_documents(actor)
 
     # Phase 4 — Mạng xã hội Nội bộ, Nhắn tin Bảo mật & Playlist Âm nhạc
     from social.models import ConversationMember, MusicPlaylist, MusicShare
@@ -252,6 +253,12 @@ def workspace_home(request):
 
     my_contributions_count = MemberContribution.objects.filter(member=actor).count()
     my_evaluations_count = MemberEvaluation.objects.filter(member=actor, status="CONFIRMED").count()
+    can_view_analytics = can_view_club_analytics(actor, _preloaded=permission_inputs) or any(
+        PermissionEngine.authorize(
+            actor, "dept.progress.view_summary", department=dept, _preloaded=permission_inputs,
+        )
+        for dept in all_depts
+    )
 
     return render(
         request,
@@ -259,6 +266,10 @@ def workspace_home(request):
         {
             "actor_ctx": ctx,
             "actor_permission_inputs": permission_inputs,
+            "can_view_analytics": can_view_analytics,
+            "can_view_internal_events": PermissionEngine.authorize(
+                actor, "club.event.view_internal", _preloaded=permission_inputs,
+            ),
             "my_depts": my_depts,
             "other_depts": other_depts,
             "my_skills": my_skills,

@@ -54,3 +54,31 @@ Tài liệu rà soát kịch bản kiểm thử vận hành và phân quyền ch
 - Kiểm thử lại trên **MySQL 8.4** và **Redis** thật (`DATABASE_URL`, `CACHE_URL`) kết hợp CI `docker compose` (`AUD-001`).
 - Khởi chạy thử bằng `gunicorn` + `Nginx` kiểm tra `X-Forwarded-For` (`TRUST_X_FORWARDED_FOR`), SSL (`USE_HTTPS=True`) và `/health/`.
 - Chạy Playwright/Chromium kiểm tra responsive `360px`–`1920px` và hoàn tất diễn tập **Human UAT** theo bảng 7 vai trò trước khi mở bán vé sự kiện thật.
+
+
+## 6. Phiếu diễn tập pilot ngày 2026-12-01
+
+Mỗi ca dùng tài khoản thử trong staging và lưu thời gian, build SHA, vai trò, kết quả thực tế, liên kết ảnh/log và tên đại diện xác nhận. Chứng cứ CI ở mốc `499a398` và kết quả kỹ sư chạy với dữ liệu tổng hợp hỗ trợ lựa chọn kịch bản. Chấp nhận vận hành của CLB còn chờ cho cả bảy vai trò. [CI mốc](https://github.com/trandinhvu07022006-debug/clubevent/actions/runs/46374745081)
+
+| Đại diện chạy pilot | Thao tác và kết quả cần ghi | Chứng cứ tự động hóa | Xác nhận CLB |
+|---|---|---|---|
+| Khách | Đặt vé miễn phí và vé có phí. Thấy đúng số tiền/nội dung VietQR. Khách bị chặn ở URL sự kiện nội bộ. Lưu trạng thái đơn và mã ca thử đã ẩn thông tin. | CI và kỹ sư dùng Django Client, test đặt vé và webhook tổng hợp | Chờ |
+| Thành viên | Mở sự kiện công khai và nội bộ, xem vé cá nhân, thử chuyển/hủy ở hai phía của mốc giới hạn. Lưu trạng thái vé và suất còn lại. | CI và kỹ sư dùng Django Client, test chuyển/hủy và URL nội bộ | Chờ |
+| Thành viên BTC | Quét vé trên thiết bị pilot hai lần, sau đó thử vé sai phạm vi. Lưu số lượt thành công và phản hồi trùng mã. | CI và kỹ sư dùng test HTTP check-in và test đồng thời | Chờ |
+| Trưởng BTC | Mở bán, kiểm tra thanh toán khớp và lệch bằng webhook thử, kiểm tra tiến độ check-in và tạo phiếu chi. Xác nhận luồng chặn tự duyệt. | CI và kỹ sư dùng test đối soát webhook, check-in và maker-checker | Chờ |
+| Chủ nhiệm CLB | Duyệt phiếu do người khác lập, đối chiếu số dư trước/sau và quyền sau khi thu hồi ủy quyền. | CI và kỹ sư dùng test quyền và duyệt đồng thời | Chờ |
+| Cố vấn | Xem báo cáo được cấp, thử mutation hoặc mở công việc cá nhân qua URL. Ghi mã phản hồi và đối chiếu số dư. | CI và kỹ sư dùng test đọc/ghi, ACL chứng từ và Playwright | Chờ |
+| Admin Server | Kiểm tra health, truy cập Admin/AI Studio và đối chiếu bản export đã che PII. Kiểm tra người không đủ quyền bị chặn. | CI và kỹ sư dùng test HTTP và quyền export | Chờ |
+
+Căn cứ kỹ thuật tại `core/test_uat_e2e.py`, `registrations/test_rc1_concurrency.py`, `registrations/test_pilot_load.py` và `finance/test_rc1_regressions.py`. VietQR/SePay trong CI là dữ liệu thử. Đại diện dùng kênh thanh toán pilot được cấp quyền nếu cần xác nhận tích hợp thật.
+
+### Khôi phục MySQL và tệp
+
+Trạng thái **CHỜ ĐÍCH PILOT**. Đã được phép truy cập nhưng repo và GitHub chưa chỉ ra địa chỉ pilot hoặc đích restore. Khi có đích, ghi vào biên bản thời điểm sự cố mô phỏng, thời điểm dữ liệu mới nhất được phục hồi, bắt đầu và kết thúc khôi phục. Đối chiếu số bản ghi vé/check-in/giao dịch, số dư, khóa ngoại, số file, SHA-256 và quyền truy cập chứng từ. Tính RPO từ thời điểm sự cố mô phỏng đến mốc dữ liệu mới nhất phục hồi được, tối đa 24 giờ. Tính RTO từ lúc bắt đầu khôi phục đến khi ứng dụng hoạt động và đối soát đạt, tối đa 2 giờ. [Quy trình khôi phục pilot](deployment/DEPLOYMENT_AND_BACKUP.md#khôi-phục-sang-project-mới)
+
+### Bằng chứng giao diện cục bộ
+
+- Playwright/Chrome trên dữ liệu tổng hợp chụp trước/sau ở 390×844 và 1440×900, giao diện sáng và tối. Ở 390 px, tiêu đề việc cần làm lên từ y=524 tới y=255. Sự kiện chờ phản hồi đứng ngay sau ở y=566. Bốn kích thước/giao diện được chụp đều có chiều rộng cuộn bằng chiều rộng viewport.
+- Bốn đường dẫn công việc, sự kiện nội bộ, đào tạo, tài chính mở được khi bấm lối tắt của thành viên. Chủ nhiệm mở Quản trị và phân quyền, thành viên thường nhận 403 khi truy cập trực tiếp. Đối chiếu 56 cặp vai trò–đường dẫn trước/sau cho cùng mã HTTP và đích cuối. Sáu test Django cho giao diện và UAT HTTP đều đạt.
+- Rà trực quan cả bảy cảnh báo light và đo pixel nền dưới chữ đã render. `/` ở 360/1440 px lần lượt 9,69:1 và 8,43:1. `/portal/` 8,48:1 và 9,90:1. `/sukien/` 9,24:1 và 11,34:1. `/congviec/ban/` desktop là màn đăng nhập sau chuyển hướng và đạt 11,05:1. Các tiêu đề có ngưỡng 3:1. Bộ dò cũ chỉ đọc màu nền phẳng và bỏ qua gradient hoặc ảnh phủ tối, nên giữ màu hiện tại.
+- Ảnh PNG gốc, bảng ghép và kết quả Playwright JSON có trong thư mục bàn giao `handoff-2026-12-01/frontend/` ngoài working tree.

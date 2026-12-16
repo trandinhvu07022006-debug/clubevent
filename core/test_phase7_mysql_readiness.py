@@ -27,6 +27,7 @@ from events.models import Event, EventStatus, TicketType
 from finance.models import FinancialTransaction, FundCategory, FundCategoryType, TransactionStatus, TransactionType
 from organization.importers import run_org_import
 from organization.models import (
+    Appointment,
     ClubMembership,
     Department,
     DepartmentMembership,
@@ -35,7 +36,7 @@ from organization.models import (
     PositionCode,
     UserSkill,
 )
-from organization.services import appoint_officer, bootstrap_organization_catalog, end_appointment
+from organization.services import approve_club_member, appoint_officer, bootstrap_organization_catalog, end_appointment
 from organization.staging_seeder import generate_staging_dataset
 from registrations.models import Ticket, TicketStatus
 from social.crypto import decrypt_message_text, encrypt_message_text, generate_wrapped_dek, unwrap_dek
@@ -151,22 +152,33 @@ class Phase7ImporterAndStagingTests(TestCase):
             encoding="utf-8-sig",
         )
         dry = run_org_import(kind="members", file_path=csv_file, dry_run=True)
-        self.assertEqual(dry.created, 2)
-        self.assertEqual(len(dry.errors), 2)
-        self.assertFalse(User.objects.filter(username="kmg_imp_1").exists())
+        self.assertEqual(dry.planned["created"], 2)
+        self.assertEqual(dry.created, 0)
+        self.assertEqual([error["row"] for error in dry.errors], [4, 5])
+        self.assertFalse(dry.approval_token)
+        blocked = run_org_import(kind="members", file_path=csv_file, dry_run=False, approval_token=dry.approval_token)
+        self.assertEqual(blocked.errors[0]["code"], "APPROVAL_REQUIRED")
+        self.assertFalse(User.objects.filter(username__startswith="kmg_imp_").exists())
 
-        real = run_org_import(kind="members", file_path=csv_file, dry_run=False)
-        self.assertEqual(real.created, 2)
-        self.assertEqual(len(real.errors), 2)
+        clean_rows = csv_file.read_text(encoding="utf-8-sig").splitlines()[:3]
+        csv_file.write_text("\n".join(clean_rows), encoding="utf-8-sig")
+        preview = run_org_import(kind="members", file_path=csv_file)
+        self.assertTrue(preview.ok, preview.errors)
+        self.assertEqual(preview.planned["created"], 2)
+        self.assertFalse(User.objects.filter(username__startswith="kmg_imp_").exists())
+        real = run_org_import(kind="members", file_path=csv_file, dry_run=False, approval_token=preview.approval_token)
+        self.assertTrue(real.ok, real.errors)
+        self.assertEqual((real.created, real.reconciled), (2, 2))
         u1 = User.objects.get(username="kmg_imp_1")
         self.assertFalse(u1.has_usable_password())
         self.assertTrue(ClubMembership.objects.filter(user=u1).exists())
         self.assertTrue(DepartmentMembership.objects.filter(user=u1, department__code="SPECIALTY").exists())
 
-        # Chạy lại cùng file -> idempotent skip, không trùng
-        rerun = run_org_import(kind="members", file_path=csv_file, dry_run=False)
-        self.assertEqual(rerun.created, 0)
-        self.assertEqual(rerun.skipped, 2)
+        preview = run_org_import(kind="members", file_path=csv_file)
+        rerun = run_org_import(kind="members", file_path=csv_file, dry_run=False, approval_token=preview.approval_token)
+        self.assertTrue(rerun.ok, rerun.errors)
+        self.assertEqual((rerun.created, rerun.skipped), (0, 2))
+        self.assertEqual(User.objects.filter(username__startswith="kmg_imp_").count(), 2)
 
     def test_xlsx_import_skills_and_requires_approver_for_appointments(self):
         u = User.objects.create_user(username="kmg_xlsx_u", password="StrongPassword!123", role=Role.MEMBER)
@@ -178,24 +190,35 @@ class Phase7ImporterAndStagingTests(TestCase):
                 ["kmg_xlsx_u", "GUITAR_ACOUSTIC", "ADVANCED", "Đệm fingerstyle"],
             ],
         )
-        rep = run_org_import(kind="skills", file_path=xlsx_skills)
+        preview = run_org_import(kind="skills", file_path=xlsx_skills)
+        self.assertTrue(preview.ok, preview.errors)
+        self.assertEqual(preview.planned["created"], 1)
+        self.assertFalse(UserSkill.objects.filter(user=u).exists())
+        rep = run_org_import(kind="skills", file_path=xlsx_skills, dry_run=False, approval_token=preview.approval_token)
+        self.assertTrue(rep.ok, rep.errors)
         self.assertEqual(rep.created, 1)
         self.assertTrue(UserSkill.objects.filter(user=u, skill__code="GUITAR_ACOUSTIC").exists())
 
+        dept = Department.objects.get(code="SPECIALTY")
+        approve_club_member(self.admin, u, [dept])
         appt_csv = self.root / "appts.csv"
         appt_csv.write_text(
             "username_or_email,position_code,department_code,term_label\n"
             "kmg_xlsx_u,DEPUTY_HEAD,SPECIALTY,2026-2027\n",
             encoding="utf-8",
         )
-        with self.assertRaises(CommandError):
-            run_org_import(kind="appointments", file_path=appt_csv)
-
-        rep_ok = run_org_import(kind="appointments", file_path=appt_csv, approve_by_username="p7_admin")
-        self.assertEqual(rep_ok.created, 1)
-        self.assertTrue(
-            MemberLifecycleEvent.objects.filter(user=u).exists()
-        )
+        blocked = run_org_import(kind="appointments", file_path=appt_csv, approve_by_username=self.admin.username)
+        self.assertEqual(blocked.errors[0]["code"], "APPROVER_REQUIRED")
+        preview = run_org_import(kind="appointments", file_path=appt_csv, actor=self.admin)
+        self.assertTrue(preview.ok, preview.errors)
+        self.assertEqual(preview.planned["created"], 1)
+        self.assertFalse(Appointment.objects.filter(user=u).exists())
+        rep = run_org_import(kind="appointments", file_path=appt_csv, actor=self.admin, dry_run=False,
+                             approval_token=preview.approval_token)
+        self.assertTrue(rep.ok, rep.errors)
+        self.assertEqual(rep.created, 1)
+        self.assertTrue(Appointment.objects.filter(user=u, appointed_by=self.admin, department=dept).exists())
+        self.assertTrue(MemberLifecycleEvent.objects.filter(user=u, event_type="APPOINTED").exists())
 
     def test_staging_seeder_deterministic_utf8_emoji_and_n1_bounds(self):
         with override_settings(KMG_ENV="staging", ALLOW_DEMO_SEED=True, DEBUG=True):

@@ -1,6 +1,7 @@
 """Chống vượt hạn mức bằng request đồng thời và kiểm tra cửa sổ trượt."""
 from concurrent.futures import ThreadPoolExecutor
 import os
+from time import monotonic, sleep
 import uuid
 from unittest import skipUnless
 from unittest.mock import patch
@@ -22,6 +23,10 @@ class RateLimitConcurrencyTests(SimpleTestCase):
             ))
         self.assertEqual(results.count(False), 5)
 
+    @override_settings(CACHES={"default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "rate-limit-mocked-clock",
+    }})
     def test_check_only_does_not_consume_budget_and_window_expires(self):
         with patch("core.security.time.time", return_value=1000):
             for _ in range(4):
@@ -55,3 +60,15 @@ class RedisRateLimitTests(SimpleTestCase):
             self.assertEqual(results.count(False), 7)
             self.assertTrue(is_rate_limited(request, "parallel", 7, 30, record=False))
             self.assertFalse(is_rate_limited(request, "separate", 7, 30))
+
+
+    def test_check_only_does_not_consume_budget_and_redis_window_expires(self):
+        request = RequestFactory().get("/", REMOTE_ADDR="192.0.2.21")
+        scope = uuid.uuid4().hex
+        self.assertFalse(is_rate_limited(request, scope, 1, 2, record=False))
+        self.assertFalse(is_rate_limited(request, scope, 1, 2))
+        self.assertTrue(is_rate_limited(request, scope, 1, 2, record=False))
+        deadline = monotonic() + 5
+        while monotonic() < deadline and is_rate_limited(request, scope, 1, 2, record=False):
+            sleep(0.05)
+        self.assertFalse(is_rate_limited(request, scope, 1, 2, record=False))

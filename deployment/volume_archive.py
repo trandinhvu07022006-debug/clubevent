@@ -1,45 +1,114 @@
 """Stream public/private storage archives without following links or restoring owners."""
 import argparse
+import hashlib
+import json
 from pathlib import Path, PurePosixPath
+import re
 import shutil
+import stat
 import sys
 import tarfile
 import tempfile
 
 
 ROOTS = {"media": Path("/app/media"), "private_vault": Path("/app/private_vault")}
+WINDOWS_DEVICE = re.compile(r"(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³])", re.IGNORECASE)
+
+
+def safe_path(path):
+    """Reject links and reparse points in the entire path, including Windows junctions."""
+    path = Path(path).absolute()
+    if ".." in path.parts:
+        raise ValueError("Unsafe parent traversal in storage path")
+    for component in (*reversed(path.parents), path):
+        try:
+            info = component.lstat()
+        except FileNotFoundError:
+            continue
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise ValueError("Linked storage paths are forbidden")
+    return path
+
+
+def safe_name(name):
+    parts = name.split("/")
+    if any(
+        not part or part in (".", "..") or part.endswith((" ", "."))
+        or WINDOWS_DEVICE.fullmatch(part.split(".", 1)[0].rstrip(" "))
+        or any(ord(char) < 32 or char in '<>:"\\|?*' for char in part)
+        for part in parts
+    ):
+        raise ValueError("Unsafe archive entry")
+    return parts
+
+
+def summarize(files):
+    checksum = hashlib.sha256()
+    for name, size, digest in sorted(files):
+        checksum.update(json.dumps([name, size, digest], ensure_ascii=True).encode() + b"\n")
+    return {
+        "files": len(files), "expanded_bytes": sum(size for _, size, _ in files),
+        "tree_sha256": checksum.hexdigest(),
+    }
+
+
+def storage_inventory(root):
+    root = safe_path(root)
+    if not root.is_dir():
+        raise ValueError("Required storage root must exist and be readable")
+    files = []
+    pending = [root]
+    while pending:
+        directory = pending.pop()
+        for path in directory.iterdir():
+            name = path.relative_to(root).as_posix()
+            safe_name(name)
+            safe_path(path)
+            if path.is_dir():
+                pending.append(path)
+            elif path.is_file():
+                with path.open("rb") as source:
+                    files.append((name, path.stat().st_size, hashlib.file_digest(source, "sha256").hexdigest()))
+            else:
+                raise ValueError("Storage contains special files")
+    return summarize(files)
 
 
 def validate_archive(path):
     """Check all members before any extraction writes to a volume."""
     seen = set()
+    files = []
+    file_paths = set()
     with tarfile.open(path, "r:gz") as archive:
-        for member in archive.getmembers():
+        for member in archive:
             name = member.name
-            parts = name.split("/")
-            if (
-                not name or name.startswith("/") or "\\" in name
-                or any(part in ("", ".", "..") for part in parts)
-                or ":" in name or not (member.isfile() or member.isdir())
-                or name in seen
-            ):
+            safe_name(name)
+            folded = name.casefold()
+            if not (member.isfile() or member.isdir()) or folded in seen:
                 raise ValueError("Unsafe or duplicate archive entry")
-            seen.add(name)
-        # A regular file must never also be the parent of another entry.
-        files = {member.name for member in archive.getmembers() if member.isfile()}
+            seen.add(folded)
+            if member.isfile():
+                file_paths.add(folded)
+                with archive.extractfile(member) as stream:
+                    checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+                files.append((name, member.size, checksum))
         for name in seen:
-            if any(str(parent) in files for parent in PurePosixPath(name).parents):
+            if any(str(parent) in file_paths for parent in PurePosixPath(name).parents):
                 raise ValueError("Archive file conflicts with a directory")
+    return summarize(files)
 
 
 def export_archive(root, output, *, public=False):
-    if root.is_symlink() or not root.is_dir():
+    root = safe_path(root)
+    if not root.is_dir():
         raise ValueError("Storage root must be a regular directory")
     paths = sorted(root.rglob("*"))
     if any(path.is_symlink() or not (path.is_file() or path.is_dir()) for path in paths):
         raise ValueError("Storage contains links or special files; backup refused")
     with tarfile.open(fileobj=output, mode="w|gz") as archive:
         for path in paths:
+            safe_path(path)
+            safe_name(path.relative_to(root).as_posix())
             info = archive.gettarinfo(str(path), arcname=path.relative_to(root).as_posix())
             info.uid = info.gid = 0
             info.uname = info.gname = ""
@@ -55,7 +124,8 @@ def export_archive(root, output, *, public=False):
 
 def restore_archive(path, root, *, public=False):
     validate_archive(path)
-    if root.is_symlink() or not root.is_dir() or any(root.iterdir()):
+    root = safe_path(root)
+    if not root.is_dir() or any(root.iterdir()):
         raise ValueError("Restore requires an existing empty storage directory")
     directory_mode, file_mode = (0o755, 0o644) if public else (0o700, 0o600)
     root.chmod(directory_mode)
@@ -63,13 +133,13 @@ def restore_archive(path, root, *, public=False):
     def ensure_directory(directory):
         current = root
         for part in directory.relative_to(root).parts:
-            current = current / part
+            current = safe_path(current / part)
             current.mkdir(exist_ok=True, mode=directory_mode)
             current.chmod(directory_mode)
 
     with tarfile.open(path, "r:gz") as archive:
         for member in archive.getmembers():
-            target = root.joinpath(*PurePosixPath(member.name).parts)
+            target = safe_path(root.joinpath(*PurePosixPath(member.name).parts))
             if member.isdir():
                 ensure_directory(target)
             else:

@@ -2,7 +2,7 @@ name: Clubevent CI
 
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: [main, "feature/**", "fix/kmg-ai-mysql-data-recovery"]
   pull_request:
     branches: [main]
 
@@ -85,9 +85,158 @@ jobs:
         run: |
           coverage run --omit="*/migrations/*,*/test*.py" manage.py test --settings=config.settings_test
           coverage report --skip-covered --fail-under=78
+          coverage json --include="deployment/sqlite_to_mysql.py,organization/importers.py" -o "$RUNNER_TEMP/sql-coverage.json"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          data = json.loads((Path(os.environ["RUNNER_TEMP"]) / "sql-coverage.json").read_text(encoding="utf-8"))
+          for name in ("deployment/sqlite_to_mysql.py", "organization/importers.py"):
+              totals = data["files"][name]["summary"]
+              covered, count = totals["covered_lines"], totals["num_statements"]
+              print(f"{name}: {covered}/{count} ({100 * covered / count:.2f}%)")
+              if covered * 100 < count * 90:
+                  raise SystemExit(f"Exact SQL coverage below 90%: {name}")
+          PY
       - name: AI quality gate on isolated SQLite
         run: |
           python manage.py evaluate_ai --with-migrate --settings=config.settings_test
+
+      - name: Compare synthetic SQL benchmark on MySQL 8.4 and Redis
+        if: github.ref == 'refs/heads/feature/sql-task-04-mysql-performance' || github.ref == 'refs/heads/feature/sql-task-05-disaster-recovery' || github.ref == 'refs/heads/feature/sql-task-06-final-integration'
+        env:
+          KMG_TEST_DB_ENGINE: mysql
+          KMG_TEST_DB_NAME: test_kmg_perf_ci
+          KMG_TEST_DB_TEST_NAME: test_kmg_perf_ci
+          KMG_TEST_DB_HOST: 127.0.0.1
+          KMG_TEST_DB_PORT: "3306"
+          KMG_TEST_DB_USER: root
+          KMG_TEST_DB_PASSWORD: ""
+          KMG_PERF_REDIS_URL: redis://127.0.0.1:6379/2
+          KMG_PERF_LOAD: "10,25,50,100,200"
+          KMG_ENV: dev
+        run: |
+          set -euo pipefail
+          PERF_DIR="$RUNNER_TEMP/sql-task-04"
+          BASELINE="ed22e044d0982a44ad88240d21c14661ce8e77c9"
+          mkdir -p "$PERF_DIR"
+          git fetch --no-tags --depth=1 origin "$BASELINE"
+          git worktree add --detach "$RUNNER_TEMP/sql-perf-baseline" "$BASELINE"
+          printf 'baseline=%s\ncandidate=%s\n' "$BASELINE" "$GITHUB_SHA" > "$PERF_DIR/revisions.txt"
+          python - <<'PY'
+          import pymysql
+
+          with pymysql.connect(host="127.0.0.1", user="root", port=3306, connect_timeout=5) as conn, conn.cursor() as cursor:
+              cursor.execute("SELECT VERSION(), DATABASE()")
+              version, database = cursor.fetchone()
+              if not version.startswith("8.4.") or database is not None:
+                  raise SystemExit("Expected dedicated MySQL 8.4 service")
+              cursor.execute("CREATE DATABASE test_kmg_perf_ci CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
+              cursor.execute("""UPDATE performance_schema.setup_consumers SET ENABLED='YES'
+                                WHERE NAME IN ('global_instrumentation', 'thread_instrumentation',
+                                               'events_statements_current', 'statements_digest')""")
+              cursor.execute("""UPDATE performance_schema.setup_instruments SET ENABLED='YES', TIMED='YES'
+                                WHERE NAME LIKE 'statement/%'""")
+              cursor.execute("TRUNCATE TABLE performance_schema.events_statements_summary_by_digest")
+          with pymysql.connect(host="127.0.0.1", user="root", port=3306, database="test_kmg_perf_ci",
+                               connect_timeout=5) as conn, conn.cursor() as cursor:
+              cursor.execute("SELECT 1")
+              cursor.execute("""SELECT COALESCE(SUM(COUNT_STAR), 0)
+                                FROM performance_schema.events_statements_summary_by_digest
+                                WHERE SCHEMA_NAME=DATABASE()""")
+              if cursor.fetchone()[0] <= 0:
+                  raise SystemExit("Missing statement instrumentation in the dedicated database")
+          PY
+          export KMG_PERF_SCRIPT="$GITHUB_WORKSPACE/docs/database/performance/benchmark.py"
+          bench() {
+            python manage.py shell --settings=config.settings_test -c \
+              'import os, runpy; runpy.run_path(os.environ["KMG_PERF_SCRIPT"], run_name="__main__")'
+          }
+          KMG_PERF_MODE=setup KMG_PERF_SCALE=medium bench | tee "$PERF_DIR/seed.log"
+          (cd "$RUNNER_TEMP/sql-perf-baseline" && bench) > "$PERF_DIR/before.log"
+          bench > "$PERF_DIR/after.log"
+          KMG_PERF_MODE=measure_workspace bench > "$PERF_DIR/after_repeat.log"
+          (cd "$RUNNER_TEMP/sql-perf-baseline" && KMG_PERF_MODE=measure_workspace bench) > "$PERF_DIR/before_repeat.log"
+          python - "$PERF_DIR" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+
+          root = Path(sys.argv[1])
+          workload = {}
+          for label in ("before", "after", "after_repeat", "before_repeat"):
+              log = (root / f"{label}.log").read_text(encoding="utf-8")
+              payload = next(line.removeprefix("PERF_RESULT=") for line in log.splitlines()
+                             if line.startswith("PERF_RESULT="))
+              doc = json.loads(payload)
+              workload[label] = doc
+              print(label + " " + json.dumps({
+                  "environment": doc["environment"],
+                  "dataset": doc["dataset"],
+                  "inbox": doc.get("inbox_output"),
+                  "service": doc["service"]["inbox"],
+                  "request": doc["request"]["inbox"],
+                  "controls": {name: doc["request"][name] for name in ("dashboard", "events", "finance_hub")},
+                  "vault": doc["service"]["workspace_document_count"],
+                  "workspace": doc["request"]["workspace_home"],
+                  "visible_document_count": doc["visible_document_count"],
+                  "visible_document_ids": doc["visible_document_ids"],
+                  "vault_query_profile": doc["vault_query_profile"],
+                  "workspace_query_profile": doc["workspace_query_profile"],
+                  "http_events": doc["http_loopback"],
+                  "load": doc.get("load_inbox_request", []),
+                  "plans": {key: value["actual"] for key, value in doc.get("plans", {}).items()},
+                  "index_audit": {key: value for key, value in doc.get("index_audit", {}).items()
+                                  if key not in ("table_indexes", "prefix_overlap_candidates")},
+              }, sort_keys=True))
+          before, after = workload["before"], workload["after"]
+          assert before["inbox_output"] == after["inbox_output"]
+          old_indexes, new_indexes = (result["index_audit"] for result in (before, after))
+          assert (new_indexes["tables"], new_indexes["fk_count"], new_indexes["total"]) == (112, 255, 468)
+          assert not new_indexes["fk_gaps"] and not new_indexes["pending_migrations"]
+          assert {key: value for key, value in old_indexes.items() if key != "table_indexes"} == {
+              key: value for key, value in new_indexes.items() if key != "table_indexes"
+          }
+          assert [(row["table"], row["indexes"]) for row in old_indexes["table_indexes"]] == [
+              (row["table"], row["indexes"]) for row in new_indexes["table_indexes"]
+          ]
+          for suffix in ("", "_repeat"):
+              baseline, candidate = workload["before" + suffix], workload["after" + suffix]
+              assert baseline["dataset"] == candidate["dataset"] == before["dataset"]
+              assert baseline["environment"] == candidate["environment"] == before["environment"]
+              assert candidate["environment"]["redis_version"]
+              assert baseline["visible_document_ids"] == candidate["visible_document_ids"] == before["visible_document_ids"]
+              assert baseline["visible_document_count"] == candidate["visible_document_count"] == len(before["visible_document_ids"])
+              for endpoint in ("dashboard", "events", "finance_hub", "inbox"):
+                  assert baseline["request"][endpoint]["median_queries"] == candidate["request"][endpoint]["median_queries"], endpoint
+              assert baseline["service"]["inbox"]["median_queries"] == candidate["service"]["inbox"]["median_queries"] == 5
+              before_rows = baseline["service"]["inbox"]["mysql_digest_delta"]["rows_examined"]
+              after_rows = candidate["service"]["inbox"]["mysql_digest_delta"]["rows_examined"]
+              assert before_rows > 0 and after_rows > 0, "Missing measured inbox rows examined"
+              assert after_rows * 10 <= before_rows * 11, "Inbox rows examined regressed"
+              before_workspace = baseline["request"]["workspace_home"]
+              after_workspace = candidate["request"]["workspace_home"]
+              assert after_workspace["median_queries"] <= 100 < before_workspace["median_queries"]
+              before_vault = baseline["service"]["workspace_document_count"]
+              after_vault = candidate["service"]["workspace_document_count"]
+              assert after_vault["median_queries"] <= 8 < before_vault["median_queries"]
+              for old, new in ((before_workspace, after_workspace), (before_vault, after_vault)):
+                  assert 0 < new["mysql_digest_delta"]["rows_examined"] <= old["mysql_digest_delta"]["rows_examined"]
+          for result in workload.values():
+              assert all(item["errors"] == item["timeouts"] == 0
+                         for group in ("service", "request") for item in result[group].values())
+              assert result["http_loopback"]["errors"] == result["http_loopback"]["timeouts"] == 0
+              assert all(item["errors"] == item["timeouts"] == 0
+                         for entry in result.get("load_inbox_request", []) for item in entry["rounds"])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && (github.ref == 'refs/heads/feature/sql-task-04-mysql-performance' || github.ref == 'refs/heads/feature/sql-task-05-disaster-recovery' || github.ref == 'refs/heads/feature/sql-task-06-final-integration')
+        with:
+          name: sql-task-04-benchmark
+          path: ${{ runner.temp }}/sql-task-04
+          retention-days: 14
+
 
   test-sqlite:
     runs-on: ubuntu-latest
@@ -223,24 +372,34 @@ jobs:
         run: |
           set -euo pipefail
           DRILL_ROOT="${RUNNER_TEMP}/kmg-bk04-drill"
+          EVIDENCE_DIR="${RUNNER_TEMP}/kmg-dr-evidence"
           mkdir -p "${DRILL_ROOT}"
+          mkdir -p "${EVIDENCE_DIR}"
           BACKUP_DIR="${DRILL_ROOT}/backup-01"
           BAD_ENV="${DRILL_ROOT}/bad-keys.env"
           RESTORE_ENV="${DRILL_ROOT}/restore.env"
           cp "${KMG_ENV_FILE}" "${RESTORE_ENV}"
           sed -i 's/^HTTP_PORT=.*/HTTP_PORT=18088/' "${RESTORE_ENV}"
           sed -i 's/^SITE_URL=.*/SITE_URL=http:\/\/127.0.0.1:18088/' "${RESTORE_ENV}"
+          printf '\nKMG_DR_TARGET=true\n' >> "${RESTORE_ENV}"
           cp "${RESTORE_ENV}" "${BAD_ENV}"
           sed -i 's/^CHAT_MASTER_KEK=.*/CHAT_MASTER_KEK=wrong-kek-for-bk01-guard-0123456789abcdef0123456789/' "${BAD_ENV}"
 
           docker compose exec -T web python - <<'PY'
           import os
+          import hashlib
+          import json
           from pathlib import Path
           import django
           os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
           django.setup()
           from django.conf import settings
+          from django.utils import timezone
           from accounts.models import User
+          from events.models import Event, EventStatus
+          from events.services import cert_token
+          from programs.models import ConfidentialDocument, DocumentVersion
+          from registrations.models import Ticket, TicketStatus, TicketType
           from social.crypto import encrypt_message_text, generate_wrapped_dek, unwrap_dek
           from social.models import ChatMessage, Conversation, ConversationType
 
@@ -263,32 +422,60 @@ jobs:
           )
           ChatMessage.objects.create(conversation=conv, sender=user, iv_nonce=iv, ciphertext=ct)
           Path(settings.MEDIA_ROOT, "bk04_media_canary.txt").write_text("kmg-media-canary-v1\n", encoding="utf-8")
-          Path(settings.PRIVATE_VAULT_ROOT, "bk04_vault_canary.txt").write_text("kmg-vault-canary-v1\n", encoding="utf-8")
+          User.objects.filter(pk=user.pk).update(avatar="bk04_media_canary.txt")
+          vault = b"kmg-vault-canary-v1\n"
+          Path(settings.PRIVATE_VAULT_ROOT, "bk04_vault_canary.txt").write_bytes(vault)
+          doc = ConfidentialDocument.objects.create(code="DR-COMPOSE-CANARY", title="Synthetic DR canary", owner=user)
+          DocumentVersion.objects.create(document=doc, file="bk04_vault_canary.txt", original_filename="synthetic.txt",
+                                         file_size=len(vault), checksum_sha256=hashlib.sha256(vault).hexdigest())
+          point = timezone.now()
+          event = Event.objects.create(name="DR Compose certificate", location="DR lab", capacity=5,
+                                       status=EventStatus.DONE, starts_at=point, register_deadline=point)
+          kind = TicketType.objects.create(event=event, name="DR laboratory", price=0, quota=5)
+          ticket = Ticket.objects.create(user=user, event=event, ticket_type=kind, status=TicketStatus.CHECKED_IN,
+                                         checked_in_at=point)
+          Path(settings.PRIVATE_VAULT_ROOT, "bk04_cert_canary.json").write_text(
+              json.dumps({"code": ticket.code, "signature": cert_token(ticket)}), encoding="utf-8",
+          )
           print("Seeded BK-04 synthetic canary into MySQL + media + private_vault.")
           PY
 
           T_START=$(date +%s)
           python -m deployment.backup_restore backup --project kmg --env-file "${KMG_ENV_FILE}" --output "${BACKUP_DIR}" --maintenance
           T_BK=$(date +%s)
+          INCIDENT_UTC=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)
 
-          if python -m deployment.backup_restore restore --project kmgbad --env-file "${BAD_ENV}" --input "${BACKUP_DIR}"; then
+          if HTTP_PORT=18088 python -m deployment.backup_restore restore --project kmg-dr-bad --env-file "${BAD_ENV}" --input "${BACKUP_DIR}" --state-dir "${DRILL_ROOT}/bad-state"; then
             echo "ERROR: Wrong-key restore should have been rejected!" >&2
             exit 1
           fi
+          test -z "$(docker volume ls -q --filter label=com.docker.compose.project=kmg-dr-bad)"
           echo "Verified BK-01 wrong-key restore rejection."
 
-          python -m deployment.backup_restore restore --project kmgrest --env-file "${RESTORE_ENV}" --input "${BACKUP_DIR}"
+          T_RESTORE_START=$(date +%s)
+          RESTORE_STARTED_UTC=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)
+          HTTP_PORT=18088 python -m deployment.backup_restore restore --project kmg-dr-ci --env-file "${RESTORE_ENV}" --input "${BACKUP_DIR}" --state-dir "${DRILL_ROOT}/restore-state"
           T_END=$(date +%s)
-          echo "BK-04 Backup elapsed: $((T_BK - T_START))s | Restore elapsed: $((T_END - T_BK))s | Total drill: $((T_END - T_START))s"
+          echo "BK-04 Backup elapsed: $((T_BK - T_START))s | Restore and reconcile elapsed: $((T_END - T_RESTORE_START))s"
 
-          docker compose --project-name kmgrest --env-file "${RESTORE_ENV}" up -d --wait --wait-timeout 180 web
-          docker compose --project-name kmgrest --env-file "${RESTORE_ENV}" exec -T web python - <<'PY'
+          recovery_compose() {
+            HTTP_PORT=18088 docker compose --project-name kmg-dr-ci --env-file "${RESTORE_ENV}" "$@"
+          }
+          test -z "$(recovery_compose ps --status running --services | grep -E '^(web|scheduler|nginx|migrate)$' || true)"
+          recovery_compose run --rm --no-deps -T web python manage.py check
+          recovery_compose run --rm --no-deps -T web python manage.py migrate --check
+          recovery_compose up -d --wait --wait-timeout 180 nginx
+          curl --retry 4 --retry-all-errors --fail --silent --show-error http://127.0.0.1:18088/health/
+          curl --fail --silent --show-error http://127.0.0.1:18088/sukien/ > /dev/null
+          recovery_compose exec -T web python - <<'PY'
           import os
+          import json
           from pathlib import Path
           import django
           os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
           django.setup()
           from django.conf import settings
+          from events.services import verify_certificate
           from social.crypto import decrypt_message_text, unwrap_dek
           from social.models import ChatMessage
 
@@ -304,8 +491,42 @@ jobs:
           assert pt == "BK-04 encrypted canary message", f"Decryption mismatch: {pt}"
           assert Path(settings.MEDIA_ROOT, "bk04_media_canary.txt").read_text(encoding="utf-8") == "kmg-media-canary-v1\n"
           assert Path(settings.PRIVATE_VAULT_ROOT, "bk04_vault_canary.txt").read_text(encoding="utf-8") == "kmg-vault-canary-v1\n"
-          print("Verified BK-04 restored MySQL, decrypted chat canary, media, and private_vault.")
+          certificate = json.loads(Path(settings.PRIVATE_VAULT_ROOT, "bk04_cert_canary.json").read_text(encoding="utf-8"))
+          assert verify_certificate(certificate["code"], certificate["signature"]) is not None
+          print("Verified BK-04 database, media, Vault, decrypted chat and original certificate signature.")
           PY
+          READY_UTC=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)
+          python3 - "$BACKUP_DIR" "$DRILL_ROOT" "$EVIDENCE_DIR" "$INCIDENT_UTC" "$RESTORE_STARTED_UTC" "$READY_UTC" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          from deployment.backup_restore import timestamp
+
+          backup, drill, evidence = map(Path, sys.argv[1:4])
+          incident, started, ready = sys.argv[4:]
+          manifest = json.loads((backup / "manifest.json").read_text())
+          receipt = json.loads((drill / "restore-state" / "restore-state.json").read_text())
+          public = {
+              "recovery_point": manifest["recovery_point"], "backup_completed": manifest["completed_at"],
+              "incident": incident, "restore_started": started, "ready": ready,
+              "rpo_seconds": (timestamp(incident) - timestamp(manifest["recovery_point"])).total_seconds(),
+              "rto_seconds": (timestamp(ready) - timestamp(incident)).total_seconds(),
+              "application_seconds": (timestamp(ready) - timestamp(started)).total_seconds() - receipt["total_seconds"],
+              "mysql": manifest["source_db"]["version"], "tables": len(manifest["reconciliation"]["tables"]),
+              "foreign_keys": manifest["reconciliation"]["foreign_keys"],
+              "references": manifest["reconciliation"]["references"],
+              "backup_bytes": sum(entry["bytes"] for entry in manifest["artifacts"].values()),
+              "free_bytes_at_backup": manifest["database_free_bytes"], "restore": receipt, "application_smoke": "PASS",
+          }
+          assert public["tables"] == 112 and public["rpo_seconds"] <= 86400 and public["rto_seconds"] <= 7200
+          (evidence / "compose-drill.json").write_text(json.dumps(public, indent=2, sort_keys=True))
+          print("DR_COMPOSE_RESULT=" + json.dumps(public, sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sql-disaster-recovery-evidence
+          path: ${{ runner.temp }}/kmg-dr-evidence/compose-drill.json
+          if-no-files-found: error
       - name: Collect Compose logs on failure
         if: failure()
         run: docker compose logs --no-color --tail=200
@@ -313,14 +534,14 @@ jobs:
         if: always()
         run: |
           if [ -f "${RUNNER_TEMP}/kmg-bk04-drill/restore.env" ]; then
-            docker compose --project-name kmgrest --env-file "${RUNNER_TEMP}/kmg-bk04-drill/restore.env" down -v --remove-orphans || true
+            HTTP_PORT=18088 docker compose --project-name kmg-dr-ci --env-file "${RUNNER_TEMP}/kmg-bk04-drill/restore.env" down -v --remove-orphans || true
           fi
           docker compose down -v --remove-orphans || true
           rm -rf "${RUNNER_TEMP}/kmg-bk04-drill" || true
           rm -f "${KMG_ENV_FILE:-}" || true
 
   playwright-ui-audit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

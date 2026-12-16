@@ -37,7 +37,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
 from django.core.validators import URLValidator
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Max, Q
 from django.utils import timezone
 from PIL import Image, UnidentifiedImageError
 
@@ -1263,6 +1263,15 @@ def list_conversations_for_user(actor: User) -> list[dict]:
         .order_by("-conversation__last_message_at", "-conversation__created_at")
     )
     conv_ids = [m.conversation_id for m in memberships]
+    latest_message_ids = list(
+        ChatMessage.objects.filter(conversation_id__in=conv_ids).order_by()
+        .values("conversation_id").annotate(latest_id=Max("id")).values_list("latest_id", flat=True)
+    )
+    latest_by_conversation = {
+        conversation_id: (message_id, sender_id)
+        for conversation_id, message_id, sender_id in ChatMessage.objects.filter(pk__in=latest_message_ids)
+        .values_list("conversation_id", "id", "sender_id")
+    }
     all_peers = (
         ConversationMember.objects.select_related("user")
         .filter(conversation_id__in=conv_ids, left_at__isnull=True)
@@ -1283,11 +1292,11 @@ def list_conversations_for_user(actor: User) -> list[dict]:
             display_title = c.title or c.get_conv_type_display()
             peer_user = peers[0] if len(peers) == 1 else None
 
-        latest_msg = ChatMessage.objects.filter(conversation=c).order_by("-id").first()
+        latest = latest_by_conversation.get(c.id)
         has_unread = bool(
-            latest_msg
-            and (m.last_read_message_id is None or latest_msg.id > m.last_read_message_id)
-            and latest_msg.sender_id != actor.id
+            latest
+            and (m.last_read_message_id is None or latest[0] > m.last_read_message_id)
+            and latest[1] != actor.id
         )
         items.append(
             {

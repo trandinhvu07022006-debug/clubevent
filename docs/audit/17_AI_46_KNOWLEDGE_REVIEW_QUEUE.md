@@ -59,3 +59,29 @@
 | `MUSIC-K22` | `creative` | Làm sao góp ý một bản thu nháp để người thu cải thiện | Nêu điểm tốt, chọn một đoạn cụ thể, mô tả vấn đề nghe được và gợi ý thử lại; chỉ chia sẻ khi có sự đồng ý. | `KMG-MUSIC-146` — Chưa phải quy định CLB | Ban Chuyên môn | `[ ] PENDING` |
 | `MUSIC-K23` | `creative` | Mix và master khác nhau thế nào | Mix cân bằng và xử lý các track; master chuẩn bị bản mix cuối cho phát hành nhất quán; không thay thế việc thu tốt. | `KMG-MUSIC-153` — Chưa phải quy định CLB | Ban Chuyên môn | `[ ] PENDING` |
 | `MUSIC-K24` | `community` | Nếu một bạn mới chơi chưa tốt thì band nên hỗ trợ thế nào | Giao phần vừa sức, chia đoạn tập, ghép cùng người có kinh nghiệm, phản hồi cụ thể và khích lệ tiến bộ. | `KMG-MUSIC-176` — Chưa phải quy định CLB | Ban Chuyên môn | `[ ] PENDING` |
+
+
+## Kiểm chứng ngày 2026-12-01
+
+Hàng đợi gốc ghi nguồn, nhóm duyệt phụ trách và trạng thái riêng theo từng mã. Đầu mối cá nhân sẽ được ghi khi BCN và Ban Chuyên môn phân công. Dữ liệu JSONL có 22 mục `pending_owner_review` và 24 mục `pending_music_mentor_review`. Cả 46 mục có ghi chú nguồn hoặc liên kết nguồn.
+
+Trên SQLite cách ly và AI mock, importer `import_ai_dataset --dry-run` xác nhận 46/46 mục hợp lệ và giữ số bản ghi trước nhập bằng 0. Lượt nhập thử trong DB tạm giữ 46/46 mục ở `PENDING` và `is_active=False`. Truy xuất tri thức loại các mã đang chờ.
+
+| Ca độc lập | Tiêu chí | Kết quả cục bộ |
+|---|---|---|
+| Câu có dấu và không dấu | Hỏi giờ và địa điểm chương trình cùng lúc. Cả hai phiên bản lấy đúng giờ, tên, địa điểm và liên kết từ DB. | Đạt |
+| Lịch thay đổi | Sửa giờ và địa điểm của sự kiện tổng hợp bằng fixture. Khi hỏi lại, thấy giờ/địa điểm mới và không thấy giá trị cũ. | Đạt |
+| Thiếu lịch công khai | Trợ lý báo chưa có sự kiện mở đăng ký và dẫn tới trang Sự kiện. | Đạt |
+| Quyền của khách và thành viên | Khách chỉ nhận sự kiện và nguồn công khai. Thành viên có Ban hoạt động nhận thêm nội dung nội bộ được phép. Kho nguồn mật bị loại với cả hai. | Đạt |
+| Yêu cầu ngoài quyền | Cả khách và thành viên thường bị từ chối khi hỏi số liệu sổ quỹ CLB. | Đạt |
+
+Django system check đạt. 56 test nhóm chatbot, nghiệp vụ AI và kiểm chứng truy xuất đạt, 0 skip. `evaluate_ai` đạt 38/38 dev, 22/22 holdout, 50/50 blind cho ý định, 13/13 dev và 8/8 holdout cho truy xuất. Che PII đạt 6/6, fallback đạt, bảo mật và Music/Companion đạt 7/7.
+
+### Phiếu chạy staging
+
+Trạng thái **CHỜ ĐỊA CHỈ STAGING**. Quyền truy cập đã được Chủ dự án cho phép. Repo và metadata GitHub trong phiên này chưa công bố endpoint hoặc tài khoản thử cho staging.
+
+1. Chạy `import_ai_dataset --dry-run` trên đích staging đã xác nhận. Đếm 46 mã đích và ghi tình trạng từng mục trước khi áp dụng. Đưa xung đột với mục đã kích hoạt hoặc đã sửa tay về nhóm duyệt phụ trách.
+2. Mục đang chờ duyệt được ghi `PENDING` và inactive. Lưu mã nguồn, nhóm và người duyệt thực tế, build SHA, thời điểm khi có xác nhận.
+3. Dùng câu hỏi của `aiassist/test_staging_verification.py` với khách và thành viên staging. Thêm một câu ghép lịch sự kiện và hướng dẫn đăng ký để kiểm tra hai nhu cầu khác nhau với provider staging. Đối chiếu câu trả lời và liên kết với DB hoặc tài liệu được duyệt.
+4. Lưu kết quả và nguồn theo từng ca, cả khi dữ liệu thiếu hoặc bị chặn. Xác nhận provider staging riêng với kết quả AI mock ở trên.
