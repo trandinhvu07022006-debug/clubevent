@@ -9,10 +9,24 @@ from django.utils.safestring import mark_safe
 
 from core import once
 from core.icons import KMG_SOFT_ICONS, resolve_icon_key
+from core.nhip_icons import NHIP_ICONS
 
 register = template.Library()
 
 _ICON_SIZES = {"sm", "md", "lg", "xl"}
+
+
+@register.simple_tag
+def nhip_icon(name: str, size: str = "md", css_class: str = "", label: str = ""):
+    spec = NHIP_ICONS[name]
+    size = size if size in _ICON_SIZES or size == "quick" else "md"
+    attrs = format_html('role="img" aria-label="{}"', label) if label else mark_safe('aria-hidden="true"')
+    return format_html(
+        '<svg class="kmg-icon kmg-icon-{} nhip-icon {}" viewBox="0 0 48 48" '
+        'data-nhip-icon="{}" data-nhip-trigger="{}" data-nhip-duration="{}" data-nhip-cue="{}" '
+        'style="--nh-paint:{}" stroke="#202b49" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" {}>{}</svg>',
+        size, css_class, name, spec.trigger, spec.duration, spec.cue, spec.accent, attrs, mark_safe(spec.art),
+    )
 
 
 @register.simple_tag

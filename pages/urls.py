@@ -11,4 +11,5 @@ urlpatterns = [
     path("gioi-thieu/", views.about, name="about"),
     path("tong-quan/", views.dashboard, name="dashboard"),
     path("dev/design-system/", views.design_system_showcase, name="design_system"),
+    path("dev/kmg-nhip/", views.nhip_showcase, name="nhip_showcase"),
 ]

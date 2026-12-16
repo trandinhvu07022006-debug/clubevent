@@ -15,6 +15,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 
 from core.icons import KMG_SOFT_ICONS, grouped_soft_icons
+from core.nhip_icons import NHIP_ICONS
 from organizing.services import departments_with_stats
 from recruitment.models import RecruitmentRound
 
@@ -105,3 +106,9 @@ def design_system_showcase(request):
         "icon_groups": grouped_soft_icons(),
         "icon_count": len(KMG_SOFT_ICONS),
     })
+
+
+def nhip_showcase(request):
+    if not settings.DEBUG or not getattr(request.user, "is_server_admin", False):
+        raise Http404
+    return render(request, "pages/nhip_showcase.html", {"icons": NHIP_ICONS, "themes": ("light", "dark")})
