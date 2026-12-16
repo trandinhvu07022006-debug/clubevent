@@ -20,7 +20,7 @@ from accounts.models import User
 from operations.models import ClubTask
 from organization.api_views import _parse_json_body, api_error, api_ok
 from organization.models import Department, Position, Skill
-from organization.permissions import PermissionEngine, api_login_required
+from organization.permissions import PermissionEngine, api_club_access_required, api_login_required
 from organization.services import GovernanceError
 
 from .models import (
@@ -38,7 +38,6 @@ from .models import (
     TrainingCourse,
 )
 from .services import (
-    _is_pure_advisor,
     break_glass_document_access,
     can_access_document,
     can_view_proposal,
@@ -416,6 +415,7 @@ def api_proposal_convert(request, pk: int):
 @require_http_methods(["GET", "POST"])
 @api_login_required
 @_api_guard
+@api_club_access_required
 def api_training_courses(request):
     if request.method == "GET":
         courses = TrainingCourse.objects.select_related("department", "instructor")
@@ -453,6 +453,7 @@ def api_training_courses(request):
 @require_POST
 @api_login_required
 @_api_guard
+@api_club_access_required
 def api_training_enroll(request, pk: int):
     course = get_object_or_404(TrainingCourse, pk=pk)
     enr = enroll_in_training(actor=request.user, course=course)
@@ -462,13 +463,10 @@ def api_training_enroll(request, pk: int):
 @require_http_methods(["GET", "POST"])
 @api_login_required
 @_api_guard
+@api_club_access_required
 def api_practice_sessions(request):
     if request.method == "GET":
-        if _is_pure_advisor(request.user) or not PermissionEngine.get_active_department_ids(request.user):
-            # Cố vấn hoặc thành viên chỉ xem tổng quan hoặc của Ban mình
-            qs = PracticeSession.objects.select_related("department")
-        else:
-            qs = PracticeSession.objects.select_related("department")
+        qs = PracticeSession.objects.select_related("department")
         return api_ok(
             [
                 {
@@ -506,6 +504,7 @@ def api_practice_sessions(request):
 @require_POST
 @api_login_required
 @_api_guard
+@api_club_access_required
 def api_practice_attendance(request, pk: int):
     ps = get_object_or_404(PracticeSession, pk=pk)
     payload = _parse_json_body(request)

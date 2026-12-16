@@ -14,7 +14,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from accounts.models import User
 from organization.api_views import _parse_json_body, api_error, api_ok
 from organization.models import Department
-from organization.permissions import api_login_required
+from organization.permissions import api_club_access_required, api_login_required, require_club_api_access
 from organization.services import GovernanceError
 
 from .analytics import (
@@ -30,6 +30,7 @@ from .models import (
     MemberEvaluation,
     MemberRecognition,
     RecognitionScope,
+    RecognitionStatus,
 )
 from .services import (
     can_draft_in_department,
@@ -201,10 +202,14 @@ def api_evaluation_response(request, pk: int):
 @_api_guard
 def api_recognitions(request):
     actor = request.user
+    public_only = request.method == "GET" and request.GET.get("public_only") == "1"
+    if not public_only:
+        require_club_api_access(actor)
+
     if request.method == "GET":
         qs = MemberRecognition.objects.select_related("recipient", "department")
-        if request.GET.get("public_only") == "1":
-            qs = qs.filter(status="VERIFIED", is_public=True)
+        if public_only:
+            qs = qs.filter(status=RecognitionStatus.VERIFIED, is_public=True)
         return api_ok([recognition_to_json(r) for r in qs[:100]])
 
     payload = _parse_json_body(request)
@@ -227,6 +232,7 @@ def api_recognitions(request):
 @require_POST
 @api_login_required
 @_api_guard
+@api_club_access_required
 def api_recognition_verify(request, pk: int):
     rec = get_object_or_404(MemberRecognition, pk=pk)
     payload = _parse_json_body(request)

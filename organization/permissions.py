@@ -847,3 +847,22 @@ def api_login_required(view_func):
         return view_func(request, *args, **kwargs)
 
     return wrapper
+
+
+def require_club_api_access(user):
+    """Gate internal APIs while retaining valid appointments and server administration."""
+    if not user.has_active_club_access or (
+        not user.is_server_admin and user.club_status == ClubMembershipStatus.PENDING
+    ):
+        raise PermissionDenied("API này chỉ dành cho thành viên và ban điều hành CLB KMG.")
+
+
+def api_club_access_required(view_func):
+    """Check club access inside the API's JSON error handler."""
+
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        require_club_api_access(request.user)
+        return view_func(request, *args, **kwargs)
+
+    return wrapper
