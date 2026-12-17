@@ -19,7 +19,11 @@
     const searchInput = document.getElementById("sidebarSearchInput");
     const results = searchPanel.querySelector(".rail-search-results");
     const status = searchPanel.querySelector('[role="status"]');
-    const menuLinks = Array.from(sidebar.querySelectorAll("nav a[href]"));
+    const workspaceLinks = document.getElementById("workspaceTaskSearchLinks").content;
+    const menuLinks = [
+      ...sidebar.querySelectorAll("nav a[href]"),
+      ...workspaceLinks.querySelectorAll("a[href]"),
+    ];
     const normalize = value => value.toLocaleLowerCase("vi").normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").trim();
 

@@ -1,0 +1,10 @@
+{% load ui %}
+{% if nav.tasks %}
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'operations:task_list' %}">{% kmg_icon "clipboard-list" "sm" %} Công việc CLB</a>
+{% endif %}
+{% if nav.legacy_access and user.is_staff_btc %}
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'organizing:my_tasks' %}">{% kmg_icon "board" "sm" %} Công việc BTC</a>
+  {% if can_assign %}
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'organizing:assign' %}">{% kmg_icon "send" "sm" %} Giao việc BTC</a>
+  {% endif %}
+{% endif %}

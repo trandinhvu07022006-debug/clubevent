@@ -319,6 +319,8 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     assert page_mob.locator("#sidebarSearchBtn").is_visible()
     assert collapse.get_attribute("aria-expanded") == "true"
     page_mob.keyboard.press("Shift+Tab")
+    assert page_mob.locator("#sidebarSearchBtn").evaluate("(button) => document.activeElement === button")
+    page_mob.keyboard.press("Shift+Tab")
     overview = page_mob.locator(".app-overview-row .app-menu-home")
     assert overview.evaluate("(link) => document.activeElement === link && link.matches(':focus-visible')")
     collapse.click()

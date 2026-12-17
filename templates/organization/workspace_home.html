@@ -38,7 +38,6 @@
     <div class="kmg-card p-3 p-md-4 h-100">
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
         <h2 class="h6 fw-bold mb-0">{% kmg_icon "clipboard-list" size="sm" css_class="text-primary" %} Việc cần làm</h2>
-        <a href="{% url 'operations:task_list' %}" class="small">Tất cả công việc</a>
       </div>
       <p class="small text-body-secondary mb-2">
         {{ task_kpis.open }} đang mở · {{ task_kpis.overdue }} quá hạn · {{ task_kpis.revision }} cần sửa · {{ task_kpis.approved_total }} đã hoàn thành
@@ -55,6 +54,9 @@
         <li class="list-group-item px-0 bg-transparent small text-body-secondary">Không có việc đang mở.</li>
         {% endfor %}
       </ul>
+      <nav class="d-flex flex-wrap gap-2 mt-3" aria-label="Công việc trong Không gian làm việc">
+        {% include "partials/workspace_task_links.html" %}
+      </nav>
     </div>
   </div>
   {% if can_view_internal_events %}

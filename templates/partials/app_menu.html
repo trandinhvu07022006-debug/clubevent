@@ -8,15 +8,16 @@
     <nav class="app-menu-nav" aria-label="Menu đầy đủ">
       <div class="app-overview-row">
         <a class="app-menu-home" href="{% url 'pages:dashboard' %}"{% if rm.view_name == 'pages:dashboard' %} aria-current="page"{% endif %}>{% kmg_icon "home" %}<span class="app-menu-label">Tổng quan</span></a>
+        <button class="app-action" id="sidebarSearchBtn" type="button" aria-label="Tìm trong menu" title="Tìm trong menu" aria-expanded="false" aria-controls="sidebarSearchPanel">{% nhip_icon "search" %}</button>
         <button class="app-action" id="sidebarCollapseBtn" type="button" aria-controls="app-menu-links" aria-expanded="true" aria-label="Thu gọn thanh bên">
           {% nhip_icon "home" "lg" "rail-rest-icon" %}
           {% nhip_icon "sidebar" "lg" "rail-toggle-icon" %}
         </button>
-        <button class="app-action" id="sidebarSearchBtn" type="button" aria-label="Tìm trong menu" title="Tìm trong menu" aria-expanded="false" aria-controls="sidebarSearchPanel">{% nhip_icon "search" %}</button>
       </div>
       <div id="sidebarSearchPanel" class="rail-search" role="search" hidden>
         <label class="visually-hidden" for="sidebarSearchInput">Tìm chức năng trong menu</label>
         <input id="sidebarSearchInput" class="form-control form-control-sm" type="search" placeholder="Tìm chức năng…" autocomplete="off">
+        <template id="workspaceTaskSearchLinks">{% include "partials/workspace_task_links.html" %}</template>
         <div class="rail-search-results"></div>
         <small role="status" class="text-body-secondary"></small>
       </div>
@@ -44,11 +45,6 @@
           {% if club_access %}<a href="{% url 'organization:workspace_home' %}"{% if rm.view_name == 'organization:workspace_home' %} aria-current="page"{% endif %}>Không gian làm việc</a>{% endif %}
           {% if nav.legacy_access and user.is_club_member %}<a href="{% url 'organizing:department_list' %}"{% if rm.view_name == 'organizing:department_list' %} aria-current="page"{% endif %}>Các Ban</a>{% endif %}
           {% if nav.internal_events %}<a href="{% url 'operations:event_hub' %}"{% if rm.view_name == 'operations:event_hub' %} aria-current="page"{% endif %}>Sự kiện nội bộ</a>{% endif %}
-          {% if nav.tasks %}<a href="{% url 'operations:task_list' %}"{% if rm.view_name == 'operations:task_list' %} aria-current="page"{% endif %}>Công việc CLB</a>{% endif %}
-          {% if nav.legacy_access and user.is_staff_btc %}
-          <a href="{% url 'organizing:my_tasks' %}"{% if rm.view_name == 'organizing:my_tasks' %} aria-current="page"{% endif %}>Công việc BTC</a>
-          {% if can_assign %}<a href="{% url 'organizing:assign' %}"{% if rm.view_name == 'organizing:assign' %} aria-current="page"{% endif %}>Giao việc BTC</a>{% endif %}
-          {% endif %}
           {% if club_access %}
           <a href="{% url 'programs:document_vault' %}"{% if rm.view_name == 'programs:document_vault' %} aria-current="page"{% endif %}>{% nhip_icon "folder" "sm" %} Kho tài liệu</a>
           <a href="{% url 'programs:proposal_hub' %}"{% if rm.view_name == 'programs:proposal_hub' %} aria-current="page"{% endif %}>Đề xuất</a>
