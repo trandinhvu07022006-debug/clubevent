@@ -213,3 +213,9 @@ Chrome và Cốc Cốc đã kiểm tra chuyển trang, quay lại và tải lạ
 Commit local `90e04fd`. Thanh bên thu gọn dùng các nút biểu tượng KMG. Hàng Tổng quan có nút thu mở và tìm chức năng. Tìm kiếm dùng các liên kết đã render theo quyền. Ba hình con trỏ mới cho chọn, nhập chữ và kéo thẻ nâng thư viện lên 118 SVG. Bốn con trỏ có mẫu trong Tùy chỉnh trải nghiệm. Mặc định bật khi dùng chuột và tôn trọng lựa chọn tắt đã lưu.
 
 Cốc Cốc đã kiểm tra sáu tổ hợp 390, 1024 và 1440 px với giao diện sáng và tối, tìm có kết quả và trống, Enter, Escape, điều hướng từ thanh bên thu gọn, giải mã bốn SVG và tùy chọn tắt. Django check và 35 bài nhóm pages đạt. Server QA ở cổng 8824. Ảnh nằm trong `D:/clubevent/nhip-v3-qa/`, gồm four-cursors.png, menu-compact-1440-dark.png và menu-find-1440-dark.png. CI từ xa chờ duyệt.
+
+## Tổng quan, thông báo và thanh bên | 17/12/2026
+
+Commit local `0dbb085`. Chuông tập trung hoạt động, thông báo và liên kết Bảng tin nội bộ theo quyền. Trang Tổng quan thêm ánh sáng sân khấu cho hai chế độ màu, chuyển nhẹ khi mở trang và tôn trọng giảm chuyển động. Ở desktop, khi thu gọn, biểu tượng Tổng quan thay cho nút thu mở riêng. Rê chuột hoặc đưa focus bằng bàn phím hiện nút mở rộng. Nút tìm kiếm mở thanh bên và đưa focus vào ô nhập.
+
+Cốc Cốc đã kiểm tra tám tổ hợp vai trò thành viên/quản trị, 390/1859 px và sáng/tối. Đã thử đường dẫn thông báo, bảng tin, thu mở, hover, focus, tìm kiếm, điều hướng Tổng quan và giảm chuyển động. Django check cùng 47 bài pages và notifications đạt. Bằng chứng tại `D:/clubevent/nhip-v3-qa/` gồm overview-activity-before.png, overview-lighting-1859-dark.png, overview-lighting-390-dark.png, overview-notices-390.png và overview-rail-hover.png. Preview QA ở cổng 8824. CI từ xa chờ duyệt.
