@@ -86,7 +86,7 @@
         {% elif m.extra_tags == 'kmg-security-saved' %}{% nhip_icon "security" "md" "me-1" %}
         {% elif m.level_tag == 'error' %}{% nhip_icon "error" "md" "me-1" %}{% endif %}
         {{ m }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        <button type="button" class="btn-close nhip-dismiss" data-nhip-interactive data-bs-dismiss="alert" aria-label="Đóng">{% nhip_icon "x" "sm" %}</button>
       </div>
     {% endfor %}
     </div>

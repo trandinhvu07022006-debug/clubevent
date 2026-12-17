@@ -288,6 +288,7 @@
 @keyframes nhip-enter { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: none; } }
 .nhip-result-ray { position: absolute; inline-size: 2px; block-size: 6px; border-radius: 2px; background: var(--nh-gold); }
 .nhip-close { min-width: 44px; min-height: 44px; }
+.nhip-app .btn-close.nhip-dismiss { display: inline-grid; place-items: center; box-sizing: border-box; width: 44px; height: 44px; padding: 0; background-image: none; filter: none; }
 :is([data-nhip-expanded="true"], [aria-expanded="true"]) > .nhip-icon[data-nhip-icon="menu"] [data-part="top"] { transform: translateY(11px) rotate(45deg); }
 :is([data-nhip-expanded="true"], [aria-expanded="true"]) > .nhip-icon[data-nhip-icon="menu"] [data-part="middle"] { opacity: 0; }
 :is([data-nhip-expanded="true"], [aria-expanded="true"]) > .nhip-icon[data-nhip-icon="menu"] [data-part="bottom"] { transform: translateY(-11px) rotate(-45deg); }

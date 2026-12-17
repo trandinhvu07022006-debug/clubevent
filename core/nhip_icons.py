@@ -143,6 +143,7 @@ NHIP_ICONS = {
 
 
 NHIP_ALIASES = {
+    "close": "x",
     "clipboard-list": "check",
     "folder-lock": "folder",
     "headphones": "music",

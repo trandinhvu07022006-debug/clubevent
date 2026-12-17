@@ -82,7 +82,7 @@
     {% for m in messages %}
       <div class="alert alert-{{ m.tags|default:'info' }} alert-dismissible shadow-sm">
         {{ m }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        <button type="button" class="btn-close nhip-dismiss" data-nhip-interactive data-bs-dismiss="alert" aria-label="Đóng">{% nhip_icon "x" "sm" %}</button>
       </div>
     {% endfor %}
   {% endif %}
