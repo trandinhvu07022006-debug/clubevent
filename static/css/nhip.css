@@ -391,9 +391,32 @@ html[data-theme]:not(.nhip-app) {
   .nhip-app :is(.nhip-banner, .kmg-public-body .kmg-hero)::before { display: none; }
 }
 
-.app-overview-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 2px; border-bottom: 1px solid var(--nh-line); padding-bottom: 6px; margin-bottom: 4px; }
+.app-overview-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  margin-bottom: 5px;
+  border-radius: 14px;
+  background: var(--nh-panel);
+  box-shadow: inset 0 0 0 1px var(--nh-line);
+}
+.app-overview-row:has(.app-menu-home[aria-current]) {
+  background: var(--nh-selected);
+  box-shadow: inset 0 0 0 1.5px var(--nh-selected-line);
+}
+#appSidebar .app-overview-row :is(.app-menu-home, .app-action) {
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: none;
+}
 .app-overview-row .app-action { width: 44px; height: 44px; }
-.nhip-app .app-overview-row .app-menu-home { gap: 7px; padding-inline: 6px; }
+.nhip-app .app-overview-row .app-menu-home { gap: 7px; padding-inline: 8px 2px; }
+.app-menu-nav .app-overview-row .app-menu-home::before { content: none; }
+#appSidebar .app-overview-row :is(.app-menu-home, .app-action):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--nh-accent) 12%, transparent);
+}
 .app-overview-row .app-menu-label { white-space: nowrap; }
 .nhip-cursor-samples { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 5px 0 12px; }
 .nhip-cursor-samples span { display: inline-flex; gap: 4px; align-items: center; }
@@ -403,7 +426,7 @@ html[data-theme]:not(.nhip-app) {
 .rail-search-results a:is(:focus-visible, :hover) { background: var(--nh-selected); color: var(--nh-selected-text); }
 @media (min-width: 992px) {
   .app-overview-row { grid-template-columns: minmax(0, 1fr) 44px 44px; }
-  html[data-rail-collapsed="true"] .app-overview-row { grid-template-columns: 1fr; justify-items: center; }
+  html[data-rail-collapsed="true"] .app-overview-row { grid-template-columns: 44px; justify-self: center; width: 44px; }
   html[data-rail-collapsed="true"] #appSidebar :is(.app-menu-home, .app-menu-group > summary) {
     width: 44px; min-height: 44px; margin-inline: auto; border-radius: 13px;
   }
@@ -413,7 +436,7 @@ html[data-theme]:not(.nhip-app) {
 /* The home button occupies one slot in the collapsed desktop rail. */
 #sidebarCollapseBtn .rail-rest-icon { display: none; }
 @media (min-width: 992px) {
-  html[data-rail-collapsed="true"] #appSidebar .app-overview-row .app-menu-home { display: none; }
+  html[data-rail-collapsed="true"] #appSidebar .app-overview-row :is(.app-menu-home, #sidebarSearchBtn) { display: none; }
   html[data-rail-collapsed="true"] #sidebarCollapseBtn .rail-rest-icon { display: block; }
   html[data-rail-collapsed="true"] #sidebarCollapseBtn .rail-toggle-icon { display: none; }
   html[data-rail-collapsed="true"] #sidebarCollapseBtn:is(:hover, :focus-visible) .rail-rest-icon { display: none; }

@@ -33,7 +33,6 @@
 
     searchButton.addEventListener("click", () => {
       if (!searchPanel.hidden) return closeSearch();
-      if (desktop.matches && root.dataset.railCollapsed === "true") rememberRail(false);
       searchPanel.hidden = false;
       searchButton.setAttribute("aria-expanded", "true");
       searchInput.focus();
