@@ -177,3 +177,11 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 - Chuẩn hóa quyền API nội bộ và CSRF, từ chối khóa mẫu và host production không hợp lệ, giữ nguồn IP đã xác minh qua TLS terminator, đối soát đủ schema Music Coach trong khôi phục. Hồ sơ [bảo mật](../SECURITY_HARDENING_REPORT.md), [hồi quy](../REGRESSION_TEST_REPORT.md), [bảo toàn tính năng](../FEATURE_PRESERVATION_MATRIX.md) và [rollback](../ROLLBACK_PLAN.md).
 - SQLite 869 ca, 38 skip, coverage 76,91%. MySQL 8.4.13 với LocMem 868 ca, 6 skip, coverage 78,09% tại `f0a76d6`; kiểm tra tập trung trên commit ứng dụng cuối 49 ca, 3 skip. Playwright 440 lượt mỗi lần, AI 411 đầu vào không đổi kết quả, 46 ứng viên tổng hợp vẫn pending trong giao dịch thử, DR 128 bảng đã đối soát.
 - Quyết định **NO-GO production**. Còn chờ Redis 7 và Docker Compose thực, chuỗi TLS terminator, audit image phát hành và phê duyệt UAT/AI. Venv dùng chung và lockfile tham chiếu có Django/Pillow cũ; bộ cài production mới cách ly đã audit và chạy test tập trung. Nhánh bàn giao chỉ tồn tại cục bộ. Khóa tệp của nhiệm vụ đã được giải phóng.
+
+## KMG Nhịp · bàn giao local 17/12/2026
+
+Worktree riêng trên nhánh `feature/kmg-nhip`. Snapshot giao diện trước Nhịp là `62b24ad`, nền bảo mật `c0eb72b`. Trang thử 32 SVG ở `ad1afc0`. Giao diện và phản hồi nghiệp vụ ở `56ed438` cùng các điều chỉnh qua `88da43e`. Đã giải phóng khóa Nhịp sau khi kiểm tra.
+
+Preview tại [localhost 8823](http://127.0.0.1:8823/tong-quan/), dữ liệu QA MySQL và Redis cách ly. Đã kiểm tra 652 lượt render trên 20 màn hình và hai video có âm. Kết quả Django đầy đủ là 834 đạt, 38 bỏ qua trong 872 test. CI GitHub chờ phê duyệt push. Camera, nhạc cụ và vé giấy thật chờ nghiệm thu thiết bị.
+
+[Báo cáo](nhip/REPORT.md) · [Ma trận 32 icon](nhip/ICON_MATRIX.md) · [Kiểm kê điểm vào](nhip/ACCESS_MAP.md)
