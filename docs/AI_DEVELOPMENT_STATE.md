@@ -235,3 +235,11 @@ Commit local `982f4f6`. Thứ tự mới là Tổng quan, Tìm kiếm, Thu gọn
 ## Tích hợp KMG Nhịp vào main | 18/12/2026
 
 Nhánh mặc định của GitHub đã nhận bản KMG Nhịp tại `a826e94`. Lượt CI cho thấy bài kiểm thử còn đếm 14 nút nghe thử, trong khi giao diện đã có 18. Bài kiểm thử mới đối chiếu đủ khóa từng nút, phát từng hiệu ứng và đo tín hiệu đầu ra. Đã chạy luồng này trên Chromium với cấu hình QA. Cả 18 mẫu, tắt tiếng và giảm chuyển động đều đạt. GitHub Actions chạy CI khi push main. Đích phục vụ người dùng cần được xác nhận riêng.
+
+## KMG Nhịp trên máy Windows vận hành | 18/12/2026
+
+Main bao gồm bản sửa bài kiểm thử âm thanh `143d802` và bộ lọc ngày quản trị `31bbad2`. Trên MySQL thiếu bảng múi giờ, danh sách vé và sự kiện sử dụng bộ lọc khoảng ngày của Django. Các môi trường có bảng múi giờ tiếp tục dùng phân cấp theo ngày. Đã kiểm tra trên bản phục hồi cách ly có múi giờ giống máy vận hành và chạy 160 bài liên quan.
+
+Đã sao lưu MySQL, media, kho riêng và cấu hình ngoài Git. Đã thử phục hồi, kiểm tra đủ dữ liệu, đối soát khóa và chạy migration trên bản sao trước khi áp dụng lên database vận hành theo phê duyệt. Máy chính thức chạy Windows với Waitress, MySQL và Redis riêng, sử dụng cấu hình production. Đã mở Cốc Cốc kiểm tra giao diện, tài nguyên tĩnh, điều hướng đăng nhập, trang sức khỏe và giới hạn truy cập. Tác vụ Windows khởi động web khi tài khoản vận hành đăng nhập.
+
+Cả bốn nhóm CI của commit `143d802` đã đạt, gồm SQLite, MySQL/Redis, kiểm tra gói Docker và Playwright. Bản sao lưu, cấu hình máy và bằng chứng có dữ liệu nội bộ được lưu riêng trên máy vận hành.
