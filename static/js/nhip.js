@@ -17,6 +17,11 @@
   const neutral = "none";
 
   const parts = {
+    "ticket-transfer": [["arrow", transforms(neutral, "translateX(4px)", neutral)]],
+    "otp-code": [["tick", transforms("scale(.7)", "scale(1.15)", neutral)]],
+    sms: [["bubble", transforms(neutral, "translateY(-3px) rotate(-4deg)", neutral)]],
+    "read-all": [["ticks", transforms("translateX(-3px)", neutral)]],
+    cursor: [["chime", transforms(neutral, "scale(1.3) rotate(8deg)", neutral)]],
     calendar: [["note", transforms(neutral, "translateY(-6px) rotate(20deg)", neutral)]],
     ticket: [["star", transforms(neutral, "rotate(144deg) scale(1.28)", neutral)]],
     check: [["tick", [{ strokeDasharray: "20", strokeDashoffset: 20 }, { strokeDasharray: "20", strokeDashoffset: 0 }]]],
@@ -166,6 +171,7 @@
     cursor.classList.remove("is-visible", "is-pressed");
     spotlight?.remove();
     spotlight = null;
+    target?.classList.remove("nhip-pointer-target");
     target = null;
     rect = null;
   }
@@ -192,6 +198,7 @@
       clearCursor();
       if (!control) return;
       target = control;
+      target.classList.add("nhip-pointer-target");
       if (control.matches(".nhip-card")) {
         rect = control.getBoundingClientRect();
         spotlight = overlay(control, "nhip-spotlight");

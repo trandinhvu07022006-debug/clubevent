@@ -225,7 +225,7 @@
             {% endif %}
             <a href="{% url 'events:detail' ticket.event.pk %}" class="btn btn-sm btn-outline-secondary px-4 rounded-pill fw-medium">Xem sự kiện</a>
             {% if ticket.can_transfer %}
-              <a href="{% url 'registrations:transfer' ticket.pk %}" class="btn btn-sm btn-outline-secondary px-3 rounded-pill fw-medium">{% nhip_icon "history" "md" %} Chuyển vé</a>
+              <a href="{% url 'registrations:transfer' ticket.pk %}" class="btn btn-sm btn-outline-secondary px-3 rounded-pill fw-medium">{% nhip_icon "ticket-transfer" "md" %} Chuyển vé</a>
             {% endif %}
             {% if ticket.is_active %}
               <a href="{% url 'registrations:print' ticket.pk %}" class="btn btn-sm btn-outline-secondary px-3 rounded-pill fw-medium" target="_blank" rel="noopener">{% nhip_icon "printer" "md" %} In vé</a>

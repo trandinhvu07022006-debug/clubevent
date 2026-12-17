@@ -704,6 +704,47 @@ NHIP_ICONS = {
         '<path d="M4 23 24 13 44 23 24 35Z" fill="#fff4d6" />'
         '<path d="M4 15 24 4 44 15 24 27Z" data-part="detail" /></g>'
     ),
+    "ticket-transfer": NhipIcon("Chuyển vé", "#FFCB5C", "press", 260, "", "#F6CD79",
+        '<g stroke="#202B49" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M5 13h30v7a4 4 0 0 0 0 8v7H5v-7a4 4 0 0 0 0-8z" fill="var(--nh-paint)"/>'
+        '<path d="M14 16v4m0 4v3m0 4v1" fill="none"/>'
+        '<path data-part="arrow" d="M22 22h12v-5l11 9-11 9v-5H22z" fill="#FFFAE7"/>'
+        '</g>'
+    ),
+    "otp-code": NhipIcon("Xác nhận mã OTP", "#A5DFC1", "press", 260, "", "#AFE9CD",
+        '<g stroke="#202B49" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round">'
+        '<rect x="4" y="11" width="40" height="26" rx="7" fill="var(--nh-paint)"/>'
+        '<path d="M11 21v6m6-6v6m6-6v6" fill="none"/>'
+        '<circle cx="35" cy="31" r="10" fill="#FFF4CD"/>'
+        '<path data-part="tick" d="m30 31 3 3 6-7" fill="none"/>'
+        '</g>'
+    ),
+    "sms": NhipIcon("Nhận mã qua SMS", "#83D8FF", "press", 260, "", "#8ED6FF",
+        '<g stroke="#202B49" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round">'
+        '<rect x="6" y="4" width="25" height="40" rx="5" fill="var(--nh-paint)"/>'
+        '<path d="M15 9h7m-6 30h5"/>'
+        '<g data-part="bubble">'
+        '<path d="M19 14h23v17H29l-7 5v-5h-3z" fill="#FFF4CD"/>'
+        '<path d="M24 20h12m-12 5h8"/>'
+        '</g>'
+        '</g>'
+    ),
+    "read-all": NhipIcon("Đánh dấu tất cả đã đọc", "#A5DFC1", "press", 260, "", "#AFE9CD",
+        '<g stroke="#202B49" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M5 12h33v24H5z" fill="var(--nh-paint)"/>'
+        '<path d="m6 13 15 12 16-12" fill="none"/>'
+        '<path data-part="ticks" d="m18 34 5 5 12-13m-6 11 3 3 12-13" stroke="#203B46" fill="none"/>'
+        '</g>'
+    ),
+    "cursor": NhipIcon("Con trỏ Nhịp", "#FFCB5C", "press", 260, "", "#FFDD94",
+        '<g stroke="#202B49" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="m5 4 32 19-14 3-8 15z" fill="var(--nh-paint)"/>'
+        '<path d="m10 10 12 12" fill="none"/>'
+        '<g data-part="chime" fill="#FF998E">'
+        '<path d="M32 5v7m6-5 3-3m-3 10h6" fill="none"/>'
+        '</g>'
+        '</g>'
+    ),
 }
 
 

@@ -56,6 +56,10 @@
   <link rel="stylesheet" href="{% static 'css/community_ui.css' %}">
   <link rel="stylesheet" href="{% static 'css/nhip.css' %}">
   {% block extra_head %}{% endblock %}
+  <style>
+    :root { --nhip-pointer: url("{% nhip_background 'cursor' 'light' %}"); }
+    [data-bs-theme="dark"] { --nhip-pointer: url("{% nhip_background 'cursor' 'dark' %}"); }
+  </style>
 </head>
 <body class="{% if user.is_authenticated %}is-app{% else %}is-public{% if request.resolver_match.namespace != 'accounts' %} has-guest-dock{% endif %}{% endif %} {% block body_class %}{% endblock %}">
 <a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>

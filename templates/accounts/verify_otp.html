@@ -45,7 +45,7 @@
             {% endif %}
           </div>
           <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
-            {% kmg_icon "check-circle" "sm" "me-1" %}Xác nhận mã OTP
+            {% nhip_icon "otp-code" "sm" "me-1" %}Xác nhận mã OTP
           </button>
         </form>
 
@@ -72,7 +72,7 @@
               {% csrf_token %}
               <input type="hidden" name="channel" value="SMS">
               <button type="submit" class="btn btn-sm btn-outline-secondary">
-                {% kmg_icon "message" "sm" "me-1" %}Đổi sang nhận qua SMS
+                {% nhip_icon "sms" "sm" "me-1" %}Đổi sang nhận qua SMS
               </button>
             </form>
             {% endif %}

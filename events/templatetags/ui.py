@@ -49,7 +49,8 @@ def nhip_background(name, theme):
     icon = NHIP_ICONS[name]
     color = icon.dark if theme == "dark" else icon.accent
     body = icon.art.replace("var(--nh-paint)", color)
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">{body}</svg>'
+    size = 'width="32" height="32" ' if name == "cursor" else ""
+    svg = f'<svg {size}xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">{body}</svg>'
     return "data:image/svg+xml," + quote(svg, safe="")
 
 
