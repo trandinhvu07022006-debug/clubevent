@@ -193,3 +193,11 @@ Nhánh `feature/kmg-nhip` từ `dc1ea00` đến `05ea250`. Đã giải phóng kh
 [Preview QA 8824](http://127.0.0.1:8824/tong-quan/) · [Báo cáo và phần chưa kiểm thử](nhip/REPORT_V3.md) · [Ma trận](nhip/ICON_MATRIX_V3.csv) · [Kiểm kê](nhip/INVENTORY_V3.csv)
 
 Django đạt 834 bài, bỏ qua 38. Đã chụp 656 lượt Chrome. Còn 373 vị trí chưa hiện trong dữ liệu thử, thiết bị thật và tích hợp AI thật chưa nghiệm thu. MySQL QA thiếu bảng múi giờ nên trình chạy thử dùng độ lệch cố định cho trang quản trị sự kiện. Chưa push hoặc deploy. Chờ duyệt và CI từ xa.
+
+## Ánh sáng icon và con trỏ Nhịp | 17/12/2026
+
+Commit local `1c86df1` bổ sung năm SVG, đưa phòng thử lên 115 mẫu. Nhóm mới gồm chuyển vé, xác nhận OTP, nhận mã qua SMS, đánh dấu đã đọc hết và con trỏ. Đăng nhập dùng lại hình login. Dark Mode dùng viền sáng, bóng sát nét và quầng màu riêng. Banner có rãnh đĩa và chuyển động lúc xuất hiện. Bật Con trỏ Nhịp trong Tùy chỉnh trải nghiệm để thử trên desktop.
+
+Chrome đã mở phòng thử và trang tổng quan ở 390 và 1440 px trên hai nền. Đã kích hoạt năm icon mới bằng Enter hoặc chạm trong 20 trường hợp và kiểm tra con trỏ với chế độ giảm chuyển động. Phép đo tại 20, 24, 46 px trên tám nền cho 2.760 kết quả, P90 thấp nhất 3,90. Django check và bảy bài test liên quan đều đạt. CI từ xa chờ duyệt. Lượt này kiểm tra giao diện trên dữ liệu QA, chưa thực hiện giao dịch chuyển vé hay gửi OTP thật.
+
+Ảnh và video ở `D:/clubevent/nhip-v3-qa/`, gồm grooves-dark-390.png, grooves-dark-1440.png, halo-icons-dark.png, halo-desktop.webm, halo-touch.webm và halo-contrast.csv. Bảng kiểm kê V3 trước đó là ảnh chụp của phiên bản 110 icon.
