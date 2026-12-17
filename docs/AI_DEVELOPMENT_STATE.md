@@ -219,3 +219,9 @@ Cốc Cốc đã kiểm tra sáu tổ hợp 390, 1024 và 1440 px với giao di�
 Commit local `0dbb085`. Chuông tập trung hoạt động, thông báo và liên kết Bảng tin nội bộ theo quyền. Trang Tổng quan thêm ánh sáng sân khấu cho hai chế độ màu, chuyển nhẹ khi mở trang và tôn trọng giảm chuyển động. Ở desktop, khi thu gọn, biểu tượng Tổng quan thay cho nút thu mở riêng. Rê chuột hoặc đưa focus bằng bàn phím hiện nút mở rộng. Nút tìm kiếm mở thanh bên và đưa focus vào ô nhập.
 
 Cốc Cốc đã kiểm tra tám tổ hợp vai trò thành viên/quản trị, 390/1859 px và sáng/tối. Đã thử đường dẫn thông báo, bảng tin, thu mở, hover, focus, tìm kiếm, điều hướng Tổng quan và giảm chuyển động. Django check cùng 47 bài pages và notifications đạt. Bằng chứng tại `D:/clubevent/nhip-v3-qa/` gồm overview-activity-before.png, overview-lighting-1859-dark.png, overview-lighting-390-dark.png, overview-notices-390.png và overview-rail-hover.png. Preview QA ở cổng 8824. CI từ xa chờ duyệt.
+
+## Cụm Tổng quan | 18/12/2026
+
+Commit giao diện `7833366`. Khi mở rộng, Tổng quan, thu mở và tìm kiếm dùng chung một khung. Khi thu gọn còn duy nhất nút nhà. Rê chuột hoặc dùng Tab sẽ hiện biểu tượng mở thanh. Kính lúp và ô tìm kiếm ẩn cả khi tải lại. Ngăn kéo mobile vẫn có tìm kiếm.
+
+Đã khởi động lại preview local 8824 với MySQL và Redis QA hiện có, rồi kiểm tra trên Cốc Cốc tại 390, 1024 và 1859 px trên hai nền. Django check và 35 bài pages đạt. Ảnh ở `D:/clubevent/nhip-v3-qa/unified-expanded-dark.png` và `D:/clubevent/nhip-v3-qa/unified-compact-dark.png`. Chỉ bàn giao local.
