@@ -33,7 +33,7 @@ _MUSIC_TOPICS: list[dict[str, Any]] = [
         "answer": (
             "Để chuyển hợp âm mượt khi đệm hát:\n"
             "1. Tập vòng hợp âm C - G - Am - F (hoặc G - D - Em - C) thật chậm với metronome ở 60 BPM.\n"
-            "2. Giữ nhịp tay phải đều (Down-Down-Up-Up-Down-Up) — đừng dừng tay phải khi tay trái đang đổi thế.\n"
+            "2. Giữ nhịp tay phải đều (Down-Down-Up-Up-Down-Up) và đừng dừng tay phải khi tay trái đang đổi thế.\n"
             "3. Dùng Capo kẹp lên ngăn phù hợp để giữ tông hát thoải mái mà vẫn dùng thế bấm quen thuộc."
         ),
     },
@@ -52,7 +52,7 @@ _MUSIC_TOPICS: list[dict[str, Any]] = [
         "answer": (
             "Nếu bạn đang đau rát họng hoặc khàn tiếng, hãy **dừng luyện thanh ngay** để tránh tổn thương dây thanh quản. "
             "Uống nước ấm, nghỉ nói chuyện nhiều và không cố ép lên nốt cao. "
-            "Mình không thể thay thế bác sĩ — nếu khàn tiếng kéo dài trên 1–2 tuần, bạn nên đi khám chuyên khoa Tai Mũi Họng nhé."
+            "Mình không thể thay thế bác sĩ. Nếu khàn tiếng kéo dài trên 1 đến 2 tuần, bạn nên đi khám chuyên khoa Tai Mũi Họng nhé."
         ),
     },
     {
@@ -60,9 +60,9 @@ _MUSIC_TOPICS: list[dict[str, Any]] = [
         "title": "Luyện thanh nhạc & hơi thở cơ bản",
         "answer": (
             "Nền tảng thanh nhạc gồm 3 phần: hơi thở bụng, giữ cao độ và mở khẩu hình tự nhiên.\n"
-            "• Luyện hơi: hít sâu làm phồng nhẹ bụng dưới, xì hơi 'sss' đều 15–20 giây không giật.\n"
+            "• Luyện hơi: hít sâu làm phồng nhẹ bụng dưới, xì hơi 'sss' đều 15 đến 20 giây không giật.\n"
             "• Khởi động giọng: lip trill (rung môi) từ quãng trung lên nhẹ nhàng 5 phút trước khi hát.\n"
-            "• Chọn tông: hát thử đoạn điệp khúc; nếu phải gồng cổ hoặc hụt hơi, hãy hạ 1–2 nửa cung cho vừa quãng giọng thoải mái."
+            "• Chọn tông: hát thử đoạn điệp khúc; nếu phải gồng cổ hoặc hụt hơi, hãy hạ 1 đến 2 nửa cung cho vừa quãng giọng thoải mái."
         ),
     },
     {
@@ -80,7 +80,7 @@ _MUSIC_TOPICS: list[dict[str, Any]] = [
         "title": "Hướng dẫn làm quen các nhạc cụ khác",
         "answer": (
             "Mỗi nhạc cụ có điểm khởi đầu riêng:\n"
-            "• Ukulele / Cajon: dễ tiếp cận nhất cho người mới, chỉ 1–2 tuần là đệm được bài đơn giản.\n"
+            "• Ukulele / Cajon: dễ tiếp cận nhất cho người mới, chỉ 1 đến 2 tuần là đệm được bài đơn giản.\n"
             "• Piano / Keyboard: tập tay phải giai điệu + tay trái hợp âm gốc trước khi chạy arpeggio.\n"
             "• Bass / Trống: ưu tiên giữ chắc nhịp với metronome và lắng nghe kick-bass ăn khớp nhau khi vào band."
         ),
@@ -101,7 +101,7 @@ _MUSIC_TOPICS: list[dict[str, Any]] = [
         "answer": (
             "Khi chuẩn bị sân khấu và soundcheck:\n"
             "• Thử micro, monitor và cân bằng âm lượng từng nhạc cụ trước giờ diễn; giữ khoảng cách micro ổn định và tránh chĩa thẳng vào loa để hạn chế hú (feedback).\n"
-            "• Nếu lỡ quên lời hoặc sai hợp âm trên sân khấu: giữ nhịp tiếp tục, mỉm cười hoặc ra hiệu nhẹ cho band — khán giả ít để ý nếu bạn không dừng lại.\n"
+            "• Nếu lỡ quên lời hoặc sai hợp âm trên sân khấu: giữ nhịp tiếp tục, mỉm cười hoặc ra hiệu nhẹ cho band. Khán giả ít để ý nếu bạn không dừng lại.\n"
             "• Lưu ý an toàn: nếu có sự cố điện, chập cháy hoặc mùi khét từ thiết bị âm thanh, **ngắt nguồn và báo ngay Ban Kỹ thuật**, tuyệt đối không tự tháo sửa điện."
         ),
     },
@@ -119,13 +119,13 @@ _MUSIC_TOPICS: list[dict[str, Any]] = [
 _STUDENT_COMPANION_CASES: list[tuple[tuple[str, ...], str]] = [
     (
         ("khong co nang khieu", "mat tu tin", "moi nguoi gioi hon", "tu ti", "mai khong tien bo"),
-        "Đừng quá áp lực nhé — gần như ai mới bắt đầu ở KMG cũng từng thấy ngợp khi nhìn các anh chị chơi mượt. "
-        "Âm nhạc phần lớn đến từ thói quen tập đều 15–20 phút mỗi ngày chứ không phải năng khiếu bẩm sinh. "
+        "Đừng quá áp lực nhé. Gần như ai mới bắt đầu ở KMG cũng từng thấy ngợp khi nhìn các anh chị chơi mượt. "
+        "Âm nhạc phần lớn đến từ thói quen tập đều 15 đến 20 phút mỗi ngày chứ không phải năng khiếu bẩm sinh. "
         "Bạn có thể chọn một mục tiêu nhỏ trong 7 ngày (ví dụ chuyển mượt 3 hợp âm) và tập cùng bạn hoặc mentor Ban Chuyên môn để thấy tiến bộ rõ hơn.",
     ),
     (
         ("so casting truot", "casting", "chua biet dan", "chua biet gi"),
-        "Không sao cả! KMG đón nhận cả các bạn chưa biết chơi nhạc cụ nhưng có đam mê âm nhạc hoặc muốn đóng góp ở mảng Truyền thông – Sự kiện, Kỹ thuật hậu cần. "
+        "Không sao cả! KMG đón nhận cả các bạn chưa biết chơi nhạc cụ nhưng có đam mê âm nhạc hoặc muốn đóng góp ở mảng Truyền thông · Sự kiện, Kỹ thuật hậu cần. "
         "Khi đi casting, CLB đánh giá cao sự chân thành, tinh thần học hỏi và khả năng phối hợp hơn là kỹ thuật quá cao siêu. Bạn cứ tự tin chuẩn bị phần thể hiện vừa sức nhất nhé!",
     ),
     (
@@ -135,13 +135,13 @@ _STUDENT_COMPANION_CASES: list[tuple[tuple[str, ...], str]] = [
     ),
     (
         ("chua than voi ai", "ngai hoi anh chi", "ngai giao tiep", "tim ban cung tap"),
-        "Mới vào CLB ai cũng hơi ngại lúc đầu hết. Cách nhanh nhất để làm quen là đi đều các buổi sinh hoạt/tập chung của Ban hoặc rủ 1–2 bạn mới khác cùng tập một bài đơn giản. "
+        "Mới vào CLB ai cũng hơi ngại lúc đầu hết. Cách nhanh nhất để làm quen là đi đều các buổi sinh hoạt/tập chung của Ban hoặc rủ 1 đến 2 bạn mới khác cùng tập một bài đơn giản. "
         "Các anh chị ở KMG rất thoải mái, bạn cứ mạnh dạn hỏi trực tiếp hoặc nhắn trong nhóm Ban nhé!",
     ),
     (
         ("sap thi", "mai thi", "lich thi", "ban hoc", "muon nghi clb", "khong muon bieu dien", "trung lich"),
         "Việc học và thi cử của sinh viên luôn là ưu tiên hàng đầu. Nếu trùng lịch thi, bạn chỉ cần báo sớm cho Trưởng ban hoặc người phụ trách buổi tập để xin phép nghỉ/dời lịch hoặc điều chỉnh lộ trình tập nhẹ xuống 10 phút/ngày. "
-        "Nếu chưa sẵn sàng lên sân khấu, bạn hoàn toàn có thể sinh hoạt, tập luyện và hỗ trợ hậu trường trước — CLB không ép buộc biểu diễn đâu nhé.",
+        "Nếu chưa sẵn sàng lên sân khấu, bạn hoàn toàn có thể sinh hoạt, tập luyện và hỗ trợ hậu trường trước. CLB không ép buộc biểu diễn đâu nhé.",
     ),
     (
         ("doi nhac cu", "chuyen ban"),
@@ -243,20 +243,20 @@ def build_adaptive_plan_response(question: str, user=None, days: int = 7) -> dic
 
     if days == 30:
         plan_text = (
-            f"Lộ trình {days} ngày ({minutes} phút/ngày) cho {instrument} — {level_label}{skill_note}:\n"
+            f"Lộ trình {days} ngày ({minutes} phút/ngày) cho {instrument} · {level_label}{skill_note}:\n"
             f"• Tuần 1: Tư thế chuẩn, làm quen nhạc cụ/hơi thở, giữ nhịp 60 BPM.\n"
-            f"• Tuần 2: 3–4 hợp âm/kỹ thuật nền tảng và chuyển nhịp chậm đều.\n"
-            f"• Tuần 3: Ghép 1 bài hát hoàn chỉnh theo mục tiêu '{goal}' (tốc độ 75–85%).\n"
+            f"• Tuần 2: 3 đến 4 hợp âm/kỹ thuật nền tảng và chuyển nhịp chậm đều.\n"
+            f"• Tuần 3: Ghép 1 bài hát hoàn chỉnh theo mục tiêu '{goal}' (tốc độ 75 đến 85%).\n"
             f"• Tuần 4: Hoàn thiện tốc độ chuẩn, tự thu âm kiểm tra lỗi và tập ghép cùng bạn/CLB.\n"
             f"Nếu tuần nào bận thi, giảm xuống 10 phút/ngày để giữ cảm giác tay/giọng mà không bị áp lực."
         )
     else:
         plan_text = (
-            f"Lộ trình 7 ngày ({minutes} phút/ngày) cho {instrument} — {level_label}{skill_note}:\n"
-            f"• Ngày 1–2: Khởi động 5 phút + làm quen tư thế/lên dây/luyện hơi ({minutes - 5} phút).\n"
-            f"• Ngày 3–4: Tập 2–3 hợp âm hoặc bài tập cao độ cơ bản với metronome chậm.\n"
-            f"• Ngày 5–6: Chuyển hợp âm / ghép câu ngắn cho mục tiêu '{goal}'.\n"
-            f"• Ngày 7: Ghép một đoạn bài hát ngắn (30–60 giây) và ghi lại nhật ký luyện tập.\n"
+            f"Lộ trình 7 ngày ({minutes} phút/ngày) cho {instrument} · {level_label}{skill_note}:\n"
+            f"• Ngày 1 đến 2: Khởi động 5 phút + làm quen tư thế/lên dây/luyện hơi ({minutes - 5} phút).\n"
+            f"• Ngày 3 đến 4: Tập 2 đến 3 hợp âm hoặc bài tập cao độ cơ bản với metronome chậm.\n"
+            f"• Ngày 5 đến 6: Chuyển hợp âm / ghép câu ngắn cho mục tiêu '{goal}'.\n"
+            f"• Ngày 7: Ghép một đoạn bài hát ngắn (30 đến 60 giây) và ghi lại nhật ký luyện tập.\n"
             f"Lưu ý: không bắt đầu bằng kỹ thuật khó (như chặn hợp âm liên tục hoặc gằn giọng) khi mới làm quen."
         )
 
@@ -306,7 +306,7 @@ def get_music_progress_response(user) -> dict:
     total_mins = sum(l.duration_minutes for l in logs)
     completed = sum(1 for l in logs if l.completed_exercise)
     lines = [
-        f"Hồ sơ học nhạc: {prof.instrument} ({prof.get_level_display()}) — Mục tiêu: {prof.goal or 'Chưa đặt'}.",
+        f"Hồ sơ học nhạc: {prof.instrument} ({prof.get_level_display()}) · Mục tiêu: {prof.goal or 'Chưa đặt'}.",
         f"Cá nhân hóa AI: {'Đang bật' if prof.personalization_enabled else 'Đang tắt'}.",
         f"Nhật ký gần đây: {len(logs)} buổi ({total_mins} phút, hoàn thành {completed} bài tập).",
     ]

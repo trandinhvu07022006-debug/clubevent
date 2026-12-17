@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Đào tạo Chuyên môn &amp; Lịch tập Band — CLB Âm nhạc KMG{% endblock %}
+{% block title %}Đào tạo Chuyên môn &amp; Lịch tập Band. CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
@@ -16,7 +16,7 @@
         <option value="{{ d.slug }}" {% if d.slug == selected_dept_slug %}selected{% endif %}>{{ d.name }}</option>
       {% endfor %}
     </select>
-    <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-funnel"></i> Lọc</button>
+    <button type="submit" class="btn btn-sm btn-outline-secondary">{% nhip_icon "filter" "md" %} Lọc</button>
   </form>
 </div>
 
@@ -24,7 +24,7 @@
 <div class="row g-4 mb-5">
   <div class="{% if manage_training_depts and not is_advisor %}col-xl-8{% else %}col-12{% endif %}">
     <div class="kmg-card p-3 p-md-4">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-mortarboard me-2"></i>Các Khóa / Buổi Đào tạo ({{ courses|length }})</h2>
+      <h2 class="h5 fw-bold mb-3">{% nhip_icon "training" "md" "me-2" %}Các Khóa / Buổi Đào tạo ({{ courses|length }})</h2>
       {% if courses %}
       <div class="vstack gap-3">
         {% for item in courses %}
@@ -41,8 +41,8 @@
               <h3 class="h6 fw-bold mb-1">{{ c.title }}</h3>
               {% if c.description %}<p class="small text-body-secondary mb-2">{{ c.description }}</p>{% endif %}
               <div class="small text-body-secondary d-flex flex-wrap gap-3">
-                <span><i class="bi bi-person-video3 me-1"></i>GV: {{ c.instructor.public_name|default:"Ban Chuyên môn" }}</span>
-                <span>{% kmg_icon "calendar" "sm" "me-1" %}{{ c.starts_at|date:"H:i d/m/Y" }} – {{ c.ends_at|date:"H:i d/m/Y" }}</span>
+                <span>{% nhip_icon "camera" "md" "me-1" %}GV: {{ c.instructor.public_name|default:"Ban Chuyên môn" }}</span>
+                <span>{% kmg_icon "calendar" "sm" "me-1" %}từ {{ c.starts_at|date:"H:i d/m/Y" }} đến {{ c.ends_at|date:"H:i d/m/Y" }}</span>
                 <span>{% kmg_icon "map-pin" "sm" "me-1" %}{{ c.location }}</span>
                 <span>{% kmg_icon "users" "sm" "me-1" %}Sĩ số: <strong>{{ item.active_count }}/{{ c.capacity }}</strong></span>
               </div>
@@ -127,7 +127,7 @@
         <div class="col-md-6">
           <label class="form-label small fw-semibold">Kỹ năng mục tiêu</label>
           <select name="target_skill_id" class="form-select form-select-sm">
-            <option value="">— Không bắt buộc —</option>
+            <option value="">Không bắt buộc</option>
             {% for s in skills %}
               <option value="{{ s.id }}">{{ s.name }}</option>
             {% endfor %}
@@ -194,9 +194,9 @@
                 <p class="small text-body-secondary mb-1">{{ s.repertoire_note }}</p>
               {% endif %}
               <div class="small text-body-secondary d-flex flex-wrap gap-3">
-                <span>{% kmg_icon "calendar" "sm" "me-1" %}{{ s.starts_at|date:"H:i d/m/Y" }} – {{ s.ends_at|date:"H:i" }}</span>
+                <span>{% kmg_icon "calendar" "sm" "me-1" %}từ {{ s.starts_at|date:"H:i d/m/Y" }} đến {{ s.ends_at|date:"H:i" }}</span>
                 <span>{% kmg_icon "map-pin" "sm" "me-1" %}{{ s.location }}</span>
-                <span>{% kmg_icon "user" "sm" "me-1" %}Điều phối: {{ s.lead_coordinator.public_name|default:"—" }}</span>
+                <span>{% kmg_icon "user" "sm" "me-1" %}Điều phối: {{ s.lead_coordinator.public_name|default:"Chưa có" }}</span>
               </div>
             </div>
             {% if mp and not is_advisor %}
@@ -260,7 +260,7 @@
         <div class="col-md-6">
           <label class="form-label small fw-semibold">Chuẩn bị cho Sự kiện</label>
           <select name="club_event_id" class="form-select form-select-sm">
-            <option value="">— Buổi tập thường kỳ —</option>
+            <option value="">Buổi tập thường kỳ</option>
             {% for ce in club_events %}
               <option value="{{ ce.id }}">{{ ce.event.name }}</option>
             {% endfor %}

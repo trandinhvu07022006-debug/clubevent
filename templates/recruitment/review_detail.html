@@ -25,7 +25,7 @@
           <dt class="col-sm-4 text-body-secondary fw-normal">Ban mong muốn</dt><dd class="col-sm-8 fw-semibold">{{ app.department.name|default:"-" }}</dd>
           <dt class="col-sm-4 text-body-secondary fw-normal">Nhạc cụ / thế mạnh</dt><dd class="col-sm-8">{{ app.strengths }}</dd>
           <dt class="col-sm-4 text-body-secondary fw-normal">Trình độ</dt><dd class="col-sm-8">{{ app.get_level_display }}</dd>
-          <dt class="col-sm-4 text-body-secondary fw-normal">Video / sản phẩm</dt><dd class="col-sm-8">{% if app.portfolio_url %}<a href="{{ app.portfolio_url }}" target="_blank" rel="noopener noreferrer">{{ app.portfolio_url|truncatechars:50 }} <i class="bi bi-box-arrow-up-right"></i></a>{% else %}-{% endif %}</dd>
+          <dt class="col-sm-4 text-body-secondary fw-normal">Video / sản phẩm</dt><dd class="col-sm-8">{% if app.portfolio_url %}<a href="{{ app.portfolio_url }}" target="_blank" rel="noopener noreferrer">{{ app.portfolio_url|truncatechars:50 }} {% nhip_icon "external" "md" %}</a>{% else %}-{% endif %}</dd>
           <dt class="col-sm-4 text-body-secondary fw-normal">Đợt</dt><dd class="col-sm-8">{{ app.round.name }} · nộp {{ app.created_at|date:"H:i d/m/Y" }}</dd>
         </dl>
         <hr>

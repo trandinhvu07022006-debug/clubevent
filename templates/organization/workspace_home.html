@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Không gian Nội bộ CLB — {{ club.name }}{% endblock %}
+{% block title %}Không gian Nội bộ CLB · {{ club.name }}{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
@@ -226,7 +226,7 @@
     <div class="col-md-6 col-xl-4">
       <div class="kmg-card kmg-card-hover h-100 p-4 d-flex flex-column">
         <div class="d-flex align-items-start justify-content-between mb-3">
-          <span class="kmg-dept-icon"><i class="bi {{ item.dept.icon }}"></i></span>
+          <span class="kmg-dept-icon">{% kmg_icon item.dept.icon "md" %}</span>
           <div class="d-flex flex-wrap gap-1">
             {% if item.dept.is_demo %}
               <span class="badge text-bg-warning">Thử nghiệm</span>
@@ -274,7 +274,7 @@
         <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-2">
           <div class="d-flex align-items-center gap-2">
             <span class="kmg-dept-icon" style="width:2.3rem;height:2.3rem;font-size:1.05rem;">
-              <i class="bi {{ item.dept.icon }}"></i>
+              {% kmg_icon item.dept.icon "md" %}
             </span>
             <strong>{{ item.dept.name }}</strong>
           </div>

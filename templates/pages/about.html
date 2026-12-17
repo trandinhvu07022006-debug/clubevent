@@ -23,7 +23,7 @@
 {# 2. CHÚNG TÔI LÀ AI + tiêu chí #}
 <section class="lp-section">
   <div class="container">
-    <div class="row g-4 g-lg-5 align-items-center">
+    <div class="row g-4 gy-lg-5 align-items-center">
       <div class="col-lg-7">
         <span class="lp-eyebrow">Câu chuyện</span>
         <h2 class="lp-title mt-1">CLB lâu đời nhất Học viện</h2>
@@ -33,14 +33,14 @@
       </div>
       <div class="col-lg-5">
         <div class="panel">
-          <div class="panel-head"><h2><i class="bi bi-compass"></i> Bạn muốn làm gì?</h2></div>
+          <div class="panel-head"><h2>{% nhip_icon "compass" "md" %} Bạn muốn làm gì?</h2></div>
           <a class="panel-row" href="{% url 'recruitment:home' %}">{% kmg_icon "users" "lg" "text-primary" %}<div class="main"><div class="title">Trở thành thành viên{% if recruit_round %} <span class="badge text-bg-success">Đang mở</span>{% endif %}</div><div class="meta">Ứng tuyển theo đợt, chọn Ban phù hợp</div></div>{% kmg_icon "chevron-right" "sm" %}</a>
           <a class="panel-row" href="{% url 'events:list' %}?when=upcoming">{% kmg_icon "calendar" "lg" "text-primary" %}<div class="main"><div class="title">Đi xem show của CLB</div><div class="meta">Đặt vé, nhận vé QR</div></div>{% kmg_icon "chevron-right" "sm" %}</a>
           <a class="panel-row" href="{% url 'pages:for_organizers' %}">{% kmg_icon "layers" "lg" "text-primary" %}<div class="main"><div class="title">Tôi ở Ban tổ chức</div><div class="meta">Quy trình, vai trò, các Ban</div></div>{% kmg_icon "chevron-right" "sm" %}</a>
           {% if club.email or club.facebook or club.address %}
           <div class="panel-body border-top small d-grid gap-2">
-            {% if club.email %}<a href="mailto:{{ club.email }}"><i class="bi bi-envelope me-2"></i>{{ club.email }}</a>{% endif %}
-            {% if club.facebook %}<a href="{{ club.facebook }}" target="_blank" rel="noopener"><i class="bi bi-facebook me-2"></i>Fanpage của CLB</a>{% endif %}
+            {% if club.email %}<a href="mailto:{{ club.email }}">{% nhip_icon "mail" "md" "me-2" %}{{ club.email }}</a>{% endif %}
+            {% if club.facebook %}<a href="{{ club.facebook }}" target="_blank" rel="noopener">{% nhip_icon "globe" "md" "me-2" %}Fanpage của CLB</a>{% endif %}
             {% if club.address %}<span class="text-body-secondary">{% kmg_icon "map-pin" "sm" "me-2" %}{{ club.address }}</span>{% endif %}
           </div>
           {% endif %}
@@ -59,7 +59,7 @@
     </div>
     <div class="row g-3 g-lg-4">
       {% for icon, title, desc in highlights %}
-        <div class="col-sm-6 col-lg-4"><div class="feature"><span class="ico"><i class="bi {{ icon }}"></i></span><h3>{{ title }}</h3><p>{{ desc }}</p></div></div>
+        <div class="col-sm-6 col-lg-4"><div class="feature"><span class="ico">{% kmg_icon icon "md" %}</span><h3>{{ title }}</h3><p>{{ desc }}</p></div></div>
       {% endfor %}
     </div>
   </div>
@@ -76,7 +76,7 @@
       {% for rank, contest, note in achievements %}
         <div class="col-sm-6 col-lg-3">
           <div class="award">
-            <span class="medal"><i class="bi bi-trophy"></i></span>
+            <span class="medal">{% nhip_icon "award" "md" %}</span>
             <div><div class="rank">{{ rank }}</div><div class="ct">{{ contest }}{% if note %}<br><span class="small">{{ note }}</span>{% endif %}</div></div>
           </div>
         </div>
@@ -115,7 +115,7 @@
       {% for d in departments %}
         <div class="col-md-6">
           <div class="dept-big">
-            <span class="dept-icon lg"><i class="bi {{ d.icon }}"></i></span>
+            <span class="dept-icon lg">{% kmg_icon d.icon "md" %}</span>
             <h3>{{ d.name }}</h3>
             <p class="text-body-secondary mb-3">{{ d.description }}</p>
             <div class="small text-body-secondary">{% if d.lead %}Trưởng ban: <strong class="text-body">{{ d.lead.full_name|default:d.lead.username }}</strong> · {% endif %}{{ d.member_count }} thành viên</div>

@@ -85,7 +85,7 @@ def finance_hub(request):
                     description=request.POST.get("description", ""),
                     receipt_file=request.FILES.get("receipt"),
                 )
-                messages.success(request, f"Đã lập phiếu {tx.tx_code} — chờ Checker độc lập duyệt.")
+                messages.success(request, f"Đã lập phiếu {tx.tx_code}. Phiếu đang chờ người duyệt độc lập xác nhận.")
             elif action == "record_contribution":
                 member = get_object_or_404(User, pk=request.POST.get("member_id"))
                 dept_id = _int_or_none(request.POST.get("department_id"))

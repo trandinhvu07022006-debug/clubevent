@@ -1,25 +1,25 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Chuyên cần &amp; Khiếu nại — CLB Âm nhạc KMG{% endblock %}
+{% block title %}Chuyên cần &amp; Khiếu nại. CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="mb-4">
   <span class="kmg-kicker mb-2">{% kmg_icon "shield" "sm" %} Theo dõi chuyên cần &amp; Khiếu nại</span>
   <h1 class="h3 fw-bold mb-1">Trung tâm Chuyên cần &amp; Khiếu nại</h1>
   <p class="text-body-secondary small mb-0">
-    Vượt ngưỡng vi phạm (&gt; 3 lần/kỳ) chỉ tạo hồ sơ cảnh báo để Ban Chủ nhiệm xem xét — hệ thống <strong>không bao giờ tự khoá</strong> thành viên.
+    Vượt ngưỡng vi phạm (&gt; 3 lần/kỳ) chỉ tạo hồ sơ cảnh báo để Ban Chủ nhiệm xem xét · hệ thống <strong>không bao giờ tự khoá</strong> thành viên.
     Người ra quyết định ban đầu không được tự phán quyết đơn khiếu nại về quyết định đó.
   </p>
 </div>
 
 {% if can_supervise and not can_adjudicate %}
-<div class="alert alert-info small border-0 shadow-sm"><i class="bi bi-eye-fill me-1"></i>Chế độ giám sát chỉ đọc: bạn xem được toàn bộ hồ sơ nhưng không có thao tác xử lý.</div>
+<div class="alert alert-info small border-0 shadow-sm">{% nhip_icon "eye" "md" "me-1" %}Chế độ giám sát chỉ đọc: bạn xem được toàn bộ hồ sơ nhưng không có thao tác xử lý.</div>
 {% endif %}
 
 <div class="row g-4">
   <div class="col-lg-5">
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-person-exclamation me-2"></i>Hồ sơ cảnh báo của tôi ({{ my_cases|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">{% nhip_icon "error" "md" "me-2" %}Hồ sơ cảnh báo của tôi ({{ my_cases|length }})</h2>
       {% for c in my_cases %}
       <div class="border rounded-3 p-3 mb-2 small">
         <div class="d-flex justify-content-between mb-1"><strong>#{{ c.id }} · {{ c.get_trigger_type_display }}</strong><span class="badge text-bg-warning">{{ c.get_status_display }}</span></div>
@@ -42,7 +42,7 @@
     </div>
 
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-envelope-paper me-2"></i>Đơn khiếu nại của tôi ({{ my_appeals|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">{% nhip_icon "mail" "md" "me-2" %}Đơn khiếu nại của tôi ({{ my_appeals|length }})</h2>
       {% for ap in my_appeals %}
       <div class="border rounded-3 p-2 mb-2 small">
         <div class="d-flex justify-content-between"><strong>#{{ ap.id }} · {{ ap.get_target_type_display }}</strong><span class="badge text-bg-light border">{{ ap.get_status_display }}</span></div>
@@ -56,13 +56,13 @@
 
     {% if proposable_depts %}
     <div class="kmg-card p-4">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-file-earmark-plus me-2"></i>Đề xuất xem xét thành viên</h2>
+      <h2 class="h6 fw-bold mb-3">{% nhip_icon "add" "md" "me-2" %}Đề xuất xem xét thành viên</h2>
       <form method="post" class="vstack gap-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="propose_case">
         <select name="target_user_id" class="form-select form-select-sm" required>
           <option value="">-- Chọn thành viên --</option>
-          {% for cm in eligible_targets %}<option value="{{ cm.user.id }}">{{ cm.member_code }} — {{ cm.user.public_name }}</option>{% endfor %}
+          {% for cm in eligible_targets %}<option value="{{ cm.user.id }}">{{ cm.member_code }} · {{ cm.user.public_name }}</option>{% endfor %}
         </select>
         <select name="department_id" class="form-select form-select-sm">
           {% if can_adjudicate %}<option value="">Cấp CLB</option>{% endif %}
@@ -79,7 +79,7 @@
   <div class="col-lg-7">
     {% if managed_cases %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-folder2-open me-2"></i>Hồ sơ cảnh báo trong phạm vi ({{ managed_cases|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">{% nhip_icon "folder" "md" "me-2" %}Hồ sơ cảnh báo trong phạm vi ({{ managed_cases|length }})</h2>
       {% for c in managed_cases %}
       <div class="border rounded-3 p-3 mb-2 small">
         <div class="d-flex flex-wrap justify-content-between gap-2 mb-1">
@@ -106,7 +106,7 @@
 
     {% if managed_appeals %}
     <div class="kmg-card p-4">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-bank me-2"></i>Đơn khiếu nại cần thụ lý ({{ managed_appeals|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">{% nhip_icon "bank" "md" "me-2" %}Đơn khiếu nại cần thụ lý ({{ managed_appeals|length }})</h2>
       {% for ap in managed_appeals %}
       <div class="border rounded-3 p-3 mb-2 small">
         <div class="d-flex flex-wrap justify-content-between gap-2 mb-1">
@@ -119,7 +119,7 @@
         {% if ap.decision_note %}<div class="mt-1">Kết luận ({{ ap.decided_by.public_name }}): {{ ap.decision_note }}</div>{% endif %}
         {% if can_adjudicate and ap.status != 'UPHELD' and ap.status != 'OVERTURNED' %}
           {% if ap.original_actor_id == user.id or ap.appellant_id == user.id %}
-            <div class="text-warning-emphasis mt-2"><i class="bi bi-shield-lock"></i> Bạn là người ra quyết định ban đầu / người gửi đơn nên không được phán quyết đơn này.</div>
+            <div class="text-warning-emphasis mt-2">{% nhip_icon "security" "md" %} Bạn là người ra quyết định ban đầu / người gửi đơn nên không được phán quyết đơn này.</div>
           {% else %}
           <form method="post" class="row g-1 mt-2">
             {% csrf_token %}

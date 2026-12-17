@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Phân tích Vận hành &amp; Báo cáo Tổng hợp — KMG{% endblock %}
+{% block title %}Phân tích Vận hành &amp; Báo cáo Tổng hợp · KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2"><i class="bi bi-bar-chart-fill"></i> Phân tích Vận hành &amp; Báo cáo</span>
+    <span class="kmg-kicker mb-2">{% nhip_icon "chart" "md" %} Phân tích Vận hành &amp; Báo cáo</span>
     <h1 class="h3 fw-bold mb-1">Trung tâm Phân tích &amp; Báo cáo Hoạt động</h1>
     <p class="text-body-secondary mb-0 small">Theo dõi tiến độ, tỉ lệ chuyên cần, hoàn thành nhiệm vụ &amp; tài chính toàn CLB hoặc theo từng Ban.</p>
   </div>
@@ -39,7 +39,7 @@
 {% endif %}
 
 {% if is_advisor %}
-<div class="alert alert-info small border-0 shadow-sm">{% kmg_icon "shield" "sm" "me-1" %}Chế độ Cố vấn (chỉ đọc) — thông tin liên hệ cá nhân được tự động ẩn.</div>
+<div class="alert alert-info small border-0 shadow-sm">{% kmg_icon "shield" "sm" "me-1" %}Chế độ Cố vấn (chỉ đọc) · thông tin liên hệ cá nhân được tự động ẩn.</div>
 {% endif %}
 
 <!-- Bộ lọc Ban -->

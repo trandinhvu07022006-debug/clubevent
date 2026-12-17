@@ -33,33 +33,24 @@
   --nh-shadow: 0 12px 32px #0002;
 }
 
-.kmg-icon.nhip-icon {
-  fill: var(--nh-paint, #83d8ff);
-  stroke: #202b49;
-  stroke-width: 2.35;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.nhip-icon { --nh-paint: var(--nh-light); }
+.nhip-icon.kmg-icon-md { inline-size: 20px; block-size: 20px; }
+[data-bs-theme="dark"] .nhip-icon, [data-nhip-theme="dark"] .nhip-icon {
+  --nh-paint: var(--nh-dark);
+  filter: drop-shadow(0 0 .8px #fff4da);
 }
+[data-nhip-theme="light"] .nhip-icon { --nh-paint: var(--nh-light); filter: none; }
+:is(.btn-primary, .nhip-gold, .kmg-hero) .nhip-icon { filter: drop-shadow(0 0 .75px #fff4da); }
+.nhip-app #sidebarCollapseBtn { width: 44px; height: 44px; }
+.nhip-app .app-menu-nav summary .nhip-icon, .nhip-app .app-menu-home .nhip-icon { width: 24px; height: 24px; }
 .nhip-icon [data-part] { transform-box: fill-box; transform-origin: center; }
 .nhip-icon :is([data-part="bell"], [data-part="cover"], [data-part="corner"]) { transform-origin: center top; }
 .nhip-icon [data-part="beam-left"], .nhip-icon [data-part="beam-right"] { transform-origin: center top; }
-.nhip-icon[data-nhip-icon="menu"] { stroke-width: 3.8; }
-.nhip-icon[data-nhip-icon="x"] { stroke: #b54766; stroke-width: 4.5; }
-.nhip-icon [data-part="moon"], [data-nhip-icon="heart"] [data-part="rays"], [data-nhip-icon="award"] [data-part="stars"] { opacity: 0; }
-:is([data-bs-theme="dark"], [data-theme="dark"]) .nhip-icon[data-nhip-icon="sun"] [data-part="moon"] { opacity: 1; }
-:is([data-bs-theme="dark"], [data-theme="dark"]) .nhip-icon[data-nhip-icon="sun"] [data-part="sun"] { opacity: 0; }
-[data-nhip-theme="light"] .nhip-icon[data-nhip-icon="sun"] [data-part="moon"] { opacity: 0; }
-[data-nhip-theme="light"] .nhip-icon[data-nhip-icon="sun"] [data-part="sun"] { opacity: 1; }
-[data-nhip-theme="dark"] .nhip-icon[data-nhip-icon="sun"] [data-part="moon"] { opacity: 1; }
-[data-nhip-theme="dark"] .nhip-icon[data-nhip-icon="sun"] [data-part="sun"] { opacity: 0; }
+[data-nhip-icon="heart"] [data-part="rays"], [data-nhip-icon="award"] [data-part="stars"] { opacity: 0; }
+[data-reaction-id][aria-pressed="false"] [data-part="heart"] { fill: #fff4d6; }
 .nhip-icon [data-part="mute"], .nhip-icon [data-part="shine"] { opacity: 0; }
 :root:not([data-nhip-sound="on"]) .nhip-icon[data-nhip-icon="volume"] [data-part="mute"] { opacity: 1; }
 :root:not([data-nhip-sound="on"]) .nhip-icon[data-nhip-icon="volume"] :is([data-part="wave-one"], [data-part="wave-two"]) { opacity: 0; }
-:is([aria-pressed="true"], .is-liked) .nhip-icon[data-nhip-icon="heart"] [data-part="heart"] { fill: #ff897d; }
-:is([data-bs-theme="dark"], [data-theme="dark"], [data-nhip-theme="dark"]) .nhip-icon {
-  filter: drop-shadow(0 0 .65px #fff4da);
-}
-[data-nhip-theme="light"] .nhip-icon { filter: none; }
 .nhip-icon.kmg-icon-quick { inline-size: 46px; block-size: 46px; }
 
 .nhip-banner {
@@ -289,9 +280,9 @@
 .nhip-result-ray { position: absolute; inline-size: 2px; block-size: 6px; border-radius: 2px; background: var(--nh-gold); }
 .nhip-close { min-width: 44px; min-height: 44px; }
 .nhip-app .btn-close.nhip-dismiss { display: inline-grid; place-items: center; box-sizing: border-box; width: 44px; height: 44px; padding: 0; background-image: none; filter: none; }
-:is([data-nhip-expanded="true"], [aria-expanded="true"]) > .nhip-icon[data-nhip-icon="menu"] [data-part="top"] { transform: translateY(11px) rotate(45deg); }
+:is([data-nhip-expanded="true"], [aria-expanded="true"]) > .nhip-icon[data-nhip-icon="menu"] [data-part="top"] { transform: translateY(13px) rotate(45deg); }
 :is([data-nhip-expanded="true"], [aria-expanded="true"]) > .nhip-icon[data-nhip-icon="menu"] [data-part="middle"] { opacity: 0; }
-:is([data-nhip-expanded="true"], [aria-expanded="true"]) > .nhip-icon[data-nhip-icon="menu"] [data-part="bottom"] { transform: translateY(-11px) rotate(-45deg); }
+:is([data-nhip-expanded="true"], [aria-expanded="true"]) > .nhip-icon[data-nhip-icon="menu"] [data-part="bottom"] { transform: translateY(-13px) rotate(-45deg); }
 .nhip-chat-state:not(:has([data-state="busy"])) [data-nhip-icon="loading"] { display: none; }
 @media (forced-colors: active) {
   .nhip-app :is(.nhip-card, .nhip-banner, .app-action, .nhip-effect) {
@@ -337,3 +328,7 @@ html[data-theme]:not(.nhip-app) {
     --nh-accent: #a6b7ff; --nh-primary: #4c64bb; --nh-selected: #263e5b;
   }
 }
+
+.nhip-app .page-link { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
+.nhip-app .pagination { row-gap: 4px; }
+.nhip-icon [data-part="groove"] { transform-box: view-box; transform-origin: center; }

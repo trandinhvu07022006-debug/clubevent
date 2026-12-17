@@ -877,7 +877,7 @@ def discipline_center(request):
             "appeal_decision_choices": [
                 (AppealStatus.UNDER_REVIEW, "Tiếp nhận thụ lý độc lập"),
                 (AppealStatus.UPHELD, "Giữ nguyên quyết định ban đầu"),
-                (AppealStatus.OVERTURNED, "Chấp nhận khiếu nại — Khôi phục / Huỷ quyết định cũ"),
+                (AppealStatus.OVERTURNED, "Chấp nhận khiếu nại và khôi phục hoặc hủy quyết định cũ"),
             ],
         },
     )

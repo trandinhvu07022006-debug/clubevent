@@ -31,7 +31,7 @@
   let ready = false, detection = null, mapping = null, revision = 0, busy = false;
   let suggestion = label.suggestion || null, direction = null, appliedSuggestion = null;
 
-  const fmt = (pair, digits = 3) => pair ? pair.map(value => value.toFixed(digits)).join(", ") : "—";
+  const fmt = (pair, digits = 3) => pair ? pair.map(value => value.toFixed(digits)).join(", ") : "Chưa có";
   const pixel = ([x, y], target) => [x * target.width, y * target.height];
   function path(ctx, points, color) {
     if (points.length < 2) return;
@@ -235,10 +235,10 @@
     function display(result) {
       el("research-output").hidden = false;
       const hand = detection || {};
-      el("research-detection").textContent = result.model_version + " · " + (hand.hand_count ?? "—") +
-        " bàn tay · " + (hand.valid_landmarks ?? "—") + " mốc hợp lệ";
+      el("research-detection").textContent = result.model_version + " · " + (hand.hand_count ?? "Chưa có") +
+        " bàn tay · " + (hand.valid_landmarks ?? "Chưa có") + " mốc hợp lệ";
       const verdict = result.verdict;
-      const cellsText = cells => cells.map(([string, fret]) => string + "/" + fret).join(", ") || "—";
+      const cellsText = cells => cells.map(([string, fret]) => string + "/" + fret).join(", ") || "Chưa có";
       const statusNames = {position_match: "Vị trí khớp mẫu", position_difference: "Vị trí khác mẫu",
         insufficient_evidence: "Chưa đủ bằng chứng"};
       el("research-verdict").textContent = verdict
@@ -263,9 +263,9 @@
         const cell = trace.cell;
         const row = document.createElement("tr");
         const distance = trace.string_distances.length ? Math.min(...trace.string_distances) : null;
-        const nearest = distance === null ? "—" : (6 - trace.string_distances.indexOf(distance)) +
+        const nearest = distance === null ? "Chưa có" : (6 - trace.string_distances.indexOf(distance)) +
           " · " + (100 * distance).toFixed(1) + "%";
-        for (const value of [trace.finger, trace.image_xy && ready ? fmt(pixel(trace.image_xy, frame), 1) : "—",
+        for (const value of [trace.finger, trace.image_xy && ready ? fmt(pixel(trace.image_xy, frame), 1) : "Chưa có",
           fmt(trace.image_xy), fmt(trace.board_uv), nearest, cell ? "Dây " + cell[0] + " / ngăn " + cell[1] : labels[trace.reason]]) {
           const td = document.createElement("td"); td.textContent = value; row.append(td);
         }

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}{{ club_event.event.name }} — Sự kiện CLB{% endblock %}
+{% block title %}{{ club_event.event.name }} · Sự kiện CLB{% endblock %}
 
 {% block content %}
 <div class="mb-3"><a href="{% url 'operations:event_hub' %}" class="text-decoration-none small">{% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Trung tâm Sự kiện</a></div>
@@ -117,7 +117,7 @@
                   <button name="decision" value="exempt" class="btn btn-sm btn-outline-success">Có phép</button>
                   <button name="decision" value="unexcused" class="btn btn-sm btn-outline-danger">Không phép</button>
                 </form>
-                {% else %}<span class="small text-body-secondary">—</span>{% endif %}
+                {% else %}<span class="small text-body-secondary">Chưa có</span>{% endif %}
               </td>
               <td>
                 {% if a.rsvp_status == 'EXEMPT_SUSPENDED' %}

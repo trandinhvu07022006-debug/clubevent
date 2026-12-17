@@ -26,7 +26,7 @@
     <div class="col-md-6 col-xl-4">
       <a href="{{ d.get_absolute_url }}" class="dept-card {% if d.is_mine %}mine{% endif %}">
         <div class="d-flex align-items-center gap-3">
-          <span class="dept-icon lg"><i class="bi {{ d.icon }}"></i></span>
+          <span class="dept-icon lg">{% kmg_icon d.icon "md" %}</span>
           <div class="min-w-0">
             <div class="fw-bold fs-5 text-truncate">{{ d.name }}</div>
             <div class="small text-body-secondary">

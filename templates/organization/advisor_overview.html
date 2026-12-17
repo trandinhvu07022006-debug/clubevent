@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Cổng Giám sát Tổng quan CLB (Chỉ đọc) — CLB Âm nhạc KMG{% endblock %}
+{% block title %}Cổng Giám sát Tổng quan CLB (Chỉ đọc). CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2"><i class="bi bi-eye-fill"></i> Cổng Giám sát Độc lập</span>
+    <span class="kmg-kicker mb-2">{% nhip_icon "eye" "md" %} Cổng Giám sát Độc lập</span>
     <h1 class="h3 fw-bold mb-1">Giám sát Hoạt động &amp; Tổ chức CLB KMG</h1>
     <p class="text-body-secondary mb-0">
       Không gian tổng hợp minh bạch dành cho Cố vấn và Ban Chủ nhiệm.
@@ -139,7 +139,7 @@
 {% if advisor_recognitions %}
 <div class="kmg-card p-4 mb-4">
   <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="h5 fw-bold mb-0"><i class="bi bi-trophy me-2"></i>Thành viên Tiêu biểu &amp; Vinh danh Gần đây (Read-Only)</h2>
+    <h2 class="h5 fw-bold mb-0">{% nhip_icon "award" "md" "me-2" %}Thành viên Tiêu biểu &amp; Vinh danh Gần đây (Read-Only)</h2>
     <a href="{% url 'evaluations:analytics' %}" class="small text-decoration-none">Mở Trung tâm Phân tích &rarr;</a>
   </div>
   <div class="row g-3">
@@ -180,7 +180,7 @@
 
 <div class="kmg-card p-4 mb-4">
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
-    <h2 class="h5 fw-bold mb-0"><i class="bi bi-bar-chart-line me-2"></i>Tiến độ công việc tổng hợp theo Ban</h2>
+    <h2 class="h5 fw-bold mb-0">{% nhip_icon "chart" "md" "me-2" %}Tiến độ công việc tổng hợp theo Ban</h2>
     <span class="badge text-bg-warning">Hồ sơ cảnh báo đang mở: {{ stats.flagged_cases }}</span>
   </div>
   <div class="table-responsive">
@@ -202,7 +202,7 @@
 
 <!-- Sổ cái biến động nhân sự toàn CLB -->
 <div class="kmg-card p-4 mb-4">
-  <h2 class="h5 fw-bold mb-3"><i class="bi bi-clock-history me-2"></i>Nhật ký Biến động Tổ chức &amp; Vòng đời Thành viên</h2>
+  <h2 class="h5 fw-bold mb-3">{% nhip_icon "history" "md" "me-2" %}Nhật ký Biến động Tổ chức &amp; Vòng đời Thành viên</h2>
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">
       <thead>
@@ -240,7 +240,7 @@
 
 {# Nhật ký điều hành đã tự động che PII #}
 <div class="kmg-card p-4 mb-4">
-  <h2 class="h5 fw-bold mb-1"><i class="bi bi-incognito me-2"></i>Nhật ký Điều hành (đã ẩn thông tin liên hệ cá nhân)</h2>
+  <h2 class="h5 fw-bold mb-1">{% nhip_icon "security" "md" "me-2" %}Nhật ký Điều hành (đã ẩn thông tin liên hệ cá nhân)</h2>
   <p class="small text-body-secondary mb-3">Email và số điện thoại trong nhật ký được tự động che trước khi hiển thị cho cấp giám sát.</p>
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">
@@ -264,7 +264,7 @@
 
 <!-- Chính sách vận hành -->
 <div class="kmg-card p-4">
-  <h2 class="h5 fw-bold mb-3"><i class="bi bi-journal-check me-2"></i>Chính sách CLB Đang Hiệu lực</h2>
+  <h2 class="h5 fw-bold mb-3">{% nhip_icon "check" "md" "me-2" %}Chính sách CLB Đang Hiệu lực</h2>
   <div class="row g-3">
     {% for pol in policies %}
     <div class="col-md-6">

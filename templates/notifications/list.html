@@ -16,7 +16,7 @@
     {% if unread_count %}
       <form method="post" action="{% url 'notifications:read_all' %}">
         {% csrf_token %}
-        <button class="btn btn-outline-secondary btn-sm"><i class="bi bi-check2-all"></i> Đánh dấu đã đọc hết</button>
+        <button class="btn btn-outline-secondary btn-sm">{% nhip_icon "approve" "md" %} Đánh dấu đã đọc hết</button>
       </form>
     {% endif %}
   </div>
@@ -27,7 +27,7 @@
     <form method="post" action="{% url 'notifications:open' n.pk %}">
       {% csrf_token %}
       <button class="bell-item {% if not n.is_read %}is-unread{% endif %}">
-        <i class="bi {{ n.icon }} bell-item-icon fs-5"></i>
+        {% kmg_icon n.icon "md" "bell-item-icon" %}
         <span class="bell-item-body flex-grow-1">
           <span class="bell-item-title">{{ n.title }}</span>
           <span class="small text-body-secondary">{{ n.message }}</span>

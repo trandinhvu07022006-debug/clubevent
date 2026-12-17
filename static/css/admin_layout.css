@@ -51,3 +51,34 @@ body:not(.login, .popup) :is(#header, #content) {
     gap: 1.5rem;
   }
 }
+#container :is(.viewlink, .inlineviewlink) { background-image: var(--admin-eye); }
+#container .hidelink { background-image: var(--admin-hide); }
+#container .addlink { background-image: var(--admin-add); }
+#container :is(.changelink, .inlinechangelink) { background-image: var(--admin-edit); }
+#container .deletelink { background-image: var(--admin-delete); }
+#container .object-tools a.viewsitelink { background-image: var(--admin-arrow-right); }
+#container :is(.viewlink, .inlineviewlink, .hidelink, .addlink, .changelink, .inlinechangelink, .deletelink) {
+  background-size: 18px 18px;
+  background-position: left center;
+  padding-inline-start: 22px;
+}
+#container .messagelist .success { background-image: var(--admin-approve); }
+#container .messagelist .warning { background-image: var(--admin-error); }
+#container .messagelist .error { background-image: var(--admin-reject); }
+#container .messagelist li { background-size: 18px 18px; }
+#container img[src$="/search.svg"] { content: var(--admin-search); }
+#container img[src$="/icon-changelink.svg"] { content: var(--admin-edit); }
+#container img[src$="/icon-addlink.svg"] { content: var(--admin-add); }
+#container img[src$="/icon-deletelink.svg"] { content: var(--admin-delete); }
+#container img[src$="/icon-viewlink.svg"] { content: var(--admin-eye); }
+#container img[src$="/icon-no.svg"] { content: var(--admin-reject); }
+#container img[src$="/icon-yes.svg"] { content: var(--admin-approve); }
+#container img[src$="/icon-unknown.svg"] { content: var(--admin-info); }
+#container .datetimeshortcuts .date-icon { background-image: var(--admin-calendar); }
+#container .datetimeshortcuts .clock-icon { background-image: var(--admin-clock); }
+#container .datetimeshortcuts :is(.clock-icon, .date-icon) { background-position: center; }
+#container .theme-toggle use { display: none; }
+#container .theme-toggle svg { width: 22px; height: 22px; background-size: contain; }
+#container .theme-icon-when-auto { background-image: var(--admin-sliders); }
+#container .theme-icon-when-light { background-image: var(--admin-sun); }
+#container .theme-icon-when-dark { background-image: var(--admin-moon); }

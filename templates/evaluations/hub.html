@@ -1,19 +1,19 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Đánh giá 7 Tiêu chí &amp; Vinh danh — KMG{% endblock %}
+{% block title %}Đánh giá 7 Tiêu chí &amp; Vinh danh · KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2"><i class="bi bi-clipboard2-pulse"></i> Phase 5 · Chỉ thị 3.3 Nhà tài trợ</span>
+    <span class="kmg-kicker mb-2">{% nhip_icon "chart" "md" %} Phase 5 · Chỉ thị 3.3 Nhà tài trợ</span>
     <h1 class="h3 fw-bold mb-1">Đánh giá Phát triển &amp; Vinh danh</h1>
     <p class="text-body-secondary mb-0 small">7 Tiêu chí phát triển cá nhân · Tách biệt hoàn toàn với Kỷ luật · Vinh danh định tính không dùng leaderboard điểm số.</p>
   </div>
-  <a href="{% url 'evaluations:analytics' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-bar-chart-line me-1"></i>Trung tâm Phân tích &amp; Báo cáo</a>
+  <a href="{% url 'evaluations:analytics' %}" class="btn btn-outline-primary btn-sm">{% nhip_icon "chart" "md" "me-1" %}Trung tâm Phân tích &amp; Báo cáo</a>
 </div>
 
 {% if is_advisor %}
-<div class="alert alert-info small border-0 shadow-sm">{% kmg_icon "shield" "sm" "me-1" %}Chế độ Cố vấn (chỉ đọc) — chỉ xem tổng hợp tại Cổng Giám sát &amp; Phân tích, không can thiệp phiếu đánh giá cá nhân.</div>
+<div class="alert alert-info small border-0 shadow-sm">{% kmg_icon "shield" "sm" "me-1" %}Chế độ Cố vấn (chỉ đọc) · chỉ xem tổng hợp tại Cổng Giám sát &amp; Phân tích, không can thiệp phiếu đánh giá cá nhân.</div>
 {% endif %}
 
 <!-- Phiếu đánh giá của cá nhân -->
@@ -55,7 +55,7 @@
     <span class="small fw-semibold">Soạn phiếu mới cho:</span>
     {% for dm in managed_members %}
       <a href="{% url 'evaluations:draft_new' %}?member_id={{ dm.user.id }}&amp;dept_id={{ dm.department.id }}" class="btn btn-sm btn-outline-secondary">
-        <i class="bi bi-pencil-square me-1"></i>{{ dm.user.public_name }} ({{ dm.department.name }})
+        {% nhip_icon "edit" "md" "me-1" %}{{ dm.user.public_name }} ({{ dm.department.name }})
       </a>
     {% endfor %}
   </div>
@@ -70,7 +70,7 @@
           <td><strong>{{ ev.member.public_name }}</strong> <small class="text-body-secondary">(@{{ ev.member.username }})</small></td>
           <td class="small">{{ ev.department.name }}</td>
           <td>{% if ev.status == 'CONFIRMED' %}<span class="badge text-bg-success">Đã chốt</span>{% else %}<span class="badge text-bg-warning">Bản nháp</span>{% endif %}</td>
-          <td class="small">{{ ev.get_overall_rating_display|default:"—" }}</td>
+          <td class="small">{{ ev.get_overall_rating_display|default:"Chưa có" }}</td>
           <td><a href="{% url 'evaluations:detail' ev.pk %}" class="btn btn-sm btn-primary py-0">Mở phiếu</a></td>
         </tr>
         {% empty %}
@@ -85,9 +85,9 @@
 <!-- Vinh danh thành viên (Tách biệt khỏi điểm số) -->
 <div class="kmg-card p-4">
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
-    <h2 class="h5 fw-bold mb-0"><i class="bi bi-trophy me-2"></i>Bảng Vinh danh Thành viên Tiêu biểu</h2>
+    <h2 class="h5 fw-bold mb-0">{% nhip_icon "award" "md" "me-2" %}Bảng Vinh danh Thành viên Tiêu biểu</h2>
     {% if not is_advisor %}
-    <button class="btn btn-sm btn-outline-warning" data-bs-toggle="collapse" data-bs-target="#nominateBox"><i class="bi bi-star me-1"></i>Đề cử Vinh danh</button>
+    <button class="btn btn-sm btn-outline-warning" data-bs-toggle="collapse" data-bs-target="#nominateBox">{% nhip_icon "star" "md" "me-1" %}Đề cử Vinh danh</button>
     {% endif %}
   </div>
 
@@ -114,7 +114,7 @@
         <div class="col-md-4">
           <label class="form-label small fw-semibold">Ban</label>
           <select name="department_id" class="form-select form-select-sm">
-            <option value="">— Cấp CLB —</option>
+            <option value="">Cấp CLB</option>
             {% for d in review_depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
           </select>
         </div>
@@ -132,7 +132,7 @@
         <div class="border rounded-3 p-3 h-100 d-flex flex-column justify-content-between">
           <div>
             <div class="d-flex justify-content-between mb-2">
-              <span class="badge text-bg-warning text-dark"><i class="bi bi-award-fill me-1"></i>{{ r.get_scope_display }}</span>
+              <span class="badge text-bg-warning text-dark">{% nhip_icon "award" "md" "me-1" %}{{ r.get_scope_display }}</span>
               {% if r.status == 'VERIFIED' %}<span class="badge text-bg-success">Đã xác nhận</span>{% else %}<span class="badge text-bg-secondary">{{ r.get_status_display }}</span>{% endif %}
             </div>
             <div class="fw-bold">{{ r.title }}</div>

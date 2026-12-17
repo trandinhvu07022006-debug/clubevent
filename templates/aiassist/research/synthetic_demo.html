@@ -1,7 +1,7 @@
 {% extends "aiassist/research/base.html" %}
 {% block research_content %}
 <div class="research-demo">
-  <p class="research-scope">Dữ liệu tổng hợp — phục vụ kiểm thử thuật toán, không đại diện cho độ chính xác trên guitar thật.</p>
+  <p class="research-scope">Dữ liệu tổng hợp · phục vụ kiểm thử thuật toán, không đại diện cho độ chính xác trên guitar thật.</p>
   {% if not kit %}
     <p class="demo-panel">Chưa có bộ kit hợp lệ trong cấu hình Research Lab.</p>
   {% else %}
@@ -29,7 +29,7 @@
           </section>
           <section aria-labelledby="synthetic-audio-result">
             <h3 id="synthetic-audio-result">Audio</h3>
-            <p class="mb-1">{{ report.audio.status }} · {{ report.audio.counts.PASS|default_if_none:"—" }} đạt, {{ report.audio.counts.FAIL|default_if_none:"—" }} lỗi</p>
+            <p class="mb-1">{{ report.audio.status }} · {{ report.audio.counts.PASS|default_if_none:"Chưa có" }} đạt, {{ report.audio.counts.FAIL|default_if_none:"Chưa có" }} lỗi</p>
             <p class="small mb-0 text-body-secondary">Tám ca đa âm dùng để thăm dò.</p>
           </section>
           <section aria-labelledby="synthetic-sql-result">
@@ -67,8 +67,8 @@
               <caption>Độ trễ P95 của từng phương pháp</caption>
               <thead><tr><th scope="col">Nhóm</th><th scope="col">P95 (ms)</th></tr></thead>
               <tbody>
-                {% for method, stage in report.geometry.methods.items %}<tr><th scope="row">{{ method }}</th><td>{{ stage.latency.p95_ms|default_if_none:"—" }}</td></tr>{% endfor %}
-                <tr><th scope="row">Audio</th><td>{{ report.audio.latency.p95_ms|default_if_none:"—" }}</td></tr>
+                {% for method, stage in report.geometry.methods.items %}<tr><th scope="row">{{ method }}</th><td>{{ stage.latency.p95_ms|default_if_none:"Chưa có" }}</td></tr>{% endfor %}
+                <tr><th scope="row">Audio</th><td>{{ report.audio.latency.p95_ms|default_if_none:"Chưa có" }}</td></tr>
               </tbody>
             </table>
           </div>
@@ -102,7 +102,7 @@
             <table class="table table-sm mb-0">
               <thead><tr><th scope="col">Phương pháp</th><th scope="col">Kết quả</th><th scope="col">Kỳ vọng</th><th scope="col">Trạng thái</th></tr></thead>
               <tbody>{% for row in report.geometry.samples %}{% if row.sample_key == selected.sample_key %}
-                <tr><th scope="row">{{ row.method }}</th><td>{{ row.grade }}</td><td>{{ row.expected_status }}</td><td>{{ row.actual.status|default:"—" }}</td></tr>
+                <tr><th scope="row">{{ row.method }}</th><td>{{ row.grade }}</td><td>{{ row.expected_status }}</td><td>{{ row.actual.status|default:"Chưa có" }}</td></tr>
               {% endif %}{% endfor %}</tbody>
             </table>
           </div>

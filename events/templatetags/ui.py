@@ -3,13 +3,15 @@ Các filter dùng chung cho giao diện.
 
 Đặt trong app events nhưng dùng được ở mọi template, chỉ cần {% load ui %}.
 """
+from urllib.parse import quote
+
 from django import template
 from django.utils.html import escape, format_html
 from django.utils.safestring import mark_safe
 
 from core import once
-from core.icons import KMG_SOFT_ICONS, resolve_icon_key
-from core.nhip_icons import NHIP_ALIASES, NHIP_ICONS
+from core.icons import resolve_icon_key
+from core.nhip_icons import MASCOT, NHIP_ALIASES, NHIP_ICONS
 
 register = template.Library()
 
@@ -18,41 +20,37 @@ _ICON_SIZES = {"sm", "md", "lg", "xl"}
 
 @register.simple_tag
 def nhip_icon(name: str, size: str = "md", css_class: str = "", label: str = ""):
-    spec = NHIP_ICONS[name]
+    mascot = name == "mascot"
+    spec = NHIP_ICONS["record" if mascot else name]
     size = size if size in _ICON_SIZES or size == "quick" else "md"
-    attrs = format_html('role="img" aria-label="{}"', label) if label else mark_safe('aria-hidden="true"')
+    attrs = format_html('role="img" aria-label="{}"', escape(label)) if label else mark_safe('aria-hidden="true"')
     return format_html(
         '<svg class="kmg-icon kmg-icon-{} nhip-icon {}" viewBox="0 0 48 48" '
         'data-nhip-icon="{}" data-nhip-trigger="{}" data-nhip-duration="{}" data-nhip-cue="{}" '
-        'style="--nh-paint:{}" stroke="#202b49" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" {}>{}</svg>',
-        size, css_class, name, spec.trigger, spec.duration, spec.cue, spec.accent, attrs, mark_safe(spec.art),
+        'style="--nh-light:{};--nh-dark:{}" stroke="#202b49" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" {}>{}</svg>',
+        size, escape(css_class), name, spec.trigger, spec.duration, spec.cue, spec.accent, spec.dark, attrs, mark_safe(MASCOT if mascot else spec.art),
     )
 
 
 @register.simple_tag
 def kmg_icon(name: str, size: str = "md", css_class: str = "", label: str = ""):
-    """Render a Nhịp icon, or the existing utility icon for other functions."""
-    key = name if name in NHIP_ICONS else resolve_icon_key(name)
-    nhip_key = NHIP_ALIASES.get(key, key)
-    if nhip_key in NHIP_ICONS:
-        return nhip_icon(nhip_key, size, css_class, label)
-    spec = KMG_SOFT_ICONS[key]
-    size_key = size if size in _ICON_SIZES else "md"
-    classes = f"kmg-icon kmg-icon-{size_key}"
-    if css_class:
-        classes = f"{classes} {escape(str(css_class).strip())}"
-    if label:
-        return format_html(
-            '<svg class="{}" viewBox="0 0 24 24" role="img" aria-label="{}">{}</svg>',
-            mark_safe(classes),
-            escape(str(label)),
-            mark_safe(spec.svg_inner),
-        )
-    return format_html(
-        '<svg class="{}" viewBox="0 0 24 24" aria-hidden="true">{}</svg>',
-        mark_safe(classes),
-        mark_safe(spec.svg_inner),
-    )
+    """Resolve legacy template names and category identifiers from the database."""
+    key = str(name or "").removeprefix("bi-")
+    key = NHIP_ALIASES.get(key, key)
+    if key not in NHIP_ICONS:
+        legacy = resolve_icon_key(name)
+        key = NHIP_ALIASES.get(legacy, legacy)
+    return nhip_icon(key if key in NHIP_ICONS else "info", size, css_class, label)
+
+
+@register.simple_tag
+def nhip_background(name, theme):
+    """Use the same drawings in admin controls implemented as CSS backgrounds."""
+    icon = NHIP_ICONS[name]
+    color = icon.dark if theme == "dark" else icon.accent
+    body = icon.art.replace("var(--nh-paint)", color)
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">{body}</svg>'
+    return "data:image/svg+xml," + quote(svg, safe="")
 
 
 @register.simple_tag

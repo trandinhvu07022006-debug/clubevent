@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static ui %}
-{% block title %}Hệ thống Thiết kế &amp; So sánh Icon — KMG Platform{% endblock %}
+{% block title %}Hệ thống Thiết kế &amp; So sánh Icon · KMG Platform{% endblock %}
 
 {% block content %}
 <header class="page-header d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
@@ -9,7 +9,7 @@
     <h1 class="h2 fw-bold mb-1">Hệ thống Thiết kế KMG &amp; Đối chiếu Biểu tượng</h1>
     <p class="text-body-secondary mb-0 prose">
       Trang nội bộ giúp Ban Chủ nhiệm và Chủ dự án kiểm tra đồng bộ Light/Dark Mode, hệ thống màu sắc thương hiệu,
-      mẫu thẻ tinh giản và so sánh trực tiếp giữa Bootstrap Icons hiện tại với <strong>KMG Soft Icons 1.0</strong> trước khi áp dụng toàn hệ thống.
+      mẫu thẻ và các khóa biểu tượng đã chuyển sang KMG Nhịp V3.
     </p>
   </div>
   <div class="d-flex flex-wrap gap-2 align-items-center">
@@ -34,42 +34,42 @@
       <div class="kmg-card p-3 h-100">
         <div class="rounded-3 mb-2 border" style="height: 54px; background: var(--brand);"></div>
         <div class="fw-bold small">Thương hiệu (--brand)</div>
-        <div class="small text-body-secondary">Sáng: #34477d<br>Tối: #5068c0</div>
+        <div class="small text-body-secondary">Sáng: #34477d<br>Tối: #4c64bb</div>
       </div>
     </div>
     <div class="col-6 col-md-4 col-lg-2">
       <div class="kmg-card p-3 h-100">
         <div class="rounded-3 mb-2 border" style="height: 54px; background: var(--accent);"></div>
         <div class="fw-bold small">Điểm nhấn (--accent)</div>
-        <div class="small text-body-secondary">Sáng: #a87d26<br>Tối: #d9a441</div>
+        <div class="small text-body-secondary">Sáng: #92691f<br>Tối: #d5ae6e</div>
       </div>
     </div>
     <div class="col-6 col-md-4 col-lg-2">
       <div class="kmg-card p-3 h-100">
         <div class="rounded-3 mb-2 border" style="height: 54px; background: var(--app-bg);"></div>
         <div class="fw-bold small">Nền trang (--app-bg)</div>
-        <div class="small text-body-secondary">Sáng: #f0f2f5<br>Tối: #18191a</div>
+        <div class="small text-body-secondary">Sáng: #f3f4f6<br>Tối: #101216</div>
       </div>
     </div>
     <div class="col-6 col-md-4 col-lg-2">
       <div class="kmg-card p-3 h-100">
         <div class="rounded-3 mb-2 border" style="height: 54px; background: var(--app-surface);"></div>
         <div class="fw-bold small">Bề mặt thẻ</div>
-        <div class="small text-body-secondary">Sáng: #ffffff<br>Tối: #242526</div>
+        <div class="small text-body-secondary">Sáng: #ffffff<br>Tối: #191c23</div>
       </div>
     </div>
     <div class="col-6 col-md-4 col-lg-2">
       <div class="kmg-card p-3 h-100">
         <div class="rounded-3 mb-2 border" style="height: 54px; background: var(--app-surface-2);"></div>
         <div class="fw-bold small">Bề mặt phụ</div>
-        <div class="small text-body-secondary">Sáng: #f5f6f8<br>Tối: #3a3b3c</div>
+        <div class="small text-body-secondary">Sáng: #eaedf3<br>Tối: #222630</div>
       </div>
     </div>
     <div class="col-6 col-md-4 col-lg-2">
       <div class="kmg-card p-3 h-100">
         <div class="rounded-3 mb-2 border" style="height: 54px; background: var(--app-header-bg);"></div>
         <div class="fw-bold small">Xanh đậm KMG</div>
-        <div class="small text-body-secondary">Sáng: #1c2440<br>Tối: #171d30</div>
+        <div class="small text-body-secondary">Sáng: #283269<br>Tối: #283269</div>
       </div>
     </div>
   </div>
@@ -79,9 +79,9 @@
 <section class="mb-5" aria-labelledby="ds-icons-heading">
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <div>
-      <h2 id="ds-icons-heading" class="h4 fw-bold mb-1">2. Đối chiếu Biểu tượng: Bootstrap Icons (Cũ) vs KMG Soft Icons 1.0</h2>
+      <h2 id="ds-icons-heading" class="h4 fw-bold mb-1">2. Biểu tượng KMG Nhịp V3</h2>
       <p class="small text-body-secondary mb-0">
-        Nét vẽ đồng nhất <code>1.65px</code>, bo tròn đầu/góc (<code>round</code>), khung chuẩn <code>24x24</code> và tự động ăn theo <code>currentColor</code> ở cả Sáng/Tối.
+        Biểu tượng SVG dùng khung 48 × 48 và có bảng màu riêng cho nền sáng và tối.
       </p>
     </div>
     <span class="badge bg-body-secondary text-body border">Tổng {{ icon_count }} biểu tượng chuẩn hoá</span>
@@ -96,8 +96,8 @@
           <tr>
             <th style="width: 18%;">Mã icon</th>
             <th style="width: 24%;">Nhãn chức năng</th>
-            <th class="text-center" style="width: 20%;">Hiện tại (Bootstrap)</th>
-            <th class="text-center" style="width: 20%;">Đề xuất (Soft 1.0)</th>
+            <th class="text-center" style="width: 20%;">Mã Bootstrap Icons trước đây</th>
+            <th class="text-center" style="width: 20%;">KMG Nhịp V3</th>
             <th style="width: 18%;">Hiển thị trong nút</th>
           </tr>
         </thead>
@@ -108,7 +108,6 @@
             <td class="small fw-medium">{{ spec.label_vi }}</td>
             <td class="text-center">
               <span class="d-inline-flex align-items-center gap-2 px-2 py-1 rounded bg-body-secondary border">
-                <i class="bi {{ spec.legacy_bi }} fs-5"></i>
                 <code class="small">{{ spec.legacy_bi }}</code>
               </span>
             </td>
@@ -141,7 +140,7 @@
         <div class="card border p-3 bg-body-tertiary">
           <div class="kmg-card p-3 border">
             <div class="border rounded p-2">
-              <div class="small fw-bold"><i class="bi bi-diagram-3 me-1"></i> Quá nhiều lớp viền lồng ghép</div>
+              <div class="small fw-bold">{% nhip_icon "users" "md" "me-1" %} Quá nhiều lớp viền lồng ghép</div>
               <div class="small text-body-secondary">4 lớp khung lồng nhau làm mắt phân tán và nặng giao diện trên di động.</div>
             </div>
           </div>
@@ -150,7 +149,7 @@
     </div>
     <div class="col-lg-6">
       <div class="kmg-card p-4 h-100">
-        <span class="badge text-bg-success mb-2">Đề xuất Sprint 2–3 (1 bề mặt + khoảng thở)</span>
+        <span class="badge text-bg-success mb-2">Mẫu thẻ nội dung</span>
         <div class="d-flex align-items-start gap-3 pt-1">
           <span class="kmg-icon-badge">{% kmg_icon "guitar" "lg" %}</span>
           <div>

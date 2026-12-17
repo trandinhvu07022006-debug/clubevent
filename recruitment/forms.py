@@ -59,7 +59,7 @@ class RoundForm(forms.ModelForm):
         model = RecruitmentRound
         fields = ("name", "opens_at", "closes_at", "departments", "description")
         widgets = {
-            "name": forms.TextInput(attrs={**CTRL, "placeholder": "Vd: Tuyển thành viên Gen mới – HK1 2026-2027"}),
+            "name": forms.TextInput(attrs={**CTRL, "placeholder": "Ví dụ tuyển thành viên mới, học kỳ 1 năm 2026-2027"}),
             "opens_at": forms.DateTimeInput(attrs=DT, format=DT_FMT),
             "closes_at": forms.DateTimeInput(attrs=DT, format=DT_FMT),
             "departments": forms.CheckboxSelectMultiple,

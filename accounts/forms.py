@@ -139,7 +139,7 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
         max_length=150,
         required=False,
         validators=[_USERNAME_VALIDATOR],
-        help_text="Có thể bỏ trống — bạn vẫn đăng nhập trực tiếp được bằng Email hoặc Số điện thoại.",
+        help_text="Bạn có thể bỏ trống và đăng nhập bằng email hoặc số điện thoại.",
         widget=forms.TextInput(
             attrs={**CTRL, "placeholder": "Bỏ trống hệ thống sẽ tự tạo"}
         ),

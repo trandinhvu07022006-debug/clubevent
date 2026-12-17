@@ -19,7 +19,6 @@
   </script>
   <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
-  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.css' %}">
   <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <link rel="stylesheet" href="{% static 'css/kmg_editorial.css' %}">
@@ -51,7 +50,7 @@
 
     <div class="portal-actions d-flex flex-wrap align-items-center gap-2">
       <button class="btn btn-sm btn-outline-secondary themeToggleBtn" type="button" aria-label="Đổi giao diện sáng tối">
-        {% nhip_icon "sun" %}
+        <span class="theme-icon-light">{% nhip_icon "sun" %}</span><span class="theme-icon-dark">{% nhip_icon "moon" %}</span>
       </button>
       <a href="{% url 'events:list' %}" class="btn btn-sm btn-outline-primary fw-semibold">
         {% kmg_icon "ticket" "sm" %} Cổng Vé Sự kiện
@@ -91,10 +90,10 @@
   <section class="kmg-hero p-4 p-lg-5 mb-5 shadow">
     <div class="row align-items-center g-4">
       <div class="col-lg-7">
-        <span class="kmg-kicker mb-3"><i class="bi bi-vinyl-fill"></i> CLB Âm nhạc Sinh viên KMG</span>
+        <span class="kmg-kicker mb-3">{% nhip_icon "record" "md" %} CLB Âm nhạc Sinh viên KMG</span>
         <h1 class="display-5 fw-bolder mb-3">Nơi Âm Nhạc Kết Nối Đam Mê &amp; Kiến Tạo Sân Khấu</h1>
         <p class="lead opacity-75 mb-4">
-          Từ những buổi tập Acoustic mộc mạc đến các đêm Minishow rực rỡ ánh đèn — KMG là ngôi nhà chung
+          Từ những buổi tập Acoustic mộc mạc đến các đêm Minishow rực rỡ ánh đèn. KMG là ngôi nhà chung
           của những người trẻ yêu biểu diễn, truyền thông sáng tạo và kỹ thuật âm thanh sân khấu.
         </p>
         <div class="d-flex flex-wrap gap-3">
@@ -198,7 +197,7 @@
         <div class="col-md-4">
           <div class="kmg-card kmg-card-hover p-4 h-100 d-flex flex-column">
             <div class="d-flex justify-content-between align-items-start mb-3">
-              <span class="kmg-dept-icon"><i class="bi {{ dept.icon }}"></i></span>
+              <span class="kmg-dept-icon">{% kmg_icon dept.icon "md" %}</span>
               {% if dept.is_demo %}
                 <span class="badge kmg-badge-gold">Giai đoạn Demo</span>
               {% else %}
@@ -268,7 +267,7 @@
           <div class="kmg-card kmg-card-hover p-4 h-100 d-flex flex-column">
             <div class="d-flex justify-content-between align-items-center mb-2">
               <span class="badge bg-success-subtle text-success-emphasis">{{ ev.get_status_display }}</span>
-              <span class="small text-body-secondary"><i class="bi {{ ev.category_icon }}"></i> {{ ev.get_category_display }}</span>
+              <span class="small text-body-secondary">{% kmg_icon ev.category_icon "md" %} {{ ev.get_category_display }}</span>
             </div>
             <h3 class="h5 fw-bold mb-2">
               <a href="{% url 'events:detail' ev.pk %}" class="text-decoration-none text-reset">{{ ev.name }}</a>

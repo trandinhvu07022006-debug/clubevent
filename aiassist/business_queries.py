@@ -54,7 +54,7 @@ def query_my_practice(user) -> dict:
             s = p.session
             when = timezone.localtime(s.starts_at).strftime("%H:%M %d/%m")
             dept = f" ({s.department.name})" if s.department else ""
-            lines.append(f"• {s.title}{dept} — {when} tại {s.location or 'CLB'} [{p.get_response_status_display()}]")
+            lines.append(f"• {s.title}{dept} · {when} tại {s.location or 'CLB'} [{p.get_response_status_display()}]")
         return {
             "text": "\n".join(lines),
             "links": [{"label": "Mở Không gian Đào tạo & Tập luyện", "url": reverse("programs:training_practice_hub")}],
@@ -71,7 +71,7 @@ def query_my_practice(user) -> dict:
             lines = ["Bạn chưa có lịch tập riêng, nhưng CLB có các buổi tập sắp tới:"]
             for s in sessions:
                 when = timezone.localtime(s.starts_at).strftime("%H:%M %d/%m")
-                lines.append(f"• {s.title} — {when} tại {s.location or 'CLB'}")
+                lines.append(f"• {s.title} · {when} tại {s.location or 'CLB'}")
             return {
                 "text": "\n".join(lines),
                 "links": [{"label": "Xem lịch tập CLB", "url": reverse("programs:training_practice_hub")}],
@@ -114,14 +114,14 @@ def query_my_recruitment_status(user) -> dict:
     if canon_apps:
         for app in canon_apps:
             dept = app.primary_department.name if app.primary_department else "Chưa chọn ban"
-            note = f" — {app.decision_note}" if app.decision_note else ""
+            note = f" · {app.decision_note}" if app.decision_note else ""
             lines.append(f"• Hồ sơ gia nhập KMG ({dept}): {app.get_status_display()}{note}")
         links.append({"label": "Đăng ký / Theo dõi hồ sơ CLB", "url": reverse("organization:apply_membership")})
     for app in legacy_apps:
         dept = app.department.name if app.department else "Chưa chọn ban"
         extra = ""
         if app.interview_at:
-            extra = f" — Lịch phỏng vấn/casting: {timezone.localtime(app.interview_at):%H:%M %d/%m/%Y}"
+            extra = f" · Lịch phỏng vấn/casting: {timezone.localtime(app.interview_at):%H:%M %d/%m/%Y}"
         lines.append(f"• Đợt '{app.round.name}' ({dept}): {app.get_status_display()}{extra}")
     if legacy_apps or not links:
         links.append({"label": "Xem hồ sơ tuyển thành viên", "url": reverse("recruitment:home")})
@@ -153,7 +153,7 @@ def query_my_training(user) -> dict:
     if enrollments:
         lines.append("Khóa đào tạo bạn đã đăng ký:")
         for e in enrollments:
-            lines.append(f"• {e.course.title} — {e.get_status_display()}")
+            lines.append(f"• {e.course.title} · {e.get_status_display()}")
     else:
         open_courses = list(
             TrainingCourse.objects.filter(status=TrainingCourseStatus.OPEN).order_by("starts_at")[:4]

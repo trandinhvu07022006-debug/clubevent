@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static ui %}
-{% block title %}Bảng tin Nội bộ — CLB Âm nhạc KMG{% endblock %}
+{% block title %}Bảng tin Nội bộ. CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="social-layout">
@@ -157,7 +157,7 @@
         {% include "social/partials/post_card.html" with item=item %}
       {% empty %}
         <div class="kmg-card p-4 text-center text-body-secondary">
-          <i class="bi bi-chat-square-heart fs-2 d-block mb-2"></i>
+          {% nhip_icon "chat" "xl" %}
           Chưa có bài viết nào trong phạm vi này.
         </div>
       {% endfor %}
@@ -184,7 +184,7 @@
       <div class="d-flex flex-column gap-1">
         {% for d in postable_depts %}
           <a href="{% url 'social:feed' %}?scope=DEPARTMENT&dept={{ d.slug }}" class="btn btn-sm {% if selected_dept and selected_dept.id == d.id %}btn-primary{% else %}btn-outline-secondary{% endif %} text-start">
-            <i class="bi {{ d.icon }} me-1"></i>{{ d.name }}
+            {% kmg_icon d.icon "md" "me-1" %}{{ d.name }}
           </a>
         {% endfor %}
       </div>

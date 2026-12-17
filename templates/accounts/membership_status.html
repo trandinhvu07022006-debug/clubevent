@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Trạng thái Tư cách Thành viên &amp; Khiếu nại — KMG{% endblock %}
+{% block title %}Trạng thái Tư cách Thành viên &amp; Khiếu nại · KMG{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
@@ -35,7 +35,7 @@
 
     {% if club_membership and club_membership.status == 'SUSPENDED' %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h5 fw-bold mb-2"><i class="bi bi-envelope-paper me-2 text-primary"></i>Gửi Đơn Khiếu nại / Giải trình Độc lập</h2>
+      <h2 class="h5 fw-bold mb-2">{% nhip_icon "mail" "md" "me-2" %}Gửi Đơn Khiếu nại / Giải trình Độc lập</h2>
       <p class="small text-body-secondary mb-3">
         Đơn khiếu nại của bạn được bảo vệ theo nguyên tắc khách quan: người ra quyết định tạm khoá ban đầu không được phép tự bác bỏ đơn này.
       </p>
@@ -48,7 +48,7 @@
           <select name="discipline_case_id" class="form-select form-select-sm">
             <option value="">-- Khiếu nại chung quyết định tạm khoá hiện tại --</option>
             {% for c in my_cases %}
-              <option value="{{ c.id }}">Hồ sơ #{{ c.id }} — {{ c.summary }}</option>
+              <option value="{{ c.id }}">Hồ sơ #{{ c.id }} · {{ c.summary }}</option>
             {% endfor %}
           </select>
         </div>
@@ -77,7 +77,7 @@
         {% for ap in my_appeals %}
         <div class="border rounded-3 p-3">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
-            <strong>Đơn #{{ ap.id }} — {{ ap.get_target_type_display }}</strong>
+            <strong>Đơn #{{ ap.id }} · {{ ap.get_target_type_display }}</strong>
             {% if ap.status == 'OVERTURNED' %}
               <span class="badge text-bg-success">{{ ap.get_status_display }}</span>
             {% elif ap.status == 'UPHELD' %}
@@ -100,13 +100,13 @@
 
     {% if my_contributions %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-cash-stack me-2 text-success"></i>Đóng góp quỹ cá nhân của bạn ({{ my_contributions|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">{% nhip_icon "finance" "md" "me-2" %}Đóng góp quỹ cá nhân của bạn ({{ my_contributions|length }})</h2>
       <div class="vstack gap-2">
         {% for c in my_contributions %}
         <div class="border rounded-3 p-3 d-flex justify-content-between align-items-center">
           <div>
-            <strong>{{ c.period_label }} — {{ c.title }}</strong>
-            <div class="small text-body-secondary">{{ c.department.name|default:"Toàn CLB" }} · Ngày nộp: {{ c.paid_on|date:"d/m/Y"|default:"—" }}</div>
+            <strong>{{ c.period_label }} · {{ c.title }}</strong>
+            <div class="small text-body-secondary">{{ c.department.name|default:"Toàn CLB" }} · Ngày nộp: {{ c.paid_on|date:"d/m/Y"|default:"Chưa có" }}</div>
           </div>
           <div>
             <span class="fw-semibold">{{ c.amount }}đ</span>
@@ -120,12 +120,12 @@
 
     {% if my_evaluations %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-clipboard2-check me-2 text-primary"></i>Kết quả đánh giá định kỳ của bạn</h2>
+      <h2 class="h6 fw-bold mb-3">{% nhip_icon "check" "md" "me-2" %}Kết quả đánh giá định kỳ của bạn</h2>
       <div class="vstack gap-2">
         {% for e in my_evaluations %}
         <div class="border rounded-3 p-3">
           <div class="d-flex justify-content-between mb-1">
-            <strong>{{ e.cycle.code }} — {{ e.department.name }}</strong>
+            <strong>{{ e.cycle.code }} · {{ e.department.name }}</strong>
             <span class="badge text-bg-success">{{ e.get_overall_rating_display }}</span>
           </div>
           <div class="small text-body-secondary mb-2">Đã chốt ngày {{ e.finalized_at|date:"d/m/Y" }}</div>

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Nhắn tin Nội bộ Bảo mật — KMG{% endblock %}
+{% block title %}Nhắn tin Nội bộ Bảo mật · KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
@@ -38,7 +38,7 @@
       {% if not is_advisor %}
       <div class="d-grid gap-1 mb-3">
         <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#newDmCollapse">
-          <i class="bi bi-chat-plus me-1"></i>Nhắn tin 1-1 mới
+          {% nhip_icon "chat" "md" "me-1" %}Nhắn tin 1-1 mới
         </button>
         <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#newGroupCollapse">
           {% kmg_icon "users" "sm" "me-1" %}Tạo nhóm / Vào kênh Ban
@@ -65,7 +65,7 @@
             {% csrf_token %}
             <input type="hidden" name="action" value="open_club_room">
             <button type="submit" class="btn btn-sm btn-outline-secondary w-100 text-start">
-              <i class="bi bi-globe me-1"></i>Mở Kênh chung Toàn CLB
+              {% nhip_icon "globe" "md" "me-1" %}Mở Kênh chung Toàn CLB
             </button>
           </form>
           {% for d in my_depts %}
@@ -178,7 +178,7 @@
                     </a>
                   {% else %}
                     <a href="{% url 'social:chat_attachment_download' att.id %}" class="btn btn-sm btn-light border mt-1">
-                      <i class="bi bi-paperclip"></i> {{ att.original_filename }}
+                      {% nhip_icon "attach" "md" %} {{ att.original_filename }}
                     </a>
                   {% endif %}
                 </div>
@@ -192,7 +192,7 @@
                 <input type="hidden" name="message_id" value="{{ m.id }}">
                 <input type="hidden" name="emoji" value="LOVE">
                 <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size:0.74rem;">
-                  <i class="bi bi-heart"></i> {% if m.reaction_counts.LOVE %}({{ m.reaction_counts.LOVE }}){% endif %}
+                  {% nhip_icon "heart" "md" %} {% if m.reaction_counts.LOVE %}({{ m.reaction_counts.LOVE }}){% endif %}
                 </button>
               </form>
               {% if m.can_recall %}
@@ -238,7 +238,7 @@
     </div>
     {% else %}
     <div class="kmg-card p-5 text-center text-body-secondary">
-      <i class="bi bi-chat-square-lock fs-1 d-block mb-2"></i>
+      {% nhip_icon "lock" "xl" %}
       Chọn một hội thoại bên trái hoặc bắt đầu trò chuyện 1-1 mới với thành viên KMG.
     </div>
     {% endif %}

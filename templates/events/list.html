@@ -118,7 +118,7 @@
   <section class="card border-0 shadow-sm mb-4" aria-labelledby="upcoming-mine-title">
     <div class="card-body">
       <div class="d-flex justify-content-between align-items-center mb-2">
-        <h2 class="h6 fw-bold mb-0" id="upcoming-mine-title"><i class="bi bi-alarm text-primary"></i> Sự kiện sắp tới của bạn</h2>
+        <h2 class="h6 fw-bold mb-0" id="upcoming-mine-title">{% nhip_icon "clock" "md" %} Sự kiện sắp tới của bạn</h2>
         <a href="{% url 'registrations:my_tickets' %}" class="small text-decoration-none">Vé của tôi</a>
       </div>
       <div class="row g-2">
@@ -144,11 +144,11 @@
 {% comment %} F2.5 - Danh mục + thời gian. Mỗi link giữ lại các bộ lọc còn lại. {% endcomment %}
 <div class="chip-row mb-2" role="navigation" aria-label="Lọc theo danh mục">
   <a href="?{% if current_status %}status={{ current_status }}&{% endif %}{% if keyword %}q={{ keyword|urlencode }}&{% endif %}{% if current_when %}when={{ current_when }}{% endif %}"
-     class="chip {% if not current_category %}active{% endif %}"><i class="bi bi-grid"></i> Tất cả</a>
+     class="chip {% if not current_category %}active{% endif %}">{% nhip_icon "grid" "md" %} Tất cả</a>
   {% for value, label, icon in categories %}
     <a href="?category={{ value }}{% if current_status %}&status={{ current_status }}{% endif %}{% if keyword %}&q={{ keyword|urlencode }}{% endif %}{% if current_when %}&when={{ current_when }}{% endif %}"
        class="chip {% if value == current_category %}active{% endif %}"
-       {% if value == current_category %}aria-current="page"{% endif %}><i class="bi {{ icon }}"></i> {{ label }}</a>
+       {% if value == current_category %}aria-current="page"{% endif %}>{% kmg_icon icon "md" %} {{ label }}</a>
   {% endfor %}
 </div>
 
@@ -209,7 +209,7 @@
         </div>
 
         <div class="card-body d-flex flex-column">
-          <span class="category-tag mb-1"><i class="bi {{ event.category_icon }}"></i> {{ event.get_category_display }}</span>
+          <span class="category-tag mb-1">{% kmg_icon event.category_icon "md" %} {{ event.get_category_display }}</span>
           <h2 class="h5 card-title mb-1 text-clamp-2">{{ event.name }}</h2>
           <p class="small text-secondary mb-3">
             {% kmg_icon "clock" "sm" %} {{ event.starts_at|date:"H:i · D, d/m/Y" }}<br>
@@ -251,7 +251,7 @@
   {% empty %}
     <div class="event-empty">
       <div class="card border-0 text-center text-secondary py-4">
-        <div class="display-6 mb-2"><i class="bi bi-calendar-x"></i></div>
+        <div class="display-6 mb-2">{% nhip_icon "calendar" "md" %}</div>
         <p class="mb-1 fw-semibold">Không tìm thấy sự kiện nào</p>
         {% if current_status or keyword or current_category or current_when %}
           <p class="small mb-0">Thử <a href="{% url 'events:list' %}">bỏ bộ lọc</a> để xem tất cả.</p>

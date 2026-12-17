@@ -16,7 +16,7 @@
       </span>
       <span class="status-pill bg-light text-dark">{% nhip_icon "stage" "sm" %} {{ event.get_category_display }}</span>
       {% if event.is_happening %}
-        <span class="status-pill bg-danger text-white"><i class="bi bi-broadcast"></i> Đang diễn ra</span>
+        <span class="status-pill bg-danger text-white">{% nhip_icon "megaphone" "md" %} Đang diễn ra</span>
       {% endif %}
     </div>
     <h1 id="show-title">{{ event.name }}</h1>
@@ -38,7 +38,7 @@
       {% endif %}
       <button type="button" class="btn btn-outline-light btn-sm fw-semibold" id="share-btn"
               data-url="{{ share_url }}" data-title="{{ event.name }}" data-on-dark-image>
-        <i class="bi bi-share"></i> <span>Chia sẻ</span>
+        {% nhip_icon "share" "md" %} <span>Chia sẻ</span>
       </button>
       {% if can_certificate %}
         <a href="{% url 'events:certificate' event.pk %}" class="btn btn-warning btn-sm fw-semibold">
@@ -75,7 +75,7 @@
                   <a href="{% url 'events:update' event.pk %}" class="btn btn-sm btn-outline-secondary">{% kmg_icon "edit" "sm" %} Sửa sự kiện</a>
                 {% endif %}
                 <a href="{% url 'events:media_ai' event.pk %}" class="btn btn-sm btn-outline-primary">{% kmg_icon "sparkles" "sm" %} Truyền thông AI</a>
-                <a href="{% url 'organizing:budget' event.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-wallet2"></i> Ngân sách</a>
+                <a href="{% url 'organizing:budget' event.pk %}" class="btn btn-sm btn-outline-secondary">{% nhip_icon "finance" "md" %} Ngân sách</a>
               </div>
 
               {% if event.next_statuses %}
@@ -122,7 +122,7 @@
             <ul class="list-unstyled mb-0 d-flex flex-column gap-3 small">
               <li class="d-flex gap-2">{% kmg_icon "clock" "sm" "text-primary" %}
                 <div><strong>Bắt đầu</strong><br>{{ event.starts_at|date:"H:i, l d/m/Y" }}</div></li>
-              <li class="d-flex gap-2"><i class="bi bi-hourglass-bottom text-primary"></i>
+              <li class="d-flex gap-2">{% nhip_icon "clock" "md" %}
                 <div><strong>Kết thúc</strong><br>{% if event.ends_at %}{{ event.ends_at|date:"H:i, d/m/Y" }}{% else %}Khoảng {{ event.effective_ends_at|date:"H:i" }} (dự kiến){% endif %}</div></li>
               <li class="d-flex gap-2">{% kmg_icon "map-pin" "sm" "text-primary" %}
                 <div><strong>Địa điểm</strong><br>{{ event.location }}</div></li>
@@ -206,7 +206,7 @@
                   </p>
                   {% if event.require_id_check %}
                     <div class="alert alert-info small">
-                      <i class="bi bi-person-vcard"></i> <strong>Vé ghi danh:</strong> khi vào cửa BTC đối chiếu thẻ sinh viên / CCCD với tên trên vé. Muốn nhường vé, hãy dùng chức năng <em>Chuyển vé</em> trong "Vé của tôi"; vé mua lại qua ảnh QR sẽ không vào được.
+                      {% nhip_icon "profile" "md" %} <strong>Vé ghi danh:</strong> khi vào cửa BTC đối chiếu thẻ sinh viên / CCCD với tên trên vé. Muốn nhường vé, hãy dùng chức năng <em>Chuyển vé</em> trong "Vé của tôi"; vé mua lại qua ảnh QR sẽ không vào được.
                     </div>
                   {% endif %}
                   {% if user.needs_email_verification %}
@@ -252,7 +252,7 @@
                     {% endif %}
                   </form>
                   {% elif ticket_types %}
-                    <div class="alert alert-warning small mb-0"><i class="bi bi-emoji-frown"></i> Tất cả loại vé đã hết. Bạn có thể vào danh sách chờ bên dưới.</div>
+                    <div class="alert alert-warning small mb-0">{% nhip_icon "error" "md" %} Tất cả loại vé đã hết. Bạn có thể vào danh sách chờ bên dưới.</div>
                   {% else %}
                     <div class="text-muted small">Chưa có loại vé nào.</div>
                   {% endif %}
@@ -266,7 +266,7 @@
                           <span class="badge bg-danger">Hết vé</span>
                         </div>
                         {% if tt.my_wait %}
-                          <p class="small mb-2"><i class="bi bi-hourglass-split text-warning"></i>
+                          <p class="small mb-2">{% nhip_icon "clock" "md" %}
                             Bạn đang ở <strong>vị trí thứ {{ tt.my_wait.position }}</strong> trong danh sách chờ. Khi có người huỷ, hệ thống tự cấp vé và báo cho bạn.</p>
                           <form method="post" action="{% url 'registrations:waitlist_leave' tt.my_wait.pk %}">
                             {% csrf_token %}
@@ -307,7 +307,7 @@
           </div>
 
           {% if event.status == 'DONE' and user.is_authenticated %}
-            <a href="{% url 'feedback:send' event.pk %}" class="btn btn-primary w-100 mt-3 fw-bold"><i class="bi bi-star"></i> Gửi đánh giá sự kiện</a>
+            <a href="{% url 'feedback:send' event.pk %}" class="btn btn-primary w-100 mt-3 fw-bold">{% nhip_icon "star" "md" %} Gửi đánh giá sự kiện</a>
           {% endif %}
         </div>
       </div>

@@ -1002,6 +1002,7 @@ ASSISTANT_MAX_EVENTS = 15
 ASSISTANT_MAX_ANSWER = 800   # ký tự; cắt bớt nếu AI trả lời quá dài
 
 ASSISTANT_PROMPT = """Bạn là trợ lý hỏi đáp của KMG Club, một câu lạc bộ sinh viên.
+Viết tiếng Việt tự nhiên, mỗi câu diễn đạt một ý. Dùng dấu chấm hoặc dấu phẩy thay cho gạch dài. Với khoảng ngày, viết từ ngày bắt đầu đến ngày kết thúc. Giữ nguyên trích dẫn, mã và đường dẫn.
 
 QUY TẮC BẮT BUỘC:
 1. CHỈ dùng thông tin trong phần DỮ LIỆU và QUY ĐỊNH bên dưới. Tuyệt đối không tự
@@ -1417,6 +1418,7 @@ def ask_assistant(question: str, history: list[dict] | None = None,
 
 
 ASSISTANT_STREAM_PROMPT = """Bạn là Trợ lý thông minh của Câu lạc bộ KMG (ĐH KMA).
+Viết tiếng Việt tự nhiên, mỗi câu diễn đạt một ý. Dùng dấu chấm hoặc dấu phẩy thay cho gạch dài. Với khoảng ngày, viết từ ngày bắt đầu đến ngày kết thúc. Giữ nguyên trích dẫn, mã và đường dẫn.
 Thời gian hiện tại: {now}.
 
 QUY TẮC BẮT BUỘC:

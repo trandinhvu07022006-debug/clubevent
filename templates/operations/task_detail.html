@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}{{ task.title }} — Công việc CLB{% endblock %}
+{% block title %}{{ task.title }} · Công việc CLB{% endblock %}
 
 {% block content %}
 <div class="mb-3">
@@ -59,7 +59,7 @@
         <div class="small" style="white-space:pre-line;">{{ s.submission_note }}</div>
         <div class="d-flex flex-wrap gap-2 mt-2">
           {% if s.evidence_url %}<a href="{{ s.evidence_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">{% kmg_icon "arrow-right" "sm" %} Liên kết sản phẩm</a>{% endif %}
-          {% if s.attachment %}<a href="{% url 'operations:download_submission' s.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-lock2"></i> Tải tệp bảo mật</a>{% endif %}
+          {% if s.attachment %}<a href="{% url 'operations:download_submission' s.pk %}" class="btn btn-sm btn-outline-primary">{% nhip_icon "lock" "md" %} Tải tệp bảo mật</a>{% endif %}
         </div>
       </div>
       {% empty %}
@@ -68,7 +68,7 @@
     </div>
 
     <div class="kmg-card p-4">
-      <h2 class="h6 fw-bold mb-1"><i class="bi bi-journal-check me-2"></i>Sổ cái nghiệm thu (bất biến — không sửa/xoá)</h2>
+      <h2 class="h6 fw-bold mb-1">{% nhip_icon "check" "md" "me-2" %}Sổ cái nghiệm thu (bất biến · không sửa/xoá)</h2>
       <p class="small text-body-secondary mb-3">Người được giao việc không thể tự nghiệm thu. Thành viên có thể phản hồi nếu không đồng ý.</p>
       {% for r in reviews %}
       <div class="border rounded-3 p-3 mb-2">
@@ -99,7 +99,7 @@
   <div class="col-lg-5">
     {% if is_assignee and not task.is_finalized %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-activity me-2"></i>Cập nhật tiến độ</h2>
+      <h2 class="h6 fw-bold mb-3">{% nhip_icon "loading" "md" "me-2" %}Cập nhật tiến độ</h2>
       <form method="post" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="update_progress">
@@ -115,20 +115,20 @@
     </div>
 
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-upload me-2"></i>Nộp kết quả</h2>
+      <h2 class="h6 fw-bold mb-3">{% nhip_icon "upload" "md" "me-2" %}Nộp kết quả</h2>
       <form method="post" enctype="multipart/form-data" class="vstack gap-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="submit_deliverable">
         <textarea name="submission_note" rows="3" class="form-control form-control-sm" placeholder="Báo cáo kết quả thực hiện..." required></textarea>
         <input type="url" name="evidence_url" class="form-control form-control-sm" placeholder="Link sản phẩm / Drive (tuỳ chọn)">
         <input type="file" name="attachment" class="form-control form-control-sm">
-        <div class="small text-body-secondary"><i class="bi bi-shield-lock"></i> Tệp lưu tại kho riêng tư, chỉ người có quyền mới tải được. Vẫn nộp được khi đã quá hạn.</div>
+        <div class="small text-body-secondary">{% nhip_icon "security" "md" %} Tệp lưu tại kho riêng tư, chỉ người có quyền mới tải được. Vẫn nộp được khi đã quá hạn.</div>
         <button class="btn btn-sm btn-primary">Nộp kết quả</button>
       </form>
     </div>
 
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-hourglass-split me-2"></i>Xin gia hạn</h2>
+      <h2 class="h6 fw-bold mb-3">{% nhip_icon "clock" "md" "me-2" %}Xin gia hạn</h2>
       <form method="post" class="vstack gap-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="request_extension">
@@ -145,7 +145,7 @@
       {% for e in extensions %}
       <div class="border rounded-3 p-2 mb-2 small">
         <div class="d-flex justify-content-between"><strong>{{ e.requested_by.public_name }}</strong><span class="badge text-bg-light border">{{ e.get_status_display }}</span></div>
-        <div>Đến: {{ e.requested_deadline|date:"H:i d/m/Y" }} — {{ e.reason }}</div>
+        <div>Đến: {{ e.requested_deadline|date:"H:i d/m/Y" }} · {{ e.reason }}</div>
         {% if e.review_note %}<div class="text-body-secondary">Phản hồi: {{ e.review_note }}</div>{% endif %}
         {% if can_review_this_task and e.status == 'PENDING' %}
         <form method="post" class="d-flex gap-1 mt-2">
@@ -164,14 +164,14 @@
 
     {% if can_review_this_task and not task.is_finalized %}
     <div class="kmg-card p-4 mb-4 border-primary">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-clipboard2-check me-2 text-primary"></i>Nghiệm thu nhiệm vụ</h2>
+      <h2 class="h6 fw-bold mb-3">{% nhip_icon "check" "md" "me-2" %}Nghiệm thu nhiệm vụ</h2>
       <form method="post" class="vstack gap-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="finalize_review">
         <select name="decision" class="form-select form-select-sm" required>
           {% for code, label in review_decisions %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
         </select>
-        <label class="small fw-semibold">Điểm chất lượng (1–5)</label>
+        <label class="small fw-semibold">Điểm chất lượng (1 đến 5)</label>
         <input type="number" name="quality_score" min="1" max="5" value="5" class="form-control form-control-sm">
         <textarea name="feedback" rows="3" class="form-control form-control-sm" placeholder="Nhận xét minh bạch (bắt buộc)" required></textarea>
         <button class="btn btn-sm btn-primary">Ghi biên bản nghiệm thu</button>
@@ -183,7 +183,7 @@
 
     {% if can_reassign and not task.is_finalized %}
     <div class="kmg-card p-4">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-arrow-left-right me-2"></i>Phân công lại nhân sự</h2>
+      <h2 class="h6 fw-bold mb-3">{% nhip_icon "history" "md" "me-2" %}Phân công lại nhân sự</h2>
       <form method="post" class="vstack gap-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="reassign_task">

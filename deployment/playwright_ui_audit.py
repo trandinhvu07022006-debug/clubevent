@@ -371,7 +371,7 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     assert "/workspace/giam-sat/" in page_adv.url, f"Advisor not redirected to advisor_overview: {page_adv.url}"
     page_adv.goto(f"{base_url}/workspace/tai-chinh/", wait_until="networkidle")
     adv_html = page_adv.content()
-    assert "Chế độ Cố vấn — chỉ xem báo cáo tổng hợp." in adv_html
+    assert "Cố vấn chỉ được xem báo cáo tổng hợp." in adv_html
     assert 'value="create_transaction"' not in adv_html, "Advisor UI must not expose transaction create form"
     notes.append("Advisor redirected to /workspace/giam-sat/ and finance hub strictly read-only.")
     ctx_adv.close()

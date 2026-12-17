@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Kho Tài liệu Mật &amp; Phân quyền — CLB Âm nhạc KMG{% endblock %}
+{% block title %}Kho Tài liệu Mật &amp; Phân quyền. CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
@@ -9,7 +9,7 @@
     <h1 class="h3 fw-bold mb-1">Kho Tài liệu Bảo mật KMG</h1>
     <p class="text-body-secondary mb-0 small">
       Tệp được lưu tách biệt tại Kho Mật (ngoài <code>/media/</code>), kiểm tra mã độc &amp; băm SHA-256.
-      <strong>Kỹ năng chỉ để lọc/đề xuất thuận tiện — quyền truy cập thực tế phụ thuộc hoàn toàn vào phân quyền tài liệu.</strong>
+      <strong>Kỹ năng chỉ để lọc/đề xuất thuận tiện. Quyền truy cập thực tế phụ thuộc hoàn toàn vào phân quyền tài liệu.</strong>
     </p>
   </div>
   <a href="{% url 'organization:workspace_home' %}" class="btn btn-sm btn-outline-secondary">
@@ -44,14 +44,14 @@
     <div class="col-md-3">
       <label class="form-label small fw-semibold mb-1">Lọc gợi ý theo Kỹ năng (UX)</label>
       <select name="skill" class="form-select form-select-sm">
-        <option value="">— Mọi kỹ năng —</option>
+        <option value="">Mọi kỹ năng</option>
         {% for s in skills %}
           <option value="{{ s.id }}" {% if selected_skill and selected_skill.id == s.id %}selected{% endif %}>{{ s.name }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="col-md-1 d-grid">
-      <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel"></i> Lọc</button>
+      <button type="submit" class="btn btn-sm btn-primary">{% nhip_icon "filter" "md" %} Lọc</button>
     </div>
   </form>
 </div>
@@ -60,7 +60,7 @@
   <div class="{% if not is_advisor and manageable_depts or not is_advisor and can_manage_club_docs %}col-xl-8{% else %}col-12{% endif %}">
     <div class="kmg-card p-4">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h2 class="h5 fw-bold mb-0"><i class="bi bi-folder2-open me-2"></i>Tài liệu bạn được phép xem ({{ doc_items|length }})</h2>
+        <h2 class="h5 fw-bold mb-0">{% nhip_icon "folder" "md" "me-2" %}Tài liệu bạn được phép xem ({{ doc_items|length }})</h2>
         <span class="badge bg-body-secondary text-body border small">Hiển thị theo phân quyền tài liệu &amp; kỹ năng</span>
       </div>
 
@@ -90,9 +90,9 @@
                 <p class="small text-body-secondary mb-2">{{ doc.description|truncatechars:180 }}</p>
               {% endif %}
               <div class="small text-body-secondary d-flex flex-wrap gap-3">
-                <span><i class="bi bi-building me-1"></i>{{ doc.department.name|default:"Toàn CLB KMG" }}</span>
+                <span>{% nhip_icon "users" "md" "me-1" %}{{ doc.department.name|default:"Toàn CLB KMG" }}</span>
                 {% if ver %}
-                  <span><i class="bi bi-file-earmark-lock me-1"></i>v{{ ver.version_number }} · {{ ver.original_filename }} ({{ ver.file_size|filesizeformat }})</span>
+                  <span>{% nhip_icon "lock" "md" "me-1" %}v{{ ver.version_number }} · {{ ver.original_filename }} ({{ ver.file_size|filesizeformat }})</span>
                 {% endif %}
                 {% if item.recommended_skills %}
                   <span>{% kmg_icon "guitar" "sm" "me-1" %}Gợi ý: {% for sk in item.recommended_skills %}{{ sk.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
@@ -126,7 +126,7 @@
   {% if not is_advisor and manageable_depts or not is_advisor and can_manage_club_docs %}
   <div class="col-xl-4">
     <div class="kmg-card p-4">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-cloud-upload me-2 text-primary"></i>Tải lên Tài liệu Mật mới</h2>
+      <h2 class="h5 fw-bold mb-3">{% nhip_icon "upload" "md" "me-2" %}Tải lên Tài liệu Mật mới</h2>
       <form method="post" enctype="multipart/form-data" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="create_document">
@@ -156,7 +156,7 @@
         <div class="col-md-6">
           <label class="form-label small fw-semibold">Danh mục chuẩn</label>
           <select name="category_id" class="form-select form-select-sm">
-            <option value="">— Không chọn —</option>
+            <option value="">Không chọn</option>
             {% for cat in categories %}
               <option value="{{ cat.id }}">{{ cat.name }}</option>
             {% endfor %}

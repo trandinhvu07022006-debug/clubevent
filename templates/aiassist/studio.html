@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Trung tâm Huấn luyện Trợ lý AI — CLB Âm nhạc KMG{% endblock %}
+{% block title %}Trung tâm Huấn luyện Trợ lý AI. CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 
@@ -142,7 +142,7 @@
                 </div>
                 <p class="small text-muted mb-1 mt-2">{{ kb.content }}</p>
                 {% if kb.keywords %}
-                  <div class="text-xs text-primary"><i class="bi bi-tags"></i> {{ kb.keywords }}</div>
+                  <div class="text-xs text-primary">{% nhip_icon "note" "md" %} {{ kb.keywords }}</div>
                 {% endif %}
               </div>
             {% empty %}

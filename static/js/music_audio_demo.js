@@ -4,7 +4,7 @@ const get = id => document.getElementById("audio-" + id);
 const fmt = (value, digits = 2) => value.toLocaleString("vi-VN", {maximumFractionDigits: digits});
 const statuses = {
   voiced: "Tìm thấy chu kỳ trội trong khung nốt đơn.",
-  unvoiced: "Thiếu bằng chứng về một chu kỳ trội trong khoảng 55–1.200 Hz.",
+  unvoiced: "Thiếu bằng chứng về một chu kỳ trội trong khoảng 55 đến 1.200 Hz.",
   silence: "Im lặng hoặc tín hiệu quá nhỏ. Không gán tên nốt.",
   short: "Tệp quá ngắn để ước lượng chu kỳ ổn định.",
 };
@@ -89,11 +89,11 @@ function run(clip, name) {
   current = {clip, report};
   get("result").hidden = false;
   const pitch = report.pitch;
-  get("note").textContent = pitch?.note || "—";
-  get("pitch").textContent = pitch ? fmt(pitch.frequency) + " Hz" : "—";
-  get("midi").textContent = pitch ? pitch.midi + " · " + fmt(pitch.cents, 1) + " cent" : "—";
+  get("note").textContent = pitch?.note || "Chưa có";
+  get("pitch").textContent = pitch ? fmt(pitch.frequency) + " Hz" : "Chưa có";
+  get("midi").textContent = pitch ? pitch.midi + " · " + fmt(pitch.cents, 1) + " cent" : "Chưa có";
   get("peak").textContent = report.status !== "silence" && report.spectrum.peakHz !== null
-    ? fmt(report.spectrum.peakHz) + " Hz" : "—";
+    ? fmt(report.spectrum.peakHz) + " Hz" : "Chưa có";
   get("status").textContent = statuses[report.status];
   get("meta").textContent = [
     name, fmt(clip.samples.length / clip.sampleRate) + " s", fmt(clip.sampleRate, 0) + " Hz",

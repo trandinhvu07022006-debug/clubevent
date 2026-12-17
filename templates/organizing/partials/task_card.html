@@ -1,7 +1,7 @@
 {% load ui %}
 <div data-task-id="{{ task.pk }}" data-task-status="{{ task.status }}" class="task-card {% if task.is_overdue %}task-overdue{% elif task.status == 'DONE' %}task-done{% elif task.status == 'DOING' %}task-doing{% else %}task-todo{% endif %}">
   <div class="d-flex justify-content-between align-items-start mb-2">
-    <h3 class="h6 mb-0 fw-bold">{{ task.title }}</h3>
+    <h3 class="h6 mb-0 fw-bold">{% nhip_icon "drag" "sm" %} {{ task.title }}</h3>
     {% if task.priority == 'URGENT' %}
       <span class="badge bg-danger ms-2">Gấp</span>
     {% elif task.priority == 'HIGH' %}
@@ -14,7 +14,7 @@
   
   {% if task.department %}
     <a href="{{ task.department.get_absolute_url }}" class="d-inline-flex align-items-center gap-1 small text-decoration-none mb-2">
-      <i class="bi {{ task.department.icon }}"></i> {{ task.department.name }}
+      {% kmg_icon task.department.icon "md" %} {{ task.department.name }}
     </a>
   {% endif %}
   <div class="d-flex justify-content-between align-items-center mb-2">

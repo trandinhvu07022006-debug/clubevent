@@ -1,7 +1,7 @@
 /* KMG shell and route-specific reading measures. */
 :root {
   --kmg-rail-width: 15rem;
-  --kmg-icon-rail: 4.75rem;
+  --kmg-icon-rail: 76px;
   --kmg-shell-width: 100%;
   --kmg-header-height: 4.0625rem;
   --kmg-dock-height: 3.75rem;
@@ -94,7 +94,6 @@ main > :is(header, .studio-header) { min-width: 0; }
   body.is-app .app-rail-header { display: flex; padding: .35rem .75rem 0; justify-content: end; }
   body.is-app #appSidebar .offcanvas-body { padding-top: .25rem; }
   html[data-rail-collapsed="true"] body.is-app .app-rail-header { justify-content: center; }
-  html[data-rail-collapsed="true"] body.is-app #sidebarCollapseBtn svg { rotate: 180deg; }
   html[data-rail-collapsed="true"] body.is-app #appSidebar .offcanvas-body { display: block; padding-inline: .5rem; }
   html[data-rail-collapsed="true"] body.is-app .app-menu-label {
     position: absolute;

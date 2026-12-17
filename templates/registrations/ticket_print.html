@@ -39,6 +39,8 @@
       .ticket { border-color: #999; }
     }
   </style>
+  <link rel="stylesheet" href="{% static 'css/components/icons.css' %}">
+  <link rel="stylesheet" href="{% static 'css/nhip.css' %}">
 </head>
 <body>
   <article class="ticket">
@@ -69,7 +71,7 @@
   </article>
   <div class="actions">
     <a href="{% url 'registrations:my_tickets' %}">Quay lại</a>
-    <button type="button" onclick="window.print()">In / Lưu PDF</button>
+    <button type="button" onclick="window.print()">{% nhip_icon "pdf" "md" %} In / Lưu PDF</button>
   </div>
 </body>
 </html>

@@ -1,4 +1,4 @@
-{% load static %}<!doctype html>
+{% load static ui %}<!doctype html>
 <html lang="vi">
 <head>
   <meta charset="utf-8">
@@ -60,11 +60,13 @@
       .actions, .screen-hint { display: none; }
     }
   </style>
+  <link rel="stylesheet" href="{% static 'css/components/icons.css' %}">
+  <link rel="stylesheet" href="{% static 'css/nhip.css' %}">
 </head>
 <body>
   <div class="actions">
     <a href="{% url 'events:detail' event.pk %}">Quay lại sự kiện</a>
-    <button type="button" onclick="window.print()">In / Lưu PDF</button>
+    <button type="button" onclick="window.print()">{% nhip_icon "pdf" "md" %} In / Lưu PDF</button>
   </div>
   <p class="screen-hint">Mẹo: khi lưu PDF, chọn khổ A4 ngang và tắt "Đầu trang và chân trang".</p>
 

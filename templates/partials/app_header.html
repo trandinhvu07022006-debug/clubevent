@@ -1,7 +1,7 @@
 {% load static ui %}
 <header class="app-shell-header">
   <div class="app-shell-bar">
-    <a class="app-wordmark" href="{% url 'pages:dashboard' %}" aria-label="KMG – Trang chủ">
+    <a class="app-wordmark" href="{% url 'pages:dashboard' %}" aria-label="KMG · Trang chủ">
       <img src="{% static 'img/logo.jpg' %}" width="36" height="36" alt="">
       <span><strong>KMG</strong><small>CLB Âm nhạc</small></span>
     </a>
@@ -26,7 +26,7 @@
 
     <div class="app-actions">
       <button class="app-action app-menu-trigger" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Mở menu" title="Mở menu">
-        {% nhip_icon "menu" %}
+        {% nhip_icon "sidebar" "lg" %}
       </button>
       {% if club_access %}
       <a class="app-action" href="{% url 'social:messaging_inbox' %}" aria-label="Tin nhắn" title="Tin nhắn" {% if rm.namespace == 'social' and rm.url_name == 'messaging_inbox' or rm.namespace == 'social' and rm.url_name == 'conversation_detail' %}aria-current="page"{% endif %}>
@@ -37,7 +37,7 @@
       <button type="button" class="app-action nhip-sound-switch" data-nhip-toggle-sound aria-label="Bật âm thanh giao diện" aria-pressed="false">
         {% nhip_icon "volume" %}
       </button>
-      <button type="button" class="app-action themeToggleBtn" aria-label="Đổi giao diện sáng tối">{% nhip_icon "sun" %}</button>
+      <button type="button" class="app-action themeToggleBtn" aria-label="Đổi giao diện sáng tối"><span class="theme-icon-light">{% nhip_icon "sun" %}</span><span class="theme-icon-dark">{% nhip_icon "moon" %}</span></button>
       <div class="dropdown">
         <button class="app-action app-account" type="button" data-bs-toggle="dropdown" aria-label="Tài khoản" title="Tài khoản" aria-expanded="false">
           {% include "partials/avatar.html" with person=user size="avatar-sm" %}

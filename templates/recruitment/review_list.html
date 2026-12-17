@@ -39,7 +39,7 @@
 
 {% if round %}
 <p class="small text-body-secondary">
-  <strong>{{ round.name }}</strong> · {{ round.opens_at|date:"d/m/Y" }} – {{ round.closes_at|date:"d/m/Y H:i" }}
+  <strong>{{ round.name }}</strong> · từ {{ round.opens_at|date:"d/m/Y" }} đến {{ round.closes_at|date:"d/m/Y H:i" }}
   {% if round.is_open %}<span class="badge text-bg-success ms-1">Đang nhận đơn</span>{% elif round.is_upcoming %}<span class="badge text-bg-secondary ms-1">Sắp mở</span>{% else %}<span class="badge text-bg-dark ms-1">Đã đóng</span>{% endif %}
 </p>
 {% endif %}

@@ -83,7 +83,7 @@
                 <td>
                   <div class="fw-semibold">{{ e.title }}</div>
                   {% if e.note %}<small class="text-muted">{{ e.note }}</small>{% endif %}
-                  {% if e.receipt %}<a href="{{ e.receipt.url }}" target="_blank" rel="noopener" class="small ms-1"><i class="bi bi-receipt"></i> hoá đơn</a>{% endif %}
+                  {% if e.receipt %}<a href="{{ e.receipt.url }}" target="_blank" rel="noopener" class="small ms-1">{% nhip_icon "payment" "md" %} hoá đơn</a>{% endif %}
                 </td>
                 <td class="small">{{ e.get_category_display }}</td>
                 <td class="small">{{ e.paid_by.full_name|default:"-" }}</td>

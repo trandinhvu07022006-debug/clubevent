@@ -41,7 +41,7 @@
     {% endif %}
   </div>
   <button class="nhip-record" type="button" aria-label="Thử giai điệu Nhịp">
-    {% nhip_icon "record" %}<span>Chạm thử</span>
+    {% nhip_icon "mascot" %}<span>Chạm thử</span>
   </button>
 </section>
 <section class="panel nhip-quick-panel" aria-labelledby="nhip-quick-heading">
@@ -162,7 +162,7 @@
           {% if latest_app.interview_at %}<p class="mb-2">{% kmg_icon "calendar" "sm" %} Casting / phỏng vấn: <strong>{{ latest_app.interview_at|date:"H:i d/m/Y" }}</strong></p>{% endif %}
           <a href="{% url 'recruitment:my_application' %}" class="btn btn-sm btn-outline-primary">Xem đơn của tôi</a>
         {% elif not can_apply %}
-          <p class="mb-0">Tài khoản của bạn là <strong>Khách</strong> — đặt vé, xem show thoải mái. Tuyển thành viên CLB dành cho sinh viên Học viện; nếu bạn là sinh viên Học viện, hãy <a href="{% url 'accounts:profile' %}">cập nhật đối tượng và MSSV</a>.</p>
+          <p class="mb-0">Tài khoản của bạn là <strong>Khách</strong>, có thể đặt vé, xem show thoải mái. Tuyển thành viên CLB dành cho sinh viên Học viện; nếu bạn là sinh viên Học viện, hãy <a href="{% url 'accounts:profile' %}">cập nhật đối tượng và MSSV</a>.</p>
         {% elif recruit_round %}
           <p class="mb-2">Tài khoản của bạn đang là <strong>Khách</strong>. CLB đang mở <strong>{{ recruit_round.name }}</strong> - nhận đơn đến {{ recruit_round.closes_at|date:"d/m/Y" }}.</p>
           <a href="{% url 'recruitment:home' %}" class="btn btn-sm btn-primary">Ứng tuyển ngay</a>
@@ -177,7 +177,7 @@
       <div class="panel-head"><h2 id="mydept-title">{% kmg_icon "layers" "sm" "text-primary" %} Ban của tôi</h2></div>
       {% for d in my_departments_simple %}
         <a class="panel-row" href="{{ d.get_absolute_url }}">
-          <span class="dept-icon"><i class="bi {{ d.icon }}"></i></span>
+          <span class="dept-icon">{% kmg_icon d.icon "md" %}</span>
           <div class="main"><div class="title">{{ d.name }}</div><div class="meta">{% if d.lead %}Trưởng ban: {{ d.lead.full_name|default:d.lead.username }}{% endif %}</div></div>
           {% kmg_icon "chevron-right" "sm" "small" %}
         </a>
@@ -187,7 +187,7 @@
 
     {% if steps_done < steps_total %}
     <section class="panel onboard" aria-labelledby="ob-title">
-      <div class="panel-head"><h2 id="ob-title"><i class="bi bi-rocket-takeoff text-primary"></i> Bắt đầu</h2><span class="small text-body-secondary">{{ steps_done }}/{{ steps_total }}</span></div>
+      <div class="panel-head"><h2 id="ob-title">{% nhip_icon "rocket" "md" %} Bắt đầu</h2><span class="small text-body-secondary">{{ steps_done }}/{{ steps_total }}</span></div>
       <div class="panel-body">
         <div class="progress mb-2" role="progressbar" aria-label="Tiến độ bắt đầu" aria-valuenow="{% widthratio steps_done steps_total 100 %}" aria-valuemin="0" aria-valuemax="100">
           <div class="progress-bar" style="width: {% widthratio steps_done steps_total 100 %}%"></div>
@@ -221,7 +221,7 @@
 
 {% if checkin_today %}
 <div class="alert alert-info border-0 shadow-sm d-flex flex-wrap align-items-center gap-2">
-  <i class="bi bi-broadcast"></i> <strong>Hôm nay có sự kiện:</strong>
+  {% nhip_icon "megaphone" "md" %} <strong>Hôm nay có sự kiện:</strong>
   {% for ev in checkin_today %}
     <a href="{% url 'registrations:checkin' ev.pk %}" class="btn btn-sm btn-primary">Mở check-in · {{ ev.name|truncatechars:30 }} ({{ ev.starts_at|date:"H:i" }})</a>
   {% endfor %}
@@ -234,7 +234,7 @@
       <div class="panel-head"><h2 id="mytask-title">{% kmg_icon "clipboard-list" size="sm" css_class="text-primary" %} Việc của tôi</h2><div class="d-flex gap-3"><a href="{% url 'operations:task_list' %}">Công việc CLB</a><a href="{% url 'organizing:my_tasks' %}">Xem tất cả</a></div></div>
       {% for t in my_tasks %}
         <a class="panel-row" href="{% url 'organizing:my_tasks' %}">
-          <i class="bi {% if t.status == 'DOING' %}bi-play-circle-fill text-primary{% else %}bi-circle text-body-secondary{% endif %} fs-5"></i>
+          {% if t.status == "DOING" %}{% nhip_icon "play" %}{% else %}{% nhip_icon "circle" %}{% endif %}
           <div class="main">
             <div class="title">{{ t.title }}{% if t.priority == 'URGENT' %} <span class="badge bg-danger">Gấp</span>{% endif %}</div>
             <div class="meta">{{ t.scope_label }}{% if t.department %} · {{ t.department.name }}{% endif %}</div>
@@ -267,7 +267,7 @@
                 <td class="text-end text-nowrap home-event-actions">
                   <a href="{% url 'organizing:board' ev.pk %}" class="btn btn-sm btn-outline-secondary border-0" title="Bảng công việc" aria-label="Bảng công việc">{% kmg_icon "clipboard-list" "sm" %}</a>
                   <a href="{% url 'registrations:participants' ev.pk %}" class="btn btn-sm btn-outline-secondary border-0" title="Người tham gia" aria-label="Người tham gia">{% kmg_icon "users" "sm" %}</a>
-                  <a href="{% url 'organizing:budget' ev.pk %}" class="btn btn-sm btn-outline-secondary border-0" title="Ngân sách" aria-label="Ngân sách"><i class="bi bi-wallet2"></i></a>
+                  <a href="{% url 'organizing:budget' ev.pk %}" class="btn btn-sm btn-outline-secondary border-0" title="Ngân sách" aria-label="Ngân sách">{% nhip_icon "finance" "md" %}</a>
                 </td>
               </tr>
             {% endfor %}
@@ -287,7 +287,7 @@
       <div class="panel-head"><h2 id="log-title">{% kmg_icon "file-text" size="sm" css_class="text-primary" %} Hoạt động gần đây</h2><a href="{% url 'accounts:audit_log' %}">Nhật ký</a></div>
       {% for log in recent_logs %}
         <div class="panel-row">
-          {% if log.user %}{% include "partials/avatar.html" with person=log.user size="avatar-sm" %}{% else %}<i class="bi bi-gear"></i>{% endif %}
+          {% if log.user %}{% include "partials/avatar.html" with person=log.user size="avatar-sm" %}{% else %}{% nhip_icon "settings" "md" %}{% endif %}
           <div class="main">
             <div class="title small">{% if log.user %}{{ log.user.full_name|default:log.user.username }}{% else %}Hệ thống{% endif %} · {{ log.action }}</div>
             <div class="meta text-truncate">{{ log.target }}{% if log.note %} - {{ log.note }}{% endif %}</div>
@@ -304,7 +304,7 @@
       <div class="panel-head"><h2 id="dept-title">{% kmg_icon "layers" size="sm" css_class="text-primary" %} Ban của tôi</h2><a href="{% url 'organizing:department_list' %}">Tất cả các Ban</a></div>
       {% for d in my_departments %}
         <a class="panel-row" href="{{ d.get_absolute_url }}">
-          <span class="dept-icon"><i class="bi {{ d.icon }}"></i></span>
+          <span class="dept-icon">{% kmg_icon d.icon "md" %}</span>
           <div class="main">
             <div class="title">{{ d.name }}</div>
             <div class="bar-thin my-1 {% if d.progress == 100 %}ok{% endif %}"><span style="width: {{ d.progress }}%"></span></div>

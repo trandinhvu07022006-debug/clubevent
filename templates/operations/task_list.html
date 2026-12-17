@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Công việc CLB — CLB Âm nhạc KMG{% endblock %}
+{% block title %}Công việc CLB. CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
@@ -26,7 +26,7 @@
         <option value="{{ code }}" {% if code == filter_status %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
-    <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-funnel"></i> Lọc</button>
+    <button class="btn btn-sm btn-outline-secondary">{% nhip_icon "filter" "md" %} Lọc</button>
     </form>
   </div>
 </div>
@@ -44,13 +44,13 @@
 <div class="row g-4">
   <div class="{% if assignable_depts %}col-xl-7{% else %}col-12{% endif %}">
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-person-workspace me-2"></i>Nhiệm vụ của tôi ({{ my_tasks|length }})</h2>
+      <h2 class="h5 fw-bold mb-3">{% nhip_icon "users" "md" "me-2" %}Nhiệm vụ của tôi ({{ my_tasks|length }})</h2>
       {% include "operations/_task_table.html" with tasks=my_tasks empty_text="Bạn chưa được giao nhiệm vụ nào." %}
     </div>
 
     {% if managed_tasks %}
     <div class="kmg-card p-4">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-clipboard-data me-2"></i>Nhiệm vụ trong phạm vi quản lý ({{ managed_tasks|length }})</h2>
+      <h2 class="h5 fw-bold mb-3">{% nhip_icon "chart" "md" "me-2" %}Nhiệm vụ trong phạm vi quản lý ({{ managed_tasks|length }})</h2>
       {% include "operations/_task_table.html" with tasks=managed_tasks empty_text="Không có nhiệm vụ." show_assignees=True %}
     </div>
     {% endif %}
@@ -59,7 +59,7 @@
   {% if assignable_depts %}
   <div class="col-xl-5">
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-send-plus me-2 text-primary"></i>Giao nhiệm vụ mới</h2>
+      <h2 class="h5 fw-bold mb-3">{% nhip_icon "send" "md" "me-2" %}Giao nhiệm vụ mới</h2>
       <form method="post" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="create_task">
@@ -102,7 +102,7 @@
         <div class="col-md-6">
           <label class="form-label small fw-semibold">Kỹ năng gợi ý</label>
           <select name="recommended_skill_id" class="form-select form-select-sm">
-            <option value="">— Không yêu cầu —</option>
+            <option value="">Không yêu cầu</option>
             {% for s in skills %}
               <option value="{{ s.id }}" {% if preview_skill and s.id == preview_skill.id %}selected{% endif %}>{{ s.name }}</option>
             {% endfor %}
@@ -111,7 +111,7 @@
         <div class="col-md-6">
           <label class="form-label small fw-semibold">Gắn với sự kiện CLB</label>
           <select name="club_event_id" class="form-select form-select-sm">
-            <option value="">— Không gắn —</option>
+            <option value="">Không gắn</option>
             {% for ce in active_club_events %}
               <option value="{{ ce.id }}">{{ ce.event.name }}</option>
             {% endfor %}
@@ -134,7 +134,7 @@
     {% if preview_dept %}
     <div class="kmg-card p-4">
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-        <h2 class="h6 fw-bold mb-0">{% kmg_icon "sparkles" "sm" "me-1 text-warning" %}Gợi ý nhân sự — {{ preview_dept.name }}</h2>
+        <h2 class="h6 fw-bold mb-0">{% kmg_icon "sparkles" "sm" "me-1 text-warning" %}Gợi ý nhân sự · {{ preview_dept.name }}</h2>
         <form method="get" class="d-flex gap-1">
           <input type="hidden" name="ban" value="{{ preview_dept.slug }}">
           <select name="skill" class="form-select form-select-sm" onchange="this.form.submit()">

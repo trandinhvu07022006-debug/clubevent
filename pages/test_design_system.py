@@ -34,8 +34,8 @@ class DesignSystemSprint1Tests(TestCase):
     def test_kmg_icon_templatetag_renders_soft_svg_safely(self):
         tpl = Template('{% load ui %}{% kmg_icon "guitar" "lg" "text-primary" "<script>" %}')
         rendered = tpl.render(Context({}))
-        self.assertIn('viewBox="0 0 24 24"', rendered)
-        self.assertIn("kmg-icon kmg-icon-lg text-primary", rendered)
+        self.assertIn('viewBox="0 0 48 48"', rendered)
+        self.assertIn("kmg-icon kmg-icon-lg nhip-icon text-primary", rendered)
         self.assertNotIn("<script>", rendered)
         self.assertIn("&lt;script&gt;", rendered)
 
@@ -62,5 +62,5 @@ class DesignSystemSprint1Tests(TestCase):
         self.client.force_login(self.admin)
         admin_resp = self.client.get(url)
         self.assertEqual(admin_resp.status_code, 200)
-        self.assertContains(admin_resp, "KMG Soft Icons 1.0")
+        self.assertContains(admin_resp, "KMG Nhịp V3")
         self.assertContains(admin_resp, "Bootstrap Icons")

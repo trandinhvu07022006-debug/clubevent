@@ -86,7 +86,7 @@
 {% if tab != 'history' and payments %}
   {% comment %} F4.7 - Cần thanh toán: gom theo mã giao dịch, 1 lần chuyển khoản cho cả nhóm vé. {% endcomment %}
   <section class="mb-4" aria-labelledby="pay-title">
-    <h2 class="h5 fw-bold mb-3" id="pay-title"><i class="bi bi-credit-card text-warning"></i> Cần thanh toán</h2>
+    <h2 class="h5 fw-bold mb-3" id="pay-title">{% nhip_icon "payment" "md" %} Cần thanh toán</h2>
     <div class="d-flex flex-column gap-3">
       {% for p in payments %}
         <div class="pay-box shadow-sm">
@@ -112,15 +112,15 @@
                 <div class="pay-row"><span>Ngân hàng</span><span class="value">{{ p.bank.bank_name }}</span></div>
                 <div class="pay-row"><span>Số tài khoản</span>
                   <span class="value">{{ p.bank.account }}
-                    <button type="button" class="btn btn-link btn-sm p-0 ms-1 copy-btn" data-copy="{{ p.bank.account }}" aria-label="Sao chép số tài khoản"><i class="bi bi-copy"></i></button></span></div>
+                    <button type="button" class="btn btn-link btn-sm p-0 ms-1 copy-btn" data-copy="{{ p.bank.account }}" aria-label="Sao chép số tài khoản">{% nhip_icon "copy" "md" %}</button></span></div>
                 <div class="pay-row"><span>Chủ tài khoản</span><span class="value">{{ p.bank.account_name }}</span></div>
               {% endif %}
               <div class="pay-row"><span>Số tiền</span>
                 <span class="value">{{ p.total|vnd }}đ
-                  <button type="button" class="btn btn-link btn-sm p-0 ms-1 copy-btn" data-copy="{{ p.total }}" aria-label="Sao chép số tiền"><i class="bi bi-copy"></i></button></span></div>
+                  <button type="button" class="btn btn-link btn-sm p-0 ms-1 copy-btn" data-copy="{{ p.total }}" aria-label="Sao chép số tiền">{% nhip_icon "copy" "md" %}</button></span></div>
               <div class="pay-row"><span>Nội dung chuyển khoản</span>
                 <span class="value checkin-code">{{ p.content }}
-                  <button type="button" class="btn btn-link btn-sm p-0 ms-1 copy-btn" data-copy="{{ p.content }}" aria-label="Sao chép nội dung chuyển khoản"><i class="bi bi-copy"></i></button></span></div>
+                  <button type="button" class="btn btn-link btn-sm p-0 ms-1 copy-btn" data-copy="{{ p.content }}" aria-label="Sao chép nội dung chuyển khoản">{% nhip_icon "copy" "md" %}</button></span></div>
               <p class="small text-muted mt-2 mb-0">{% kmg_icon "info" "sm" %}
                 Ghi đúng nội dung để BTC đối chiếu. Vé chỉ có hiệu lực sau khi BTC xác nhận; quá hạn vé sẽ tự huỷ.
                 {% if not p.bank %}Liên hệ BTC để nhận thông tin chuyển khoản.{% endif %}</p>
@@ -136,7 +136,7 @@
   {% comment %} F4.8 - Các lượt đang chờ, vị trí tính tại thời điểm xem. {% endcomment %}
   <section class="card border-0 shadow-sm mb-4" aria-labelledby="wait-title">
     <div class="card-body">
-      <h2 class="h6 fw-bold mb-3" id="wait-title"><i class="bi bi-hourglass-split text-warning"></i> Đang chờ vé</h2>
+      <h2 class="h6 fw-bold mb-3" id="wait-title">{% nhip_icon "clock" "md" %} Đang chờ vé</h2>
       {% for w in waitlist %}
         <div class="icon-list-item px-0">
           <div class="icon-list-item-content">
@@ -200,14 +200,14 @@
 
           {% if ticket.event.require_id_check and ticket.status == 'CONFIRMED' %}
             <div class="alert alert-info d-flex align-items-center gap-2 py-2 px-3 mb-3 small">
-              <i class="bi bi-person-vcard fs-5"></i>
+              {% nhip_icon "profile" "md" %}
               <span><strong>Vé ghi danh:</strong> mang thẻ sinh viên hoặc CCCD đúng tên trên vé để BTC đối chiếu khi vào cửa.</span>
             </div>
           {% endif %}
 
           {% if ticket.status == 'PENDING' %}
             <div class="alert alert-warning d-flex align-items-center gap-2 py-2 px-3 mb-3 border-warning-subtle">
-              <span class="fs-5"><i class="bi bi-hourglass-split"></i></span>
+              <span class="fs-5">{% nhip_icon "clock" "md" %}</span>
               <div class="small">
                 <strong>Vui lòng thanh toán trước {{ ticket.payment_deadline|date:"H:i d/m" }}</strong><br>
                 Nội dung chuyển khoản: <span class="checkin-code">KMG {{ ticket.booking_ref }}</span>. Quá hạn vé sẽ tự huỷ.
@@ -225,17 +225,17 @@
             {% endif %}
             <a href="{% url 'events:detail' ticket.event.pk %}" class="btn btn-sm btn-outline-secondary px-4 rounded-pill fw-medium">Xem sự kiện</a>
             {% if ticket.can_transfer %}
-              <a href="{% url 'registrations:transfer' ticket.pk %}" class="btn btn-sm btn-outline-secondary px-3 rounded-pill fw-medium"><i class="bi bi-arrow-left-right"></i> Chuyển vé</a>
+              <a href="{% url 'registrations:transfer' ticket.pk %}" class="btn btn-sm btn-outline-secondary px-3 rounded-pill fw-medium">{% nhip_icon "history" "md" %} Chuyển vé</a>
             {% endif %}
             {% if ticket.is_active %}
-              <a href="{% url 'registrations:print' ticket.pk %}" class="btn btn-sm btn-outline-secondary px-3 rounded-pill fw-medium" target="_blank" rel="noopener"><i class="bi bi-printer"></i> In vé</a>
+              <a href="{% url 'registrations:print' ticket.pk %}" class="btn btn-sm btn-outline-secondary px-3 rounded-pill fw-medium" target="_blank" rel="noopener">{% nhip_icon "printer" "md" %} In vé</a>
               {% if ticket.status != 'CHECKED_IN' %}
                 <a href="{% url 'events:ics' ticket.event.pk %}" class="btn btn-sm btn-outline-secondary px-3 rounded-pill fw-medium">{% kmg_icon "calendar" "sm" %} Thêm vào lịch</a>
               {% endif %}
             {% endif %}
             {% if ticket.status == 'CHECKED_IN' and ticket.event.status == 'DONE' %}
               <a href="{% url 'events:certificate' ticket.event.pk %}" class="btn btn-sm btn-warning px-3 rounded-pill fw-medium">{% kmg_icon "award" "sm" %} Chứng nhận</a>
-              <a href="{% url 'feedback:send' ticket.event.pk %}" class="btn btn-sm btn-outline-primary px-3 rounded-pill fw-medium"><i class="bi bi-star"></i> Đánh giá</a>
+              <a href="{% url 'feedback:send' ticket.event.pk %}" class="btn btn-sm btn-outline-primary px-3 rounded-pill fw-medium">{% nhip_icon "star" "md" %} Đánh giá</a>
             {% endif %}
           </div>
         </div>
@@ -265,7 +265,7 @@
             </div>
           {% else %}
             <div class="text-center text-muted opacity-50">
-              <div class="display-4 mb-2"><i class="bi bi-slash-circle"></i></div>
+              <div class="display-4 mb-2">{% nhip_icon "reject" "md" %}</div>
               <span class="small">Vé không khả dụng</span>
             </div>
           {% endif %}
@@ -288,15 +288,20 @@
 {% endblock %}
 
 {% block scripts %}
+<template id="copy-confirmed">{% nhip_icon "approve" %}</template>
 <script>
   // Nút sao chép số tài khoản / số tiền / nội dung chuyển khoản
   document.querySelectorAll(".copy-btn").forEach(function (b) {
+    const previous = b.querySelector("svg");
+    let timer;
     b.addEventListener("click", function () {
       if (!navigator.clipboard) return;
       navigator.clipboard.writeText(b.dataset.copy).then(function () {
-        var i = b.querySelector("i");
-        i.className = "bi bi-check2 text-success";
-        setTimeout(function () { i.className = "bi bi-copy"; }, 1500);
+        if (!previous) return;
+        clearTimeout(timer);
+        const tick = document.getElementById("copy-confirmed").content.firstElementChild.cloneNode(true);
+        b.querySelector("svg").replaceWith(tick);
+        timer = setTimeout(() => tick.replaceWith(previous), 1500);
       });
     });
   });

@@ -42,6 +42,10 @@
   var cameraPending = false;
 
   // ---------------------------------------------------------------- tiện ích
+  function scanIcon(key) {
+    return document.getElementById("scan-" + key).content.cloneNode(true);
+  }
+
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -62,10 +66,10 @@
 
   // ----------------------------------------------------------- hiện kết quả
   var VERDICT = {
-    OK: { cls: "success", icon: "bi-check-circle-fill", label: "HỢP LỆ" },
-    USED: { cls: "warning", icon: "bi-exclamation-triangle-fill", label: "ĐÃ SỬ DỤNG" },
-    INVALID: { cls: "danger", icon: "bi-x-circle-fill", label: "KHÔNG HỢP LỆ" },
-    VERIFY: { cls: "info", icon: "bi-person-vcard-fill", label: "ĐỐI CHIẾU GIẤY TỜ" }
+    OK: { cls: "success", icon: "attendance", label: "HỢP LỆ" },
+    USED: { cls: "warning", icon: "error", label: "ĐÃ SỬ DỤNG" },
+    INVALID: { cls: "danger", icon: "error", label: "KHÔNG HỢP LỆ" },
+    VERIFY: { cls: "info", icon: "profile", label: "ĐỐI CHIẾU GIẤY TỜ" }
   };
 
   // F5.5 - Hai nút quyết định sau khi BTC xem thẻ SV / CCCD
@@ -73,11 +77,11 @@
     var row = el("div", "d-flex gap-2 mt-3");
     var ok = el("button", "btn btn-success btn-lg flex-fill fw-bold");
     ok.type = "button";
-    ok.appendChild(el("i", "bi bi-check-lg"));
+    ok.appendChild(scanIcon("approve"));
     ok.appendChild(document.createTextNode(" Khớp - cho vào"));
     var no = el("button", "btn btn-outline-danger btn-lg flex-fill fw-bold");
     no.type = "button";
-    no.appendChild(el("i", "bi bi-x-lg"));
+    no.appendChild(scanIcon("reject"));
     no.appendChild(document.createTextNode(" Không khớp"));
     ok.addEventListener("click", function () { submitCode(code, !!stream, "confirm"); });
     no.addEventListener("click", function () { submitCode(code, !!stream, "reject"); });
@@ -95,7 +99,7 @@
     var h = el("h2", "fw-bold mb-2 checkin-verdict");
     var template = document.getElementById(result === "OK" ? "nhip-scan-ok" :
                                           result === "INVALID" ? "nhip-scan-invalid" : "");
-    h.appendChild(template ? template.content.cloneNode(true) : el("i", "bi " + v.icon));
+    h.appendChild(template ? template.content.cloneNode(true) : scanIcon(v.icon));
     h.appendChild(document.createTextNode(" " + v.label));
     body.appendChild(h);
     body.appendChild(el("div", "fs-5 mb-3", message));
@@ -178,7 +182,7 @@
   }
 
   function setCameraButton(on) {
-    btnCamera.replaceChildren(el("i", on ? "bi bi-camera-video-off" : "bi bi-camera"),
+    btnCamera.replaceChildren(scanIcon(on ? "camera-off" : "camera"),
       document.createTextNode(on ? " Tắt camera" : " Bật camera quét QR"));
   }
 

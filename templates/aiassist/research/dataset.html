@@ -32,7 +32,7 @@
                 </a>
               </td>
               <td>{{ sample.subject.subject_code }}</td>
-              <td>{{ sample.annotation.target_chord|default:"—" }} · {% for code, title in statuses.items %}{% if code == sample.review_status %}{{ title }}{% endif %}{% endfor %}</td>
+              <td>{{ sample.annotation.target_chord|default:"Chưa có" }} · {% for code, title in statuses.items %}{% if code == sample.review_status %}{{ title }}{% endif %}{% endfor %}</td>
             </tr>
             {% empty %}<tr><td colspan="3" class="text-body-secondary">Chưa có ảnh phù hợp.</td></tr>{% endfor %}
           </tbody>

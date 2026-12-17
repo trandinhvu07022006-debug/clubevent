@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Đề xuất Hoạt động &amp; Sáng kiến — CLB Âm nhạc KMG{% endblock %}
+{% block title %}Đề xuất Hoạt động &amp; Sáng kiến. CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2"><i class="bi bi-lightbulb-fill"></i> Đề xuất &amp; Thẩm định Hoạt động</span>
+    <span class="kmg-kicker mb-2">{% nhip_icon "help" "md" %} Đề xuất &amp; Thẩm định Hoạt động</span>
     <h1 class="h3 fw-bold mb-1">Trung tâm Đề xuất Hoạt động &amp; Sáng kiến</h1>
     <p class="text-body-secondary mb-0 small">Quy trình 6 trạng thái từ thành viên → Ban sơ duyệt → BCN phê duyệt &amp; chuyển đổi thành Sự kiện / Khóa đào tạo thực thi.</p>
   </div>
@@ -22,14 +22,14 @@
         <option value="{{ code }}" {% if code == selected_status %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
-    <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-funnel"></i> Lọc</button>
+    <button type="submit" class="btn btn-sm btn-outline-secondary">{% nhip_icon "filter" "md" %} Lọc</button>
   </form>
 </div>
 
 <div class="row g-4">
   <div class="{% if creatable_depts and not is_advisor %}col-xl-7{% else %}col-12{% endif %}">
     <div class="kmg-card p-4">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-collection me-2"></i>Danh sách Đề xuất ({{ proposals|length }})</h2>
+      <h2 class="h5 fw-bold mb-3">{% nhip_icon "board" "md" "me-2" %}Danh sách Đề xuất ({{ proposals|length }})</h2>
       {% if proposals %}
       <div class="vstack gap-3">
         {% for p in proposals %}
@@ -75,7 +75,7 @@
   {% if creatable_depts and not is_advisor %}
   <div class="col-xl-5">
     <div class="kmg-card p-4">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-file-earmark-plus me-2 text-primary"></i>Gửi Đề xuất Hoạt động mới</h2>
+      <h2 class="h5 fw-bold mb-3">{% nhip_icon "add" "md" "me-2" %}Gửi Đề xuất Hoạt động mới</h2>
       <form method="post" enctype="multipart/form-data" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="create_proposal">

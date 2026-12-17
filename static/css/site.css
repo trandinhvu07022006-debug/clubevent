@@ -225,8 +225,8 @@ main.landing .app-messages { max-width: 1140px; margin: 1rem auto 0; padding: 0 
   display: flex; justify-content: space-between; gap: 1rem;
 }
 .faq summary::-webkit-details-marker { display: none; }
-.faq summary::after { content: "\F64D"; font-family: bootstrap-icons; transition: transform .2s; color: var(--brand-text); }
-.faq details[open] summary::after { transform: rotate(45deg); }
+.faq summary .nhip-icon { flex: none; }
+.faq details[open] summary .nhip-icon { rotate: 45deg; }
 .faq details p { color: var(--bs-secondary-color); padding-bottom: 1rem; margin: 0; }
 
 /* Dải kêu gọi hành động cuối trang */

@@ -13,16 +13,16 @@
       <button type="button" class="btn btn-outline-primary" id="audio-sine" disabled>Thử La 440 Hz tổng hợp</button>
       {% if synthetic_sample %}<button type="button" class="btn btn-outline-primary" id="audio-fixture" disabled data-url="{{ synthetic_sample.url }}" data-sample="{{ synthetic_sample.key }}">Phân tích mẫu {{ synthetic_sample.key }}</button>{% endif %}
     </div>
-    <p class="small mt-2 mb-0 text-body-secondary">Mono hoặc stereo, 8–96 kHz, tối đa 20 giây và 8 MiB.</p>
+    <p class="small mt-2 mb-0 text-body-secondary">Mono hoặc stereo, 8 đến 96 kHz, tối đa 20 giây và 8 MiB.</p>
   </div>
   <noscript><p>Cần JavaScript để giải mã và phân tích WAV trong trình duyệt.</p></noscript>
   <p id="audio-status" class="my-3" role="status">Chọn tệp WAV hoặc tín hiệu tổng hợp.</p>
   <div id="audio-result" hidden>
     <div class="demo-audio-summary">
-      <div><span>Tên nốt</span><strong id="audio-note">—</strong></div>
-      <div><span>Tần số YIN</span><strong id="audio-pitch">—</strong></div>
-      <div><span>MIDI gần nhất</span><strong id="audio-midi">—</strong></div>
-      <div><span>Đỉnh FFT</span><strong id="audio-peak">—</strong></div>
+      <div><span>Tên nốt</span><strong id="audio-note">Chưa có</strong></div>
+      <div><span>Tần số YIN</span><strong id="audio-pitch">Chưa có</strong></div>
+      <div><span>MIDI gần nhất</span><strong id="audio-midi">Chưa có</strong></div>
+      <div><span>Đỉnh FFT</span><strong id="audio-peak">Chưa có</strong></div>
     </div>
     <p id="audio-meta" class="small my-3"></p>
     <div class="demo-grid">

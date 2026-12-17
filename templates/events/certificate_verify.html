@@ -26,7 +26,7 @@
             <dd class="col-7 fw-semibold checkin-code mb-0">{{ ticket.code }}</dd>
           </dl>
         {% else %}
-          <div class="display-5 text-danger mb-2"><i class="bi bi-x-octagon-fill"></i></div>
+          <div class="display-5 text-danger mb-2">{% nhip_icon "error" "md" %}</div>
           <h1 class="h4 fw-bold">Không xác thực được</h1>
           <p class="text-muted mb-0">Đường dẫn xác thực không hợp lệ hoặc chứng nhận không tồn tại. Hãy kiểm tra lại mã QR trên giấy chứng nhận.</p>
         {% endif %}

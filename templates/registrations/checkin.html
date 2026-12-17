@@ -12,11 +12,17 @@
       <h1 class="h3 fw-bold mb-1">{{ event.name }}</h1>
       <p class="text-body-secondary mb-0">{{ event.starts_at|date:"H:i · d/m/Y" }} · {{ event.location }}</p>
       {% if event.require_id_check %}
-        <span class="badge bg-info-subtle text-info-emphasis mt-2"><i class="bi bi-person-vcard"></i> Vé ghi danh: đối chiếu giấy tờ từng người</span>
+        <span class="badge bg-info-subtle text-info-emphasis mt-2">{% nhip_icon "profile" "md" %} Vé ghi danh: đối chiếu giấy tờ từng người</span>
       {% endif %}
     </div>
 
     <!-- Kết quả -->
+    <template id="scan-camera">{% nhip_icon "camera" %}</template>
+    <template id="scan-camera-off">{% nhip_icon "camera-off" %}</template>
+    <template id="scan-approve">{% nhip_icon "approve" %}</template>
+    <template id="scan-reject">{% nhip_icon "reject" %}</template>
+    <template id="scan-profile">{% nhip_icon "profile" %}</template>
+    <template id="scan-error">{% nhip_icon "error" %}</template>
     <template id="nhip-scan-ok">{% nhip_icon "attendance" "md" %}</template>
     <template id="nhip-scan-invalid">{% nhip_icon "error" "md" %}</template>
     <div id="scan-result" aria-live="polite">
@@ -25,7 +31,7 @@
         <div class="card-body p-4">
           <h2 class="fw-bold mb-2 checkin-verdict">
             {% if result == 'OK' %}{% nhip_icon "attendance" "md" %} HỢP LỆ
-            {% elif result == 'VERIFY' %}<i class="bi bi-person-vcard-fill"></i> ĐỐI CHIẾU GIẤY TỜ
+            {% elif result == 'VERIFY' %}{% nhip_icon "profile" "md" %} ĐỐI CHIẾU GIẤY TỜ
             {% elif result == 'USED' %}{% kmg_icon "alert" "sm" %} ĐÃ SỬ DỤNG
             {% else %}{% nhip_icon "error" "md" %} KHÔNG HỢP LỆ{% endif %}
           </h2>
@@ -64,7 +70,7 @@
     <div class="card shadow border-0 mb-4">
       <div class="card-body p-4 text-center">
         <button type="button" id="btn-camera" class="btn btn-outline-primary mb-3">
-          <i class="bi bi-camera"></i> Bật camera quét QR
+          {% nhip_icon "camera" "md" %} Bật camera quét QR
         </button>
         <p id="camera-note" class="small text-body-secondary" hidden></p>
         <div id="camera-box" class="mb-3 rounded-3 overflow-hidden bg-black" data-nhip-quiet hidden>

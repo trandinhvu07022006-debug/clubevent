@@ -80,7 +80,7 @@
         {% for d in departments %}
           <div class="col-md-6 col-lg-4">
             <div class="dept-chip align-items-start">
-              <span class="dept-icon"><i class="bi {{ d.icon }}"></i></span>
+              <span class="dept-icon">{% kmg_icon d.icon "md" %}</span>
               <div class="min-w-0 flex-grow-1">
                 <div class="fw-bold">{{ d.name }}</div>
                 <div class="small text-body-secondary mb-2">{{ d.description|default:"-" }}</div>

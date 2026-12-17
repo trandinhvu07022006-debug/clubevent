@@ -24,7 +24,7 @@
 <header class="page-header">
   <div class="page-header-row">
     <div class="d-flex align-items-center gap-3">
-      <span class="dept-icon lg"><i class="bi {{ dept.icon }}"></i></span>
+      <span class="dept-icon lg">{% kmg_icon dept.icon "md" %}</span>
       <div>
         <h1 class="h3 fw-bold mb-0">{{ dept.name }}</h1>
         <p class="text-body-secondary mb-0">{{ dept.description|default:"Chưa có giới thiệu." }}</p>
@@ -42,9 +42,9 @@
 </header>
 
 <div class="kpi-grid">
-  <div class="kpi"><span class="ico"><i class="bi bi-pie-chart"></i></span><span><span class="num d-block">{{ progress }}%</span><span class="lbl">việc đã xong</span></span></div>
+  <div class="kpi"><span class="ico">{% nhip_icon "chart" "md" %}</span><span><span class="num d-block">{{ progress }}%</span><span class="lbl">việc đã xong</span></span></div>
   <div class="kpi {% if unclaimed_count %}warn{% endif %}"><span class="ico">{% kmg_icon "clipboard-list" "sm" %}</span><span><span class="num d-block">{{ unclaimed_count }}</span><span class="lbl">việc chờ người nhận</span></span></div>
-  <div class="kpi {% if overdue_count %}danger{% endif %}"><span class="ico"><i class="bi bi-exclamation-octagon"></i></span><span><span class="num d-block">{{ overdue_count }}</span><span class="lbl">việc quá hạn</span></span></div>
+  <div class="kpi {% if overdue_count %}danger{% endif %}"><span class="ico">{% nhip_icon "error" "md" %}</span><span><span class="num d-block">{{ overdue_count }}</span><span class="lbl">việc quá hạn</span></span></div>
   <div class="kpi"><span class="ico">{% kmg_icon "users" "sm" %}</span><span><span class="num d-block">{{ people|length }}</span><span class="lbl">người trong Ban</span></span></div>
 </div>
 
@@ -54,7 +54,7 @@
       <div class="panel-head"><h2 id="tasks-title">{% kmg_icon "clipboard-list" "sm" "text-primary" %} Công việc của Ban</h2></div>
       {% for task in tasks %}
         <div class="panel-row {% if task.is_overdue %}border-start border-4 border-danger{% endif %}">
-          <i class="bi fs-5 {% if task.status == 'DONE' %}bi-check-circle-fill text-success{% elif task.status == 'DOING' %}bi-play-circle-fill text-primary{% else %}bi-circle text-body-secondary{% endif %}"></i>
+          {% if task.status == "DONE" %}{% nhip_icon "approve" %}{% elif task.status == "DOING" %}{% nhip_icon "play" %}{% else %}{% nhip_icon "circle" %}{% endif %}
           <div class="main">
             <div class="title {% if task.status == 'DONE' %}text-decoration-line-through opacity-75{% endif %}">
               {{ task.title }}
@@ -72,7 +72,7 @@
               <form method="post" action="{% url 'organizing:claim' task.pk %}">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <button class="btn btn-sm btn-primary"><i class="bi bi-hand-index"></i> Nhận việc</button>
+                <button class="btn btn-sm btn-primary">{% nhip_icon "chat" "md" %} Nhận việc</button>
               </form>
             {% endif %}
             {% if user.is_lead %}

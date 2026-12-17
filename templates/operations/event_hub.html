@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Sự kiện Nội bộ &amp; Xác nhận tham gia — CLB Âm nhạc KMG{% endblock %}
+{% block title %}Sự kiện Nội bộ &amp; Xác nhận tham gia. CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2"><i class="bi bi-calendar2-heart-fill"></i> Sự kiện Nội bộ CLB</span>
+    <span class="kmg-kicker mb-2">{% nhip_icon "calendar" "md" %} Sự kiện Nội bộ CLB</span>
     <h1 class="h3 fw-bold mb-1">Trung tâm Sự kiện Nội bộ CLB</h1>
     <p class="text-body-secondary mb-0 small">Sự kiện Ban, sự kiện toàn CLB có RSVP và đề xuất Show công khai. Đề xuất chưa duyệt luôn ở chế độ Nội bộ, không hiện lên trang chủ (INT-01).</p>
   </div>
@@ -14,7 +14,7 @@
 
 {% if can_approve_club_event and pending_bcn_events %}
 <div class="alert alert-info border-0 shadow-sm small mb-4">
-  <i class="bi bi-inbox-fill me-1"></i><strong>{{ pending_bcn_events|length }} đề xuất sự kiện cấp CLB đang chờ Ban Chủ nhiệm phê duyệt:</strong>
+  {% nhip_icon "mail" "md" "me-1" %}<strong>{{ pending_bcn_events|length }} đề xuất sự kiện cấp CLB đang chờ Ban Chủ nhiệm phê duyệt:</strong>
   {% for ce in pending_bcn_events %}<a href="{% url 'operations:event_detail' ce.pk %}" class="badge text-bg-info text-decoration-none ms-1">{{ ce.event.name }}</a>{% endfor %}
 </div>
 {% endif %}
@@ -22,7 +22,7 @@
 <div class="row g-4">
   <div class="{% if proposable_depts %}col-xl-8{% else %}col-12{% endif %}">
     <div class="kmg-card p-4">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-calendar-week me-2"></i>Danh sách sự kiện ({{ club_events|length }})</h2>
+      <h2 class="h5 fw-bold mb-3">{% nhip_icon "calendar" "md" "me-2" %}Danh sách sự kiện ({{ club_events|length }})</h2>
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
           <thead><tr><th>Sự kiện</th><th>Cấp</th><th>Ban chủ trì</th><th>Thời gian</th><th>Phê duyệt</th><th>RSVP của tôi</th></tr></thead>
@@ -40,7 +40,7 @@
               <td class="small">{{ ce.event.starts_at|date:"H:i d/m/Y" }}</td>
               <td><span class="badge {% if ce.approval_status == 'PUBLISHED' %}text-bg-success{% elif ce.approval_status == 'REJECTED' or ce.approval_status == 'CANCELLED' %}text-bg-danger{% elif ce.approval_status == 'SUBMITTED' %}text-bg-info{% else %}text-bg-secondary{% endif %}">{{ ce.get_approval_status_display }}</span></td>
               <td class="small">
-                {% if ce.my_attendance %}{{ ce.my_attendance.get_rsvp_status_display }}{% else %}<span class="text-body-secondary">—</span>{% endif %}
+                {% if ce.my_attendance %}{{ ce.my_attendance.get_rsvp_status_display }}{% else %}<span class="text-body-secondary">Chưa có</span>{% endif %}
               </td>
             </tr>
             {% empty %}

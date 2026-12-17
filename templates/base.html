@@ -27,9 +27,9 @@
     (function () {
       document.documentElement.classList.add("nhip-app");
       try {
-        var rail = localStorage.getItem("kmg.rail.collapsed");
-        document.documentElement.dataset.railCollapsed = rail === null ?
-          matchMedia("(min-width: 992px) and (max-width: 1199.98px)").matches : rail === "true";
+        var compactRail = matchMedia("(min-width: 992px) and (max-width: 1199.98px)").matches;
+        var rail = localStorage.getItem(compactRail ? "kmg.rail.compact" : "kmg.rail.wide") ?? localStorage.getItem("kmg.rail.collapsed");
+        document.documentElement.dataset.railCollapsed = rail === null ? compactRail : rail === "true";
         document.documentElement.dataset.reducedMotion = localStorage.getItem("kmg.motion.reduce") === "true";
         var t = localStorage.getItem("theme");
         document.documentElement.setAttribute("data-bs-theme", t === "dark" ? "dark" : "light");
@@ -43,8 +43,6 @@
     Lý do: wifi phòng học chập chờn là mất sạch CSS giữa lúc demo.
   {% endcomment %}
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
-  {% comment %} Bộ icon thật (Bootstrap Icons) self-host trong static/vendor - KHÔNG CDN. {% endcomment %}
-  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.css' %}">
   <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   {% comment %} Lớp giao diện trang công khai + Tổng quan + các Ban. {% endcomment %}

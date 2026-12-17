@@ -17,7 +17,7 @@
     {% if has_pending %}
     <div class="alert alert-info border-0 shadow-sm mb-4">
       <div class="d-flex align-items-center gap-2 fw-bold mb-1">
-        <i class="bi bi-hourglass-split"></i> Hồ sơ của bạn đang trong quá trình xét duyệt
+        {% nhip_icon "clock" "md" %} Hồ sơ của bạn đang trong quá trình xét duyệt
       </div>
       <div class="small">
         Bạn hiện đang có đơn ứng tuyển chờ kết quả. Trong thời gian chờ đợi, bạn vẫn có thể sử dụng đầy đủ hệ thống
@@ -70,7 +70,7 @@
           </div>
           <div class="col-12 pt-2">
             <button type="submit" class="btn btn-primary px-4">
-              <i class="bi bi-send-check me-1"></i>Nộp hồ sơ ứng tuyển
+              {% nhip_icon "send" "md" "me-1" %}Nộp hồ sơ ứng tuyển
             </button>
           </div>
         </div>
@@ -97,7 +97,7 @@
             <tr>
               <td class="small">{{ app.created_at|date:"d/m/Y H:i" }}</td>
               <td class="fw-semibold">{{ app.primary_department.name }}</td>
-              <td class="small text-body-secondary">{{ app.secondary_department.name|default:"—" }}</td>
+              <td class="small text-body-secondary">{{ app.secondary_department.name|default:"Chưa có" }}</td>
               <td>
                 {% if app.status == 'APPROVED' %}
                   <span class="badge text-bg-success">{{ app.get_status_display }}</span>

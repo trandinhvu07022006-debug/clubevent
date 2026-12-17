@@ -240,7 +240,7 @@ class MusicLearningProfile(models.Model):
         verbose_name_plural = "Hồ sơ học nhạc AI"
 
     def __str__(self):
-        return f"{self.user} — {self.instrument} ({self.get_level_display()})"
+        return f"{self.user} · {self.instrument} ({self.get_level_display()})"
 
 
 class MusicPracticeLog(models.Model):

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Trung tâm Quản trị Tổ chức &amp; Phân quyền — CLB Âm nhạc KMG{% endblock %}
+{% block title %}Trung tâm Quản trị Tổ chức &amp; Phân quyền. CLB Âm nhạc KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
@@ -31,7 +31,7 @@
 
 {% if announce_depts or can_publish_club_announcement %}
 <div class="kmg-card p-4 mb-4">
-  <h2 class="h5 fw-bold mb-3"><i class="bi bi-megaphone-fill me-2 text-primary"></i>Phát Thông báo Chính thức</h2>
+  <h2 class="h5 fw-bold mb-3">{% nhip_icon "megaphone" "md" "me-2" %}Phát Thông báo Chính thức</h2>
   <div class="row g-4">
     <div class="col-lg-7">
       <form method="post" class="row g-2">
@@ -68,12 +68,12 @@
 {% if can_approve_member %}
 <div class="kmg-card p-4 mb-4">
   <h2 class="h5 fw-bold mb-3">
-    <i class="bi bi-person-check-fill me-2 text-success"></i>1. Duyệt Khách &rarr; Thành viên CLB &amp; Phân Ban (Chủ nhiệm / Phó CN)
+    {% nhip_icon "member" "md" "me-2" %}1. Duyệt Khách &rarr; Thành viên CLB &amp; Phân Ban (Chủ nhiệm / Phó CN)
   </h2>
 
   <div class="p-3 rounded-3 bg-body-tertiary border mb-4">
     <h3 class="h6 fw-bold mb-1">
-      <i class="bi bi-person-up me-1 text-primary"></i>Nâng cấp Tài khoản Khách mới đăng ký (`Guest`) &amp; Phân vào Ban ({{ guest_users|length }} tài khoản Khách)
+      {% nhip_icon "invite" "md" "me-1" %}Nâng cấp Tài khoản Khách mới đăng ký (`Guest`) &amp; Phân vào Ban ({{ guest_users|length }} tài khoản Khách)
     </h3>
     <p class="small text-body-secondary mb-3">
       Tài khoản đăng ký qua Email / SĐT (kể cả đã xác minh OTP) mặc định là <strong>Khách</strong>.
@@ -108,7 +108,7 @@
       <div class="col-lg-3">
         <input type="hidden" name="note" value="Ban Chủ nhiệm nâng role Thành viên & phân Ban">
         <button type="submit" class="btn btn-sm btn-success w-100 fw-semibold">
-          <i class="bi bi-unlock-fill me-1"></i>Nâng lên Thành viên &amp; Phân Ban
+          {% nhip_icon "unlock" "md" "me-1" %}Nâng lên Thành viên &amp; Phân Ban
         </button>
       </div>
     </form>
@@ -187,7 +187,7 @@
             <option value="">-- Chọn thành viên CLB --</option>
             {% for cm in club_members %}
               {% if cm.status == 'ACTIVE' %}
-                <option value="{{ cm.user.id }}">{{ cm.member_code }} — {{ cm.user.public_name }}</option>
+                <option value="{{ cm.user.id }}">{{ cm.member_code }} · {{ cm.user.public_name }}</option>
               {% endif %}
             {% endfor %}
           </select>
@@ -256,11 +256,11 @@
 <div class="kmg-card p-4 mb-4">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h2 class="h5 fw-bold mb-0">
-      <i class="bi bi-award-fill me-2 text-warning"></i>2. Quản lý Nhiệm kỳ Chức vụ (Bổ nhiệm &amp; Thu hồi tức thời)
+      {% nhip_icon "award" "md" "me-2" %}2. Quản lý Nhiệm kỳ Chức vụ (Bổ nhiệm &amp; Thu hồi tức thời)
     </h2>
     {% if can_appoint_head %}
       <a href="{% url 'accounts:user_list' %}" class="btn btn-sm btn-primary">
-        <i class="bi bi-hdd-rack-fill me-1"></i>Bảng Nâng cấp Lãnh đạo của Admin Server
+        {% nhip_icon "database" "md" "me-1" %}Bảng Nâng cấp Lãnh đạo của Admin Server
       </a>
     {% endif %}
   </div>
@@ -283,7 +283,7 @@
       <select name="user_id" class="form-select form-select-sm" required>
         <option value="">-- Chọn nhân sự --</option>
         {% for cm in club_members %}
-          <option value="{{ cm.user.id }}">{{ cm.member_code }} — {{ cm.user.public_name }}</option>
+          <option value="{{ cm.user.id }}">{{ cm.member_code }} · {{ cm.user.public_name }}</option>
         {% endfor %}
       </select>
     </div>
@@ -398,7 +398,7 @@
 <!-- 3. Phân công Mảng Phụ trách Phó CN & Gói Ủy quyền Phó Ban (Chỉ thị 3.1) -->
 <div class="kmg-card p-4 mb-4">
   <h2 class="h5 fw-bold mb-3">
-    <i class="bi bi-key-fill me-2 text-primary"></i>3. Ủy quyền Mảng phụ trách (Phó CN) &amp; Gói năng lực (Phó ban)
+    {% nhip_icon "key" "md" "me-2" %}3. Ủy quyền Mảng phụ trách (Phó CN) &amp; Gói năng lực (Phó ban)
   </h2>
 
   {% if can_delegate_club and delegable_appointments %}
@@ -410,7 +410,7 @@
       <select name="appointment_id" class="form-select form-select-sm" required>
         {% for a in delegable_appointments %}
           <option value="{{ a.id }}">
-            {{ a.user.public_name }} — {{ a.position.name }} ({{ a.department.name|default:"Toàn CLB" }})
+            {{ a.user.public_name }} · {{ a.position.name }} ({{ a.department.name|default:"Toàn CLB" }})
           </option>
         {% endfor %}
       </select>
@@ -474,7 +474,7 @@
 <!-- 4. Danh bạ Thành viên CLB & Tạm khoá / Khôi phục -->
 <div class="kmg-card p-4 mb-4">
   <h2 class="h5 fw-bold mb-3">
-    <i class="bi bi-people-fill me-2"></i>4. Hồ sơ Thành viên CLB &amp; Kiểm soát Trạng thái ({{ club_members|length }})
+    {% nhip_icon "users" "md" "me-2" %}4. Hồ sơ Thành viên CLB &amp; Kiểm soát Trạng thái ({{ club_members|length }})
   </h2>
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">
@@ -546,7 +546,7 @@
 
 <!-- 5. Phiên bản Chính sách Vận hành đang áp dụng -->
 <div class="kmg-card p-4">
-  <h2 class="h5 fw-bold mb-3"><i class="bi bi-file-earmark-ruled me-2"></i>5. Chính sách Vận hành CLB Hiện hành (Versioned Policies)</h2>
+  <h2 class="h5 fw-bold mb-3">{% nhip_icon "file" "md" "me-2" %}5. Chính sách Vận hành CLB Hiện hành (Versioned Policies)</h2>
   <div class="row g-3">
     {% for pol in policies %}
     <div class="col-md-6">

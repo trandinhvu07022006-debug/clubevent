@@ -105,7 +105,6 @@ html[data-reduced-motion="true"] :active { scale: none; }
 .task-card.is-dragging { opacity: .62; }
 .social-post [data-reaction-id] { position: relative; min-height: 44px; }
 .social-post [data-reaction-id][aria-disabled="true"] { cursor: progress; }
-.kmg-reaction-pop .bi { display: inline-block; animation: kmg-reaction-hop 330ms var(--kmg-motion-ease); }
 .kmg-reaction-pop::after {
   content: "";
   position: absolute;

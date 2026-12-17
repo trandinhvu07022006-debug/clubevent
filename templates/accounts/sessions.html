@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Quản lý Thiết bị Đăng nhập{% endblock %}
 
 {% block content %}
@@ -10,7 +11,7 @@
   <form method="post" action="{% url 'accounts:session_revoke_others' %}">
     {% csrf_token %}
     <button type="submit" class="btn btn-outline-danger btn-sm fw-semibold">
-      <i class="bi bi-shield-x"></i> Đăng xuất mọi thiết bị khác
+      {% nhip_icon "security" "md" %} Đăng xuất mọi thiết bị khác
     </button>
   </form>
 </div>
@@ -34,7 +35,7 @@
               <div class="fw-semibold">{{ s.device_label|default:"Trình duyệt Web" }}</div>
               <div class="small text-body-secondary text-truncate" style="max-width: 320px;">{{ s.user_agent }}</div>
             </td>
-            <td class="small font-monospace">{{ s.ip_address|default:"—" }}</td>
+            <td class="small font-monospace">{{ s.ip_address|default:"Chưa có" }}</td>
             <td class="small">{{ s.last_seen_at|date:"H:i d/m/Y" }}</td>
             <td>
               {% if s.session_key == current_session_key and s.is_active_session %}

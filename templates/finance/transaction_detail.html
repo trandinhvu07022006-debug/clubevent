@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Phiếu {{ tx.tx_code }} — Quỹ CLB KMG{% endblock %}
+{% block title %}Phiếu {{ tx.tx_code }} · Quỹ CLB KMG{% endblock %}
 
 {% block content %}
 <a href="{% url 'finance:hub' %}" class="small text-decoration-none">{% kmg_icon "arrow-left" "sm" "me-1" %}Quỹ &amp; Tài chính CLB</a>
@@ -8,7 +8,7 @@
 <div class="kmg-card p-4 my-3">
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
     <div>
-      <h1 class="h4 fw-bold mb-1"><code>{{ tx.tx_code }}</code> — {{ tx.title }}</h1>
+      <h1 class="h4 fw-bold mb-1"><code>{{ tx.tx_code }}</code> · {{ tx.title }}</h1>
       <div class="small text-body-secondary">{{ tx.get_tx_type_display }} · {{ tx.category.name }} · {{ tx.department.name|default:"Toàn CLB" }} · {{ tx.transaction_date|date:"d/m/Y" }}</div>
     </div>
     {% if tx.status == 'CONFIRMED' %}
@@ -22,13 +22,13 @@
   <div class="row g-3 small">
     <div class="col-md-4"><div class="text-body-secondary">Số tiền</div><div class="h5 fw-bold {% if tx.signed_amount < 0 %}text-danger{% else %}text-success{% endif %}">{{ tx.signed_amount|vnd }}đ</div></div>
     <div class="col-md-4"><div class="text-body-secondary">Người lập (Maker)</div><div class="fw-semibold">{{ tx.created_by.public_name }}</div></div>
-    <div class="col-md-4"><div class="text-body-secondary">Người duyệt (Checker)</div><div class="fw-semibold">{{ tx.approved_by.public_name|default:"—" }} {% if tx.approved_at %}<span class="text-body-secondary">({{ tx.approved_at|date:"H:i d/m/Y" }})</span>{% endif %}</div></div>
+    <div class="col-md-4"><div class="text-body-secondary">Người duyệt (Checker)</div><div class="fw-semibold">{{ tx.approved_by.public_name|default:"Chưa có" }} {% if tx.approved_at %}<span class="text-body-secondary">({{ tx.approved_at|date:"H:i d/m/Y" }})</span>{% endif %}</div></div>
   </div>
   {% if tx.description %}<p class="small mt-3 mb-0">{{ tx.description|linebreaksbr }}</p>{% endif %}
   {% if tx.rejection_reason %}<div class="alert alert-danger small mt-3 mb-0">Lý do từ chối: {{ tx.rejection_reason }}</div>{% endif %}
   {% if tx.adjusted_from %}<div class="small mt-3">Điều chỉnh cho phiếu gốc: <a href="{% url 'finance:transaction_detail' tx.adjusted_from.pk %}"><code>{{ tx.adjusted_from.tx_code }}</code></a> ({{ tx.get_adjustment_direction_display }})</div>{% endif %}
   {% if tx.legacy_expense %}<div class="small mt-2">{% kmg_icon "arrow-right" "sm" %}Liên kết khoản chi sự kiện cũ: {{ tx.legacy_expense.title }}</div>{% endif %}
-  {% if tx.receipt %}<a href="{% url 'finance:transaction_receipt' tx.pk %}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary mt-3"><i class="bi bi-receipt me-1"></i>Xem chứng từ bảo mật</a>{% endif %}
+  {% if tx.receipt %}<a href="{% url 'finance:transaction_receipt' tx.pk %}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary mt-3">{% nhip_icon "payment" "md" "me-1" %}Xem chứng từ bảo mật</a>{% endif %}
 </div>
 
 {% if tx.status == 'PENDING_APPROVAL' %}
@@ -44,7 +44,7 @@
 {% endif %}
 
 {% if tx.status == 'CONFIRMED' %}
-<div class="alert alert-secondary small"><i class="bi bi-shield-lock me-1"></i>Giao dịch đã CONFIRMED là bất biến — không thể sửa hoặc xoá. Sai sót được xử lý bằng bút toán điều chỉnh.</div>
+<div class="alert alert-secondary small">{% nhip_icon "security" "md" "me-1" %}Giao dịch đã CONFIRMED là bất biến · không thể sửa hoặc xoá. Sai sót được xử lý bằng bút toán điều chỉnh.</div>
   {% if can_adjust %}
   <div class="kmg-card p-4 mb-3">
     <h2 class="h6 fw-bold mb-3">Lập bút toán điều chỉnh (ADJUSTMENT)</h2>

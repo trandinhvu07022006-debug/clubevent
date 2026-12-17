@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Phiếu Đánh giá · {{ ev.member.public_name }} — {{ ev.department.name }}{% endblock %}
+{% block title %}Phiếu Đánh giá · {{ ev.member.public_name }} · {{ ev.department.name }}{% endblock %}
 
 {% block content %}
 <a href="{% url 'evaluations:hub' %}" class="small text-decoration-none">{% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Cổng Đánh giá &amp; Vinh danh</a>
@@ -22,7 +22,7 @@
   <!-- Snapshot số liệu tự động (Phase 2 & 3) -->
   {% if ev.telemetry_snapshot %}
   <div class="alert alert-light border small mb-4">
-    <div class="fw-bold mb-1"><i class="bi bi-cpu me-1 text-primary"></i>Minh chứng số liệu tự động trong phạm vi {{ ev.department.name }}:</div>
+    <div class="fw-bold mb-1">{% nhip_icon "database" "md" "me-1" %}Minh chứng số liệu tự động trong phạm vi {{ ev.department.name }}:</div>
     <div class="row g-2">
       <div class="col-md-3">Nhiệm vụ hoàn thành: <strong>{{ ev.telemetry_snapshot.tasks_approved }}/{{ ev.telemetry_snapshot.tasks_total }}</strong></div>
       <div class="col-md-3">Có mặt sự kiện: <strong>{{ ev.telemetry_snapshot.events_present }}/{{ ev.telemetry_snapshot.events_total }}</strong></div>
@@ -58,7 +58,7 @@
       <div class="col-md-4">
         <label class="form-label small fw-semibold">Nhận định tổng quát</label>
         <select name="overall_rating" class="form-select form-select-sm" required>
-          <option value="">— Chọn nhận định —</option>
+          <option value="">Chọn nhận định</option>
           {% for r, rlbl in overall_ratings %}
             <option value="{{ r }}" {% if ev.overall_rating == r %}selected{% endif %}>{{ rlbl }}</option>
           {% endfor %}
@@ -79,7 +79,7 @@
     </div>
 
     <div class="d-flex gap-2">
-      <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Lưu bản nháp</button>
+      <button type="submit" class="btn btn-primary btn-sm">{% nhip_icon "save" "md" "me-1" %}Lưu bản nháp</button>
       {% if can_finalize %}
       <button type="submit" form="finalizeForm" class="btn btn-success btn-sm">{% kmg_icon "lock" "sm" "me-1" %}Chốt chính thức</button>
       {% endif %}
@@ -105,7 +105,7 @@
           <td class="fw-semibold">{{ s.get_criterion_display }}</td>
           <td class="small text-body-secondary">{{ s.auto_evidence }}</td>
           <td><span class="badge text-bg-light border">{{ s.get_rating_level_display }}</span></td>
-          <td class="small">{{ s.comment|default:"—" }}</td>
+          <td class="small">{{ s.comment|default:"Chưa có" }}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -113,8 +113,8 @@
   </div>
   <div class="row g-3 small border-top pt-3 mb-4">
     <div class="col-md-4"><strong>Nhận định tổng quát:</strong> <span class="badge text-bg-success">{{ ev.get_overall_rating_display }}</span></div>
-    <div class="col-md-4"><strong>Điểm mạnh:</strong> {{ ev.strengths|default:"—" }}</div>
-    <div class="col-md-4"><strong>Định hướng phát triển:</strong> {{ ev.growth_areas|default:"—" }}</div>
+    <div class="col-md-4"><strong>Điểm mạnh:</strong> {{ ev.strengths|default:"Chưa có" }}</div>
+    <div class="col-md-4"><strong>Định hướng phát triển:</strong> {{ ev.growth_areas|default:"Chưa có" }}</div>
     {% if ev.development_plan %}<div class="col-12"><strong>Kế hoạch kỳ tới:</strong> {{ ev.development_plan }}</div>{% endif %}
   </div>
   {% endif %}
@@ -123,8 +123,8 @@
 <!-- BE-06: DIỄN ĐÀN PHẢN HỒI HAI CHIỀU NHẸ NHÀNG -->
 {% if ev.status == 'CONFIRMED' %}
 <div class="kmg-card p-4">
-  <h2 class="h6 fw-bold mb-2"><i class="bi bi-chat-quote me-2"></i>Trao đổi &amp; Phản hồi Hai chiều</h2>
-  <p class="small text-body-secondary mb-3">Không gian phản hồi xây dựng giữa Thành viên và Cán bộ Ban — hoàn toàn tách biệt với thủ tục Khiếu nại/Kỷ luật.</p>
+  <h2 class="h6 fw-bold mb-2">{% nhip_icon "chat" "md" "me-2" %}Trao đổi &amp; Phản hồi Hai chiều</h2>
+  <p class="small text-body-secondary mb-3">Không gian phản hồi xây dựng giữa Thành viên và Cán bộ Ban · hoàn toàn tách biệt với thủ tục Khiếu nại/Kỷ luật.</p>
 
   <div class="vstack gap-2 mb-3">
     {% for resp in responses %}

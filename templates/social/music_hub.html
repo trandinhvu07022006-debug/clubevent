@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Playlist Âm nhạc &amp; Tặng nhạc — KMG{% endblock %}
+{% block title %}Playlist Âm nhạc &amp; Tặng nhạc · KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2"><i class="bi bi-disc-fill"></i> Personal Music &amp; Track Gifting</span>
+    <span class="kmg-kicker mb-2">{% nhip_icon "record" "md" %} Personal Music &amp; Track Gifting</span>
     <h1 class="h3 fw-bold mb-1">Playlist Âm nhạc Cá nhân &amp; Tặng nhạc</h1>
     <p class="text-body-secondary small mb-0">
       Playlist riêng tư được bảo vệ theo tài khoản; gửi tặng bài hát kèm thẻ xác thực thành viên để tránh nhầm tên.
@@ -20,7 +20,7 @@
   <div>
     <div class="kmg-card p-4 h-100">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h5 fw-bold mb-0"><i class="bi bi-collection-play me-2 text-primary"></i>Playlist của tôi</h2>
+        <h2 class="h5 fw-bold mb-0">{% nhip_icon "playlist" "md" "me-2" %}Playlist của tôi</h2>
         <span class="badge text-bg-light border">{{ my_playlists|length }} danh sách</span>
       </div>
 
@@ -68,7 +68,7 @@
   <!-- Tặng bài hát chống trùng tên BE-05 + SEC-04 -->
   <div>
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-2"><i class="bi bi-gift me-2 text-warning"></i>Gửi tặng Bài hát cho Thành viên KMG</h2>
+      <h2 class="h5 fw-bold mb-2">{% nhip_icon "gift" "md" "me-2" %}Gửi tặng Bài hát cho Thành viên KMG</h2>
       <p class="small text-body-secondary mb-3">
         Tìm chính xác người nhận bằng thẻ định danh chống nhầm tên (mã thành viên &amp; Ban trực thuộc, ẩn hoàn toàn SĐT/Email/MSSV).
       </p>
@@ -118,7 +118,7 @@
         <div class="border rounded-3 p-3 mb-2">
           <div class="d-flex justify-content-between align-items-start">
             <div>
-              <strong>{{ sh.title }}</strong>{% if sh.artist_name %} — {{ sh.artist_name }}{% endif %}
+              <strong>{{ sh.title }}</strong>{% if sh.artist_name %} · {{ sh.artist_name }}{% endif %}
               <div class="small text-body-secondary">Từ <strong>{{ sh.sender.public_name }}</strong> · {{ sh.get_source_provider_display }}</div>
             </div>
             <a href="{{ sh.track_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">Nghe</a>
@@ -151,7 +151,7 @@
 
   <div>
     <div class="kmg-card p-4 h-100">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-globe-asia-australia me-2 text-primary"></i>Playlist được Thành viên CLB chia sẻ</h2>
+      <h2 class="h6 fw-bold mb-3">{% nhip_icon "globe" "md" "me-2" %}Playlist được Thành viên CLB chia sẻ</h2>
       {% for pl in club_shared_playlists %}
         <div class="border rounded-3 p-3 mb-2 d-flex justify-content-between align-items-center">
           <div>

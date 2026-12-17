@@ -22,8 +22,9 @@
       rail.title = label;
     }
 
+    const railKey = () => narrowRail.matches ? "kmg.rail.compact" : "kmg.rail.wide";
     function syncRail() {
-      const preference = read("kmg.rail.collapsed");
+      const preference = read(railKey()) ?? read("kmg.rail.collapsed");
       setCollapsed(preference === null ? narrowRail.matches : preference === "true");
     }
 
@@ -32,7 +33,7 @@
     rail.addEventListener("click", () => {
       const collapsed = root.dataset.railCollapsed !== "true";
       setCollapsed(collapsed);
-      save("kmg.rail.collapsed", String(collapsed));
+      save(railKey(), String(collapsed));
       sound?.play(collapsed ? "panel_close" : "panel_open");
     });
     sidebar.querySelectorAll(".app-menu-nav > details > summary, .app-menu-home").forEach(control => {

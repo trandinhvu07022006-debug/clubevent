@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Quỹ &amp; Tài chính CLB — KMG{% endblock %}
+{% block title %}Quỹ &amp; Tài chính CLB · KMG{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
     <span class="kmg-kicker mb-2">{% kmg_icon "wallet" "sm" %} Sổ quỹ Tài chính CLB</span>
     <h1 class="h3 fw-bold mb-1">Quỹ &amp; Tài chính CLB</h1>
-    <p class="text-body-secondary mb-0 small">Phê duyệt hai cấp độc lập · Giao dịch đã duyệt không thể sửa/xoá — chỉ điều chỉnh bằng bút toán bù trừ.</p>
+    <p class="text-body-secondary mb-0 small">Phê duyệt hai cấp độc lập · Giao dịch đã duyệt không thể sửa/xoá · chỉ điều chỉnh bằng bút toán bù trừ.</p>
   </div>
   {% if can_export %}
   <a href="{% url 'finance:ledger_csv' %}" class="btn btn-outline-success btn-sm">{% kmg_icon "download" "sm" "me-1" %}Xuất sổ cái CSV</a>
@@ -15,7 +15,7 @@
 </div>
 
 {% if is_advisor %}
-<div class="alert alert-info small border-0 shadow-sm">{% kmg_icon "shield" "sm" "me-1" %}Chế độ Cố vấn — chỉ xem báo cáo tổng hợp.</div>
+<div class="alert alert-info small border-0 shadow-sm">{% kmg_icon "shield" "sm" "me-1" %}Cố vấn chỉ được xem báo cáo tổng hợp.</div>
 {% endif %}
 
 {% if summary %}
@@ -90,7 +90,7 @@
           <label class="form-label small fw-semibold">Ban liên quan</label>
           <select name="department_id" class="form-select form-select-sm" {% if not can_make %}required{% endif %}>
             {% if can_make %}
-              <option value="">— Toàn CLB —</option>
+              <option value="">Toàn CLB</option>
               {% for d in departments %}
                 <option value="{{ d.pk }}">{{ d.name }}</option>
               {% endfor %}
@@ -104,7 +104,7 @@
         {% if club_events %}
         <div class="col-md-4">
           <label class="form-label small fw-semibold">Sự kiện của Ban</label>
-          <select name="club_event_id" class="form-select form-select-sm"><option value="">— Không gắn —</option>{% for ce in club_events %}<option value="{{ ce.pk }}">{{ ce.event.name }}</option>{% endfor %}</select>
+          <select name="club_event_id" class="form-select form-select-sm"><option value="">Không gắn</option>{% for ce in club_events %}<option value="{{ ce.pk }}">{{ ce.event.name }}</option>{% endfor %}</select>
         </div>
         {% endif %}
         <div class="col-md-4"><label class="form-label small fw-semibold">Chứng từ (PDF/PNG/JPG/WEBP)</label><input name="receipt" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" class="form-control form-control-sm"></div>
@@ -131,7 +131,7 @@
         <div class="col-6"><input name="amount" type="number" min="1" class="form-control form-control-sm" placeholder="Số tiền" required></div>
         <div class="col-12"><input name="title" class="form-control form-control-sm" placeholder="Khoản đóng góp"></div>
         <div class="col-6"><input name="paid_on" type="date" class="form-control form-control-sm"></div>
-        <div class="col-6"><select name="department_id" class="form-select form-select-sm"><option value="">— Ban —</option>{% for d in departments %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select></div>
+        <div class="col-6"><select name="department_id" class="form-select form-select-sm"><option value="">Ban</option>{% for d in departments %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select></div>
         <div class="col-12"><button class="btn btn-outline-primary btn-sm">Ghi nhận &amp; tạo phiếu thu</button></div>
       </form>
     </div>

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}{{ doc.title }} — Tài liệu Mật KMG{% endblock %}
+{% block title %}{{ doc.title }} · Tài liệu Mật KMG{% endblock %}
 
 {% block content %}
 <div class="mb-3">
@@ -18,7 +18,7 @@
       <h1 class="h4 fw-bold mb-1">{{ doc.title }} ({{ doc.code }})</h1>
       <p class="small text-body-secondary mb-3">
         Tài liệu thuộc phân loại <strong>{{ doc.get_classification_display }}</strong>. Theo quy định bảo mật dữ liệu (Rule 10 &amp; Trần cứng Chủ nhiệm), ngay cả Chủ nhiệm CLB cũng không tự động xem nội dung nếu không nằm trong danh sách ACL.
-        Nếu có tình huống khẩn cấp cần xử lý, bạn có thể kích hoạt cơ chế <strong>Break-Glass có thời hạn</strong> — hệ thống sẽ ghi nhận <code>DocumentAccessLog</code>, <code>AuditLog</code> và gửi cảnh báo ngay lập tức tới Trưởng ban &amp; Chủ sở hữu tài liệu.
+        Nếu có tình huống khẩn cấp cần xử lý, bạn có thể kích hoạt cơ chế <strong>Break-Glass có thời hạn</strong> · hệ thống sẽ ghi nhận <code>DocumentAccessLog</code>, <code>AuditLog</code> và gửi cảnh báo ngay lập tức tới Trưởng ban &amp; Chủ sở hữu tài liệu.
       </p>
       <form method="post" class="row g-2 bg-body-tertiary p-3 rounded-3">
         {% csrf_token %}
@@ -33,7 +33,7 @@
         </div>
         <div class="col-md-2 d-flex align-items-end">
           <button type="submit" class="btn btn-sm btn-danger w-100">
-            <i class="bi bi-key-fill me-1"></i>Mở Break-Glass
+            {% nhip_icon "key" "md" "me-1" %}Mở Break-Glass
           </button>
         </div>
       </form>
@@ -61,7 +61,7 @@
         <p class="text-body-secondary mb-2">{{ doc.description }}</p>
       {% endif %}
       <div class="small text-body-secondary d-flex flex-wrap gap-3">
-        <span><i class="bi bi-building me-1"></i>{{ doc.department.name|default:"Toàn CLB KMG" }}</span>
+        <span>{% nhip_icon "users" "md" "me-1" %}{{ doc.department.name|default:"Toàn CLB KMG" }}</span>
         <span>{% kmg_icon "user" "sm" "me-1" %}Chủ sở hữu: {{ doc.owner.public_name|default:"KMG" }}</span>
         {% if doc.recommended_skills.all %}
           <span>{% kmg_icon "sparkles" "sm" "me-1" %}Gợi ý kỹ năng (không tự cấp quyền): {% for s in doc.recommended_skills.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
@@ -83,7 +83,7 @@
 <div class="row g-4 mb-4">
   <div class="{% if can_manage %}col-lg-7{% else %}col-12{% endif %}">
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-clock-history me-2"></i>Lịch sử Phiên bản Tệp ({{ versions|length }})</h2>
+      <h2 class="h5 fw-bold mb-3">{% nhip_icon "history" "md" "me-2" %}Lịch sử Phiên bản Tệp ({{ versions|length }})</h2>
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
           <thead>
@@ -106,7 +106,7 @@
                 <div class="text-body-secondary">{{ v.file_size|filesizeformat }}{% if v.change_note %} · {{ v.change_note }}{% endif %}</div>
               </td>
               <td><code class="small" title="{{ v.checksum_sha256 }}">{{ v.checksum_sha256|slice:":16" }}…</code></td>
-              <td class="small">{{ v.uploaded_by.public_name|default:"—" }}<div class="text-body-secondary">{{ v.created_at|date:"d/m/Y H:i" }}</div></td>
+              <td class="small">{{ v.uploaded_by.public_name|default:"Chưa có" }}<div class="text-body-secondary">{{ v.created_at|date:"d/m/Y H:i" }}</div></td>
               <td class="text-end">
                 {% if can_download %}
                   <a href="{% url 'programs:document_download' doc.pk %}?version={{ v.pk }}" class="btn btn-sm btn-outline-primary">Tải</a>
@@ -123,7 +123,7 @@
   {% if can_manage %}
   <div class="col-lg-5">
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-upload me-2 text-primary"></i>Tải lên Phiên bản mới</h2>
+      <h2 class="h5 fw-bold mb-3">{% nhip_icon "upload" "md" "me-2" %}Tải lên Phiên bản mới</h2>
       <form method="post" enctype="multipart/form-data" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="upload_version">
@@ -149,7 +149,7 @@
   <div class="col-lg-7">
     <div class="kmg-card p-4 h-100">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h5 fw-bold mb-0"><i class="bi bi-person-lock me-2"></i>Danh sách Phân quyền ACL ({{ acl_entries|length }})</h2>
+        <h2 class="h5 fw-bold mb-0">{% nhip_icon "security" "md" "me-2" %}Danh sách Phân quyền ACL ({{ acl_entries|length }})</h2>
         <span class="badge bg-body-secondary text-body border small">Gắn lịch sử vòng đời</span>
       </div>
       <div class="table-responsive">
@@ -235,7 +235,7 @@
         <div class="col-12">
           <label class="form-label small fw-semibold">Thành viên (nếu chọn Thành viên đích danh)</label>
           <select name="user_id" class="form-select form-select-sm">
-            <option value="">— Chọn thành viên —</option>
+            <option value="">Chọn thành viên</option>
             {% for u in active_members %}
               <option value="{{ u.id }}">{{ u.public_name }} (@{{ u.username }})</option>
             {% endfor %}
@@ -244,7 +244,7 @@
         <div class="col-md-6">
           <label class="form-label small fw-semibold">Chức vụ (nếu chọn Chức vụ)</label>
           <select name="position_id" class="form-select form-select-sm">
-            <option value="">— Chọn chức vụ —</option>
+            <option value="">Chọn chức vụ</option>
             {% for p in positions %}
               <option value="{{ p.id }}">{{ p.name }}</option>
             {% endfor %}
@@ -253,7 +253,7 @@
         <div class="col-md-6">
           <label class="form-label small fw-semibold">Ban (nếu chọn Ban)</label>
           <select name="acl_department_id" class="form-select form-select-sm">
-            <option value="">— Chọn Ban —</option>
+            <option value="">Chọn Ban</option>
             {% for d in departments %}
               <option value="{{ d.id }}">{{ d.name }}</option>
             {% endfor %}
@@ -263,7 +263,7 @@
         <div class="col-12">
           <label class="form-label small fw-semibold">Nhiệm vụ (nếu chọn Nhiệm vụ)</label>
           <select name="task_id" class="form-select form-select-sm">
-            <option value="">— Chọn nhiệm vụ —</option>
+            <option value="">Chọn nhiệm vụ</option>
             {% for t in dept_tasks %}
               <option value="{{ t.id }}">{{ t.title }}</option>
             {% endfor %}
@@ -309,7 +309,7 @@
               {{ log.get_action_display }}
             </span>
           </td>
-          <td class="small">{% if log.version %}v{{ log.version.version_number }}{% else %}—{% endif %}</td>
+          <td class="small">{% if log.version %}v{{ log.version.version_number }}{% else %}Chưa có{% endif %}</td>
           <td class="small text-body-secondary">{{ log.reason }}{% if log.ip_address %} · {{ log.ip_address }}{% endif %}</td>
         </tr>
         {% empty %}

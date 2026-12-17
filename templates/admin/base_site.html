@@ -1,5 +1,5 @@
 {% extends "admin/base_site.html" %}
-{% load static %}
+{% load static ui %}
 {% block extrahead %}
 {{ block.super }}
 <link rel="icon" href="{% static 'img/favicon.png' %}" type="image/png">
@@ -8,4 +8,62 @@
 {{ block.super }}
 <link rel="stylesheet" href="{% static 'css/admin_layout.css' %}">
 <link rel="stylesheet" href="{% static 'css/nhip.css' %}">
+<style>
+  :root {
+    --admin-eye: url("{% nhip_background "eye" "light" %}");
+    --admin-search: url("{% nhip_background "search" "light" %}");
+    --admin-calendar: url("{% nhip_background "calendar" "light" %}");
+    --admin-clock: url("{% nhip_background "clock" "light" %}");
+    --admin-info: url("{% nhip_background "info" "light" %}");
+    --admin-sun: url("{% nhip_background "sun" "light" %}");
+    --admin-moon: url("{% nhip_background "moon" "light" %}");
+    --admin-sliders: url("{% nhip_background "sliders" "light" %}");
+    --admin-hide: url("{% nhip_background "hide" "light" %}");
+    --admin-add: url("{% nhip_background "add" "light" %}");
+    --admin-edit: url("{% nhip_background "edit" "light" %}");
+    --admin-delete: url("{% nhip_background "delete" "light" %}");
+    --admin-approve: url("{% nhip_background "approve" "light" %}");
+    --admin-error: url("{% nhip_background "error" "light" %}");
+    --admin-reject: url("{% nhip_background "reject" "light" %}");
+    --admin-arrow-right: url("{% nhip_background "arrow-right" "light" %}");
+  }
+  html[data-theme="dark"] {
+    --admin-eye: url("{% nhip_background "eye" "dark" %}");
+    --admin-search: url("{% nhip_background "search" "dark" %}");
+    --admin-calendar: url("{% nhip_background "calendar" "dark" %}");
+    --admin-clock: url("{% nhip_background "clock" "dark" %}");
+    --admin-info: url("{% nhip_background "info" "dark" %}");
+    --admin-sun: url("{% nhip_background "sun" "dark" %}");
+    --admin-moon: url("{% nhip_background "moon" "dark" %}");
+    --admin-sliders: url("{% nhip_background "sliders" "dark" %}");
+    --admin-hide: url("{% nhip_background "hide" "dark" %}");
+    --admin-add: url("{% nhip_background "add" "dark" %}");
+    --admin-edit: url("{% nhip_background "edit" "dark" %}");
+    --admin-delete: url("{% nhip_background "delete" "dark" %}");
+    --admin-approve: url("{% nhip_background "approve" "dark" %}");
+    --admin-error: url("{% nhip_background "error" "dark" %}");
+    --admin-reject: url("{% nhip_background "reject" "dark" %}");
+    --admin-arrow-right: url("{% nhip_background "arrow-right" "dark" %}");
+  }
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] {
+      --admin-eye: url("{% nhip_background "eye" "dark" %}");
+    --admin-search: url("{% nhip_background "search" "dark" %}");
+    --admin-calendar: url("{% nhip_background "calendar" "dark" %}");
+    --admin-clock: url("{% nhip_background "clock" "dark" %}");
+    --admin-info: url("{% nhip_background "info" "dark" %}");
+    --admin-sun: url("{% nhip_background "sun" "dark" %}");
+    --admin-moon: url("{% nhip_background "moon" "dark" %}");
+    --admin-sliders: url("{% nhip_background "sliders" "dark" %}");
+      --admin-hide: url("{% nhip_background "hide" "dark" %}");
+      --admin-add: url("{% nhip_background "add" "dark" %}");
+      --admin-edit: url("{% nhip_background "edit" "dark" %}");
+      --admin-delete: url("{% nhip_background "delete" "dark" %}");
+      --admin-approve: url("{% nhip_background "approve" "dark" %}");
+      --admin-error: url("{% nhip_background "error" "dark" %}");
+      --admin-reject: url("{% nhip_background "reject" "dark" %}");
+      --admin-arrow-right: url("{% nhip_background "arrow-right" "dark" %}");
+    }
+  }
+</style>
 {% endblock %}

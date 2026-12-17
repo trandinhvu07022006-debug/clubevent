@@ -6,7 +6,7 @@
         {% if item.author_avatar %}
           <img src="{{ item.author_avatar }}" alt="{{ item.author_name }}" class="rounded-circle w-100 h-100 object-fit-cover">
         {% else %}
-          <i class="bi bi-person-fill"></i>
+          {% nhip_icon "profile" "md" %}
         {% endif %}
       </div>
       <div>
@@ -23,7 +23,7 @@
             <span class="badge kmg-badge-gold">{% kmg_icon "compass" "sm" "me-1" %}{{ item.visibility_label }}</span>
           {% endif %}
           {% if item.moderation_status == 'HIDDEN' %}
-            <span class="badge text-bg-danger ms-1"><i class="bi bi-eye-slash me-1"></i>Đã ẩn</span>
+            <span class="badge text-bg-danger ms-1">{% nhip_icon "hide" "md" "me-1" %}Đã ẩn</span>
           {% endif %}
         </div>
       </div>
@@ -31,7 +31,7 @@
 
     <div class="social-post-actions">
       <a href="{% url 'social:post_detail' item.id %}" class="btn btn-sm btn-outline-secondary" title="Mở trang chi tiết" aria-label="Mở trang chi tiết">
-        <i class="bi bi-box-arrow-up-right"></i>
+        {% nhip_icon "external" "md" %}
       </a>
       {% if item.can_delete %}
       <form method="post" action="{{ form_action|default:'' }}" class="d-inline" onsubmit="return confirm('Xoá bài viết #{{ item.id }}?');">
@@ -67,7 +67,7 @@
             </a>
           {% else %}
             <a href="{% url 'social:attachment_download' att.id %}" class="btn btn-sm btn-outline-secondary w-100 text-start text-truncate">
-              <i class="bi bi-paperclip me-1"></i>{{ att.original_filename }}
+              {% nhip_icon "attach" "md" "me-1" %}{{ att.original_filename }}
             </a>
           {% endif %}
         </div>
@@ -83,7 +83,7 @@
   {% elif item.shared_post_data %}
     <div class="border rounded-3 p-3 mb-3 bg-body-tertiary">
       <div class="small fw-semibold mb-1">
-        <i class="bi bi-repeat me-1 text-primary"></i>Chia sẻ từ {{ item.shared_post_data.author_name }}
+        {% nhip_icon "refresh" "md" "me-1" %}Chia sẻ từ {{ item.shared_post_data.author_name }}
         <span class="badge text-bg-light border ms-1">{{ item.shared_post_data.visibility_label }}{% if item.shared_post_data.department_name %} · {{ item.shared_post_data.department_name }}{% endif %}</span>
       </div>
       {% if item.shared_post_data.content %}
@@ -97,7 +97,7 @@
                    class="rounded border" style="max-height:140px;object-fit:cover;">
             {% else %}
               <a href="{% url 'social:attachment_download' satt.id %}" class="btn btn-xs btn-outline-secondary btn-sm">
-                <i class="bi bi-paperclip"></i> {{ satt.original_filename }}
+                {% nhip_icon "attach" "md" %} {{ satt.original_filename }}
               </a>
             {% endif %}
           {% endfor %}
@@ -118,7 +118,7 @@
             <input type="hidden" name="reaction_type" value="{{ r_code }}">
             <button type="submit" class="btn btn-sm {% if item.my_reaction == r_code %}btn-primary{% else %}btn-quiet{% endif %} py-0 px-2" data-reaction-id="{{ r_code }}" aria-pressed="{% if item.my_reaction == r_code %}true{% else %}false{% endif %}">
               {% if r_code == 'LIKE' or r_code == 'LOVE' %}{% nhip_icon "heart" "sm" %}
-              {% elif r_code == 'FIRE' %}<i class="bi bi-fire"></i>
+              {% elif r_code == 'FIRE' %}{% nhip_icon "star" "md" %}
               {% elif r_code == 'CLAP' %}{% kmg_icon "sparkles" "sm" %}
               {% else %}{% kmg_icon "guitar" "sm" %}{% endif %}
               {{ r_label }}
@@ -136,12 +136,12 @@
     <div class="d-flex flex-wrap gap-1">
       {% if item.can_share %}
       <button class="btn btn-sm btn-outline-primary py-0 px-2" type="button" data-bs-toggle="collapse" data-bs-target="#shareBox{{ item.id }}">
-        <i class="bi bi-share me-1"></i>Chia sẻ
+        {% nhip_icon "share" "md" "me-1" %}Chia sẻ
       </button>
       {% endif %}
       {% if item.can_report %}
       <button class="btn btn-sm btn-outline-warning py-0 px-2" type="button" data-bs-toggle="collapse" data-bs-target="#reportBox{{ item.id }}">
-        <i class="bi bi-flag me-1"></i>Báo cáo
+        {% nhip_icon "pin" "md" "me-1" %}Báo cáo
       </button>
       {% endif %}
       {% if item.can_moderate %}

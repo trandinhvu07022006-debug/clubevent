@@ -261,7 +261,7 @@
                 headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
                 body: JSON.stringify({ action: "clear" }),
             }).then(function () {
-                log.innerHTML = '<div class="chat-msg chat-bot"><i class="bi bi-robot"></i> Chào bạn. Mình là trợ lý sự kiện KMG.<br>Bạn có thể hỏi mình về lịch trình sự kiện sắp tới, số chỗ còn lại, vé của bạn, công việc được giao, hoặc cách thức đăng ký/check-in.</div>';
+                log.innerHTML = '<div class="chat-msg chat-bot">Chào bạn. Mình là trợ lý sự kiện KMG.<br>Bạn có thể hỏi mình về lịch trình sự kiện sắp tới, số chỗ còn lại, vé của bạn, công việc được giao, hoặc cách thức đăng ký/check-in.</div>';
             });
         });
     }

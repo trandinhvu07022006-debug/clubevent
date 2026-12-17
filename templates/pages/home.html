@@ -155,7 +155,7 @@
       <div class="col-lg-7">
         <div class="row g-3">
           {% for icon, title, desc in highlights|slice:":4" %}
-            <div class="col-sm-6"><div class="feature"><span class="ico"><i class="bi {{ icon }}"></i></span><h3>{{ title }}</h3><p>{{ desc }}</p></div></div>
+            <div class="col-sm-6"><div class="feature"><span class="ico">{% kmg_icon icon "md" %}</span><h3>{{ title }}</h3><p>{{ desc }}</p></div></div>
           {% endfor %}
         </div>
       </div>
@@ -164,7 +164,7 @@
       {% for rank, contest, note in achievements %}
         <div class="col-sm-6 col-lg-3">
           <div class="award">
-            <span class="medal"><i class="bi bi-trophy"></i></span>
+            <span class="medal">{% nhip_icon "award" "md" %}</span>
             <div><div class="rank">{{ rank }}</div><div class="ct">{{ contest }}{% if note %}<br><span class="small">{{ note }}</span>{% endif %}</div></div>
           </div>
         </div>
@@ -203,7 +203,7 @@
       {% for d in departments %}
         <div class="col-md-6">
           <div class="dept-big">
-            <span class="dept-icon lg"><i class="bi {{ d.icon }}"></i></span>
+            <span class="dept-icon lg">{% kmg_icon d.icon "md" %}</span>
             <h3>{{ d.name }}</h3>
             <p class="text-body-secondary mb-0">{{ d.description }}</p>
           </div>
@@ -241,11 +241,11 @@
         <p class="lp-sub">Chưa thấy câu trả lời? Hỏi trợ lý tra cứu sau khi đăng nhập{% if club.email %}, hoặc gửi email tới <a href="mailto:{{ club.email }}">{{ club.email }}</a>{% endif %}.</p>
       </div>
       <div class="col-lg-8 faq">
-        <details><summary>Tạo tài khoản là đã thành thành viên CLB chưa?</summary><p>Chưa. Tài khoản tự tạo ở vai trò <strong>Khách</strong> - dùng để đặt vé và theo dõi sự kiện. Muốn thành thành viên, bạn nộp đơn trong đợt tuyển; khi được nhận, tài khoản tự chuyển sang Thành viên và vào Ban bạn chọn.</p></details>
-        <details><summary>Không biết chơi đàn có vào CLB được không?</summary><p>Được. Ban Truyền thông & Sự kiện cần các bạn thích thiết kế, quay chụp, viết bài và tổ chức sự kiện. Còn nếu muốn học đàn, hát, Ban Chuyên môn luôn có người hướng dẫn.</p></details>
-        <details><summary>Đặt vé có phí thì thanh toán thế nào?</summary><p>Sau khi đặt, bạn nhận một mã giao dịch và mã VietQR. Quét bằng app ngân hàng là đúng số tiền, đúng nội dung. BTC xác nhận xong, vé chuyển sang "Đã xác nhận" và bạn có thông báo.</p></details>
-        <details><summary>Hết vé thì sao?</summary><p>Bạn vào danh sách chờ. Khi có người huỷ, hệ thống tự cấp vé cho người đầu hàng và báo ngay cho bạn.</p></details>
-        <details><summary>Dữ liệu cá nhân có bị gửi cho AI không?</summary><p>Không. Khi tóm tắt phản hồi, hệ thống chỉ gửi nội dung góp ý, đã bỏ tên và MSSV.</p></details>
+        <details><summary>Tạo tài khoản có đồng nghĩa với việc gia nhập CLB không? {% nhip_icon "add" %}</summary><p>Chưa. Tài khoản tự tạo ở vai trò <strong>Khách</strong> - dùng để đặt vé và theo dõi sự kiện. Để trở thành thành viên, bạn nộp đơn trong đợt tuyển; khi được nhận, tài khoản tự chuyển sang Thành viên và vào Ban bạn chọn.</p></details>
+        <details><summary>Không biết chơi đàn có vào CLB được không? {% nhip_icon "add" %}</summary><p>Được. Ban Truyền thông & Sự kiện cần các bạn thích thiết kế, quay chụp, viết bài và tổ chức sự kiện. Còn nếu muốn học đàn, hát, Ban Chuyên môn luôn có người hướng dẫn.</p></details>
+        <details><summary>Đặt vé có phí thì thanh toán thế nào? {% nhip_icon "add" %}</summary><p>Sau khi đặt, bạn nhận một mã giao dịch và mã VietQR. Quét bằng app ngân hàng là đúng số tiền, đúng nội dung. BTC xác nhận xong, vé chuyển sang "Đã xác nhận" và bạn có thông báo.</p></details>
+        <details><summary>Hết vé thì sao? {% nhip_icon "add" %}</summary><p>Bạn vào danh sách chờ. Khi có người huỷ, hệ thống tự cấp vé cho người đầu hàng và báo ngay cho bạn.</p></details>
+        <details><summary>Dữ liệu cá nhân có bị gửi cho AI không? {% nhip_icon "add" %}</summary><p>Không. Khi tóm tắt phản hồi, hệ thống chỉ gửi nội dung góp ý, đã bỏ tên và MSSV.</p></details>
       </div>
     </div>
   </div>

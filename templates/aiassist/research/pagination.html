@@ -1,7 +1,8 @@
+{% load ui %}
 {% if page.has_other_pages %}
 <nav class="d-flex gap-3 small mt-2" aria-label="Phân trang">
-  {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">Trang trước</a>{% endif %}
+  {% if page.has_previous %}<a class="page-link" href="{% querystring page=page.previous_page_number %}">{% nhip_icon "chevron-left" "sm" %} <span class="visually-hidden">Trang trước</span></a>{% endif %}
   <span>Trang {{ page.number }} / {{ page.paginator.num_pages }}</span>
-  {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Trang sau</a>{% endif %}
+  {% if page.has_next %}<a class="page-link" href="{% querystring page=page.next_page_number %}">{% nhip_icon "chevron-right" "sm" %} <span class="visually-hidden">Trang sau</span></a>{% endif %}
 </nav>
 {% endif %}

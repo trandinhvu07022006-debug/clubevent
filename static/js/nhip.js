@@ -30,8 +30,7 @@
     sliders: [["upper", transforms(neutral, "translateX(3px)", neutral)], ["lower", transforms(neutral, "translateX(-3px)", neutral)]],
     sun: [
       ["rays", transforms(neutral, "scale(.65)", neutral)],
-      ["sun", (_, svg) => night(svg) ? alpha(1, 0) : alpha(0, 1)],
-      ["moon", (_, svg) => night(svg) ? alpha(0, 1) : alpha(1, 0)],
+      ["sun", alpha(1, .25, 1)],
     ],
     volume: [
       ["wave-one", (_, svg) => audioOn(svg) ? alpha(0, 1) : alpha(1, 0)],
@@ -46,10 +45,12 @@
     ],
     image: [["sunrise", transforms(neutral, "translateY(-3px)", neutral)]],
     send: [["plane", [{ opacity: 1 }, { transform: "translate(5px,-5px)", opacity: 0 }, { opacity: 1 }]]],
-    menu: [["top", transforms(neutral, "translateY(11px) rotate(45deg)")],
-           ["middle", alpha(1, 0)], ["bottom", transforms(neutral, "translateY(-11px) rotate(-45deg)")]],
+    menu: [["top", transforms(neutral, "translateY(13px) rotate(45deg)")],
+           ["middle", alpha(1, 0)], ["bottom", transforms(neutral, "translateY(-13px) rotate(-45deg)")]],
     x: [["cross", transforms(neutral, "scale(.92)", neutral)]],
-    record: [["disc", transforms("rotate(0deg)", "rotate(180deg)")], ["cups", transforms(neutral, "scaleX(1.12)", neutral)]],
+    sidebar: [["pane", transforms(neutral, "scaleX(.55)", neutral)], ["divider", transforms(neutral, "translateX(-3px)", neutral)]],
+    record: [["groove", transforms("rotate(0deg)", "rotate(180deg)")], ["cups", transforms(neutral, "scaleX(1.08)", neutral)]],
+    mascot: [["disc", transforms("rotate(0deg)", "rotate(180deg)")], ["cups", transforms(neutral, "scaleX(1.12)", neutral)]],
     search: [["shine", [{ opacity: 0, transform: "translateX(-2px)" }, { opacity: 1 }, { opacity: 0, transform: "translateX(5px)" }]]],
     profile: [["ring", [{ strokeDasharray: "20", strokeDashoffset: 20 }, { strokeDasharray: "20", strokeDashoffset: 0 }]]],
     qr: [["ticket", transforms("translateY(8px)", neutral)]],
@@ -63,8 +64,21 @@
     loading: [["bar", transforms("scaleY(.5)", "scaleY(1)", "scaleY(.5)"), index => index * 90]],
   };
 
-  function night(svg) {
-    return (svg.closest("[data-nhip-theme]")?.dataset.nhipTheme || root.dataset.bsTheme) === "dark";
+  // Only the foreground detail moves on short press. The base stays fixed.
+  const detailMotions = {
+    "translateX(2px)": "next redo share logout external arrow-right chevron-right",
+    "translateX(-2px)": "previous undo login arrow-left chevron-left",
+    "translateY(-2px)": "upload delete unlock attach copy expand rocket",
+    "translateY(2px)": "download save pin bookmark lock collapse payment refund",
+    "rotate(-9deg)": "edit key note guitar megaphone tune",
+    "rotate(12deg)": "clock history refresh compass palette globe tempo",
+    "scaleY(.72)": "eye hide camera camera-off scan chart database board printer layers",
+    "scaleX(.82)": "filter sort more playlist finance file pdf bank drag",
+    "scale(1.1)": "approve reject help info invite member star gift",
+    "scale(.89)": "add remove play pause stop mute moon mail location circle",
+  };
+  for (const [pose, keys] of Object.entries(detailMotions)) {
+    for (const key of keys.split(" ")) parts[key] = [["detail", transforms(neutral, pose, neutral)]];
   }
   function audioOn(svg) {
     return svg.closest("[data-nhip-preview]") ? true : root.dataset.nhipSound === "on";
@@ -98,7 +112,7 @@
   }
 
   const controls = "button, a[href], summary, [role='button']";
-  const decorative = ".btn, .app-action, .app-tab, .app-menu-nav a, .app-menu-nav summary, .home-quick a, .nhip-card, .nhip-sample-button, .nhip-record, .kmg-guest-dock a, .dropdown-item, .post-actions button, [data-nhip-interactive]";
+  const decorative = ".page-link, .btn, .app-action, .app-tab, .app-menu-nav a, .app-menu-nav summary, .home-quick a, .nhip-card, .nhip-sample-button, .nhip-record, .kmg-guest-dock a, .dropdown-item, .post-actions button, [data-nhip-interactive]";
   const excluded = ":disabled, [aria-disabled='true'], [data-nhip-quiet], [data-sound-quiet], [contenteditable], label, input, textarea, select, video, [draggable='true']";
   function controlFor(target) {
     if (!(target instanceof Element) || target.closest(excluded)) return null;
@@ -340,7 +354,7 @@
     for (const record of records) {
       if (record.attributeName === "data-reduced-motion") reset();
       if (record.attributeName === "data-bs-theme") {
-        document.querySelectorAll('.nhip-icon[data-nhip-icon="sun"]').forEach(icon => animate(icon, "theme"));
+        document.querySelectorAll('.themeToggleBtn :is([data-nhip-icon="sun"], [data-nhip-icon="moon"])').forEach(icon => animate(icon, "theme"));
         sound?.play("select");
       }
     }

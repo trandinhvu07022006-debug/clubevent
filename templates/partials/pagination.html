@@ -1,3 +1,4 @@
+{% load ui %}
 {% comment %}
   Thanh phân trang dùng chung.
 
@@ -9,7 +10,7 @@
 {% endcomment %}
 {% if page.paginator.num_pages > 1 %}
   <nav class="mt-3" aria-label="Phân trang">
-    <ul class="pagination pagination-sm justify-content-center mb-1">
+    <ul class="pagination flex-wrap pagination-sm justify-content-center mb-1">
       {% comment %}
         Phải bọc trong {% if %}. Gọi page.previous_page_number ở trang 1 sẽ
         ném lỗi EmptyPage, và filter |default KHÔNG bắt được lỗi đó vì nó
@@ -18,16 +19,16 @@
       {% if page.has_previous %}
         <li class="page-item">
           <a class="page-link"
-             href="?page={{ page.previous_page_number }}{{ querystring }}">Trước</a>
+             href="?page={{ page.previous_page_number }}{{ querystring }}">{% nhip_icon "chevron-left" "sm" %} <span class="visually-hidden">Trước</span></a>
         </li>
       {% else %}
-        <li class="page-item disabled"><span class="page-link">Trước</span></li>
+        <li class="page-item disabled"><span class="page-link">{% nhip_icon "chevron-left" "sm" %} <span class="visually-hidden">Trước</span></span></li>
       {% endif %}
 
       {% for num in page.paginator.page_range %}
         {% if num == page.number %}
           <li class="page-item active">
-            <span class="page-link">{{ num }}</span>
+            <span class="page-link" aria-current="page">{{ num }}</span>
           </li>
         {% elif num > page.number|add:-3 and num < page.number|add:3 %}
           <li class="page-item">
@@ -39,10 +40,10 @@
       {% if page.has_next %}
         <li class="page-item">
           <a class="page-link"
-             href="?page={{ page.next_page_number }}{{ querystring }}">Sau</a>
+             href="?page={{ page.next_page_number }}{{ querystring }}">{% nhip_icon "chevron-right" "sm" %} <span class="visually-hidden">Sau</span></a>
         </li>
       {% else %}
-        <li class="page-item disabled"><span class="page-link">Sau</span></li>
+        <li class="page-item disabled"><span class="page-link">{% nhip_icon "chevron-right" "sm" %} <span class="visually-hidden">Sau</span></span></li>
       {% endif %}
     </ul>
     <p class="text-center small text-muted mb-0">

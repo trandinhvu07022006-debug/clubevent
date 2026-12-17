@@ -836,7 +836,7 @@ def _club_departments(user):
     lines = ["Các Ban chuyên môn trong CLB hiện gồm:"]
     for d in depts:
         desc_raw = getattr(d, "short_description", "") or getattr(d, "description", "")
-        desc = f" — {desc_raw}" if desc_raw else ""
+        desc = f" · {desc_raw}" if desc_raw else ""
         lines.append(f"• {d.name}{desc}")
     return {
         "text": "\n".join(lines),

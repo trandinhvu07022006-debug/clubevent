@@ -15,7 +15,7 @@
               {{ user.username }} · MSSV {{ user.mssv|default:"chưa có" }}<br>
               <span class="badge bg-secondary">{{ user.get_role_display }}</span>
               {% if user.email_verified_at %}
-                <span class="badge bg-success-subtle text-success-emphasis"><i class="bi bi-patch-check"></i> Email đã xác minh</span>
+                <span class="badge bg-success-subtle text-success-emphasis">{% nhip_icon "approve" "md" %} Email đã xác minh</span>
               {% elif user.needs_email_verification %}
                 <a href="{% url 'accounts:verify_email' %}?next={% url 'accounts:profile' %}" class="badge bg-warning-subtle text-warning-emphasis text-decoration-none" title="Bấm để xác minh email">{% kmg_icon "alert" "sm" %} Chưa xác minh email</a>
               {% endif %}
@@ -57,7 +57,7 @@
     <div class="card shadow-sm">
       <div class="card-body">
         <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
-          <h2 class="h5 fw-bold mb-0"><i class="bi bi-clock-history text-primary"></i> Lịch sử tham gia</h2>
+          <h2 class="h5 fw-bold mb-0">{% nhip_icon "history" "md" %} Lịch sử tham gia</h2>
           <span class="badge bg-primary-subtle text-primary-emphasis">{{ attended|length }} sự kiện</span>
         </div>
         {% for ev in attended %}
@@ -68,7 +68,7 @@
             </div>
             <div class="icon-list-item-content">
               <div class="icon-list-item-title"><a href="{% url 'events:detail' ev.pk %}" class="text-reset">{{ ev.name }}</a></div>
-              <div class="icon-list-item-subtitle"><i class="bi {{ ev.category_icon }}"></i> {{ ev.get_category_display }} · {{ ev.location }}</div>
+              <div class="icon-list-item-subtitle">{% kmg_icon ev.category_icon "md" %} {{ ev.get_category_display }} · {{ ev.location }}</div>
             </div>
             <div class="icon-list-item-right">
               {% if ev.status == 'DONE' %}
