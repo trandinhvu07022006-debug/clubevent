@@ -207,3 +207,9 @@ Chrome đã mở phòng thử và trang tổng quan ở 390 và 1440 px trên ha
 Commit local `7bb5682`. Đã tái hiện việc mở nhóm Không gian CLB từ thanh thu gọn rồi chọn Tuyển thành viên khiến thanh bên tự thu. Đã lưu lựa chọn ngay khi mở nhóm, giữ nhóm mở khi chuyển trang trong tab desktop và đặt nút thu mở cạnh Tổng quan. Màu SVG tối có dải chuyển sắc ngắn và cạnh bóng sắc nét.
 
 Chrome và Cốc Cốc đã kiểm tra chuyển trang, quay lại và tải lại ở 1190, 1440, 1859 px. Kiểm tra sidebar Chrome đạt 18 tổ hợp độ rộng và nền. Đã đo 2.760 mẫu icon trên tám nền tại 20, 24 và 46 px, P90 thấp nhất trên nền tối là 5,46. Django check và 35 bài nhóm pages đạt. Ảnh đối chiếu ở `D:/clubevent/nhip-v3-qa/recruitment-before-fix.png` và `D:/clubevent/nhip-v3-qa/coccoc-recruitment-1859.png`. Preview QA tiếp tục hoạt động ở cổng 8824. CI từ xa chờ duyệt.
+
+## Tìm trong menu và con trỏ | 17/12/2026
+
+Commit local `90e04fd`. Thanh bên thu gọn dùng các nút biểu tượng KMG. Hàng Tổng quan có nút thu mở và tìm chức năng. Tìm kiếm dùng các liên kết đã render theo quyền. Ba hình con trỏ mới cho chọn, nhập chữ và kéo thẻ nâng thư viện lên 118 SVG. Bốn con trỏ có mẫu trong Tùy chỉnh trải nghiệm. Mặc định bật khi dùng chuột và tôn trọng lựa chọn tắt đã lưu.
+
+Cốc Cốc đã kiểm tra sáu tổ hợp 390, 1024 và 1440 px với giao diện sáng và tối, tìm có kết quả và trống, Enter, Escape, điều hướng từ thanh bên thu gọn, giải mã bốn SVG và tùy chọn tắt. Django check và 35 bài nhóm pages đạt. Server QA ở cổng 8824. Ảnh nằm trong `D:/clubevent/nhip-v3-qa/`, gồm four-cursors.png, menu-compact-1440-dark.png và menu-find-1440-dark.png. CI từ xa chờ duyệt.
