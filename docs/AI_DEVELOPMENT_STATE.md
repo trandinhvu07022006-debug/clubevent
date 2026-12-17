@@ -201,3 +201,9 @@ Commit local `1c86df1` bổ sung năm SVG, đưa phòng thử lên 115 mẫu. Nh
 Chrome đã mở phòng thử và trang tổng quan ở 390 và 1440 px trên hai nền. Đã kích hoạt năm icon mới bằng Enter hoặc chạm trong 20 trường hợp và kiểm tra con trỏ với chế độ giảm chuyển động. Phép đo tại 20, 24, 46 px trên tám nền cho 2.760 kết quả, P90 thấp nhất 3,90. Django check và bảy bài test liên quan đều đạt. CI từ xa chờ duyệt. Lượt này kiểm tra giao diện trên dữ liệu QA, chưa thực hiện giao dịch chuyển vé hay gửi OTP thật.
 
 Ảnh và video ở `D:/clubevent/nhip-v3-qa/`, gồm grooves-dark-390.png, grooves-dark-1440.png, halo-icons-dark.png, halo-desktop.webm, halo-touch.webm và halo-contrast.csv. Bảng kiểm kê V3 trước đó là ảnh chụp của phiên bản 110 icon.
+
+## Thanh bên và sắc độ SVG | 17/12/2026
+
+Commit local `7bb5682`. Đã tái hiện việc mở nhóm Không gian CLB từ thanh thu gọn rồi chọn Tuyển thành viên khiến thanh bên tự thu. Đã lưu lựa chọn ngay khi mở nhóm, giữ nhóm mở khi chuyển trang trong tab desktop và đặt nút thu mở cạnh Tổng quan. Màu SVG tối có dải chuyển sắc ngắn và cạnh bóng sắc nét.
+
+Chrome và Cốc Cốc đã kiểm tra chuyển trang, quay lại và tải lại ở 1190, 1440, 1859 px. Kiểm tra sidebar Chrome đạt 18 tổ hợp độ rộng và nền. Đã đo 2.760 mẫu icon trên tám nền tại 20, 24 và 46 px, P90 thấp nhất trên nền tối là 5,46. Django check và 35 bài nhóm pages đạt. Ảnh đối chiếu ở `D:/clubevent/nhip-v3-qa/recruitment-before-fix.png` và `D:/clubevent/nhip-v3-qa/coccoc-recruitment-1859.png`. Preview QA tiếp tục hoạt động ở cổng 8824. CI từ xa chờ duyệt.
