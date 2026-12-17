@@ -101,7 +101,10 @@
       </div>
 
       <div class="chat-footer">
-        <p id="chat-status" class="small text-body-secondary mb-1" role="status">Sẵn sàng</p>
+        <div class="nhip-chat-state d-flex align-items-center gap-2 mb-1">
+          {% nhip_icon "loading" "sm" %}
+          <p id="chat-status" class="small text-body-secondary mb-0" role="status">Sẵn sàng</p>
+        </div>
         <div id="chat-suggestions" aria-label="Câu hỏi gợi ý">
           {% for s in suggestions %}
             <button type="button" class="btn btn-sm btn-outline-secondary chat-suggest shadow-sm" data-question="{{ s }}">{{ s }}</button>
@@ -112,7 +115,7 @@
           {% csrf_token %}
           <label class="visually-hidden" for="chat-input">Câu hỏi của bạn</label>
           <input id="chat-input" class="form-control form-control-lg rounded-pill pe-5 shadow-sm bg-body" autocomplete="off" placeholder="Nhập câu hỏi của bạn..." maxlength="500" required>
-          <button type="submit" class="btn btn-primary rounded-circle position-absolute top-50 end-0 translate-middle-y me-1 shadow-sm chat-send-btn" aria-label="Gửi câu hỏi" data-sound="press">
+          <button type="submit" class="btn btn-primary rounded-circle position-absolute top-50 end-0 translate-middle-y me-1 shadow-sm chat-send-btn" aria-label="Gửi câu hỏi" data-nhip-confirm>
             {% kmg_icon "send" size="sm" %}
           </button>
         </form>

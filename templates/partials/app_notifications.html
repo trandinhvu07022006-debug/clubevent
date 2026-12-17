@@ -1,9 +1,9 @@
 {% load ui %}
 <div class="dropdown">
   <button class="app-action btn-bell position-relative" type="button" data-bs-toggle="dropdown"
-          {% if unread_count %}data-panel-cue="notification"{% endif %} data-bs-auto-close="outside" aria-expanded="false"
+          data-nhip-notification data-bs-auto-close="outside" aria-expanded="false"
           aria-label="Thông báo{% if unread_count %}, {{ unread_count }} chưa đọc{% endif %}">
-    {% kmg_icon "bell" "md" %}
+    {% nhip_icon "bell" "md" %}
     {% if unread_count %}
       <span class="bell-badge">{% if unread_count > 9 %}9+{% else %}{{ unread_count }}{% endif %}</span>
     {% endif %}

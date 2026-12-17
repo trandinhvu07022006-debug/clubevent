@@ -25,14 +25,14 @@
   {% endcomment %}
   <script>
     (function () {
+      document.documentElement.classList.add("nhip-app");
       try {
         var rail = localStorage.getItem("kmg.rail.collapsed");
         document.documentElement.dataset.railCollapsed = rail === null ?
           matchMedia("(min-width: 992px) and (max-width: 1199.98px)").matches : rail === "true";
         document.documentElement.dataset.reducedMotion = localStorage.getItem("kmg.motion.reduce") === "true";
         var t = localStorage.getItem("theme");
-        if (t === "dark" || t === "light")
-          document.documentElement.setAttribute("data-bs-theme", t);
+        document.documentElement.setAttribute("data-bs-theme", t === "dark" ? "dark" : "light");
       } catch (e) {}
     })();
   </script>
@@ -56,12 +56,14 @@
   <link rel="stylesheet" href="{% static 'css/interaction.css' %}">
   <link rel="stylesheet" href="{% static 'css/experience_layout.css' %}">
   <link rel="stylesheet" href="{% static 'css/community_ui.css' %}">
+  <link rel="stylesheet" href="{% static 'css/nhip.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
 <body class="{% if user.is_authenticated %}is-app{% else %}is-public{% if request.resolver_match.namespace != 'accounts' %} has-guest-dock{% endif %}{% endif %} {% block body_class %}{% endblock %}">
 <a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
 
 {% with rm=request.resolver_match club_access=user.has_active_club_access latest_notices=recent_notifications %}
+{% if user.is_authenticated %}{% kmg_navigation user club_access as nav %}{% endif %}
 {% kmg_shell_layout rm as shell_layout %}
 {% if user.is_authenticated %}
   {% include "partials/app_header.html" %}
@@ -80,6 +82,9 @@
     <div class="app-messages">
     {% for m in messages %}
         <div class="alert alert-{% if m.level_tag == 'error' %}danger{% else %}{{ m.level_tag|default:'info' }}{% endif %} alert-dismissible border-0 shadow-sm fade show" role="{% if m.level >= 30 %}alert{% else %}status{% endif %}" data-result-cue="{% if m.level_tag == 'success' or m.level_tag == 'warning' or m.level_tag == 'error' %}{{ m.level_tag }}{% endif %}"{% if m.extra_tags == 'kmg-recognition' %} data-recognition-approved{% endif %}>
+        {% if m.extra_tags == 'kmg-recognition' %}{% nhip_icon "award" "md" "me-1" %}
+        {% elif m.extra_tags == 'kmg-security-saved' %}{% nhip_icon "security" "md" "me-1" %}
+        {% elif m.level_tag == 'error' %}{% nhip_icon "error" "md" "me-1" %}{% endif %}
         {{ m }}
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
       </div>
@@ -111,6 +116,7 @@
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'js/sonic.js' %}" defer></script>
 <script src="{% static 'js/experience.js' %}" defer></script>
+<script src="{% static 'js/nhip.js' %}" defer></script>
 <script>
   // Nút đổi sáng/tối: lật data-bs-theme trên <html> và ghi nhớ vào localStorage.
   (function () {

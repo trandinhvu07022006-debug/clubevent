@@ -117,8 +117,7 @@
             <input type="hidden" name="post_id" value="{{ item.id }}">
             <input type="hidden" name="reaction_type" value="{{ r_code }}">
             <button type="submit" class="btn btn-sm {% if item.my_reaction == r_code %}btn-primary{% else %}btn-quiet{% endif %} py-0 px-2" data-reaction-id="{{ r_code }}" aria-pressed="{% if item.my_reaction == r_code %}true{% else %}false{% endif %}">
-              {% if r_code == 'LIKE' %}<i class="bi bi-hand-thumbs-up"></i>
-              {% elif r_code == 'LOVE' %}<i class="bi bi-heart"></i>
+              {% if r_code == 'LIKE' or r_code == 'LOVE' %}{% nhip_icon "heart" "sm" %}
               {% elif r_code == 'FIRE' %}<i class="bi bi-fire"></i>
               {% elif r_code == 'CLAP' %}{% kmg_icon "sparkles" "sm" %}
               {% else %}{% kmg_icon "guitar" "sm" %}{% endif %}

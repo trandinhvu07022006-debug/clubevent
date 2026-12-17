@@ -28,15 +28,57 @@
 
 {% if space == 'me' %}
 {# ======================= KHÔNG GIAN CÁ NHÂN ======================= #}
-<nav class="home-quick kmg-member-shortcuts" aria-label="Lối tắt cá nhân">
+<div class="home-columns nhip-dashboard">
+  <div class="home-stream">
+<section class="nhip-banner" aria-labelledby="nhip-welcome">
+  <div>
+    <h2 id="nhip-welcome">Âm nhạc kết nối chúng ta.</h2>
+    <p>Khám phá hoạt động, luyện tập và những dự án cùng KMG.</p>
+    {% if club_access %}
+      <a class="btn nhip-gold" href="{% url 'social:feed' %}">{% nhip_icon "users" %} Mở cộng đồng</a>
+    {% else %}
+      <a class="btn nhip-gold" href="{% url 'events:list' %}">{% nhip_icon "ticket" %} Xem sự kiện</a>
+    {% endif %}
+  </div>
+  <button class="nhip-record" type="button" aria-label="Thử giai điệu Nhịp">
+    {% nhip_icon "record" %}<span>Chạm thử</span>
+  </button>
+</section>
+<section class="panel nhip-quick-panel" aria-labelledby="nhip-quick-heading">
+  <div class="panel-head"><h2 id="nhip-quick-heading">Thao tác nhanh</h2></div>
+  <nav class="nhip-quick" aria-label="Lối tắt cá nhân">
+    <a class="nhip-card" href="{% if club_access %}{% url 'programs:training_practice_hub' %}{% else %}{% url 'events:calendar' %}{% endif %}">
+      {% nhip_icon "calendar" "quick" %}
+      <strong>{% if club_access %}Lịch tập{% else %}Lịch CLB{% endif %}</strong>
+      <small>{% if club_access %}Đào tạo và tập ban nhạc{% else %}Xem lịch hoạt động{% endif %}</small>
+    </a>
+    <a class="nhip-card" href="{% url 'events:list' %}">{% nhip_icon "ticket" "quick" %}<strong>Sự kiện và vé</strong><small>Show và đăng ký</small></a>
+    {% if nav.tasks or nav.legacy_access and user.is_staff_btc %}
+    <a class="nhip-card" href="{% if user.is_staff_btc %}{% url 'organizing:my_tasks' %}{% else %}{% url 'operations:task_list' %}{% endif %}">
+      {% nhip_icon "check" "quick" %}<strong>Công việc</strong><small>Việc cần xử lý</small>
+    </a>
+    {% endif %}
+    {% if nav.music_coach or club_access %}
+    <a class="nhip-card" href="{% if nav.music_coach %}{% url 'aiassist:music_coach' %}{% else %}{% url 'social:music_hub' %}{% endif %}">
+      {% nhip_icon "music" "quick" %}<strong>{% if nav.music_coach %}Music Coach{% else %}Góc âm nhạc{% endif %}</strong>
+      <small>{% if nav.music_coach %}Luyện đàn cùng KMG{% else %}Playlist và chia sẻ{% endif %}</small>
+    </a>
+    {% endif %}
+    <a class="nhip-card" href="{% url 'aiassist:chat' %}">{% nhip_icon "spark" "quick" %}<strong>Trợ lý KMG</strong><small>Hỏi về CLB</small></a>
+    {% if club_access %}
+    <a class="nhip-card" href="{% url 'organization:workspace_home' %}">{% nhip_icon "grid" "quick" %}<strong>Không gian CLB</strong><small>Các Ban và dự án</small></a>
+    {% else %}
+    <a class="nhip-card" href="{% url 'registrations:my_tickets' %}">{% nhip_icon "qr" "quick" %}<strong>Vé của tôi</strong><small>Vé đã đăng ký</small></a>
+    {% endif %}
+  </nav>
   {% if club_access %}
-  <a href="{% url 'social:feed' %}">{% kmg_icon "message" %} Cộng đồng</a>
-  <a href="{% url 'organization:workspace_home' %}">{% kmg_icon "grid" %} Workspace</a>
-  <a href="{% url 'social:music_hub' %}">{% kmg_icon "music" %} Góc âm nhạc</a>
+  <div class="nhip-secondary-links">
+    <a href="{% url 'registrations:my_tickets' %}">Vé của tôi</a>
+    <a href="{% url 'events:calendar' %}">Lịch CLB</a>
+    {% if nav.music_coach %}<a href="{% url 'social:music_hub' %}">Góc âm nhạc</a>{% endif %}
+  </div>
   {% endif %}
-  <a href="{% url 'registrations:my_tickets' %}">{% kmg_icon "ticket" %} Vé của tôi</a>
-  <a href="{% url 'events:calendar' %}">{% kmg_icon "calendar" %} Lịch CLB</a>
-</nav>
+</section>
 <details class="home-stats">
   <summary>Số liệu tổng quan <span class="home-stats-note">{{ stats.booked }} vé · {{ unread_count|default:0 }} thông báo mới</span></summary>
   <p class="small mb-2 ps-2">{{ user.get_role_display }}{% for department in user.led_departments.all %} · Trưởng {{ department.name }}{% endfor %}</p>
@@ -47,8 +89,6 @@
   <a class="kpi" href="{% url 'notifications:list' %}"><span class="ico">{% kmg_icon "bell" size="md" %}</span><span><span class="num d-block">{{ unread_count|default:0 }}</span><span class="lbl">thông báo chưa đọc</span></span></a>
 </div></details>
 
-<div class="home-columns">
-  <div class="home-stream">
     {% if pending_groups or feedback_due %}
     <section class="panel" aria-labelledby="todo-title">
       <div class="panel-head"><h2 id="todo-title">{% kmg_icon "sparkles" size="sm" css_class="text-warning" %} Cần bạn xử lý</h2></div>

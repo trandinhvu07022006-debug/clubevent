@@ -19,7 +19,11 @@ def site_info(request):
         recruiting = RecruitmentRound.objects.filter(
             opens_at__lte=now, closes_at__gte=now).exists()
         cache.set("recruit_open", recruiting, 60)
-    return {"club": settings.CLUB_INFO, "recruit_open": recruiting}
+    return {
+        "club": settings.CLUB_INFO,
+        "recruit_open": recruiting,
+        "nhip_lab_available": settings.DEBUG and getattr(request.user, "is_server_admin", False),
+    }
 
 
 def user_badges(request):

@@ -189,6 +189,7 @@
 
   function ripple(control, event, result = false) {
     if (reduce() || dragging || !control?.animate) return;
+    if (result && control.querySelector('[data-part="rays"], [data-part="stars"]')) return;
     const rect = control.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const layer = overlay(control, "nhip-activation");
@@ -257,6 +258,7 @@
   });
 
   let beat = 0;
+  let lastBell = -Infinity;
   document.addEventListener("click", async event => {
     if (!event.isTrusted || event.defaultPrevented) return;
     const control = controlFor(event.target);
@@ -268,9 +270,12 @@
     const preview = control.dataset.nhipPreview;
     const record = control.classList.contains("nhip-record");
     if (preview) playParts(control, preview, true);
-    else playParts(control, "press");
+    else if (!control.matches("[data-nhip-confirm], [data-reaction-id]")) {
+      playParts(control, "press");
+      if (!control.matches("[data-bs-toggle]")) playParts(control, "open");
+    }
     const result = preview === "result";
-    ripple(control, event, result);
+    if (!control.matches("[data-nhip-confirm], [data-reaction-id]")) ripple(control, event, result);
     if (preview || record) {
       const cue = control.querySelector(".nhip-icon")?.dataset.nhipCue || (preview === "open" ? "panel_open" : "");
       const actual = cue === "beat" ? "beat" + (beat++ % 4) : cue;
@@ -286,35 +291,71 @@
       playParts(control, "open");
     });
   }
+  document.addEventListener("shown.bs.offcanvas", event => {
+    if (event.target.id) document.querySelector(`[aria-controls="${CSS.escape(event.target.id)}"]`)?.setAttribute("data-nhip-expanded", "true");
+  });
+  document.addEventListener("hidden.bs.offcanvas", event => {
+    if (event.target.id) document.querySelector(`[aria-controls="${CSS.escape(event.target.id)}"]`)?.removeAttribute("data-nhip-expanded");
+  });
   for (const name of ["shown.bs.modal", "hidden.bs.modal"]) {
     document.addEventListener(name, () => { modalTransition = false; clearCursor(); });
   }
 
+  function syncSoundToggle() {
+    const enabled = Boolean(sound?.getSettings().enabled);
+    root.dataset.nhipSound = enabled ? "on" : "off";
+    for (const button of document.querySelectorAll("[data-nhip-toggle-sound]")) {
+      button.setAttribute("aria-pressed", String(enabled));
+      button.setAttribute("aria-label", enabled ? "Tắt âm thanh giao diện" : "Bật âm thanh giao diện");
+    }
+  }
+  for (const button of document.querySelectorAll("[data-nhip-toggle-sound]")) {
+    button.disabled = !sound?.available;
+    button.addEventListener("click", async event => {
+      const enabled = !sound.getSettings().enabled;
+      const setting = document.getElementById("experienceSound");
+      if (setting) setting.click();
+      else {
+        sound.setEnabled(enabled);
+        syncSoundToggle();
+        button.querySelectorAll(".nhip-icon").forEach(icon => animate(icon, "volume"));
+      }
+      if (enabled && await sound.unlock(event)) sound.play("toggle_on");
+    });
+  }
   document.addEventListener("change", event => {
     const input = event.target;
-    if (input.matches('input[type="file"]') && input.files.length) playParts(input.labels?.[0] || input.parentElement, "pick");
+    if (input.matches('input[type="file"]') && input.files.length) playParts(input.closest("[data-nhip-file]") || input.labels?.[0], "pick");
     if (input.id !== "experienceSound") return;
-    root.dataset.nhipSound = input.checked ? "on" : "off";
+    syncSoundToggle();
     document.querySelectorAll('.nhip-icon[data-nhip-icon="volume"]').forEach(icon => animate(icon, "volume"));
   });
-  root.dataset.nhipSound = sound?.getSettings().enabled ? "on" : "off";
+  syncSoundToggle();
   new MutationObserver(records => {
     for (const record of records) {
       if (record.attributeName === "data-reduced-motion") reset();
       if (record.attributeName === "data-bs-theme") {
         document.querySelectorAll('.nhip-icon[data-nhip-icon="sun"]').forEach(icon => animate(icon, "theme"));
+        sound?.play("select");
       }
     }
   }).observe(root, { attributes: true, attributeFilter: ["data-reduced-motion", "data-bs-theme"] });
 
   document.addEventListener("kmg:nhip-result", event => {
+    if (event.target.matches("[data-nhip-notification]")) {
+      if (document.hidden || performance.now() - lastBell < 5000) return;
+      lastBell = performance.now();
+    }
+    for (const effect of event.target.querySelectorAll(":scope > .nhip-activation")) effect.remove();
     playParts(event.target, "result");
     if (event.detail?.celebrate) ripple(event.target, null, true);
   });
+  const waitTimers = new WeakMap();
   document.addEventListener("kmg:nhip-wait", event => {
     const icon = event.target.querySelector('.nhip-icon[data-nhip-icon="loading"]');
     if (!icon) return;
-    if (event.detail?.pending) animate(icon, "wait");
+    clearTimeout(waitTimers.get(icon));
+    if (event.detail?.pending) waitTimers.set(icon, setTimeout(() => animate(icon, "wait"), 300));
     else motion.get(icon)?.animations.forEach(animation => animation.cancel());
   });
 })();

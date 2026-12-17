@@ -37,7 +37,7 @@
         if (source === "ai") {
             const tag = document.createElement("div");
             tag.className = "chat-ai-tag";
-            tag.textContent = "✨ Trả lời bởi AI · có thể chưa chính xác";
+            tag.textContent = "Trả lời bởi AI · có thể chưa chính xác";
             div.appendChild(tag);
         }
 
@@ -92,6 +92,7 @@
         }
         log.setAttribute("aria-busy", value ? "true" : "false");
         status.dataset.state = value ? "busy" : "idle";
+        status.parentElement.dispatchEvent(new CustomEvent("kmg:nhip-wait", { bubbles: true, detail: { pending: value } }));
     }
 
     async function ask(question) {
@@ -127,6 +128,7 @@
                 addMessage(data.text || data.error || "Không có kết quả.", "bot",
                            data.links, data.source, data.sources);
                 const completed = Boolean(data.text && !data.error);
+                if (completed) sendBtn?.dispatchEvent(new CustomEvent("kmg:nhip-result", { bubbles: true }));
                 status.textContent = completed ? "Đã trả lời" : "Chưa nhận được câu trả lời.";
                 window.KMGInteraction?.feedback(status, completed ? "success" : "warning");
                 window.KMGSound?.play(completed ? "ai_complete" : "warning");
@@ -179,7 +181,7 @@
                 if (finalData.source === "ai") {
                     const tag = document.createElement("div");
                     tag.className = "chat-ai-tag";
-                    tag.textContent = "✨ Trả lời bởi AI · có thể chưa chính xác";
+                    tag.textContent = "Trả lời bởi AI · có thể chưa chính xác";
                     botBubble.appendChild(tag);
                 }
                 if (finalData.sources && finalData.sources.length) {
@@ -204,8 +206,8 @@
                     const fb = document.createElement("div");
                     fb.className = "d-flex align-items-center gap-1 mt-2 pt-1 border-top small text-muted";
                     fb.innerHTML = '<span>Hữu ích?</span>' +
-                        '<button type="button" class="btn btn-sm btn-link p-0 px-1 text-decoration-none" data-rate="UP" title="Hữu ích">👍</button>' +
-                        '<button type="button" class="btn btn-sm btn-link p-0 px-1 text-decoration-none" data-rate="DOWN" title="Chưa đúng">👎</button>';
+                        '<button type="button" class="btn btn-sm btn-link p-0 px-1 text-decoration-none" data-rate="UP">Có</button>' +
+                        '<button type="button" class="btn btn-sm btn-link p-0 px-1 text-decoration-none" data-rate="DOWN">Chưa đúng</button>';
                     fb.addEventListener("click", function (ev) {
                         const b = ev.target.closest("button[data-rate]");
                         if (!b) return;
@@ -215,7 +217,7 @@
                             body: JSON.stringify({ token: finalData.feedback_token, rating: b.dataset.rate }),
                         }).then(function (r) {
                             if (!r.ok) { fb.textContent = "Chưa gửi được đánh giá."; return; }
-                            fb.textContent = b.dataset.rate === "UP" ? "👍 Cảm ơn bạn đã đánh giá!" : "👎 Đã ghi nhận góp ý!";
+                            fb.textContent = b.dataset.rate === "UP" ? "Cảm ơn bạn đã đánh giá!" : "Đã ghi nhận góp ý!";
                         }).catch(function () {
                             fb.textContent = "Chưa gửi được đánh giá.";
                         });
@@ -224,6 +226,7 @@
                 }
                 status.textContent = finalData.error ? "Chưa hoàn thành câu trả lời." : "Đã trả lời";
                 window.KMGInteraction?.feedback(botBubble, finalData.error ? "error" : "success");
+                if (!finalData.error) sendBtn?.dispatchEvent(new CustomEvent("kmg:nhip-result", { bubbles: true }));
                 window.KMGSound?.play(finalData.error ? "error" : "ai_complete");
             } else {
                 if (!accumulated) botBubble.textContent = "Không có kết quả.";

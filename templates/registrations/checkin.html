@@ -17,15 +17,17 @@
     </div>
 
     <!-- Kết quả -->
+    <template id="nhip-scan-ok">{% nhip_icon "attendance" "md" %}</template>
+    <template id="nhip-scan-invalid">{% nhip_icon "error" "md" %}</template>
     <div id="scan-result" aria-live="polite">
     {% if result %}
       <div class="card shadow-sm mb-4 border-0 text-center checkin-result bg-{{ css_class }}-subtle text-{{ css_class }}-emphasis" role="status">
         <div class="card-body p-4">
           <h2 class="fw-bold mb-2 checkin-verdict">
-            {% if result == 'OK' %}{% kmg_icon "check-circle" "sm" %} HỢP LỆ
+            {% if result == 'OK' %}{% nhip_icon "attendance" "md" %} HỢP LỆ
             {% elif result == 'VERIFY' %}<i class="bi bi-person-vcard-fill"></i> ĐỐI CHIẾU GIẤY TỜ
             {% elif result == 'USED' %}{% kmg_icon "alert" "sm" %} ĐÃ SỬ DỤNG
-            {% else %}<i class="bi bi-x-circle-fill"></i> KHÔNG HỢP LỆ{% endif %}
+            {% else %}{% nhip_icon "error" "md" %} KHÔNG HỢP LỆ{% endif %}
           </h2>
           <div class="fs-5 mb-3">{{ note }}</div>
           {% if ticket %}
@@ -65,7 +67,7 @@
           <i class="bi bi-camera"></i> Bật camera quét QR
         </button>
         <p id="camera-note" class="small text-body-secondary" hidden></p>
-        <div id="camera-box" class="mb-3 rounded-3 overflow-hidden bg-black" hidden>
+        <div id="camera-box" class="mb-3 rounded-3 overflow-hidden bg-black" data-nhip-quiet hidden>
           <video id="qr-video" class="w-100 d-block" autoplay muted playsinline></video>
         </div>
         <canvas id="qr-canvas" hidden></canvas>

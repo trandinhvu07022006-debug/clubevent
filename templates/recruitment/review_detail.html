@@ -54,7 +54,7 @@
         </div>
         <div class="panel-body">
           <p class="small text-body mb-2">{{ ai_screening.assessment }}</p>
-          <div class="small fw-semibold text-body-secondary mb-1">Gợi ý câu hỏi phỏng vấn / casting:</div>
+          <div class="small fw-semibold text-body-secondary mb-1">{% nhip_icon "mic" "sm" %} Gợi ý câu hỏi phỏng vấn / casting:</div>
           <ol class="small mb-0 ps-3">
             {% for q in ai_screening.suggested_questions %}
               <li class="mb-1">{{ q }}</li>

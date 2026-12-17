@@ -26,7 +26,7 @@
 
     <div class="app-actions">
       <button class="app-action app-menu-trigger" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Mở menu" title="Mở menu">
-        {% kmg_icon "grid" %}
+        {% nhip_icon "menu" %}
       </button>
       {% if club_access %}
       <a class="app-action" href="{% url 'social:messaging_inbox' %}" aria-label="Tin nhắn" title="Tin nhắn" {% if rm.namespace == 'social' and rm.url_name == 'messaging_inbox' or rm.namespace == 'social' and rm.url_name == 'conversation_detail' %}aria-current="page"{% endif %}>
@@ -34,6 +34,10 @@
       </a>
       {% endif %}
       {% include "partials/app_notifications.html" %}
+      <button type="button" class="app-action nhip-sound-switch" data-nhip-toggle-sound aria-label="Bật âm thanh giao diện" aria-pressed="false">
+        {% nhip_icon "volume" %}
+      </button>
+      <button type="button" class="app-action themeToggleBtn" aria-label="Đổi giao diện sáng tối">{% nhip_icon "sun" %}</button>
       <div class="dropdown">
         <button class="app-action app-account" type="button" data-bs-toggle="dropdown" aria-label="Tài khoản" title="Tài khoản" aria-expanded="false">
           {% include "partials/avatar.html" with person=user size="avatar-sm" %}
@@ -45,6 +49,9 @@
           <li><a class="dropdown-item" href="{% url 'pages:home' %}?xem=1">{% kmg_icon "compass" "sm" "me-2" %}Giới thiệu CLB</a></li>
           {% if user.is_admin_role or debug %}
           <li><a class="dropdown-item" href="{% url 'pages:design_system' %}">{% kmg_icon "palette" "sm" "me-2" %}Hệ thống thiết kế</a></li>
+          {% endif %}
+          {% if nhip_lab_available %}
+          <li><a class="dropdown-item" href="{% url 'pages:nhip_showcase' %}">{% nhip_icon "sliders" "sm" "me-2" %}Kiểm tra KMG Nhịp</a></li>
           {% endif %}
           <li><button class="dropdown-item themeToggleBtn" type="button">
             <span class="theme-icon-light">{% kmg_icon "sun" "sm" "me-2" %}</span><span class="theme-icon-dark">{% kmg_icon "moon" "sm" "me-2" %}</span>Đổi giao diện sáng/tối

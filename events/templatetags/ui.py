@@ -9,7 +9,7 @@ from django.utils.safestring import mark_safe
 
 from core import once
 from core.icons import KMG_SOFT_ICONS, resolve_icon_key
-from core.nhip_icons import NHIP_ICONS
+from core.nhip_icons import NHIP_ALIASES, NHIP_ICONS
 
 register = template.Library()
 
@@ -31,8 +31,12 @@ def nhip_icon(name: str, size: str = "md", css_class: str = "", label: str = "")
 
 @register.simple_tag
 def kmg_icon(name: str, size: str = "md", css_class: str = "", label: str = ""):
-    """Render SVG icon nét mềm KMG Soft Icons 1.0 (tương thích Light & Dark)."""
-    spec = KMG_SOFT_ICONS[resolve_icon_key(name)]
+    """Render a Nhịp icon, or the existing utility icon for other functions."""
+    key = name if name in NHIP_ICONS else resolve_icon_key(name)
+    nhip_key = NHIP_ALIASES.get(key, key)
+    if nhip_key in NHIP_ICONS:
+        return nhip_icon(nhip_key, size, css_class, label)
+    spec = KMG_SOFT_ICONS[key]
     size_key = size if size in _ICON_SIZES else "md"
     classes = f"kmg-icon kmg-icon-{size_key}"
     if css_class:

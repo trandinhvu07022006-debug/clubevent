@@ -25,25 +25,29 @@
   // waveform, while short triangle attacks and sine chords suggest wood and keys.
   const cues = {
     press: ["navigation", "triangle", [[260, 0, .045]]],
-    select: ["navigation", "pluck", [[440, 0, .09]]],
+    select: ["navigation", "sine", [[370, 0, .065], [495, .039, .075]]],
     tab: ["navigation", "sine", [[349, 0, .045], [466, .028, .085]]],
-    toggle_on: ["navigation", "sine", [[392, 0, .07], [523, .045, .09]]],
+    toggle_on: ["navigation", "sine", [[370, 0, .065], [495, .039, .075]]],
     toggle_off: ["navigation", "sine", [[523, 0, .06], [392, .04, .08]]],
-    panel_open: ["navigation", "triangle", [[294, 0, .07], [440, .025, .09]]],
+    panel_open: ["navigation", "sine", [[260, 0, .070], [392, .042, .100]]],
     panel_close: ["navigation", "triangle", [[392, 0, .06], [294, .025, .07]]],
     drag_start: ["navigation", "triangle", [[196, 0, .06]]],
     drop: ["feedback", "triangle", [[262, 0, .055], [330, .025, .1]]],
     task_complete: ["feedback", "pluck", [[349, 0, .115], [523, .045, .13], [698, .08, .14]]],
-    reaction: ["feedback", "pluck", [[523, 0, .055], [784, .026, .09]]],
-    message_sent: ["feedback", "triangle", [[330, 0, .05], [554, .04, .085]]],
-    recognition: ["feedback", "sine", [[392, 0, .14], [587, .06, .17], [784, .12, .2]]],
-    success: ["feedback", "pluck", [[392, 0, .13], [587, .045, .16]]],
+    reaction: ["feedback", "sine", [[370, 0, .065], [495, .039, .075]]],
+    message_sent: ["feedback", "sine", [[440, 0, .060]]],
+    recognition: ["feedback", "sine", [[392, 0, .09], [523, .054, .13]]],
+    success: ["feedback", "sine", [[392, 0, .09], [523, .054, .13]]],
     warning: ["feedback", "triangle", [[330, 0, .12], [294, .08, .12]]],
-    error: ["feedback", "sine", [[262, 0, .1], [196, .06, .16]]],
-    notification: ["notification", "sine", [[523, 0, .16], [659, .07, .16]]],
+    error: ["feedback", "triangle", [[170, 0, .08], [130, .048, .10]]],
+    notification: ["notification", "sine", [[659, 0, .09]]],
     ticket_confirmed: ["feedback", "sine", [[392, 0, .17], [494, .045, .18], [587, .09, .2]]],
-    checkin_success: ["feedback", "triangle", [[440, 0, .07], [659, .035, .12]]],
+    checkin_success: ["feedback", "sine", [[392, 0, .09], [523, .054, .13]]],
     ai_complete: ["feedback", "pluck", [[330, 0, .12], [494, .04, .16], [659, .075, .17]]],
+    beat0: ["feedback", "sine", [[262, 0, .28]]],
+    beat1: ["feedback", "sine", [[330, 0, .28]]],
+    beat2: ["feedback", "sine", [[392, 0, .28]]],
+    beat3: ["feedback", "sine", [[523, 0, .32]]],
   };
   const active = new Set();
   const quiet = new Set();
@@ -55,7 +59,8 @@
   let pluck;
 
   function blocked() {
-    return document.hidden || quiet.size > 0 || document.querySelector("[data-sound-quiet]");
+    return document.hidden || quiet.size > 0 || document.querySelector("[data-sound-quiet]") ||
+      Array.from(document.querySelectorAll("audio, video")).some(media => !media.paused && !media.muted);
   }
 
   async function unlock(event) {
@@ -90,11 +95,12 @@
     const [category, waveform, notes] = cues[name];
     const now = performance.now();
     const feedbackAfterNavigation = category === "feedback" && lastCategory === "navigation";
-    if (!settings.categories[category] || (active.size > 0 && !feedbackAfterNavigation) ||
-        (now - lastPlay < 45 && !feedbackAfterNavigation) ||
-        now - (lastCue.get(name) ?? -Infinity) < (category === "navigation" ? 110 : 300)) return false;
+    if (!settings.categories[category] || now - lastPlay < 85 ||
+        (category === "notification" && now - (lastCue.get(name) ?? -Infinity) < 5000)) return false;
 
     if (feedbackAfterNavigation) stopAll();
+    const noteCount = [...active].reduce((total, voice) => total + voice.size, 0);
+    if (noteCount + notes.length > 5) return false;
     lastPlay = now;
     lastCategory = category;
     lastCue.set(name, now);
@@ -184,5 +190,8 @@
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stopAll();
   });
+  document.addEventListener("play", event => {
+    if (event.target.matches?.("audio, video") && !event.target.muted) stopAll();
+  }, true);
   window.addEventListener("pagehide", stopAll);
 })();

@@ -229,7 +229,7 @@
         <input type="hidden" name="action" value="send_message">
         <div class="input-group mb-2">
           <input type="text" name="plaintext" class="form-control" aria-label="Nội dung tin nhắn" placeholder="Viết tin nhắn…">
-          <button type="submit" class="btn btn-primary" aria-label="Gửi tin nhắn">{% kmg_icon "send" "sm" %}</button>
+          <button type="submit" class="btn btn-primary" data-nhip-confirm aria-label="Gửi tin nhắn">{% kmg_icon "send" "sm" %}</button>
         </div>
         <input type="file" name="attachment" class="form-control form-control-sm" accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.mp3">
         <p class="small text-body-secondary mb-0 mt-1" role="status" data-message-status></p>
@@ -315,7 +315,10 @@
             box.appendChild(wrap);
           });
           box.scrollTop = box.scrollHeight;
-          if (received) window.KMGSound?.play("notification");
+          if (received) {
+            window.KMGSound?.play("notification");
+            document.querySelector("[data-nhip-notification]")?.dispatchEvent(new CustomEvent("kmg:nhip-result", {bubbles: true}));
+          }
         })
         .catch(function () {});
     }
@@ -344,6 +347,7 @@
         if (!response.ok || !response.redirected || destination.origin !== location.origin || destination.pathname !== location.pathname) throw new Error();
         if (composer.elements.plaintext.value === body.get("plaintext")) composer.elements.plaintext.value = "";
         status.textContent = "Đã gửi tin nhắn.";
+        send.dispatchEvent(new CustomEvent("kmg:nhip-result", {bubbles: true}));
         window.KMGInteraction?.feedback(status, "success");
         window.KMGSound?.play("message_sent");
         pollThread();

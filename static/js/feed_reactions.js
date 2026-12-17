@@ -47,9 +47,9 @@
       count.textContent = serverCount.textContent.trim();
       status.textContent = "";
       status.hidden = true;
-      if (serverSelection.get(selected.dataset.reactionId)) {
-        selected.classList.remove("kmg-reaction-pop");
-        requestAnimationFrame(() => selected.classList.add("kmg-reaction-pop"));
+      const confirmed = serverSelection.get(selected.dataset.reactionId);
+      selected.dispatchEvent(new CustomEvent("kmg:nhip-result", { bubbles: true, detail: { celebrate: confirmed } }));
+      if (confirmed) {
         window.KMGSound?.play("reaction");
       }
     } catch (_) {

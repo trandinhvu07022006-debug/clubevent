@@ -50,11 +50,13 @@
   }
 
   function feedback(result) {
-    if (navigator.vibrate) {
+    if (navigator.vibrate && !matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches &&
+        document.documentElement.dataset.reducedMotion !== "true") {
       navigator.vibrate(result === "OK" ? 120 : result === "VERIFY" ? [60, 40, 60] : [80, 60, 80]);
     }
     var kind = result === "OK" ? "success" : result === "VERIFY" || result === "USED" ? "warning" : "error";
     window.KMGInteraction?.feedback(resultBox.firstElementChild, kind);
+    resultBox.dispatchEvent(new CustomEvent("kmg:nhip-result", { bubbles: true }));
     window.KMGSound?.play(kind === "success" ? "checkin_success" : kind);
   }
 
@@ -91,7 +93,9 @@
     card.setAttribute("role", "status");
     var body = el("div", "card-body p-4");
     var h = el("h2", "fw-bold mb-2 checkin-verdict");
-    h.appendChild(el("i", "bi " + v.icon));
+    var template = document.getElementById(result === "OK" ? "nhip-scan-ok" :
+                                          result === "INVALID" ? "nhip-scan-invalid" : "");
+    h.appendChild(template ? template.content.cloneNode(true) : el("i", "bi " + v.icon));
     h.appendChild(document.createTextNode(" " + v.label));
     body.appendChild(h);
     body.appendChild(el("div", "fs-5 mb-3", message));

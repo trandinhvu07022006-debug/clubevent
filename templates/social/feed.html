@@ -94,8 +94,9 @@
           </select>
         </div>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2">
-          <div>
-            <input type="file" name="attachments" aria-label="Ảnh hoặc tệp đính kèm" class="form-control form-control-sm" multiple accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.mp3,.wav">
+          <div data-nhip-file>
+            <label for="feed-attachments" class="form-label small mb-1">{% nhip_icon "image" "sm" %} Ảnh và tệp đính kèm</label>
+            <input id="feed-attachments" type="file" name="attachments" class="form-control form-control-sm" multiple accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.mp3,.wav">
             <div class="form-text" style="font-size:0.72rem;">Ảnh/tệp lưu tại kho bảo mật riêng tư, tự động xoá dữ liệu ẩn.</div>
           </div>
           <button type="submit" class="btn btn-primary btn-sm px-4">

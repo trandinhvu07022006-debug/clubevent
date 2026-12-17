@@ -135,7 +135,6 @@
         const ready = await sound.unlock(event);
         const played = ready && sound.play(sample.dataset.previewCue);
         status.textContent = played ? "Đã phát: " + sample.textContent + "." : "Âm mẫu đang tạm tắt hoặc không phát được.";
-        if (played) feedback(sample, "press");
       });
     }
   }
@@ -144,28 +143,29 @@
   // disclosure plays when the panel changes state, so it isn't counted twice.
   document.addEventListener("click", event => {
     if (!event.isTrusted || event.defaultPrevented) return;
-    const item = event.target.closest("[data-sound], .app-tab, .app-menu-nav a, .social-scopes a, .segmented a, .studio-tabs a, .btn-primary, .home-quick a, .kmg-home-shortcuts a");
-    if (!item || item.matches(":disabled, [aria-disabled='true'], [data-bs-toggle], [data-preview-cue]")) return;
-    feedback(item, "press");
-    const cue = item.dataset.sound || (item.matches(".studio-tabs a, .segmented a, .social-scopes a") ? "tab"
-      : item.matches(".app-tab, .app-menu-nav a, .home-quick a, .kmg-home-shortcuts a") ? "select" : "press");
+    const item = event.target.closest("[data-sound], .nhip-card, .nhip-gold, .app-tab, .app-menu-nav a, .social-scopes a, .segmented a, .studio-tabs a, .btn-primary, .home-quick a, .kmg-home-shortcuts a");
+    if (!item || item.matches(":disabled, [aria-disabled='true'], [data-bs-toggle], [data-preview-cue], [data-nhip-preview], [data-nhip-confirm], [data-reaction-id]")) return;
+    const icon = item.querySelector(".nhip-icon");
+    if (icon && ["result", "wait", "volume", "theme"].includes(icon.dataset.nhipTrigger)) return;
+    const cue = item.dataset.sound ?? icon?.dataset.nhipCue ??
+      (item.matches(".studio-tabs a, .segmented a, .social-scopes a") ? "tab" : "select");
     sound?.play(cue);
   });
   document.addEventListener("toggle", event => {
     if (event.target.matches(".app-menu-group, .home-stats, .social-composer")) {
-      sound?.play(event.target.open ? "panel_open" : "panel_close");
+      if (event.target.open) sound?.play("panel_open");
     }
   }, true);
   for (const component of ["modal", "offcanvas", "dropdown", "collapse", "tab"]) {
-    document.addEventListener("shown.bs." + component, event => sound?.play(
-      event.target.dataset.panelCue || (component === "tab" ? "tab" : "panel_open")
-    ));
-    if (component !== "tab") {
-      document.addEventListener("hidden.bs." + component, () => sound?.play("panel_close"));
-    }
+    document.addEventListener("shown.bs." + component, () => sound?.play(component === "tab" ? "tab" : "panel_open"));
   }
-  document.querySelectorAll("[data-result-cue]:not([data-result-cue=''])").forEach(message => {
-    feedback(message, message.dataset.resultCue);
-    if (message.hasAttribute("data-recognition-approved")) sound?.play("recognition");
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll("[data-result-cue]:not([data-result-cue=''])").forEach(message => {
+      message.dispatchEvent(new CustomEvent("kmg:nhip-result", {
+        bubbles: true,
+        detail: { celebrate: message.hasAttribute("data-recognition-approved") },
+      }));
+      if (message.hasAttribute("data-recognition-approved")) sound?.play("recognition");
+    });
   });
 })();

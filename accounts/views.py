@@ -441,7 +441,7 @@ def session_revoke(request, pk):
         )
         return redirect("accounts:sessions")
     revoke_user_session(request.user, session_obj)
-    messages.success(request, f"Đã thu hồi phiên trên {session_obj.device_label}.")
+    messages.success(request, f"Đã thu hồi phiên trên {session_obj.device_label}.", extra_tags="kmg-security-saved")
     return redirect("accounts:sessions")
 
 
@@ -450,7 +450,7 @@ def session_revoke(request, pk):
 def session_revoke_others(request):
     """Đăng xuất toàn bộ thiết bị khác trừ thiết bị hiện tại."""
     count = revoke_all_other_sessions(request.user, request.session.session_key or "")
-    messages.success(request, f"Đã đăng xuất {count} thiết bị khác.")
+    messages.success(request, f"Đã đăng xuất {count} thiết bị khác.", extra_tags="kmg-security-saved")
     return redirect("accounts:sessions")
 
 

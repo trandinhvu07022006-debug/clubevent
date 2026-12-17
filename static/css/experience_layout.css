@@ -10,13 +10,11 @@
   --kmg-support-measure: clamp(18.75rem, 25cqw, 23.75rem);
 }
 html:not([data-bs-theme="dark"]) {
-  --app-bg: #f5f4f1;
   --app-surface-2: #eeece6;
   --app-active: #e8edf7;
 }
 html[data-bs-theme="dark"] {
   color-scheme: dark;
-  --app-bg: #141821;
   --app-surface: #1e2531;
   --app-surface-2: #293342;
   --app-active: #2e3b55;

@@ -14,7 +14,7 @@
         {% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
         {{ event.get_status_display }}
       </span>
-      <span class="status-pill bg-light text-dark"><i class="bi {{ event.category_icon }}"></i> {{ event.get_category_display }}</span>
+      <span class="status-pill bg-light text-dark">{% nhip_icon "stage" "sm" %} {{ event.get_category_display }}</span>
       {% if event.is_happening %}
         <span class="status-pill bg-danger text-white"><i class="bi bi-broadcast"></i> Đang diễn ra</span>
       {% endif %}
