@@ -57,8 +57,18 @@
   <link rel="stylesheet" href="{% static 'css/nhip.css' %}">
   {% block extra_head %}{% endblock %}
   <style>
-    :root { --nhip-pointer: url("{% nhip_background 'cursor' 'light' %}"); }
-    [data-bs-theme="dark"] { --nhip-pointer: url("{% nhip_background 'cursor' 'dark' %}"); }
+    :root {
+      --nhip-pointer: url("{% nhip_background 'cursor' 'light' %}");
+      --nhip-link-pointer: url("{% nhip_background 'cursor-link' 'light' %}");
+      --nhip-text-pointer: url("{% nhip_background 'cursor-type' 'light' %}");
+      --nhip-grab-pointer: url("{% nhip_background 'cursor-grab' 'light' %}");
+    }
+    [data-bs-theme="dark"] {
+      --nhip-pointer: url("{% nhip_background 'cursor' 'dark' %}");
+      --nhip-link-pointer: url("{% nhip_background 'cursor-link' 'dark' %}");
+      --nhip-text-pointer: url("{% nhip_background 'cursor-type' 'dark' %}");
+      --nhip-grab-pointer: url("{% nhip_background 'cursor-grab' 'dark' %}");
+    }
   </style>
 </head>
 <body class="{% if user.is_authenticated %}is-app{% else %}is-public{% if request.resolver_match.namespace != 'accounts' %} has-guest-dock{% endif %}{% endif %} {% block body_class %}{% endblock %}">

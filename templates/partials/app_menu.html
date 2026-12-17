@@ -11,6 +11,13 @@
         <button class="app-action" id="sidebarCollapseBtn" type="button" aria-controls="app-menu-links" aria-expanded="true" aria-label="Thu gọn điều hướng">
           {% nhip_icon "sidebar" "lg" %}
         </button>
+        <button class="app-action" id="sidebarSearchBtn" type="button" aria-label="Tìm trong menu" title="Tìm trong menu" aria-expanded="false" aria-controls="sidebarSearchPanel">{% nhip_icon "search" %}</button>
+      </div>
+      <div id="sidebarSearchPanel" class="rail-search" role="search" hidden>
+        <label class="visually-hidden" for="sidebarSearchInput">Tìm chức năng trong menu</label>
+        <input id="sidebarSearchInput" class="form-control form-control-sm" type="search" placeholder="Tìm chức năng…" autocomplete="off">
+        <div class="rail-search-results"></div>
+        <small role="status" class="text-body-secondary"></small>
       </div>
       {% if club_access %}
       <a class="app-menu-home" href="{% url 'social:feed' %}"{% if rm.view_name == 'social:feed' or rm.view_name == 'social:post_detail' %} aria-current="page"{% endif %}>{% nhip_icon "users" %}<span class="app-menu-label">Cộng đồng</span></a>

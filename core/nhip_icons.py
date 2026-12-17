@@ -736,6 +736,25 @@ NHIP_ICONS = {
         '<path data-part="ticks" d="m18 34 5 5 12-13m-6 11 3 3 12-13" stroke="#203B46" fill="none"/>'
         '</g>'
     ),
+    "cursor-link": NhipIcon("Con trỏ mở liên kết", "#94DCC5", "press", 220, "", "#A8E8D1",
+        '<g stroke="#202B49" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round">'
+        '<path d="M14 26V7q0-6 6-4 2 1 2 4v12q4-4 7 0 5-3 8 2 6-1 7 5l-1 9-7 9H21l-6-7L6 25q-2-5 3-6 2 0 5 4z" fill="var(--nh-paint)"/>'
+        '<path d="M22 19v7m7-7v8m8-6v7" fill="none"/>'
+        '<path data-part="cuff" d="M20 39h17l-2 5H22z" fill="#FFE6AA"/>'
+        '</g>'
+    ),
+    "cursor-type": NhipIcon("Con trỏ nhập chữ", "#82C9F2", "press", 220, "", "#AADDFB",
+        '<g stroke="#202B49" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round">'
+        '<path d="M12 4q8-2 12 4 4-6 12-4v5q-8 0-9 5v20q1 5 9 5v5q-8 2-12-4-4 6-12 4v-5q8 0 9-5V14q-1-5-9-5z" fill="var(--nh-paint)"/>'
+        '<path data-part="line" d="M18 24h12" fill="none"/>'
+        '</g>'
+    ),
+    "cursor-grab": NhipIcon("Con trỏ kéo thẻ", "#FFC16B", "press", 220, "", "#FFD29A",
+        '<g stroke="#202B49" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round">'
+        '<path d="m9 25-2-9q-1-5 4-5 3 0 4 4l1 4-1-11q0-4 4-4 4 0 4 5v9l1-12q1-4 5-3 3 1 3 5l-1 12 2-9q1-4 5-3 3 2 2 6l-2 13q6-9 9-5 2 2-1 7L36 42H20q-7-4-11-17z" fill="var(--nh-paint)"/>'
+        '<g data-part="seam"><path d="M18 32q6-4 13 0" fill="none"/><path d="M19 38h18l-2 6H21z" fill="#FFF0C6"/></g>'
+        '</g>'
+    ),
     "cursor": NhipIcon("Con trỏ Nhịp", "#FFCB5C", "press", 260, "", "#FFDD94",
         '<g stroke="#202B49" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="m5 4 32 19-14 3-8 15z" fill="var(--nh-paint)"/>'

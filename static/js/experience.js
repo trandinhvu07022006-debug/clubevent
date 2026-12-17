@@ -14,7 +14,57 @@
   const motionEnabled = () => !reducedMotion.matches && root.dataset.reducedMotion !== "true";
 
   if (rail) {
+    const searchButton = document.getElementById("sidebarSearchBtn");
+    const searchPanel = document.getElementById("sidebarSearchPanel");
+    const searchInput = document.getElementById("sidebarSearchInput");
+    const results = searchPanel.querySelector(".rail-search-results");
+    const status = searchPanel.querySelector('[role="status"]');
+    const menuLinks = Array.from(sidebar.querySelectorAll("nav a[href]"));
+    const normalize = value => value.toLocaleLowerCase("vi").normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").trim();
+
+    function closeSearch() {
+      searchPanel.hidden = true;
+      searchButton.setAttribute("aria-expanded", "false");
+      searchInput.value = "";
+      results.replaceChildren();
+      status.textContent = "";
+    }
+
+    searchButton.addEventListener("click", () => {
+      if (!searchPanel.hidden) return closeSearch();
+      if (desktop.matches && root.dataset.railCollapsed === "true") rememberRail(false);
+      searchPanel.hidden = false;
+      searchButton.setAttribute("aria-expanded", "true");
+      searchInput.focus();
+    });
+    searchInput.addEventListener("input", () => {
+      results.replaceChildren();
+      const query = normalize(searchInput.value);
+      if (query) {
+        for (const link of menuLinks) {
+          const label = link.textContent.trim();
+          if (!normalize(label).includes(query)) continue;
+          const result = document.createElement("a");
+          result.href = link.href;
+          result.textContent = label;
+          results.append(result);
+        }
+      }
+      status.textContent = query && !results.childElementCount ? "Chưa tìm thấy chức năng." : "";
+    });
+    searchPanel.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        closeSearch();
+        searchButton.focus();
+      } else if (event.key === "Enter" && event.target === searchInput) {
+        results.firstElementChild?.click();
+      }
+    });
+
     function setCollapsed(collapsed) {
+      if (collapsed) closeSearch();
       root.dataset.railCollapsed = String(collapsed);
       rail.setAttribute("aria-expanded", String(!collapsed));
       const label = collapsed ? "Mở rộng điều hướng" : "Thu gọn điều hướng";

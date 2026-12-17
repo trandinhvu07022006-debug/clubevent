@@ -21,6 +21,9 @@
     "otp-code": [["tick", transforms("scale(.7)", "scale(1.15)", neutral)]],
     sms: [["bubble", transforms(neutral, "translateY(-3px) rotate(-4deg)", neutral)]],
     "read-all": [["ticks", transforms("translateX(-3px)", neutral)]],
+    "cursor-link": [["cuff", transforms(neutral, "translateY(-2px)", neutral)]],
+    "cursor-type": [["line", alpha(1, .2, 1)]],
+    "cursor-grab": [["seam", transforms(neutral, "scaleX(.82)", neutral)]],
     cursor: [["chime", transforms(neutral, "scale(1.3) rotate(8deg)", neutral)]],
     calendar: [["note", transforms(neutral, "translateY(-6px) rotate(20deg)", neutral)]],
     ticket: [["star", transforms(neutral, "rotate(144deg) scale(1.28)", neutral)]],
@@ -137,13 +140,18 @@
   cursor.className = "nhip-cursor";
   cursor.setAttribute("aria-hidden", "true");
   document.body.append(cursor);
-  let preference = false;
-  try { preference = localStorage.getItem("kmg.nhip.cursor") === "true"; } catch (_) {}
+  document.addEventListener("pointerover", event => {
+    root.toggleAttribute("data-nhip-touch", event.pointerType !== "mouse");
+  }, { passive: true });
+  let preference = true;
+  try { preference = localStorage.getItem("kmg.nhip.cursor") !== "false"; } catch (_) {}
+  root.toggleAttribute("data-nhip-pointer", preference);
   const cursorSetting = document.getElementById("experienceCursor");
   if (cursorSetting) {
     cursorSetting.checked = preference;
     cursorSetting.addEventListener("change", () => {
       preference = cursorSetting.checked;
+      root.toggleAttribute("data-nhip-pointer", preference);
       try { localStorage.setItem("kmg.nhip.cursor", String(preference)); } catch (_) {}
       clearCursor();
     });
