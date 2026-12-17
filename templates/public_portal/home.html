@@ -8,11 +8,12 @@
   <link rel="icon" href="{% static 'img/favicon.png' %}" type="image/png">
   <script>
     (function () {
+      document.documentElement.classList.add("nhip-app");
       try {
         document.documentElement.dataset.reducedMotion = localStorage.getItem("kmg.motion.reduce") === "true";
         var t = localStorage.getItem("theme");
-        if (t === "dark" || t === "light")
-          document.documentElement.setAttribute("data-bs-theme", t);
+        document.documentElement.setAttribute("data-bs-theme", t === "dark" || t === "light" ? t :
+          (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
       } catch (e) {}
     })();
   </script>
@@ -24,6 +25,7 @@
   <link rel="stylesheet" href="{% static 'css/kmg_editorial.css' %}">
   <link rel="stylesheet" href="{% static 'css/components/icons.css' %}">
   <link rel="stylesheet" href="{% static 'css/interaction.css' %}">
+  <link rel="stylesheet" href="{% static 'css/nhip.css' %}">
 </head>
 <body class="kmg-public-body">
 
@@ -37,7 +39,7 @@
 
     <button class="btn btn-sm btn-outline-light portal-menu-toggle" type="button" data-bs-toggle="collapse"
             data-bs-target="#portalLinks" aria-expanded="false" aria-controls="portalLinks">
-      {% kmg_icon "grid" "sm" %} Menu
+      {% nhip_icon "menu" "sm" %} Menu
     </button>
     <nav class="collapse portal-links small fw-semibold" id="portalLinks" aria-label="Điều hướng cổng CLB">
       <a href="#gioi-thieu" class="text-decoration-none text-reset">Văn hoá CLB</a>
@@ -48,8 +50,8 @@
     </nav>
 
     <div class="portal-actions d-flex flex-wrap align-items-center gap-2">
-      <button class="btn btn-sm btn-outline-secondary themeToggleBtn" type="button" title="Đổi giao diện Sáng/Tối">
-        <i class="bi bi-circle-half"></i>
+      <button class="btn btn-sm btn-outline-secondary themeToggleBtn" type="button" aria-label="Đổi giao diện sáng tối">
+        {% nhip_icon "sun" %}
       </button>
       <a href="{% url 'events:list' %}" class="btn btn-sm btn-outline-primary fw-semibold">
         {% kmg_icon "ticket" "sm" %} Cổng Vé Sự kiện
@@ -96,8 +98,8 @@
           của những người trẻ yêu biểu diễn, truyền thông sáng tạo và kỹ thuật âm thanh sân khấu.
         </p>
         <div class="d-flex flex-wrap gap-3">
-          <a href="{% url 'events:list' %}" class="btn btn-warning btn-lg fw-bold px-4 text-dark">
-            {% kmg_icon "calendar" "sm" %} Xem Show &amp; Đặt Vé
+          <a href="{% url 'events:list' %}" class="btn btn-warning btn-lg fw-bold px-4" data-sound="select">
+            {% nhip_icon "ticket" "sm" %} Xem Show &amp; Đặt Vé
           </a>
           {% if user.is_authenticated and user.has_active_club_access %}
             <a href="{% url 'organization:workspace_home' %}" class="btn btn-outline-light btn-lg fw-semibold px-4">
@@ -157,21 +159,21 @@
         <div class="row g-3 h-100">
           <div class="col-md-4">
             <div class="kmg-card p-3 h-100">
-              <i class="bi bi-music-note-beamed fs-3" style="color: var(--kmg-gold);"></i>
+              {% nhip_icon "music" "lg" %}
               <h3 class="h6 fw-bold mt-2">Đào tạo &amp; Jam Session</h3>
               <p class="small text-body-secondary mb-0">Rèn luyện Vocal, Guitar, Piano, Trống và kỹ năng phối hợp Band định kỳ hàng tuần.</p>
             </div>
           </div>
           <div class="col-md-4">
             <div class="kmg-card p-3 h-100">
-              <i class="bi bi-broadcast-pin fs-3" style="color: var(--kmg-ink);"></i>
+              {% nhip_icon "stage" "lg" %}
               <h3 class="h6 fw-bold mt-2">Tổ chức Show Thực chiến</h3>
               <p class="small text-body-secondary mb-0">Trải nghiệm trọn quy trình sản xuất đêm nhạc: truyền thông, bán vé QR, âm thanh &amp; sân khấu.</p>
             </div>
           </div>
           <div class="col-md-4">
             <div class="kmg-card p-3 h-100">
-              <i class="bi bi-people-fill fs-3 text-success"></i>
+              {% nhip_icon "users" "lg" %}
               <h3 class="h6 fw-bold mt-2">Gắn kết Đa Thế hệ</h3>
               <p class="small text-body-secondary mb-0">Kết nối chặt chẽ giữa Thành viên, Ban Chủ nhiệm và đội ngũ Cố vấn giàu kinh nghiệm.</p>
             </div>
@@ -302,7 +304,7 @@
   <!-- 6. THÀNH VIÊN TIÊU BIỂU -->
   {% if featured_cards %}
   <section id="vinh-danh" class="mb-5 pt-2">
-    <span class="kmg-kicker mb-2"><i class="bi bi-award-fill"></i> Gương mặt KMG</span>
+    <span class="kmg-kicker mb-2">{% nhip_icon "profile" "sm" %} Gương mặt KMG</span>
     <h2 class="h2 kmg-section-title mb-4">Thành viên &amp; Nghệ sĩ Tiêu biểu</h2>
     <div class="row g-4">
       {% for item in featured_cards %}
@@ -334,7 +336,7 @@
 
   {% if public_honors %}
   <section class="mb-5 pt-2">
-    <span class="kmg-kicker mb-2"><i class="bi bi-trophy-fill text-warning"></i> Danh hiệu Vinh danh KMG</span>
+    <span class="kmg-kicker mb-2">{% nhip_icon "award" "sm" %} Danh hiệu Vinh danh KMG</span>
     <h2 class="h2 kmg-section-title mb-4">Ghi nhận Cống hiến &amp; Tiến bộ</h2>
     <div class="row g-4">
       {% for hon in public_honors %}
@@ -368,7 +370,7 @@
           về vé tham dự? Hãy để lại lời nhắn hoặc đăng ký tài khoản trực tiếp.
         </p>
         <div class="kmg-card p-3 mb-3">
-          <div class="fw-bold mb-1"><i class="bi bi-person-plus-fill text-primary"></i> Quy trình Gia nhập Thành viên KMG</div>
+          <div class="fw-bold mb-1">{% nhip_icon "users" "sm" %} Quy trình Gia nhập Thành viên KMG</div>
           <ol class="small text-body-secondary mb-0 ps-3">
             <li>Đăng ký tài khoản &amp; xác minh Email sinh viên.</li>
             <li>Chọn Ban nguyện vọng &amp; gửi hồ sơ năng khiếu tại mục <strong>Ứng tuyển CLB</strong>.</li>
@@ -445,6 +447,7 @@
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'js/sonic.js' %}" defer></script>
 <script src="{% static 'js/experience.js' %}" defer></script>
+<script src="{% static 'js/nhip.js' %}" defer></script>
 <script src="{% static 'js/portal_nav.js' %}" defer></script>
 <script>
   (function () {
