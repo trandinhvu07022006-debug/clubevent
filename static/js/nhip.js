@@ -83,11 +83,12 @@
     const animations = parts[svg.dataset.nhipIcon].flatMap(([name, frames, delay]) =>
       Array.from(svg.querySelectorAll(`[data-part="${name}"]`), (part, index) => {
         const offset = typeof delay === "function" ? delay(index) : (delay || 0);
-        return part.animate(typeof frames === "function" ? frames(phase, svg) : frames, {
+        const keyframes = typeof frames === "function" ? frames(phase, svg) : frames;
+        const easing = phase === "result" ? bounce : ease;
+        return part.animate(keyframes.map(frame => ({ ...frame, easing })), {
           duration: duration - offset,
           delay: offset,
           iterations,
-          easing: phase === "result" ? bounce : ease,
         });
       }));
     motion.set(svg, { phase, animations });
