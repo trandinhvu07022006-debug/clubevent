@@ -225,3 +225,9 @@ Cốc Cốc đã kiểm tra tám tổ hợp vai trò thành viên/quản trị, 
 Commit giao diện `7833366`. Khi mở rộng, Tổng quan, thu mở và tìm kiếm dùng chung một khung. Khi thu gọn còn duy nhất nút nhà. Rê chuột hoặc dùng Tab sẽ hiện biểu tượng mở thanh. Kính lúp và ô tìm kiếm ẩn cả khi tải lại. Ngăn kéo mobile vẫn có tìm kiếm.
 
 Đã khởi động lại preview local 8824 với MySQL và Redis QA hiện có, rồi kiểm tra trên Cốc Cốc tại 390, 1024 và 1859 px trên hai nền. Django check và 35 bài pages đạt. Ảnh ở `D:/clubevent/nhip-v3-qa/unified-expanded-dark.png` và `D:/clubevent/nhip-v3-qa/unified-compact-dark.png`. Chỉ bàn giao local.
+
+## Lối vào công việc | 18/12/2026
+
+Commit local `982f4f6`. Thứ tự mới là Tổng quan, Tìm kiếm, Thu gọn. Ba lối tắt Công việc CLB, Công việc BTC và Giao việc BTC nằm ở thẻ Việc cần làm trong Không gian làm việc. Tìm kiếm sử dụng chung danh sách có kiểm tra quyền.
+
+Đã kiểm tra bằng Cốc Cốc trên ba tài khoản QA ở 1859 và 390 px, thứ tự Tab, trạng thái thu gọn, liên kết và kết quả tìm theo quyền. Django check và 49 bài pages, organization đạt. Ảnh ở `D:/clubevent/nhip-v3-qa/workspace-menu-order.png` và `D:/clubevent/nhip-v3-qa/workspace-tasks-admin.png`. Bản local chạy ở cổng 8824. CI từ xa chờ duyệt.
