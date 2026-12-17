@@ -231,3 +231,7 @@ Commit giao diện `7833366`. Khi mở rộng, Tổng quan, thu mở và tìm ki
 Commit local `982f4f6`. Thứ tự mới là Tổng quan, Tìm kiếm, Thu gọn. Ba lối tắt Công việc CLB, Công việc BTC và Giao việc BTC nằm ở thẻ Việc cần làm trong Không gian làm việc. Tìm kiếm sử dụng chung danh sách có kiểm tra quyền.
 
 Đã kiểm tra bằng Cốc Cốc trên ba tài khoản QA ở 1859 và 390 px, thứ tự Tab, trạng thái thu gọn, liên kết và kết quả tìm theo quyền. Django check và 49 bài pages, organization đạt. Ảnh ở `D:/clubevent/nhip-v3-qa/workspace-menu-order.png` và `D:/clubevent/nhip-v3-qa/workspace-tasks-admin.png`. Bản local chạy ở cổng 8824. CI từ xa chờ duyệt.
+
+## Tích hợp KMG Nhịp vào main | 18/12/2026
+
+Nhánh mặc định của GitHub đã nhận bản KMG Nhịp tại `a826e94`. Lượt CI cho thấy bài kiểm thử còn đếm 14 nút nghe thử, trong khi giao diện đã có 18. Bài kiểm thử mới đối chiếu đủ khóa từng nút, phát từng hiệu ứng và đo tín hiệu đầu ra. Đã chạy luồng này trên Chromium với cấu hình QA. Cả 18 mẫu, tắt tiếng và giảm chuyển động đều đạt. GitHub Actions chạy CI khi push main. Đích phục vụ người dùng cần được xác nhận riêng.

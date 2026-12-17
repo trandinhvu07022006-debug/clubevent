@@ -432,9 +432,18 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     assert not sample.is_enabled()
     assert page_sound.evaluate("kmgAudioProof.voices") == 0
     sound.check()
-    assert page_sound.locator("[data-preview-cue]").count() == 14
+    expected_cues = {
+        "press", "select", "tab", "panel_open",
+        "panel_close", "drag_start", "drop", "task_complete",
+        "reaction", "message_sent", "recognition", "success",
+        "warning", "error", "checkin_success", "ai_complete",
+        "ticket_confirmed", "notification",
+    }
+    preview_buttons = page_sound.locator("[data-preview-cue]")
+    rendered_cues = preview_buttons.evaluate_all("buttons => buttons.map(button => button.dataset.previewCue)")
+    assert sorted(rendered_cues) == sorted(expected_cues), rendered_cues
     page_sound.wait_for_function("kmgAudioProof.peaks.length > 0")
-    for sample in page_sound.locator("[data-preview-cue]").all():
+    for sample in preview_buttons.all():
         # Let the previous cue finish before checking the next cue's samples.
         page_sound.wait_for_timeout(380)
         page_sound.evaluate("kmgAudioProof.peaks.length = 0")
@@ -465,7 +474,7 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     sound.uncheck()
     assert not sample.is_enabled()
     ctx_sound.close()
-    notes.append("Native Web Audio rendered samples for all 14 cues; default, category, motion and mute verified.")
+    notes.append(f"Verified Web Audio output for {len(expected_cues)} previews, including mute and reduced motion.")
 
     return notes
 
