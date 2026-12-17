@@ -185,3 +185,11 @@ Worktree riêng trên nhánh `feature/kmg-nhip`. Snapshot giao diện trước N
 Preview tại [localhost 8823](http://127.0.0.1:8823/tong-quan/), dữ liệu QA MySQL và Redis cách ly. Đã kiểm tra 652 lượt render trên 20 màn hình và hai video có âm. Kết quả Django đầy đủ là 834 đạt, 38 bỏ qua trong 872 test. CI GitHub chờ phê duyệt push. Camera, nhạc cụ và vé giấy thật chờ nghiệm thu thiết bị.
 
 [Báo cáo](nhip/REPORT.md) · [Ma trận 32 icon](nhip/ICON_MATRIX.md) · [Kiểm kê điểm vào](nhip/ACCESS_MAP.md)
+
+## KMG Nhịp V3 | Bàn giao local 17/12/2026
+
+Nhánh `feature/kmg-nhip` từ `dc1ea00` đến `05ea250`. Đã giải phóng khóa Nhịp V3. Tích hợp 91 cặp SVG và 19 hình bổ sung, sidebar, bảng màu, phản hồi tương tác và hướng dẫn tiếng Việt cho AI.
+
+[Preview QA 8824](http://127.0.0.1:8824/tong-quan/) · [Báo cáo và phần chưa kiểm thử](nhip/REPORT_V3.md) · [Ma trận](nhip/ICON_MATRIX_V3.csv) · [Kiểm kê](nhip/INVENTORY_V3.csv)
+
+Django đạt 834 bài, bỏ qua 38. Đã chụp 656 lượt Chrome. Còn 373 vị trí chưa hiện trong dữ liệu thử, thiết bị thật và tích hợp AI thật chưa nghiệm thu. MySQL QA thiếu bảng múi giờ nên trình chạy thử dùng độ lệch cố định cho trang quản trị sự kiện. Chưa push hoặc deploy. Chờ duyệt và CI từ xa.
