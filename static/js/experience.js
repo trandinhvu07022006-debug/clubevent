@@ -67,7 +67,7 @@
       if (collapsed) closeSearch();
       root.dataset.railCollapsed = String(collapsed);
       rail.setAttribute("aria-expanded", String(!collapsed));
-      const label = collapsed ? "Mở rộng điều hướng" : "Thu gọn điều hướng";
+      const label = collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên";
       rail.setAttribute("aria-label", label);
       rail.title = label;
     }

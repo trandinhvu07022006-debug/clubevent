@@ -409,3 +409,61 @@ html[data-theme]:not(.nhip-app) {
   }
   html[data-rail-collapsed="true"] #appSidebar .app-menu-nav { display: grid; gap: 3px; }
 }
+
+/* The home button occupies one slot in the collapsed desktop rail. */
+#sidebarCollapseBtn .rail-rest-icon { display: none; }
+@media (min-width: 992px) {
+  html[data-rail-collapsed="true"] #appSidebar .app-overview-row .app-menu-home { display: none; }
+  html[data-rail-collapsed="true"] #sidebarCollapseBtn .rail-rest-icon { display: block; }
+  html[data-rail-collapsed="true"] #sidebarCollapseBtn .rail-toggle-icon { display: none; }
+  html[data-rail-collapsed="true"] #sidebarCollapseBtn:is(:hover, :focus-visible) .rail-rest-icon { display: none; }
+  html[data-rail-collapsed="true"] #sidebarCollapseBtn:is(:hover, :focus-visible) .rail-toggle-icon { display: block; }
+  .nhip-dashboard:not(:has(.home-agenda > section)) { grid-template-columns: minmax(0, 1fr); }
+  .nhip-dashboard .home-agenda:not(:has(> section)) { display: none; }
+}
+.bell-menu-footer {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  padding: 4px 10px; gap: 0 8px; border-top: 1px solid var(--nh-line);
+}
+.bell-menu-footer a { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 4px; font-size: .875rem; }
+.bell-menu-footer a:last-child { margin-inline-start: auto; }
+
+/* Soft stage lights across the page margins. The panels retain their solid surfaces. */
+.overview-page .app-content {
+  position: relative;
+  isolation: isolate;
+  --stage-blue: #579ad337;
+  --stage-violet: #9274c832;
+  --stage-amber: #e7b57225;
+}
+[data-bs-theme="dark"] .overview-page .app-content {
+  --stage-blue: #4889c837;
+  --stage-violet: #8c75c343;
+  --stage-amber: #dbad6f1e;
+}
+.overview-page .app-content::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0 0 auto;
+  height: min(100%, 70rem);
+  background:
+    radial-gradient(ellipse 44% 39% at 6% 11%, var(--stage-blue), transparent 95%),
+    radial-gradient(ellipse 45% 52% at 94% 26%, var(--stage-violet), transparent 87%),
+    conic-gradient(from 150deg at 92% -11%, transparent 0deg, var(--stage-amber) 22deg, transparent 40deg),
+    conic-gradient(from 125deg at 7% -12%, transparent 0deg, var(--stage-blue) 15deg, transparent 32deg);
+  mask-image: linear-gradient(#000 62%, transparent);
+}
+@keyframes nhip-stage-light {
+  from { opacity: .45; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .nhip-app:not([data-reduced-motion="true"]) .overview-page .app-content::before {
+    animation: nhip-stage-light 1.4s ease-out both;
+  }
+}
+@media (forced-colors: active), print {
+  .overview-page .app-content::before { display: none; }
+}

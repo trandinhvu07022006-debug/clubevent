@@ -8,8 +8,9 @@
     <nav class="app-menu-nav" aria-label="Menu đầy đủ">
       <div class="app-overview-row">
         <a class="app-menu-home" href="{% url 'pages:dashboard' %}"{% if rm.view_name == 'pages:dashboard' %} aria-current="page"{% endif %}>{% kmg_icon "home" %}<span class="app-menu-label">Tổng quan</span></a>
-        <button class="app-action" id="sidebarCollapseBtn" type="button" aria-controls="app-menu-links" aria-expanded="true" aria-label="Thu gọn điều hướng">
-          {% nhip_icon "sidebar" "lg" %}
+        <button class="app-action" id="sidebarCollapseBtn" type="button" aria-controls="app-menu-links" aria-expanded="true" aria-label="Thu gọn thanh bên">
+          {% nhip_icon "home" "lg" "rail-rest-icon" %}
+          {% nhip_icon "sidebar" "lg" "rail-toggle-icon" %}
         </button>
         <button class="app-action" id="sidebarSearchBtn" type="button" aria-label="Tìm trong menu" title="Tìm trong menu" aria-expanded="false" aria-controls="sidebarSearchPanel">{% nhip_icon "search" %}</button>
       </div>

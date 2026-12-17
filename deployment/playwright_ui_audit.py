@@ -307,6 +307,12 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     assert page_mob.get_by_role("navigation", name="Menu đầy đủ").get_by_role("link", name="Cộng đồng", exact=True).is_visible()
     assert not show_link.is_visible()
     assert collapse.evaluate("(button) => document.activeElement === button")
+    page_mob.mouse.move(700, 450)
+    assert collapse.locator(".rail-rest-icon").is_visible()
+    assert not collapse.locator(".rail-toggle-icon").is_visible()
+    collapse.hover()
+    assert collapse.locator(".rail-toggle-icon").is_visible()
+    assert not collapse.locator(".rail-rest-icon").is_visible()
     collapse.press("Enter")
     assert collapse.get_attribute("aria-expanded") == "true"
     page_mob.keyboard.press("Shift+Tab")

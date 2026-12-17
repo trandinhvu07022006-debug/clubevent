@@ -10,7 +10,7 @@
   </button>
   <div class="dropdown-menu dropdown-menu-end shadow bell-menu p-0">
     <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
-      <strong>Thông báo</strong>
+      <strong>Hoạt động và thông báo</strong>
       {% if unread_count %}
         <form method="post" action="{% url 'notifications:read_all' %}">
           {% csrf_token %}
@@ -36,6 +36,11 @@
         <div class="text-center text-muted small py-4">Chưa có thông báo nào.</div>
       {% endfor %}
     </div>
-    <a class="d-block text-center small fw-semibold py-2 border-top text-decoration-none" href="{% url 'notifications:list' %}">Xem tất cả</a>
+    <div class="bell-menu-footer">
+      {% if club_access %}
+        <a href="{% url 'social:feed' %}">{% nhip_icon "users" "sm" %} Bảng tin nội bộ</a>
+      {% endif %}
+      <a href="{% url 'notifications:list' %}">Xem tất cả {% nhip_icon "chevron-right" "sm" %}</a>
+    </div>
   </div>
 </div>

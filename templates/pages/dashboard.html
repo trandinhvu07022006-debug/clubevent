@@ -2,6 +2,7 @@
 {% load ui %}
 {% block title %}Tổng quan{% endblock %}
 
+{% block body_class %}overview-page{% endblock %}
 {% block content %}
 <div class="home-layout">
   <div class="home-main">
@@ -151,8 +152,7 @@
     {% endif %}
   </div>
 
-  <aside class="home-agenda" aria-label="Thông báo và thông tin thành viên">
-    {% include "pages/partials/home_activity.html" %}
+  <aside class="home-agenda" aria-label="Thông tin thành viên">
     {% if not user.is_club_member %}
     <section class="panel" aria-labelledby="join-title">
       <div class="panel-head"><h2 id="join-title">{% kmg_icon "users" "sm" "text-primary" %} Trở thành thành viên</h2></div>
@@ -280,7 +280,6 @@
     </section>
     {% endif %}
 
-    {% include "pages/partials/home_activity.html" %}
 
     {% if recent_logs %}
     <section class="panel" aria-labelledby="log-title">
