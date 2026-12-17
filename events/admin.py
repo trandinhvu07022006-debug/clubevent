@@ -1,5 +1,7 @@
 from django.contrib import admin
 
+from core.admin_dates import DateNavigationAdmin
+
 from .models import Event, TicketType
 
 
@@ -10,7 +12,7 @@ class TicketTypeInline(admin.TabularInline):
 
 
 @admin.register(Event)
-class EventAdmin(admin.ModelAdmin):
+class EventAdmin(DateNavigationAdmin):
     list_display = ("name", "category", "status", "starts_at", "capacity", "created_by")
     list_filter = ("status", "category")
     search_fields = ("name", "location")

@@ -1,10 +1,12 @@
 from django.contrib import admin
 
+from core.admin_dates import DateNavigationAdmin
+
 from .models import Ticket, TicketTransfer, WaitlistEntry
 
 
 @admin.register(Ticket)
-class TicketAdmin(admin.ModelAdmin):
+class TicketAdmin(DateNavigationAdmin):
     list_display = ("code", "booking_ref", "event", "user", "ticket_type", "status", "price", "created_at")
     list_filter = ("status", "event")
     search_fields = ("code", "booking_ref", "user__full_name", "user__mssv")
