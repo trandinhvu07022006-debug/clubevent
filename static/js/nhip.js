@@ -242,7 +242,11 @@
     if (touch) touch.cancelled = true;
     clearCursor();
   }, { capture: true, passive: true });
-  document.addEventListener("dragstart", () => { dragging = true; reset(); }, true);
+  document.addEventListener("dragstart", event => {
+    if (event.defaultPrevented || !event.target.closest('[draggable="true"]')) return;
+    dragging = true;
+    reset();
+  });
   document.addEventListener("dragend", () => { dragging = false; }, true);
   window.addEventListener("resize", clearCursor, { passive: true });
   window.addEventListener("blur", reset);

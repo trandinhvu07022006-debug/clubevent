@@ -256,6 +256,8 @@
 .nhip-card strong { font-size: .9rem; }
 .nhip-card small { color: var(--nh-muted); font-size: .76rem; }
 .nhip-card:hover { color: var(--nh-accent); }
+.task-card[draggable="true"] { cursor: grab; }
+.task-card[draggable="true"].is-dragging { cursor: grabbing; }
 .nhip-secondary-links { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0 1rem .25rem; font-size: .85rem; }
 .nhip-secondary-links a { min-height: 44px; display: inline-flex; align-items: center; }
 .nhip-app .nhip-dashboard .nhip-banner { min-height: 188px; }
