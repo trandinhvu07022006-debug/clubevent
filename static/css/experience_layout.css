@@ -45,7 +45,7 @@ html[data-bs-theme="dark"] {
 .app-content--event main .event-cover,
 .app-content--music main img { max-width: 100%; }
 main > :is(header, .studio-header) { min-width: 0; }
-.app-menu-nav > .app-menu-home,
+.app-menu-nav .app-menu-home,
 .app-menu-nav > details > summary {
   position: relative;
   min-height: 48px;
@@ -53,12 +53,12 @@ main > :is(header, .studio-header) { min-width: 0; }
   gap: .75rem;
   font-size: .9375rem;
 }
-.app-menu-nav > .app-menu-home[aria-current],
+.app-menu-nav .app-menu-home[aria-current],
 .app-menu-group:has([aria-current="page"]) > summary {
   background: var(--app-active);
   color: var(--brand-text);
 }
-.app-menu-nav > .app-menu-home[aria-current]::before,
+.app-menu-nav .app-menu-home[aria-current]::before,
 .app-menu-group:has([aria-current="page"]) > summary::before {
   content: "";
   position: absolute;
@@ -69,7 +69,7 @@ main > :is(header, .studio-header) { min-width: 0; }
 }
 .app-menu-nav .app-shortcuts { padding-block: .25rem .625rem; }
 .app-menu-nav .app-menu-group { border: 0; }
-.app-rail-header { border: 0; }
+.app-overview-row #sidebarCollapseBtn { display: none; }
 .app-menu-label { overflow-wrap: anywhere; }
 @media (min-width: 992px) {
   .app-menu-trigger { display: none; }
@@ -91,9 +91,11 @@ main > :is(header, .studio-header) { min-width: 0; }
     z-index: calc(var(--kmg-z-header) - 1);
     padding-block-end: 1rem;
   }
-  body.is-app .app-rail-header { display: flex; padding: .35rem .75rem 0; justify-content: end; }
+  .app-overview-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; }
+  .app-overview-row #sidebarCollapseBtn { display: inline-grid; place-items: center; }
   body.is-app #appSidebar .offcanvas-body { padding-top: .25rem; }
-  html[data-rail-collapsed="true"] body.is-app .app-rail-header { justify-content: center; }
+  html[data-rail-collapsed="true"] .app-overview-row { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
+  html[data-rail-collapsed="true"] #sidebarCollapseBtn { justify-self: center; }
   html[data-rail-collapsed="true"] body.is-app #appSidebar .offcanvas-body { display: block; padding-inline: .5rem; }
   html[data-rail-collapsed="true"] body.is-app .app-menu-label {
     position: absolute;
@@ -104,7 +106,7 @@ main > :is(header, .studio-header) { min-width: 0; }
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  html[data-rail-collapsed="true"] body.is-app .app-menu-nav > .app-menu-home,
+  html[data-rail-collapsed="true"] body.is-app .app-menu-nav .app-menu-home,
   html[data-rail-collapsed="true"] body.is-app .app-menu-nav > details > summary { justify-content: center; }
   html[data-rail-collapsed="true"] body.is-app .app-menu-nav > details > summary::after,
   html[data-rail-collapsed="true"] body.is-app .app-shortcuts { display: none; }

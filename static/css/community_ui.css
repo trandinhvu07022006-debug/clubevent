@@ -69,7 +69,7 @@ html[data-bs-theme="dark"] {
   html[data-kmg-keyboard="true"] body.has-guest-dock { padding-bottom: 0; }
   html[data-kmg-keyboard="true"] .kmg-guest-dock { display: none; }
 }
-.app-menu-nav > .app-menu-home[aria-current],
+.app-menu-nav .app-menu-home[aria-current],
 .app-menu-group:has([aria-current="page"]) > summary {
   color: var(--kmg-note);
   background-color: var(--kmg-note-soft);

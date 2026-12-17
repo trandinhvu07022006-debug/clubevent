@@ -28,12 +28,34 @@
       setCollapsed(preference === null ? narrowRail.matches : preference === "true");
     }
 
+    function rememberRail(collapsed) {
+      setCollapsed(collapsed);
+      save(railKey(), String(collapsed));
+    }
+
+    const groups = sidebar.querySelectorAll("details[data-menu-section]");
+    if (desktop.matches) {
+      try {
+        const opened = JSON.parse(sessionStorage.getItem("kmg.menu.sections") || "[]");
+        for (const group of groups) {
+          if (opened.includes(group.dataset.menuSection)) group.open = true;
+        }
+      } catch (_) {}
+    }
+    window.addEventListener("pagehide", () => {
+      if (!desktop.matches) return;
+      const opened = Array.from(groups).filter(group => group.open).map(group => group.dataset.menuSection);
+      try { sessionStorage.setItem("kmg.menu.sections", JSON.stringify(opened)); } catch (_) {}
+    });
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) syncRail();
+    });
+
     syncRail();
     narrowRail.addEventListener("change", syncRail);
     rail.addEventListener("click", () => {
       const collapsed = root.dataset.railCollapsed !== "true";
-      setCollapsed(collapsed);
-      save(railKey(), String(collapsed));
+      rememberRail(collapsed);
       sound?.play(collapsed ? "panel_close" : "panel_open");
     });
     sidebar.querySelectorAll(".app-menu-nav > details > summary, .app-menu-home").forEach(control => {
@@ -43,7 +65,7 @@
       const summary = event.target.closest(".app-menu-group > summary");
       if (!summary || !desktop.matches || root.dataset.railCollapsed !== "true") return;
       event.preventDefault();
-      setCollapsed(false);
+      rememberRail(false);
       summary.parentElement.open = true;
     });
   }

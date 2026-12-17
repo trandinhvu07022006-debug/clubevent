@@ -6,7 +6,7 @@ Các filter dùng chung cho giao diện.
 from urllib.parse import quote
 
 from django import template
-from django.utils.html import escape, format_html
+from django.utils.html import escape, format_html, format_html_join
 from django.utils.safestring import mark_safe
 
 from core import once
@@ -18,6 +18,26 @@ register = template.Library()
 _ICON_SIZES = {"sm", "md", "lg", "xl"}
 
 
+def _ink_gradient(color):
+    return format_html(
+        '<linearGradient id="nh-ink-{}" x1="8%" y1="0%" x2="70%" y2="100%">'
+        '<stop offset="0" stop-color="color-mix(in srgb, {} 82%, white)"/>'
+        '<stop offset=".34" stop-color="{}"/><stop offset=".71" stop-color="{}"/>'
+        '<stop offset="1" stop-color="color-mix(in srgb, {} 83%, #344467)"/>'
+        '</linearGradient>', color[1:], color, color, color, color,
+    )
+
+
+@register.simple_tag
+def nhip_ink_palette():
+    colors = sorted({icon.dark for icon in NHIP_ICONS.values()})
+    gradients = format_html_join("", "{}", ((_ink_gradient(color),) for color in colors))
+    return format_html(
+        '<svg width="0" height="0" aria-hidden="true" focusable="false" '
+        'style="position:absolute;pointer-events:none"><defs>{}</defs></svg>', gradients,
+    )
+
+
 @register.simple_tag
 def nhip_icon(name: str, size: str = "md", css_class: str = "", label: str = ""):
     mascot = name == "mascot"
@@ -27,8 +47,8 @@ def nhip_icon(name: str, size: str = "md", css_class: str = "", label: str = "")
     return format_html(
         '<svg class="kmg-icon kmg-icon-{} nhip-icon {}" viewBox="0 0 48 48" '
         'data-nhip-icon="{}" data-nhip-trigger="{}" data-nhip-duration="{}" data-nhip-cue="{}" '
-        'style="--nh-light:{};--nh-dark:{}" stroke="#202b49" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" {}>{}</svg>',
-        size, escape(css_class), name, spec.trigger, spec.duration, spec.cue, spec.accent, spec.dark, attrs, mark_safe(MASCOT if mascot else spec.art),
+        'style="--nh-light:{};--nh-dark:{};--nh-ink:url(#nh-ink-{}) {}" stroke="#202b49" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" {}>{}</svg>',
+        size, escape(css_class), name, spec.trigger, spec.duration, spec.cue, spec.accent, spec.dark, spec.dark[1:], spec.dark, attrs, mark_safe(MASCOT if mascot else spec.art),
     )
 
 
@@ -48,7 +68,10 @@ def nhip_background(name, theme):
     """Use the same drawings in admin controls implemented as CSS backgrounds."""
     icon = NHIP_ICONS[name]
     color = icon.dark if theme == "dark" else icon.accent
-    body = icon.art.replace("var(--nh-paint)", color)
+    fill = f"url(#nh-ink-{color[1:]}) {color}" if theme == "dark" else color
+    body = icon.art.replace("var(--nh-paint)", fill)
+    if theme == "dark":
+        body = f"<defs>{_ink_gradient(color)}</defs>{body}"
     size = 'width="32" height="32" ' if name == "cursor" else ""
     svg = f'<svg {size}xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">{body}</svg>'
     return "data:image/svg+xml," + quote(svg, safe="")

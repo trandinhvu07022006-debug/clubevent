@@ -36,9 +36,8 @@
 .nhip-icon { --nh-paint: var(--nh-light); }
 .nhip-icon.kmg-icon-md { inline-size: 20px; block-size: 20px; }
 [data-bs-theme="dark"] .nhip-icon, [data-nhip-theme="dark"] .nhip-icon {
-  --nh-paint: var(--nh-dark);
-  --nh-halo: color-mix(in srgb, var(--nh-dark) 36%, transparent);
-  filter: drop-shadow(0 0 .8px #fff4da) drop-shadow(0 1px 2px #090d18aa) drop-shadow(0 0 3px var(--nh-halo));
+  --nh-paint: var(--nh-ink, var(--nh-dark));
+  filter: drop-shadow(0 .65px 0 #8794aa);
 }
 [data-nhip-theme="light"] .nhip-icon { --nh-paint: var(--nh-light); filter: none; }
 :root:not([data-bs-theme="dark"]) :is(.btn-primary, .nhip-gold, .kmg-hero) .nhip-icon { filter: drop-shadow(0 0 .75px #fff4da); }

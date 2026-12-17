@@ -304,15 +304,22 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     collapse.click()
     assert collapse.get_attribute("aria-expanded") == "false"
     assert round(page_mob.locator("#appSidebar").bounding_box()["width"]) == 76
-    assert page_mob.get_by_role("navigation", name="Menu đầy đủ").get_by_role("link", name="Bảng tin nội bộ").is_visible()
+    assert page_mob.get_by_role("navigation", name="Menu đầy đủ").get_by_role("link", name="Cộng đồng", exact=True).is_visible()
     assert not show_link.is_visible()
     assert collapse.evaluate("(button) => document.activeElement === button")
     collapse.press("Enter")
     assert collapse.get_attribute("aria-expanded") == "true"
-    page_mob.keyboard.press("Tab")
-    first_link = page_mob.get_by_role("navigation", name="Menu đầy đủ").get_by_role("link").first
-    assert first_link.evaluate("(link) => document.activeElement === link && link.matches(':focus-visible')")
-    notes.append("Desktop navigation collapses and restores keyboard navigation.")
+    page_mob.keyboard.press("Shift+Tab")
+    overview = page_mob.locator(".app-overview-row .app-menu-home")
+    assert overview.evaluate("(link) => document.activeElement === link && link.matches(':focus-visible')")
+    collapse.click()
+    workspace_group = page_mob.locator('[data-menu-section="workspace"]')
+    workspace_group.locator("summary").click()
+    workspace_group.locator('a[href="/tuyen-thanh-vien/"]').click()
+    assert collapse.get_attribute("aria-expanded") == "true"
+    overview.click()
+    assert workspace_group.evaluate("(group) => group.open")
+    notes.append("Desktop rail and expanded workspace group persist across recruitment and overview pages.")
     workspace = f"{base_url}/workspace/"
     for width, height in ((390, 844), (1440, 900)):
         page_mob.set_viewport_size({"width": width, "height": height})

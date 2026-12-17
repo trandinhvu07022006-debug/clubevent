@@ -4,19 +4,19 @@
     <h2 id="appMenuTitle" class="offcanvas-title h5">Menu KMG</h2>
     <button type="button" class="btn-close nhip-dismiss" data-nhip-interactive data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Đóng menu">{% nhip_icon "sidebar" "lg" %}</button>
   </div>
-  <div class="app-rail-header">
-    <button class="app-action" id="sidebarCollapseBtn" type="button" aria-controls="app-menu-links" aria-expanded="true" aria-label="Thu gọn điều hướng">
-      {% nhip_icon "sidebar" "lg" %}
-    </button>
-  </div>
   <div class="offcanvas-body" id="app-menu-links">
     <nav class="app-menu-nav" aria-label="Menu đầy đủ">
-      <a class="app-menu-home" href="{% url 'pages:dashboard' %}"{% if rm.view_name == 'pages:dashboard' %} aria-current="page"{% endif %}>{% kmg_icon "home" %}<span class="app-menu-label">Tổng quan</span></a>
+      <div class="app-overview-row">
+        <a class="app-menu-home" href="{% url 'pages:dashboard' %}"{% if rm.view_name == 'pages:dashboard' %} aria-current="page"{% endif %}>{% kmg_icon "home" %}<span class="app-menu-label">Tổng quan</span></a>
+        <button class="app-action" id="sidebarCollapseBtn" type="button" aria-controls="app-menu-links" aria-expanded="true" aria-label="Thu gọn điều hướng">
+          {% nhip_icon "sidebar" "lg" %}
+        </button>
+      </div>
       {% if club_access %}
       <a class="app-menu-home" href="{% url 'social:feed' %}"{% if rm.view_name == 'social:feed' or rm.view_name == 'social:post_detail' %} aria-current="page"{% endif %}>{% nhip_icon "users" %}<span class="app-menu-label">Cộng đồng</span></a>
       {% endif %}
       <a class="app-menu-home" href="{% url 'registrations:my_tickets' %}"{% if rm.view_name == 'registrations:my_tickets' %} aria-current="page"{% endif %}>{% nhip_icon "qr" %}<span class="app-menu-label">Vé của tôi</span></a>
-      <details class="app-menu-group"{% if rm.namespace == 'events' or rm.namespace == 'registrations' or rm.namespace == 'feedback' %} open{% endif %}>
+      <details data-menu-section="events" class="app-menu-group"{% if rm.namespace == 'events' or rm.namespace == 'registrations' or rm.namespace == 'feedback' %} open{% endif %}>
         <summary>{% nhip_icon "ticket" %}<span class="app-menu-label">Sự kiện và Vé</span></summary>
         <div class="app-shortcuts">
           <a href="{% url 'events:list' %}"{% if rm.view_name == 'events:list' %} aria-current="page"{% endif %}>{% nhip_icon "stage" "sm" %} Danh sách show</a>
@@ -30,7 +30,7 @@
           {% endif %}
         </div>
       </details>
-      <details class="app-menu-group"{% if rm.namespace == 'organization' or rm.namespace == 'organizing' or rm.namespace == 'operations' or rm.namespace == 'recruitment' or rm.view_name == 'programs:document_vault' or rm.view_name == 'programs:document_detail' or rm.view_name == 'programs:proposal_hub' or rm.view_name == 'programs:proposal_detail' %} open{% endif %}>
+      <details data-menu-section="workspace" class="app-menu-group"{% if rm.namespace == 'organization' or rm.namespace == 'organizing' or rm.namespace == 'operations' or rm.namespace == 'recruitment' or rm.view_name == 'programs:document_vault' or rm.view_name == 'programs:document_detail' or rm.view_name == 'programs:proposal_hub' or rm.view_name == 'programs:proposal_detail' %} open{% endif %}>
         <summary>{% nhip_icon "grid" %}<span class="app-menu-label">Không gian CLB</span></summary>
         <div class="app-shortcuts">
           {% if club_access %}<a href="{% url 'organization:workspace_home' %}"{% if rm.view_name == 'organization:workspace_home' %} aria-current="page"{% endif %}>Không gian làm việc</a>{% endif %}
@@ -51,7 +51,7 @@
         </div>
       </details>
       {% if club_access %}
-      <details class="app-menu-group"{% if rm.view_name == 'programs:training_practice_hub' or rm.view_name == 'social:music_hub' or rm.view_name == 'social:playlist_detail' %} open{% endif %}>
+      <details data-menu-section="training" class="app-menu-group"{% if rm.view_name == 'programs:training_practice_hub' or rm.view_name == 'social:music_hub' or rm.view_name == 'social:playlist_detail' %} open{% endif %}>
         <summary>{% kmg_icon "music" %}<span class="app-menu-label">Đào tạo và Âm nhạc</span></summary>
         <div class="app-shortcuts">
           <a href="{% url 'programs:training_practice_hub' %}"{% if rm.view_name == 'programs:training_practice_hub' %} aria-current="page"{% endif %}>{% nhip_icon "training" "sm" %} Lịch tập, đào tạo và kỹ năng</a>
@@ -59,7 +59,7 @@
         </div>
       </details>
       {% endif %}
-      <details class="app-menu-group"{% if rm.namespace == 'aiassist' %} open{% endif %}>
+      <details data-menu-section="ai" class="app-menu-group"{% if rm.namespace == 'aiassist' %} open{% endif %}>
         <summary>{% kmg_icon "sparkles" %}<span class="app-menu-label">KMG AI</span></summary>
         <div class="app-shortcuts">
           <a href="{% url 'aiassist:chat' %}"{% if rm.view_name == 'aiassist:chat' %} aria-current="page"{% endif %}>Trò chuyện với KMG AI</a>
@@ -68,7 +68,7 @@
           {% if nav.research %}<a href="{% url 'aiassist:research_demo' %}"{% if rm.view_name == 'aiassist:research_demo' %} aria-current="page"{% endif %}>Phòng nghiên cứu</a>{% endif %}
         </div>
       </details>
-      <details class="app-menu-group"{% if rm.namespace == 'notifications' or rm.view_name == 'social:messaging_inbox' or rm.view_name == 'social:conversation_detail' or rm.view_name == 'social:abuse_reports' %} open{% endif %}>
+      <details data-menu-section="inbox" class="app-menu-group"{% if rm.namespace == 'notifications' or rm.view_name == 'social:messaging_inbox' or rm.view_name == 'social:conversation_detail' or rm.view_name == 'social:abuse_reports' %} open{% endif %}>
         <summary>{% kmg_icon "bell" %}<span class="app-menu-label">Hộp thư</span></summary>
         <div class="app-shortcuts">
           {% if club_access %}
@@ -78,7 +78,7 @@
         </div>
       </details>
       {% if club_access or nav.legacy_access and user.is_staff_btc %}
-      <details class="app-menu-group"{% if rm.view_name == 'organization:governance_center' or rm.view_name == 'organization:advisor_overview' or rm.namespace == 'finance' or rm.namespace == 'evaluations' or rm.namespace == 'accounts' or rm.view_name == 'recruitment:review_list' %} open{% endif %}>
+      <details data-menu-section="management" class="app-menu-group"{% if rm.view_name == 'organization:governance_center' or rm.view_name == 'organization:advisor_overview' or rm.namespace == 'finance' or rm.namespace == 'evaluations' or rm.namespace == 'accounts' or rm.view_name == 'recruitment:review_list' %} open{% endif %}>
         <summary>{% nhip_icon "settings" %}<span class="app-menu-label">Quản lý</span></summary>
         <div class="app-shortcuts">
           {% if nav.governance %}<a href="{% url 'organization:governance_center' %}"{% if rm.view_name == 'organization:governance_center' %} aria-current="page"{% endif %}>Quản trị tổ chức</a>{% endif %}

@@ -62,6 +62,7 @@
   </style>
 </head>
 <body class="{% if user.is_authenticated %}is-app{% else %}is-public{% if request.resolver_match.namespace != 'accounts' %} has-guest-dock{% endif %}{% endif %} {% block body_class %}{% endblock %}">
+  {% nhip_ink_palette %}
 <a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
 
 {% with rm=request.resolver_match club_access=user.has_active_club_access latest_notices=recent_notifications %}
