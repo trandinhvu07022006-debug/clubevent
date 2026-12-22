@@ -118,11 +118,11 @@ def sync(request):
     opened = {w["id"]: w for w in windows if _number(w.get("id"))}
     if len(opened) != len(windows):
         return api_error("INVALID_ROOM", "Cuộc trò chuyện không hợp lệ.", status=400)
-    if opened and active.filter(conversation_id__in=opened).count() != len(opened):
-        return api_error("ROOM_CLOSED", "Bạn không còn trong cuộc trò chuyện.", status=403)
     for key, state in opened.items():
         seen = _number(state.get("seen"))
-        if seen and ChatMessage.objects.filter(conversation_id=key, pk=seen).exists():
+        if seen and not state.get("before") and active.filter(conversation_id=key).exists() and (
+            ChatMessage.objects.filter(conversation_id=key, pk=seen).exists()
+        ):
             active.filter(conversation_id=key).filter(
                 Q(last_read_message_id=None) | Q(last_read_message_id__lt=seen)
             ).update(last_read_message_id=seen, last_read_at=now)
@@ -141,13 +141,22 @@ def sync(request):
         "-conversation__last_message_at", "-conversation__created_at"
     )}
     result = {"counts": {key: m.unread for key, m in rooms.items()}, "windows": {}}
+    for key, state in opened.items():
+        try:
+            if key not in rooms:
+                raise PermissionDenied
+            result["windows"][key] = _page(actor, rooms[key], state, now)
+        except PermissionDenied:
+            # Membership can also change between the summary query and decryption.
+            rooms.pop(key, None)
+            result["counts"].pop(key, None)
+            result["windows"][key] = {"code": "ROOM_CLOSED"}
+        except (ValueError, InvalidTag):
+            result["windows"][key] = {
+                "code": "DECRYPT_FAILED", "error": "Không giải mã được tin nhắn. Hãy báo quản trị viên."
+            }
+    if opened and rooms.keys().isdisjoint(opened):
+        return api_error("ROOM_CLOSED", "Cuộc trò chuyện không còn khả dụng.", status=403)
     if data.get("list"):
         result.update(rooms=_summary(actor, rooms), readonly=_is_pure_advisor(actor))
-    for key, state in opened.items():
-        if key not in rooms:
-            return api_error("ROOM_CLOSED", "Cuộc trò chuyện không còn khả dụng.", status=403)
-        try:
-            result["windows"][key] = _page(actor, rooms[key], state, now)
-        except (ValueError, InvalidTag):
-            result["windows"][key] = {"error": "Không giải mã được tin nhắn. Hãy báo quản trị viên."}
     return api_ok(result)
