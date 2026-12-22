@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Không tìm thấy trang{% endblock %}
 
 {% block content %}
@@ -11,8 +12,8 @@
         Liên kết có thể đã thay đổi, sự kiện đã được gỡ bỏ hoặc đường dẫn bị gõ nhầm.
       </p>
       <div class="d-flex flex-wrap justify-content-center gap-2">
-        <a href="{% url 'pages:home' %}" class="btn btn-primary">Về Trang chủ</a>
-        <a href="{% url 'events:list' %}" class="btn btn-outline-secondary">Xem sự kiện</a>
+        <a href="{% url 'pages:home' %}" class="btn btn-primary">{% nhip_icon "home" "sm" %} Về Trang chủ</a>
+        <a href="{% url 'events:list' %}" class="btn btn-outline-secondary">{% nhip_icon "calendar" "sm" %} Xem sự kiện</a>
       </div>
     </div>
   </div>

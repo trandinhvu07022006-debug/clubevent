@@ -26,7 +26,7 @@
   {% if is_owner %}
   <div class="row g-3 border-top pt-3">
     <div class="col-lg-7">
-      <h2 class="h6 fw-bold mb-2">{% kmg_icon "plus" "sm" "me-1 text-primary" %}Thêm bài hát (chỉ nhận liên kết công khai hợp lệ)</h2>
+      <h2 class="h6 fw-bold mb-2">Thêm bài hát (chỉ nhận liên kết công khai hợp lệ)</h2>
       <form method="post" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="add_track">
@@ -34,11 +34,11 @@
         <div class="col-md-4"><input type="text" name="artist_name" class="form-control form-control-sm" placeholder="Nghệ sĩ"></div>
         <div class="col-md-3"><input type="number" name="duration_seconds" class="form-control form-control-sm" placeholder="Giây (tuỳ chọn)" min="1"></div>
         <div class="col-md-9"><input type="url" name="track_url" class="form-control form-control-sm" placeholder="https://www.youtube.com/watch?v=... hoặc https://open.spotify.com/track/..." required></div>
-        <div class="col-md-3"><button type="submit" class="btn btn-sm btn-primary w-100">Thêm bài</button></div>
+        <div class="col-md-3"><button type="submit" class="btn btn-sm btn-primary w-100">{% nhip_icon "add" "sm" %} Thêm bài</button></div>
       </form>
     </div>
     <div class="col-lg-5">
-      <h2 class="h6 fw-bold mb-2">{% kmg_icon "sliders" "sm" "me-1" %}Cài đặt quyền riêng tư Playlist</h2>
+      <h2 class="h6 fw-bold mb-2">Cài đặt quyền riêng tư Playlist</h2>
       <form method="post" class="input-group input-group-sm">
         {% csrf_token %}
         <input type="hidden" name="action" value="update_playlist">
@@ -47,7 +47,7 @@
             <option value="{{ v_code }}" {% if playlist.visibility == v_code %}selected{% endif %}>{{ v_label }}</option>
           {% endfor %}
         </select>
-        <button type="submit" class="btn btn-outline-primary">Cập nhật chế độ</button>
+        <button type="submit" class="btn btn-outline-primary">{% nhip_icon "sliders" "sm" %} Cập nhật chế độ</button>
       </form>
     </div>
   </div>
@@ -66,7 +66,7 @@
             </div>
           </div>
           <div class="d-flex gap-1">
-            <a href="{{ tr.item.track_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">Mở link</a>
+            <a href="{{ tr.item.track_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">{% nhip_icon "external" "sm" %} Mở link</a>
             {% if is_owner %}
             <form method="post" class="d-inline">
               {% csrf_token %}

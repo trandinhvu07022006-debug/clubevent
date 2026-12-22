@@ -1,6 +1,6 @@
 {% load static ui %}
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-bs-theme="dark" data-theme="dark" style="color-scheme:dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,9 +11,6 @@
       document.documentElement.classList.add("nhip-app");
       try {
         document.documentElement.dataset.reducedMotion = localStorage.getItem("kmg.motion.reduce") === "true";
-        var t = localStorage.getItem("theme");
-        document.documentElement.setAttribute("data-bs-theme", t === "dark" || t === "light" ? t :
-          (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
       } catch (e) {}
     })();
   </script>
@@ -25,6 +22,9 @@
   <link rel="stylesheet" href="{% static 'css/components/icons.css' %}">
   <link rel="stylesheet" href="{% static 'css/interaction.css' %}">
   <link rel="stylesheet" href="{% static 'css/nhip.css' %}">
+  <link rel="stylesheet" href="{% static 'css/kmg-stage.css' %}">
+  <link rel="stylesheet" href="{% static 'css/kmg-lights.css' %}">
+  <link rel="stylesheet" href="{% static 'css/kmg-quiet.css' %}">
 </head>
 <body class="kmg-public-body">
 
@@ -49,9 +49,7 @@
     </nav>
 
     <div class="portal-actions d-flex flex-wrap align-items-center gap-2">
-      <button class="btn btn-sm btn-outline-secondary themeToggleBtn" type="button" aria-label="Đổi giao diện sáng tối">
-        <span class="theme-icon-light">{% nhip_icon "sun" %}</span><span class="theme-icon-dark">{% nhip_icon "moon" %}</span>
-      </button>
+
       <a href="{% url 'events:list' %}" class="btn btn-sm btn-outline-primary fw-semibold">
         {% kmg_icon "ticket" "sm" %} Cổng Vé Sự kiện
       </a>
@@ -61,12 +59,12 @@
             {% kmg_icon "grid" "sm" %} Không gian CLB
           </a>
         {% elif user.club_status == 'SUSPENDED' %}
-          <a href="{% url 'accounts:membership_status' %}" class="btn btn-sm btn-warning fw-semibold">
+          <a href="{% url 'accounts:membership_status' %}" class="btn btn-sm btn-warning fw-semibold">{% nhip_icon "profile" "sm" %}
             Trạng thái tài khoản
           </a>
         {% else %}
           <a href="{% url 'organization:apply_membership' %}" class="btn btn-sm btn-primary fw-semibold">
-            {% kmg_icon "sparkles" "sm" %} Ứng tuyển CLB
+            Ứng tuyển CLB
           </a>
         {% endif %}
       {% else %}
@@ -80,7 +78,7 @@
   {% if messages %}
     {% for m in messages %}
       <div class="alert alert-{{ m.tags|default:'info' }} alert-dismissible shadow-sm">
-        {{ m }}
+        {% if m.level >= 30 %}{{ m|user_notice }}{% else %}{{ m }}{% endif %}
         <button type="button" class="btn-close nhip-dismiss" data-nhip-interactive data-bs-dismiss="alert" aria-label="Đóng">{% nhip_icon "x" "sm" %}</button>
       </div>
     {% endfor %}
@@ -90,7 +88,6 @@
   <section class="kmg-hero p-4 p-lg-5 mb-5 shadow">
     <div class="row align-items-center g-4">
       <div class="col-lg-7">
-        <span class="kmg-kicker mb-3">{% nhip_icon "record" "md" %} CLB Âm nhạc Sinh viên KMG</span>
         <h1 class="display-5 fw-bolder mb-3">Nơi Âm Nhạc Kết Nối Đam Mê &amp; Kiến Tạo Sân Khấu</h1>
         <p class="lead opacity-75 mb-4">
           Từ những buổi tập Acoustic mộc mạc đến các đêm Minishow rực rỡ ánh đèn. KMG là ngôi nhà chung
@@ -101,11 +98,11 @@
             {% nhip_icon "ticket" "sm" %} Xem Show &amp; Đặt Vé
           </a>
           {% if user.is_authenticated and user.has_active_club_access %}
-            <a href="{% url 'organization:workspace_home' %}" class="btn btn-outline-light btn-lg fw-semibold px-4">
+            <a href="{% url 'organization:workspace_home' %}" class="btn btn-outline-light btn-lg fw-semibold px-4">{% nhip_icon "layers" "sm" %}
               Vào Không gian Nội bộ
             </a>
           {% else %}
-            <a href="{% url 'organization:apply_membership' %}" class="btn btn-outline-light btn-lg fw-semibold px-4">
+            <a href="{% url 'organization:apply_membership' %}" class="btn btn-outline-light btn-lg fw-semibold px-4">{% nhip_icon "invite" "sm" %}
               Đăng ký Gia nhập KMG
             </a>
           {% endif %}
@@ -147,12 +144,7 @@
   <section id="gioi-thieu" class="mb-5 pt-2">
     <div class="row g-4 align-items-stretch">
       <div class="col-lg-5">
-        <span class="kmg-kicker mb-2">Bản sắc KMG</span>
         <h2 class="h2 kmg-section-title mb-3">Sống trọn với âm nhạc, trưởng thành qua từng dự án thật</h2>
-        <p class="text-body-secondary">
-          KMG không chỉ dừng lại ở biểu diễn nghệ thuật. Mỗi chương trình là sự phối hợp nhịp nhàng giữa
-          năng lực chuyên môn âm nhạc, tư duy sản xuất sự kiện chuyên nghiệp và kỷ luật vận hành minh bạch.
-        </p>
       </div>
       <div class="col-lg-7">
         <div class="row g-3 h-100">
@@ -186,7 +178,6 @@
   <section id="co-cau-ban" class="mb-5 pt-2">
     <div class="d-flex flex-wrap justify-content-between align-items-end mb-4">
       <div>
-        <span class="kmg-kicker mb-2">Cơ cấu tổ chức</span>
         <h2 class="h2 kmg-section-title mb-0">Các Ban Chuyên Trách tại KMG</h2>
       </div>
       <span class="small text-body-secondary">Một thành viên có thể phát triển đa năng ở nhiều Ban</span>
@@ -199,7 +190,7 @@
             <div class="d-flex justify-content-between align-items-start mb-3">
               <span class="kmg-dept-icon">{% kmg_icon dept.icon "md" %}</span>
               {% if dept.is_demo %}
-                <span class="badge kmg-badge-gold">Giai đoạn Demo</span>
+                <span class="badge kmg-badge-gold">Ban thử nghiệm</span>
               {% else %}
                 <span class="badge bg-primary-subtle text-primary-emphasis">{{ dept.active_members_count }} thành viên</span>
               {% endif %}
@@ -252,12 +243,11 @@
   <section id="su-kien" class="mb-5 pt-2">
     <div class="d-flex flex-wrap justify-content-between align-items-end mb-4">
       <div>
-        <span class="kmg-kicker mb-2">Sân khấu &amp; Khán giả</span>
         <h2 class="h2 kmg-section-title mb-0">Sự kiện Công khai</h2>
       </div>
       <div class="d-flex gap-2">
-        <a href="{% url 'events:calendar' %}" class="btn btn-sm btn-outline-secondary">{% kmg_icon "calendar" "sm" %} Lịch tháng</a>
-        <a href="{% url 'events:list' %}" class="btn btn-sm btn-primary fw-semibold">Xem tất cả &amp; Đặt vé {% kmg_icon "arrow-right" "sm" %}</a>
+        <a href="{% url 'events:calendar' %}" class="btn btn-sm btn-outline-secondary">Lịch tháng</a>
+        <a href="{% url 'events:list' %}" class="btn btn-sm btn-primary fw-semibold">Xem tất cả &amp; Đặt vé </a>
       </div>
     </div>
 
@@ -274,7 +264,7 @@
             </h3>
             <p class="small text-body-secondary mb-3 flex-grow-1">{{ ev.description|truncatechars:120|default:"Đêm nhạc và giao lưu mở cửa đón khán giả của KMG Club." }}</p>
             <div class="small text-body-secondary border-top pt-2 d-flex justify-content-between align-items-center">
-              <span>{% kmg_icon "clock" "sm" %} {{ ev.starts_at|date:"H:i d/m/Y" }}</span>
+              <span>{{ ev.starts_at|date:"H:i d/m/Y" }}</span>
               <a href="{% url 'events:detail' ev.pk %}" class="fw-bold text-decoration-none">Đặt vé &rarr;</a>
             </div>
           </div>
@@ -303,7 +293,6 @@
   <!-- 6. THÀNH VIÊN TIÊU BIỂU -->
   {% if featured_cards %}
   <section id="vinh-danh" class="mb-5 pt-2">
-    <span class="kmg-kicker mb-2">{% nhip_icon "profile" "sm" %} Gương mặt KMG</span>
     <h2 class="h2 kmg-section-title mb-4">Thành viên &amp; Nghệ sĩ Tiêu biểu</h2>
     <div class="row g-4">
       {% for item in featured_cards %}
@@ -322,7 +311,7 @@
             {% if item.skills %}
               <div class="d-flex flex-wrap gap-1">
                 {% for sk in item.skills %}
-                  <span class="badge kmg-badge-gold">{% kmg_icon "award" "sm" %} {{ sk }}</span>
+                  <span class="badge kmg-badge-gold">{{ sk }}</span>
                 {% endfor %}
               </div>
             {% endif %}
@@ -335,7 +324,6 @@
 
   {% if public_honors %}
   <section class="mb-5 pt-2">
-    <span class="kmg-kicker mb-2">{% nhip_icon "award" "sm" %} Danh hiệu Vinh danh KMG</span>
     <h2 class="h2 kmg-section-title mb-4">Ghi nhận Cống hiến &amp; Tiến bộ</h2>
     <div class="row g-4">
       {% for hon in public_honors %}
@@ -343,7 +331,7 @@
           <div class="kmg-card p-4 h-100 d-flex flex-column justify-content-between">
             <div>
               <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="badge text-bg-warning text-dark">{% kmg_icon "star" "sm" "me-1" %}{{ hon.get_scope_display }}</span>
+                <span class="badge text-bg-warning text-dark">{{ hon.get_scope_display }}</span>
                 {% if hon.department %}<small class="text-body-secondary">{{ hon.department.name }}</small>{% endif %}
               </div>
               <h3 class="h6 fw-bold mb-1">{{ hon.title }}</h3>
@@ -362,7 +350,6 @@
   <section id="lien-he" class="mb-5 pt-2">
     <div class="row g-4">
       <div class="col-lg-5">
-        <span class="kmg-kicker mb-2">Kết nối cùng KMG</span>
         <h2 class="h2 kmg-section-title mb-3">Tuyển Thành viên &amp; Hợp tác Biểu diễn</h2>
         <p class="text-body-secondary mb-4">
           Bạn muốn thử sức ở đợt Casting mới của KMG, mời CLB hợp tác biểu diễn sự kiện, hay cần hỗ trợ
@@ -377,7 +364,7 @@
           </ol>
         </div>
         <a href="{% url 'aiassist:chat' %}" class="btn btn-outline-secondary btn-sm">
-          {% kmg_icon "sparkles" "sm" %} Hỏi nhanh Trợ lý Sự kiện KMG
+          Hỏi nhanh Trợ lý Sự kiện KMG
         </a>
       </div>
 
@@ -413,7 +400,7 @@
               </div>
               <div class="col-12">
                 <button type="submit" class="btn btn-primary fw-bold px-4">
-                  {% kmg_icon "send" "sm" %} Gửi liên hệ tới KMG
+                  Gửi liên hệ tới KMG
                 </button>
               </div>
             </div>
@@ -434,7 +421,7 @@
       <a href="{% url 'events:list' %}" class="text-decoration-none text-light opacity-75">Cổng Sự kiện</a>
       <a href="{% url 'events:calendar' %}" class="text-decoration-none text-light opacity-75">Lịch tháng</a>
       <a href="{% url 'aiassist:chat' %}" class="text-decoration-none text-light opacity-75">Trợ lý tra cứu</a>
-      <button class="btn btn-link p-0 text-light" type="button" data-bs-toggle="modal" data-bs-target="#experienceSettings">Tùy chọn giao diện</button>
+      <button class="btn btn-link p-0 text-light" type="button" data-bs-toggle="modal" data-bs-target="#experienceSettings">{% nhip_icon "sliders" "sm" %} Tùy chọn giao diện</button>
       {% if not user.is_authenticated %}
         <a href="{% url 'accounts:register' %}" class="text-decoration-none text-warning fw-semibold">Đăng ký tài khoản</a>
       {% endif %}
@@ -450,13 +437,7 @@
 <script src="{% static 'js/portal_nav.js' %}" defer></script>
 <script>
   (function () {
-    document.querySelectorAll(".themeToggleBtn").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var cur = document.documentElement.getAttribute("data-bs-theme") === "dark" ? "light" : "dark";
-        document.documentElement.setAttribute("data-bs-theme", cur);
-        try { localStorage.setItem("theme", cur); } catch (e) {}
-      });
-    });
+
   })();
 </script>
 </body>

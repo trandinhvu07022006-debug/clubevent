@@ -173,7 +173,7 @@ class FinancialTransaction(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="ledger_transaction",
-        verbose_name="Khoản chi sự kiện cũ (CM-03)",
+        verbose_name="Khoản chi sự kiện cũ",
     )
     title = models.CharField("Nội dung giao dịch", max_length=200)
     description = models.TextField("Diễn giải chi tiết", blank=True)
@@ -206,7 +206,7 @@ class FinancialTransaction(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         related_name="created_finance_transactions",
-        verbose_name="Người lập phiếu (Maker)",
+        verbose_name="Người lập phiếu",
     )
     approved_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -214,7 +214,7 @@ class FinancialTransaction(models.Model):
         blank=True,
         on_delete=models.PROTECT,
         related_name="approved_finance_transactions",
-        verbose_name="Người phê duyệt (Checker)",
+        verbose_name="Người phê duyệt",
     )
     approved_at = models.DateTimeField("Thời điểm duyệt", null=True, blank=True)
     rejection_reason = models.CharField("Lý do từ chối", max_length=300, blank=True)
@@ -245,7 +245,7 @@ class FinancialTransaction(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"{self.tx_code} — {self.title} ({self.amount:,}đ)"
+        return f"{self.tx_code} · {self.title} ({self.amount:,}đ)"
 
     @property
     def signed_amount(self) -> int:
@@ -270,7 +270,7 @@ class FinancialTransaction(models.Model):
             or self.approved_by_id == self.created_by_id
             or self.approved_at is None
         ):
-            raise ValidationError("Ghi sổ cần người duyệt độc lập và thời điểm duyệt (INV-03).")
+            raise ValidationError("Ghi sổ cần người duyệt độc lập và thời điểm duyệt.")
         if self.tx_type == TransactionType.ADJUSTMENT:
             if not self.adjusted_from_id:
                 raise ValidationError("Bút toán điều chỉnh bắt buộc phải tham chiếu giao dịch gốc.")
@@ -302,7 +302,7 @@ class FinancialTransaction(models.Model):
             if self.status == TransactionStatus.CONFIRMED and self.legacy_expense_id:
                 source = Expense.objects.using(using).get(pk=self.legacy_expense_id)
                 if source.amount != self.amount or source.spent_on != self.transaction_date:
-                    raise ValidationError("Khoản chi nguồn đã thay đổi; cần đối soát trước khi ghi sổ (CM-03).")
+                    raise ValidationError("Khoản chi nguồn đã thay đổi. Cần đối soát trước khi ghi sổ.")
             self.clean()
             return super().save(*args, **kwargs)
 
@@ -384,4 +384,4 @@ class MemberContribution(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"{self.member} — {self.period_label} ({self.amount:,}đ)"
+        return f"{self.member} · {self.period_label} ({self.amount:,}đ)"

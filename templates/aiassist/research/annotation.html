@@ -26,11 +26,11 @@
       {% endif %}
       {% if can_suggest %}
       <details class="mt-3">
-        <summary>Đề xuất cho bản nháp</summary>
+        <summary>{% nhip_icon "spark" "sm" %} Đề xuất cho bản nháp</summary>
         <p class="small text-body-secondary mt-2">Có thể đề xuất đầu ngón từ ảnh. Để tìm thanh ngăn 3, đánh dấu hai điểm đầu lược và xác định vùng cần đàn. Khi không có polygon bốn đỉnh, đánh dấu hướng thân đàn sau ngăn 4.</p>
-        <button type="button" id="research-suggest" class="btn btn-sm btn-outline-primary">Tạo đề xuất</button>
+        <button type="button" id="research-suggest" class="btn btn-sm btn-outline-primary">{% nhip_icon "file" "sm" %} Tạo đề xuất</button>
         {% if sample.annotation.suggestion.status == 'reviewed_for_draft' %}
-          <button type="button" id="research-accept-suggestion" class="btn btn-sm btn-outline-secondary">Dùng đề xuất đã kiểm tra</button>
+          <button type="button" id="research-accept-suggestion" class="btn btn-sm btn-outline-secondary">{% nhip_icon "check" "sm" %} Dùng đề xuất đã kiểm tra</button>
         {% endif %}
       </details>
       {% endif %}
@@ -38,7 +38,7 @@
         <p class="small mt-2 mb-0">Nét tím là đề xuất mô hình. Trạng thái {{ sample.annotation.suggestion.status }}.</p>
       {% endif %}
       {% if sample.annotation.source_roi %}<p class="small text-body-secondary mt-2 mb-0">Viền xanh ngọc là vùng cần đàn từ nguồn.</p>{% endif %}
-      <details class="mt-2"><summary>Thông tin ảnh</summary>
+      <details class="mt-2"><summary>{% nhip_icon "image" "sm" %} Thông tin ảnh</summary>
         <dl class="mt-2 mb-0">
           <dt>Kích thước và định dạng</dt><dd>{{ sample.annotation.photo.width }} × {{ sample.annotation.photo.height }} · {{ sample.annotation.photo.mime }} · {{ sample.annotation.photo.bytes }} B</dd>
           <dt>SHA-256</dt><dd><code class="text-break">{{ sample.sha256 }}</code></dd>
@@ -55,8 +55,8 @@
         <input type="hidden" name="suggestion_id" value="{{ sample.annotation.suggestion.id }}">
         <label><input type="checkbox" name="checked_visual" value="yes"> Đã kiểm tra mốc đề xuất trực tiếp trên ảnh</label>
         <div class="mt-2 d-flex gap-2 flex-wrap">
-          <button name="action" value="accept_suggestion" class="btn btn-outline-primary btn-sm">Cho dùng trong bản nháp</button>
-          <button name="action" value="reject_suggestion" class="btn btn-outline-danger btn-sm">Bỏ đề xuất</button>
+          <button name="action" value="accept_suggestion" class="btn btn-outline-primary btn-sm">{% nhip_icon "approve" "sm" %} Cho dùng trong bản nháp</button>
+          <button name="action" value="reject_suggestion" class="btn btn-outline-danger btn-sm">{% nhip_icon "reject" "sm" %} Bỏ đề xuất</button>
         </div>
       </form>
     {% endif %}
@@ -75,7 +75,7 @@
           <div class="col-6"><label>Đối chiếu thủ công<select id="label-verdict" class="form-select"><option value="unknown">Chưa xác định</option><option value="correct">Đúng</option><option value="incorrect">Sai</option></select></label></div>
         </div>
         <details class="mt-3" open>
-          <summary>Đầu ngón và điểm tiếp xúc</summary>
+          <summary>{% nhip_icon "cursor-grab" "sm" %} Đầu ngón và điểm tiếp xúc</summary>
           <div class="row g-2 mt-1">
             <div class="col-6"><label>Ngón đánh dấu<select id="label-finger" class="form-select">{% for index, title in fingers %}<option value="{{ index }}">{{ title }}</option>{% endfor %}</select></label></div>
             <div class="col-6"><label>Độ rõ đầu ngón<select id="label-finger-visibility" class="form-select" data-visibility></select></label></div>
@@ -87,13 +87,13 @@
           <label><input type="checkbox" id="label-complete"> Có bằng chứng tiếp xúc của cả bốn ngón</label>
         </details>
         <details class="mt-3">
-          <summary>Trạng thái dây và loại lỗi</summary>
+          <summary>{% nhip_icon "tune" "sm" %} Trạng thái dây và loại lỗi</summary>
           <div class="row g-2 mb-2 mt-1">{% for string in strings %}<div class="col-4"><label>Dây {{ string }}
             <select data-string-state="{{ string }}" class="form-select form-select-sm"><option value="unknown">Chưa rõ</option><option value="open">Buông</option><option value="pressed">Bấm</option><option value="muted">Không đánh (đã xác minh)</option></select>
           </label></div>{% endfor %}</div>
           {% for key, label in issues.items %}<label class="me-2"><input type="checkbox" data-issue="{{ key }}"> {{ label }}</label>{% endfor %}
         </details>
-        <button class="btn btn-primary mt-3">Lưu nhãn</button>
+        <button class="btn btn-primary mt-3">{% nhip_icon "save" "sm" %} Lưu nhãn</button>
       </form>
     {% else %}
       <h3 class="h5">Nhãn thủ công</h3>
@@ -109,7 +109,7 @@
       {% if sample.annotation.review %}<p class="small">Duyệt phiên bản {{ sample.annotation.review.version }} ngày {{ sample.annotation.review.date }}.</p>{% endif %}
     {% endif %}
     {% if sample.annotation.revisions %}
-      <details class="mt-3"><summary>Lịch sử nhãn</summary><ul class="small mt-2">
+      <details class="mt-3"><summary>{% nhip_icon "history" "sm" %} Lịch sử nhãn</summary><ul class="small mt-2">
         {% for revision in sample.annotation.revisions %}
           <li>v{{ revision.version }} · {{ revision.label.target_chord|default:"Chưa có" }} · {{ revision.status }}</li>
         {% endfor %}
@@ -118,7 +118,7 @@
     {% if is_owner and sample.review_status == 'annotated' %}
       <form method="post" class="mt-2">{% csrf_token %}
         <input type="hidden" name="version" value="{{ sample.annotation.label_version }}">
-        <button name="action" value="submit" class="btn btn-outline-primary">Gửi người duyệt</button>
+        <button name="action" value="submit" class="btn btn-outline-primary">{% nhip_icon "send" "sm" %} Gửi người duyệt</button>
       </form>
     {% endif %}
     {% if may_review %}
@@ -126,8 +126,8 @@
         <input type="hidden" name="version" value="{{ sample.annotation.label_version }}">
         <label><input type="checkbox" name="independent" value="yes"> Đã đối chiếu nhãn với bằng chứng độc lập</label>
         <div class="d-flex gap-2 mt-2">
-          <button name="action" value="approve" class="btn btn-success">Duyệt</button>
-          <button name="action" value="reject" class="btn btn-outline-danger">Từ chối</button>
+          <button name="action" value="approve" class="btn btn-success">{% nhip_icon "approve" "sm" %} Duyệt</button>
+          <button name="action" value="reject" class="btn btn-outline-danger">{% nhip_icon "reject" "sm" %} Từ chối</button>
         </div>
       </form>
     {% endif %}

@@ -130,15 +130,15 @@
     <!-- Messages Log -->
     <div class="card-body p-2 d-flex flex-column gap-2 overflow-y-auto" id="fchat-log">
       <div class="fchat-msg fchat-bot">
-        {% kmg_icon "sparkles" "sm" "text-primary" %} Chào bạn! Mình là trợ lý sự kiện KMG. Bạn có thể hỏi nhanh về lịch sự kiện, còn vé không, hay cách đăng ký.
+        {% kmg_icon "sparkles" "sm" "text-primary" %} Bạn muốn hỏi về sự kiện nào?
       </div>
     </div>
 
     <!-- Suggestions -->
     <div class="px-2 py-1 border-top bg-body-tertiary d-flex gap-1 overflow-x-auto" id="fchat-suggestions" style="white-space: nowrap; scrollbar-width: none;">
-      <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill small" style="font-size: 0.75rem;" data-q="Sắp tới có sự kiện gì?">Sự kiện sắp tới?</button>
-      <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill small" style="font-size: 0.75rem;" data-q="Còn vé không?">Còn vé không?</button>
-      <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill small" style="font-size: 0.75rem;" data-q="Đăng ký thế nào?">Cách đăng ký?</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill small" style="font-size: 0.75rem;" data-q="Sắp tới có sự kiện gì?">{% nhip_icon "calendar" "sm" %} Sự kiện sắp tới?</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill small" style="font-size: 0.75rem;" data-q="Còn vé không?">{% nhip_icon "ticket" "sm" %} Còn vé không?</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill small" style="font-size: 0.75rem;" data-q="Đăng ký thế nào?">{% nhip_icon "help" "sm" %} Cách đăng ký?</button>
     </div>
 
     <!-- Footer Input Form -->
@@ -206,7 +206,7 @@
     if (source === "ai") {
       const tag = document.createElement("div");
       tag.className = "fchat-ai-tag";
-      tag.textContent = "✨ Trả lời bởi AI";
+      tag.textContent = "KMG AI trả lời";
       div.appendChild(tag);
     }
     if (sources && sources.length) {
@@ -316,7 +316,7 @@
         if (finalData.source === "ai") {
           const tag = document.createElement("div");
           tag.className = "fchat-ai-tag";
-          tag.textContent = "✨ Trả lời bởi AI";
+          tag.textContent = "KMG AI trả lời";
           botMsg.appendChild(tag);
         }
         if (finalData.sources && finalData.sources.length) {
@@ -343,8 +343,8 @@
           fb.className = "d-flex align-items-center gap-1 mt-1 pt-1 border-top text-muted";
           fb.style.fontSize = "0.72rem";
           fb.innerHTML = '<span>Hữu ích?</span>' +
-            '<button type="button" class="btn btn-sm btn-link p-0 px-1 text-decoration-none" data-rate="UP" title="Hữu ích">👍</button>' +
-            '<button type="button" class="btn btn-sm btn-link p-0 px-1 text-decoration-none" data-rate="DOWN" title="Chưa đúng">👎</button>';
+            '<button type="button" class="btn btn-sm btn-link p-0 px-1 text-decoration-none" data-rate="UP" title="Hữu ích">{% nhip_icon "approve" "sm" %} </button>' +
+            '<button type="button" class="btn btn-sm btn-link p-0 px-1 text-decoration-none" data-rate="DOWN" title="Chưa đúng">{% nhip_icon "reject" "sm" %} </button>';
           fb.addEventListener("click", (ev) => {
             const b = ev.target.closest("button[data-rate]");
             if (!b) return;
@@ -354,7 +354,7 @@
               body: JSON.stringify({ token: finalData.feedback_token, rating: b.dataset.rate }),
             }).then((r) => {
               if (!r.ok) { fb.textContent = "Chưa gửi được đánh giá."; return; }
-              fb.textContent = b.dataset.rate === "UP" ? "👍 Cảm ơn bạn!" : "👎 Đã ghi nhận!";
+              fb.textContent = b.dataset.rate === "UP" ? "Cảm ơn bạn!" : "Đã ghi nhận góp ý.";
             }).catch(() => {
               fb.textContent = "Chưa gửi được đánh giá.";
             });
@@ -395,7 +395,7 @@
         headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
         body: JSON.stringify({ action: "clear" }),
       }).then(() => {
-        log.innerHTML = '<div class="fchat-msg fchat-bot">{% kmg_icon "sparkles" "sm" "text-primary" %} Chào bạn! Mình là trợ lý sự kiện KMG. Bạn có thể hỏi nhanh về lịch sự kiện, còn vé không, hay cách đăng ký.</div>';
+        log.innerHTML = '<div class="fchat-msg fchat-bot">{% kmg_icon "sparkles" "sm" "text-primary" %} Bạn muốn hỏi về sự kiện nào?</div>';
       });
     });
   }

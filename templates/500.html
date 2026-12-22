@@ -3,38 +3,27 @@
   Giữ HTML thuần, không phụ thuộc asset ngoài, đồng bộ bảng màu KMG ở cả Sáng & Tối.
 {% endcomment %}
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lỗi hệ thống · KMG</title>
   <style>
     :root {
-      color-scheme: light dark;
-      --bg: #f3f4f6;
-      --card: #ffffff;
-      --border: #dfe3eb;
-      --text: #242b3a;
-      --muted: #596578;
-      --brand: #34477d;
-      --brand-hover: #2f4070;
-      --danger: #b42318;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #101216;
-        --card: #191c23;
-        --border: #2b303b;
-        --text: #edf0f8;
-        --muted: #9ca6b8;
-        --brand: #4c64bb;
-        --brand-hover: #6b80d0;
-        --danger: #f97066;
-      }
+      color-scheme: dark;
+      --bg: #101423;
+      --card: #191c23;
+      --border: #2b303b;
+      --text: #edf0f8;
+      --muted: #9ca6b8;
+      --brand: #4c64bb;
+      --brand-hover: #6b80d0;
+      --danger: #f97066;
     }
     body {
       font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
-      background: var(--bg);
+      background: radial-gradient(ellipse at 95% 0, #778ade26, transparent 65%),
+                    radial-gradient(ellipse at 0 10%, #eeae881c, transparent 60%), var(--bg);
       color: var(--text);
       display: flex;
       align-items: center;
@@ -79,7 +68,7 @@
     <div class="code">500</div>
     <h1>Hệ thống tạm thời gặp sự cố</h1>
     <p>
-      Máy chủ đang xử lý gián đoạn. Vui lòng thử tải lại sau ít phút hoặc báo cho Ban Chủ nhiệm để kiểm tra.
+      Hãy thử lại sau ít phút. Nếu vẫn gặp lỗi, bạn có thể báo cho Ban chủ nhiệm.
     </p>
     <a href="/">Về trang chủ</a>
   </div>

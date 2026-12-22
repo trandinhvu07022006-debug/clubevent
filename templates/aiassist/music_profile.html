@@ -1,0 +1,50 @@
+{% load ui %}
+<div class="modal fade" id="musicProfile" tabindex="-1" aria-labelledby="musicProfileTitle">
+  <div class="modal-dialog modal-dialog-scrollable">
+    <form id="musicProfileForm" class="modal-content" method="post" action="{% url 'aiassist:music_profile_api' %}">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h2 id="musicProfileTitle" class="modal-title h5">Hồ sơ học nhạc</h2>
+        <button type="button" class="btn btn-outline-secondary nhip-close ms-auto" data-bs-dismiss="modal" aria-label="Đóng">{% nhip_icon "x" %}</button>
+      </div>
+      <div class="modal-body">
+        <fieldset disabled>
+          <div class="d-grid gap-3">
+            <label class="form-check form-switch">
+              <input class="form-check-input" name="personalization_enabled" type="checkbox" checked>
+              Cho phép KMG AI dùng hồ sơ để gợi ý bài tập
+            </label>
+            <label class="d-grid gap-1">Nhạc cụ hoặc bộ môn
+              <input class="form-control" name="instrument" maxlength="64" required value="Guitar">
+            </label>
+            <label class="d-grid gap-1">Trình độ
+              <select name="level" class="form-select">
+                <option value="NEWBIE">Mới bắt đầu</option>
+                <option value="BASIC">Cơ bản</option>
+                <option value="INTERMEDIATE">Trung cấp</option>
+                <option value="ADVANCED">Nâng cao</option>
+              </select>
+            </label>
+            <label class="d-grid gap-1">Số phút tập mỗi ngày
+              <input class="form-control" name="daily_minutes" type="number" min="5" max="240" required value="20">
+            </label>
+            <label class="d-grid gap-1">Mục tiêu
+              <input class="form-control" name="goal" maxlength="200" value="Đệm hát cơ bản">
+            </label>
+            <label class="d-grid gap-1">Thể loại yêu thích
+              <input class="form-control" name="favorite_genres" maxlength="160">
+            </label>
+            <label class="d-grid gap-1">Khó khăn hiện tại
+              <textarea name="current_challenges" class="form-control" rows="2" maxlength="500"></textarea>
+            </label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="modal-footer">
+        <span class="small me-auto" role="status"></span>
+        <button type="button" id="removeProfile" class="btn btn-outline-danger" hidden>{% nhip_icon "delete" "sm" %} Xóa hồ sơ</button>
+        <button type="submit" class="btn btn-primary" disabled>{% nhip_icon "save" "sm" %} Lưu</button>
+      </div>
+    </form>
+  </div>
+</div>

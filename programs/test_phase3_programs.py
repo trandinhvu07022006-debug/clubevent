@@ -565,7 +565,8 @@ class ConfidentialVaultAndAclTests(Phase3Base):
         self.client.force_login(chair)
         resp_403 = self.client.get(reverse("programs:document_detail", args=[doc.pk]))
         self.assertEqual(resp_403.status_code, 403)
-        self.assertContains(resp_403, "Break-Glass", status_code=403)
+        self.assertContains(resp_403, "quyền truy cập khẩn cấp có thời hạn", status_code=403)
+        self.assertContains(resp_403, 'value="break_glass"', status_code=403)
 
         # Lý do ngắn < 8 ký tự bị từ chối
         with self.assertRaises(GovernanceError):

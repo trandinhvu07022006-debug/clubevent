@@ -5,9 +5,11 @@
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2">{% nhip_icon "chart" "md" %} Phase 5 · Chỉ thị 3.3 Nhà tài trợ</span>
-    <h1 class="h3 fw-bold mb-1">Đánh giá Phát triển &amp; Vinh danh</h1>
-    <p class="text-body-secondary mb-0 small">7 Tiêu chí phát triển cá nhân · Tách biệt hoàn toàn với Kỷ luật · Vinh danh định tính không dùng leaderboard điểm số.</p>
+    <h1 class="h3 fw-bold mb-0">Đánh giá và vinh danh</h1>
+    <details class="mt-2 small">
+      <summary>Quy định đánh giá</summary>
+      <p class="mt-2 mb-0">Đánh giá theo 7 tiêu chí, độc lập với kỷ luật. CLB xét vinh danh mà không xếp hạng theo điểm.</p>
+    </details>
   </div>
   <a href="{% url 'evaluations:analytics' %}" class="btn btn-outline-primary btn-sm">{% nhip_icon "chart" "md" "me-1" %}Trung tâm Phân tích &amp; Báo cáo</a>
 </div>
@@ -18,7 +20,7 @@
 
 <!-- Phiếu đánh giá của cá nhân -->
 <div class="kmg-card p-4 mb-4">
-  <h2 class="h5 fw-bold mb-3">{% kmg_icon "user" "sm" "me-2" %}Phiếu Đánh giá Cá nhân của Bạn</h2>
+  <h2 class="h5 fw-bold mb-3">Phiếu Đánh giá Cá nhân của Bạn</h2>
   <div class="row g-3">
     {% for ev in my_evaluations %}
       <div class="col-md-6">
@@ -32,7 +34,7 @@
             <div class="small text-body-secondary mb-2">Chốt ngày: {{ ev.finalized_at|date:"d/m/Y H:i" }} bởi {{ ev.finalized_by.public_name }}</div>
             {% if ev.strengths %}<div class="small text-muted mb-1"><strong>Điểm mạnh:</strong> {{ ev.strengths|truncatechars:80 }}</div>{% endif %}
           </div>
-          <a href="{% url 'evaluations:detail' ev.pk %}" class="btn btn-sm btn-outline-primary mt-2">Xem chi tiết &amp; Phản hồi hai chiều</a>
+          <a href="{% url 'evaluations:detail' ev.pk %}" class="btn btn-sm btn-outline-primary mt-2">{% nhip_icon "chat" "sm" %} Xem chi tiết &amp; Phản hồi hai chiều</a>
         </div>
       </div>
     {% empty %}
@@ -45,7 +47,7 @@
 <!-- Khu vực Cán bộ Ban: Lập nháp & Chốt đánh giá trong phạm vi Ban -->
 <div class="kmg-card p-4 mb-4">
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
-    <h2 class="h5 fw-bold mb-0">{% kmg_icon "clipboard-list" "sm" "me-2" %}Đánh giá Thành viên trong Ban bạn Quản lý</h2>
+    <h2 class="h5 fw-bold mb-0">Đánh giá Thành viên trong Ban bạn Quản lý</h2>
     <span class="badge text-bg-primary">Kỳ hiện tại: {{ current_cycle.code }}</span>
   </div>
   <p class="small text-body-secondary mb-3">Thành viên sinh hoạt ở nhiều Ban sẽ được đánh giá độc lập theo từng Ban. Bạn chỉ soạn và chốt phiếu trong phạm vi Ban mình phụ trách.</p>
@@ -71,7 +73,7 @@
           <td class="small">{{ ev.department.name }}</td>
           <td>{% if ev.status == 'CONFIRMED' %}<span class="badge text-bg-success">Đã chốt</span>{% else %}<span class="badge text-bg-warning">Bản nháp</span>{% endif %}</td>
           <td class="small">{{ ev.get_overall_rating_display|default:"Chưa có" }}</td>
-          <td><a href="{% url 'evaluations:detail' ev.pk %}" class="btn btn-sm btn-primary py-0">Mở phiếu</a></td>
+          <td><a href="{% url 'evaluations:detail' ev.pk %}" class="btn btn-sm btn-primary py-0">{% nhip_icon "file" "sm" %} Mở phiếu</a></td>
         </tr>
         {% empty %}
         <tr><td colspan="5" class="text-center small text-body-secondary py-3">Chưa có phiếu đánh giá nào được lập trong kỳ này.</td></tr>
@@ -85,7 +87,7 @@
 <!-- Vinh danh thành viên (Tách biệt khỏi điểm số) -->
 <div class="kmg-card p-4">
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
-    <h2 class="h5 fw-bold mb-0">{% nhip_icon "award" "md" "me-2" %}Bảng Vinh danh Thành viên Tiêu biểu</h2>
+    <h2 class="h5 fw-bold mb-0">Bảng Vinh danh Thành viên Tiêu biểu</h2>
     {% if not is_advisor %}
     <button class="btn btn-sm btn-outline-warning" data-bs-toggle="collapse" data-bs-target="#nominateBox">{% nhip_icon "star" "md" "me-1" %}Đề cử Vinh danh</button>
     {% endif %}
@@ -121,7 +123,7 @@
         <div class="col-md-6"><input name="title" class="form-control form-control-sm" placeholder="Danh hiệu vinh danh" required></div>
         <div class="col-md-4 d-flex align-items-center"><div class="form-check"><input type="checkbox" name="is_public" value="1" class="form-check-input" id="chkPub"><label class="form-check-label small" for="chkPub">Xuất hiện Trang chủ</label></div></div>
         <div class="col-12"><textarea name="citation" rows="2" class="form-control form-control-sm" placeholder="Lời vinh danh định tính ghi nhận đóng góp..." required></textarea></div>
-        <div class="col-12"><button class="btn btn-sm btn-warning fw-semibold text-dark">Gửi đề cử</button></div>
+        <div class="col-12"><button class="btn btn-sm btn-warning fw-semibold text-dark">{% nhip_icon "award" "sm" %} Gửi đề cử</button></div>
       </form>
     </div>
   </div>
@@ -144,8 +146,8 @@
             {% csrf_token %}
             <input type="hidden" name="action" value="verify_recognition">
             <input type="hidden" name="recognition_id" value="{{ r.id }}">
-            <button name="decision" value="approve" class="btn btn-sm btn-success py-0">Xác nhận</button>
-            <button name="decision" value="reject" class="btn btn-sm btn-outline-danger py-0">Từ chối</button>
+            <button name="decision" value="approve" class="btn btn-sm btn-success py-0">{% nhip_icon "check" "sm" %} Xác nhận</button>
+            <button name="decision" value="reject" class="btn btn-sm btn-outline-danger py-0">{% nhip_icon "reject" "sm" %} Từ chối</button>
           </form>
           {% endif %}
         </div>

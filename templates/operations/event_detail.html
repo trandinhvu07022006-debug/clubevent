@@ -12,12 +12,12 @@
         <span class="badge text-bg-light border">{{ club_event.get_event_scope_display }}</span>
         <span class="badge text-bg-primary">{{ club_event.get_approval_status_display }}</span>
         <span class="badge text-bg-light border">Hiển thị: {{ club_event.event.get_visibility_display }}</span>
-        {% if club_event.policy_version %}<span class="badge kmg-badge-gold">Chính sách RSVP v{{ club_event.policy_version.version_number }}</span>{% endif %}
+        {% if club_event.policy_version %}<span class="badge kmg-badge-gold">Quy định xác nhận v{{ club_event.policy_version.version_number }}</span>{% endif %}
       </div>
       <h1 class="h4 fw-bold mb-1">{{ club_event.event.name }}</h1>
       <div class="small text-body-secondary">
         {% kmg_icon "map-pin" "sm" %} {{ club_event.event.location }} · {% kmg_icon "clock" "sm" %} {{ club_event.event.starts_at|date:"H:i d/m/Y" }}
-        {% if club_event.rsvp_freeze_at %} · {% kmg_icon "lock" "sm" %} Chốt RSVP: {{ club_event.rsvp_freeze_at|date:"H:i d/m/Y" }}{% endif %}
+        {% if club_event.rsvp_freeze_at %} · {% kmg_icon "lock" "sm" %} Hạn xác nhận: {{ club_event.rsvp_freeze_at|date:"H:i d/m/Y" }}{% endif %}
       </div>
       {% if club_event.proposal_note %}<p class="small mt-2 mb-0" style="white-space:pre-line;">{{ club_event.proposal_note }}</p>{% endif %}
       {% if club_event.review_note %}<p class="small mt-2 mb-0 text-body-secondary"><strong>Ý kiến phê duyệt:</strong> {{ club_event.review_note }}</p>{% endif %}
@@ -30,13 +30,13 @@
 
   <div class="d-flex flex-wrap gap-2 mt-3">
     {% if can_manage_lead and club_event.approval_status == 'DRAFT' or can_manage_lead and club_event.approval_status == 'REJECTED' %}
-      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="submit_proposal"><button class="btn btn-sm btn-outline-primary">Gửi duyệt</button></form>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="submit_proposal"><button class="btn btn-sm btn-outline-primary">{% nhip_icon "send" "sm" %} Gửi duyệt</button></form>
     {% endif %}
     {% if can_approve_this and club_event.approval_status == 'APPROVED' %}
-      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="publish_event"><button class="btn btn-sm btn-success">Ban hành &amp; mở RSVP</button></form>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="publish_event"><button class="btn btn-sm btn-success">{% nhip_icon "megaphone" "sm" %} Ban hành và mở xác nhận</button></form>
     {% endif %}
     {% if can_manage_rsvp and club_event.approval_status == 'PUBLISHED' and not club_event.rsvp_frozen_at %}
-      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="freeze_rsvp"><button class="btn btn-sm btn-outline-warning">Khoá sổ RSVP ngay</button></form>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="freeze_rsvp"><button class="btn btn-sm btn-outline-warning">{% nhip_icon "lock" "sm" %} Chốt danh sách ngay</button></form>
     {% endif %}
   </div>
 
@@ -47,8 +47,8 @@
     <div class="col-md-6"><input type="text" name="review_note" class="form-control form-control-sm" placeholder="Ý kiến phê duyệt"></div>
     <div class="col-md-2 form-check small pt-1 ms-2"><input class="form-check-input" type="checkbox" name="auto_publish" value="1" id="autoPub"><label class="form-check-label" for="autoPub">Ban hành luôn</label></div>
     <div class="col-md-3 d-flex gap-2">
-      <button name="decision" value="approve" class="btn btn-sm btn-success">Phê duyệt</button>
-      <button name="decision" value="reject" class="btn btn-sm btn-outline-danger">Từ chối</button>
+      <button name="decision" value="approve" class="btn btn-sm btn-success">{% nhip_icon "approve" "sm" %} Phê duyệt</button>
+      <button name="decision" value="reject" class="btn btn-sm btn-outline-danger">{% nhip_icon "reject" "sm" %} Từ chối</button>
     </div>
   </form>
   {% elif club_event.approval_status == 'SUBMITTED' and club_event.event_scope != 'DEPT_INTERNAL' %}
@@ -60,24 +60,24 @@
   <div class="col-lg-4">
     {% if my_attendance or is_active_member and club_event.approval_status == 'PUBLISHED' %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-2">{% kmg_icon "calendar" "sm" "me-2" %}Phản hồi của tôi</h2>
+      <h2 class="h6 fw-bold mb-2">Phản hồi của tôi</h2>
       {% if my_attendance %}<p class="small mb-2">Trạng thái: <strong>{{ my_attendance.get_rsvp_status_display }}</strong>{% if my_attendance.decline_reason %}<br><span class="text-body-secondary">Lý do: {{ my_attendance.decline_reason }}</span>{% endif %}</p>{% endif %}
       {% if club_event.is_rsvp_frozen %}
-        <div class="alert alert-secondary small mb-0">Đã chốt danh sách RSVP, không thể tự thay đổi.</div>
+        <div class="alert alert-secondary small mb-0">Đã chốt danh sách tham gia, không thể tự thay đổi.</div>
       {% elif is_active_member and club_event.approval_status == 'PUBLISHED' %}
       <form method="post" class="vstack gap-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="respond_rsvp">
         <button name="rsvp_choice" value="attending" class="btn btn-sm btn-success">{% kmg_icon "check-circle" "sm" "me-1" %}Tôi sẽ tham gia</button>
         <input type="text" name="decline_reason" class="form-control form-control-sm" placeholder="Lý do xin vắng (bắt buộc nếu vắng)">
-        <button name="rsvp_choice" value="decline" class="btn btn-sm btn-outline-danger">Xin vắng có lý do</button>
+        <button name="rsvp_choice" value="decline" class="btn btn-sm btn-outline-danger">{% nhip_icon "calendar" "sm" %} Xin vắng có lý do</button>
       </form>
       {% endif %}
     </div>
     {% endif %}
 
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3">Tổng hợp RSVP</h2>
+      <h2 class="h6 fw-bold mb-3">Tổng hợp phản hồi</h2>
       <ul class="list-unstyled small mb-0">
         <li>Tổng: <strong>{{ rsvp_summary.total }}</strong></li>
         <li>Tham gia / Mặc định tham gia: <strong class="text-success">{{ rsvp_summary.confirmed }}</strong></li>
@@ -99,10 +99,10 @@
   <div class="col-lg-8">
     {% if can_manage_rsvp %}
     <div class="kmg-card p-4">
-      <h2 class="h6 fw-bold mb-3">{% kmg_icon "user" "sm" "me-2" %}Danh sách RSVP &amp; Điểm danh ({{ attendances|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">Phản hồi và điểm danh ({{ attendances|length }})</h2>
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
-          <thead><tr><th>Thành viên</th><th>RSVP</th><th>Xét lý do vắng</th><th>Điểm danh</th></tr></thead>
+          <thead><tr><th>Thành viên</th><th>Phản hồi</th><th>Xét lý do vắng</th><th>Điểm danh</th></tr></thead>
           <tbody>
             {% for a in attendances %}
             <tr>
@@ -114,14 +114,14 @@
                   {% csrf_token %}
                   <input type="hidden" name="action" value="review_exemption">
                   <input type="hidden" name="attendance_id" value="{{ a.id }}">
-                  <button name="decision" value="exempt" class="btn btn-sm btn-outline-success">Có phép</button>
-                  <button name="decision" value="unexcused" class="btn btn-sm btn-outline-danger">Không phép</button>
+                  <button name="decision" value="exempt" class="btn btn-sm btn-outline-success">{% nhip_icon "approve" "sm" %} Có phép</button>
+                  <button name="decision" value="unexcused" class="btn btn-sm btn-outline-danger">{% nhip_icon "reject" "sm" %} Không phép</button>
                 </form>
                 {% else %}<span class="small text-body-secondary">Chưa có</span>{% endif %}
               </td>
               <td>
                 {% if a.rsvp_status == 'EXEMPT_SUSPENDED' %}
-                  <span class="small text-body-secondary">Miễn trừ (CF-02)</span>
+                  <span class="small text-body-secondary">Miễn điểm danh</span>
                 {% else %}
                 <form method="post" class="d-flex gap-1">
                   {% csrf_token %}
@@ -130,13 +130,13 @@
                   <select name="checkin_status" class="form-select form-select-sm" style="max-width:150px;">
                     {% for code, label in checkin_choices %}<option value="{{ code }}" {% if code == a.checkin_status %}selected{% endif %}>{{ label }}</option>{% endfor %}
                   </select>
-                  <button class="btn btn-sm btn-outline-primary">Lưu</button>
+                  <button class="btn btn-sm btn-outline-primary">{% nhip_icon "save" "sm" %} Lưu</button>
                 </form>
                 {% endif %}
               </td>
             </tr>
             {% empty %}
-            <tr><td colspan="4" class="text-center small text-body-secondary py-3">Danh sách RSVP sẽ được khởi tạo khi sự kiện được ban hành.</td></tr>
+            <tr><td colspan="4" class="text-center small text-body-secondary py-3">Danh sách tham gia sẽ được khởi tạo khi sự kiện được ban hành.</td></tr>
             {% endfor %}
           </tbody>
         </table>

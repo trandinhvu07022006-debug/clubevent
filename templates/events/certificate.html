@@ -1,5 +1,5 @@
 {% load static ui %}<!doctype html>
-<html lang="vi">
+<html lang="vi" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -62,13 +62,16 @@
   </style>
   <link rel="stylesheet" href="{% static 'css/components/icons.css' %}">
   <link rel="stylesheet" href="{% static 'css/nhip.css' %}">
+  <link rel="stylesheet" href="{% static 'css/kmg-stage.css' %}">
+  <link rel="stylesheet" href="{% static 'css/kmg-lights.css' %}">
+  <link rel="stylesheet" href="{% static 'css/kmg-quiet.css' %}">
 </head>
-<body>
+<body class="stage-print-preview">
   <div class="actions">
-    <a href="{% url 'events:detail' event.pk %}">Quay lại sự kiện</a>
+    <a href="{% url 'events:detail' event.pk %}">{% nhip_icon "arrow-left" "md" %} Quay lại sự kiện</a>
     <button type="button" onclick="window.print()">{% nhip_icon "pdf" "md" %} In / Lưu PDF</button>
   </div>
-  <p class="screen-hint">Mẹo: khi lưu PDF, chọn khổ A4 ngang và tắt "Đầu trang và chân trang".</p>
+  <p class="screen-hint">Khi lưu PDF, chọn A4 ngang và tắt phần đầu trang, chân trang.</p>
 
   <div class="wrap">
     <div class="sheet">

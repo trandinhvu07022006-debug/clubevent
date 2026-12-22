@@ -37,7 +37,7 @@
 <div class="row g-4">
   <div class="col-lg-7">
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3">{% kmg_icon "users" "sm" "me-2" %}Người thực hiện (trạng thái cá nhân)</h2>
+      <h2 class="h6 fw-bold mb-3">Người thực hiện (trạng thái cá nhân)</h2>
       <ul class="list-group list-group-flush small">
         {% for a in assignees %}
         <li class="list-group-item px-0 d-flex justify-content-between align-items-center bg-transparent {% if not a.is_active %}text-decoration-line-through text-body-secondary{% endif %}">
@@ -49,7 +49,7 @@
     </div>
 
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3">{% kmg_icon "clipboard-list" "sm" "me-2" %}Bài nộp ({{ submissions|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">Bài nộp ({{ submissions|length }})</h2>
       {% for s in submissions %}
       <div class="border rounded-3 p-3 mb-2">
         <div class="d-flex justify-content-between small mb-1">
@@ -68,7 +68,7 @@
     </div>
 
     <div class="kmg-card p-4">
-      <h2 class="h6 fw-bold mb-1">{% nhip_icon "check" "md" "me-2" %}Sổ cái nghiệm thu (bất biến · không sửa/xoá)</h2>
+      <h2 class="h6 fw-bold mb-1">Biên bản nghiệm thu (không thể sửa hoặc xoá)</h2>
       <p class="small text-body-secondary mb-3">Người được giao việc không thể tự nghiệm thu. Thành viên có thể phản hồi nếu không đồng ý.</p>
       {% for r in reviews %}
       <div class="border rounded-3 p-3 mb-2">
@@ -79,13 +79,13 @@
         <div class="small" style="white-space:pre-line;">{{ r.feedback }}</div>
         {% if is_assignee %}
         <details class="mt-2 small">
-          <summary class="text-primary" style="cursor:pointer;">Không đồng ý? Gửi phản hồi / khiếu nại</summary>
+          <summary class="text-primary" style="cursor:pointer;">{% nhip_icon "chat" "sm" %} Không đồng ý? Gửi phản hồi / khiếu nại</summary>
           <form method="post" class="mt-2 d-flex gap-2">
             {% csrf_token %}
             <input type="hidden" name="action" value="appeal_review">
             <input type="hidden" name="review_id" value="{{ r.id }}">
             <input type="text" name="reason" class="form-control form-control-sm" placeholder="Lý do không đồng ý..." required>
-            <button class="btn btn-sm btn-outline-primary flex-shrink-0">Gửi</button>
+            <button class="btn btn-sm btn-outline-primary flex-shrink-0">{% nhip_icon "send" "sm" %} Gửi</button>
           </form>
         </details>
         {% endif %}
@@ -99,7 +99,7 @@
   <div class="col-lg-5">
     {% if is_assignee and not task.is_finalized %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3">{% nhip_icon "loading" "md" "me-2" %}Cập nhật tiến độ</h2>
+      <h2 class="h6 fw-bold mb-3">Cập nhật tiến độ</h2>
       <form method="post" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="update_progress">
@@ -110,12 +110,12 @@
           </select>
         </div>
         <div class="col-5"><input type="number" name="progress_percent" min="0" max="100" class="form-control form-control-sm" placeholder="%"></div>
-        <div class="col-12"><button class="btn btn-sm btn-outline-primary w-100">Cập nhật</button></div>
+        <div class="col-12"><button class="btn btn-sm btn-outline-primary w-100">{% nhip_icon "refresh" "sm" %} Cập nhật</button></div>
       </form>
     </div>
 
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3">{% nhip_icon "upload" "md" "me-2" %}Nộp kết quả</h2>
+      <h2 class="h6 fw-bold mb-3">Nộp kết quả</h2>
       <form method="post" enctype="multipart/form-data" class="vstack gap-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="submit_deliverable">
@@ -123,18 +123,18 @@
         <input type="url" name="evidence_url" class="form-control form-control-sm" placeholder="Link sản phẩm / Drive (tuỳ chọn)">
         <input type="file" name="attachment" class="form-control form-control-sm">
         <div class="small text-body-secondary">{% nhip_icon "security" "md" %} Tệp lưu tại kho riêng tư, chỉ người có quyền mới tải được. Vẫn nộp được khi đã quá hạn.</div>
-        <button class="btn btn-sm btn-primary">Nộp kết quả</button>
+        <button class="btn btn-sm btn-primary">{% nhip_icon "upload" "sm" %} Nộp kết quả</button>
       </form>
     </div>
 
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3">{% nhip_icon "clock" "md" "me-2" %}Xin gia hạn</h2>
+      <h2 class="h6 fw-bold mb-3">Xin gia hạn</h2>
       <form method="post" class="vstack gap-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="request_extension">
         <input type="datetime-local" name="requested_deadline" class="form-control form-control-sm" required>
         <input type="text" name="reason" class="form-control form-control-sm" placeholder="Lý do xin gia hạn" required>
-        <button class="btn btn-sm btn-outline-secondary">Gửi yêu cầu</button>
+        <button class="btn btn-sm btn-outline-secondary">{% nhip_icon "send" "sm" %} Gửi yêu cầu</button>
       </form>
     </div>
     {% endif %}
@@ -153,8 +153,8 @@
           <input type="hidden" name="action" value="review_extension">
           <input type="hidden" name="extension_id" value="{{ e.id }}">
           <input type="text" name="review_note" class="form-control form-control-sm" placeholder="Ghi chú">
-          <button name="decision" value="approve" class="btn btn-sm btn-success">Đồng ý</button>
-          <button name="decision" value="reject" class="btn btn-sm btn-outline-danger">Từ chối</button>
+          <button name="decision" value="approve" class="btn btn-sm btn-success">{% nhip_icon "check" "sm" %} Đồng ý</button>
+          <button name="decision" value="reject" class="btn btn-sm btn-outline-danger">{% nhip_icon "reject" "sm" %} Từ chối</button>
         </form>
         {% endif %}
       </div>
@@ -164,7 +164,7 @@
 
     {% if can_review_this_task and not task.is_finalized %}
     <div class="kmg-card p-4 mb-4 border-primary">
-      <h2 class="h6 fw-bold mb-3">{% nhip_icon "check" "md" "me-2" %}Nghiệm thu nhiệm vụ</h2>
+      <h2 class="h6 fw-bold mb-3">Nghiệm thu nhiệm vụ</h2>
       <form method="post" class="vstack gap-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="finalize_review">
@@ -174,7 +174,7 @@
         <label class="small fw-semibold">Điểm chất lượng (1 đến 5)</label>
         <input type="number" name="quality_score" min="1" max="5" value="5" class="form-control form-control-sm">
         <textarea name="feedback" rows="3" class="form-control form-control-sm" placeholder="Nhận xét minh bạch (bắt buộc)" required></textarea>
-        <button class="btn btn-sm btn-primary">Ghi biên bản nghiệm thu</button>
+        <button class="btn btn-sm btn-primary">{% nhip_icon "file" "sm" %} Ghi biên bản nghiệm thu</button>
       </form>
     </div>
     {% elif has_approve_perm and is_assignee %}
@@ -183,7 +183,7 @@
 
     {% if can_reassign and not task.is_finalized %}
     <div class="kmg-card p-4">
-      <h2 class="h6 fw-bold mb-3">{% nhip_icon "history" "md" "me-2" %}Phân công lại nhân sự</h2>
+      <h2 class="h6 fw-bold mb-3">Phân công lại nhân sự</h2>
       <form method="post" class="vstack gap-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="reassign_task">
@@ -193,7 +193,7 @@
           {% endfor %}
         </select>
         <input type="text" name="note" class="form-control form-control-sm" placeholder="Ghi chú bàn giao">
-        <button class="btn btn-sm btn-outline-warning">Phân công lại</button>
+        <button class="btn btn-sm btn-outline-warning">{% nhip_icon "users" "sm" %} Phân công lại</button>
       </form>
     </div>
     {% endif %}

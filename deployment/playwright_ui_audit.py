@@ -71,16 +71,6 @@ def _login_user(page: Page, base_url: str, username: str, password: str) -> None
     )
 
 
-def _set_theme(page: Page, theme: str) -> None:
-    page.evaluate(
-        """(t) => {
-            try { localStorage.setItem("theme", t); } catch (e) {}
-            document.documentElement.setAttribute("data-bs-theme", t);
-        }""",
-        theme,
-    )
-
-
 def _inspect_page(
     context: BrowserContext,
     base_url: str,
@@ -116,7 +106,7 @@ def _inspect_page(
 
     page.add_init_script(f'try {{ localStorage.setItem("theme", "{theme}"); }} catch (e) {{}}')
     resp = page.goto(f"{base_url}{path}", wait_until="load")
-    _set_theme(page, theme)
+    assert page.locator("html").get_attribute("data-bs-theme") == "dark"
     page.wait_for_timeout(120)
 
     metrics = page.evaluate(
@@ -288,14 +278,14 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     tab_links = page_mob.get_by_role("navigation", name="Điều hướng chính").get_by_role("link")
     assert tab_links.count() == 5, "Member primary navigation must contain five links"
     assert page_mob.locator('.app-primary a[aria-current="page"]').inner_text().strip() == "Trang chủ"
-    page_mob.locator('button.app-account').click()
-    page_mob.locator('.app-account-menu .themeToggleBtn').click()
+    page_mob.evaluate("localStorage.setItem('theme','light')")
+    assert not page_mob.locator('.themeToggleBtn').count()
     assert page_mob.locator("html").get_attribute("data-bs-theme") == "dark"
     page_mob.reload(wait_until="domcontentloaded")
     assert page_mob.locator("html").get_attribute("data-bs-theme") == "dark"
     for path in ("/troly/huan-luyen/", "/troly/huan-luyen/music-coach/demo/synthetic/"):
         assert ctx_mob.request.get(f"{base_url}{path}", max_redirects=0).status == 403
-    notes.append("Member mobile drawer, five primary links, theme persistence and research URL denial verified.")
+    notes.append("Member mobile drawer, five primary links, dark mode with a saved light preference and research URL denial verified.")
     page_mob.set_viewport_size({"width": 1366, "height": 900})
     collapse = page_mob.locator("#sidebarCollapseBtn")
     page_mob.locator(".app-menu-group > summary").filter(has_text="Sự kiện và Vé").click()
@@ -303,18 +293,20 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     assert show_link.is_visible()
     collapse.click()
     assert collapse.get_attribute("aria-expanded") == "false"
+    # Wait for the 200 ms rail transition before measuring its settled width.
+    page_mob.wait_for_function("Math.round(document.querySelector('#appSidebar').getBoundingClientRect().width) === 76")
     assert round(page_mob.locator("#appSidebar").bounding_box()["width"]) == 76
     assert page_mob.get_by_role("navigation", name="Menu đầy đủ").get_by_role("link", name="Cộng đồng", exact=True).is_visible()
     assert not show_link.is_visible()
     assert collapse.evaluate("(button) => document.activeElement === button")
     page_mob.mouse.move(700, 450)
-    assert collapse.locator(".rail-rest-icon").is_visible()
-    assert not page_mob.locator("#sidebarSearchBtn").is_visible()
+    assert page_mob.locator(".app-overview-row .app-menu-home").is_visible()
+    assert page_mob.locator("#sidebarSearchBtn").is_visible()
     assert not page_mob.locator("#sidebarSearchPanel").is_visible()
-    assert not collapse.locator(".rail-toggle-icon").is_visible()
+    assert collapse.locator(".rail-toggle-icon").is_visible()
     collapse.hover()
     assert collapse.locator(".rail-toggle-icon").is_visible()
-    assert not collapse.locator(".rail-rest-icon").is_visible()
+    assert not collapse.locator(".rail-rest-icon").count()
     collapse.press("Enter")
     assert page_mob.locator("#sidebarSearchBtn").is_visible()
     assert collapse.get_attribute("aria-expanded") == "true"
@@ -335,9 +327,10 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     for width, height in ((390, 844), (1440, 900)):
         page_mob.set_viewport_size({"width": width, "height": height})
         for theme in ("light", "dark"):
+            page_mob.evaluate("(value) => localStorage.setItem('theme', value)", theme)
             response = page_mob.goto(workspace, wait_until="networkidle")
             assert response and response.status == 200, "Member Workspace did not render"
-            page_mob.evaluate("(theme) => document.documentElement.setAttribute('data-bs-theme', theme)", theme)
+            assert page_mob.locator("html").get_attribute("data-bs-theme") == "dark"
             tasks = page_mob.get_by_role("heading", name="Việc cần làm").bounding_box()
             rsvp = page_mob.get_by_role("heading", name="Sự kiện chờ phản hồi").bounding_box()
             shortcuts = page_mob.locator("#workspace-shortcuts").bounding_box()
@@ -357,7 +350,20 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
         assert navigation.value and navigation.value.status == 200, f"Workspace destination failed: {path}"
     denied = page_mob.goto(f"{base_url}/workspace/quan-tri/", wait_until="networkidle")
     assert denied and denied.status == 403, "Ordinary member reached governance"
-    notes.append("Integrated Workspace passed 390/1440px light/dark ordering, overflow, shortcuts and member denial.")
+    notes.append("Integrated Workspace passed 390/1440px ordering with both saved theme preferences, overflow, shortcuts and member denial.")
+    if __package__:
+        from .playwright_v62 import check_nhip
+    else:
+        from playwright_v62 import check_nhip
+
+    for touch, width in ((False, 1366), (True, 390)):
+        nhip = browser.new_context(viewport={"width": width, "height": 844}, has_touch=touch, is_mobile=touch)
+        try:
+            nhip.add_cookies(ctx_mob.cookies())
+            check_nhip(nhip.new_page(), base_url, touch=touch)
+        finally:
+            nhip.close()
+    notes.append("Nhịp desktop and touch checks passed for vinyl, sidebar, shortcuts, audio, pointer and motion.")
     ctx_mob.close()
 
     ctx_chair = browser.new_context(viewport={"width": 390, "height": 844})

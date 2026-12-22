@@ -1180,10 +1180,23 @@ def send_chat_message(
     plaintext: str = "",
     attachment_file=None,
     reply_to: ChatMessage | None = None,
+    client_nonce=None,
 ) -> ChatMessage:
     if not can_access_conversation(actor, conversation):
         raise PermissionDenied("Bạn không phải thành viên hoạt động của hội thoại này (`INV-05`).")
     _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`), không thể gửi tin nhắn.")
+
+    if client_nonce:
+        # Serialize concurrent retries before storing attachments or notifying peers.
+        if not ConversationMember.objects.select_for_update().filter(
+            conversation=conversation, user=actor, left_at__isnull=True
+        ).first():
+            raise PermissionDenied("Bạn đã rời cuộc trò chuyện.")
+        prior = ChatMessage.objects.filter(
+            conversation=conversation, sender=actor, client_nonce=client_nonce
+        ).first()
+        if prior:
+            return prior
 
     clean_text = (plaintext or "").strip()
     prepared = None
@@ -1204,6 +1217,7 @@ def send_chat_message(
     )
 
     msg = ChatMessage.objects.create(
+        client_nonce=client_nonce,
         conversation=conversation,
         sender=actor,
         reply_to=reply_to,
@@ -1230,6 +1244,8 @@ def send_chat_message(
 
     # WF21: Thông báo ngắn gọn KHÔNG BAO GIỜ kèm nội dung plaintext tin nhắn và KHÔNG ghi AuditLog!
     room_label = conversation.title or conversation.get_conv_type_display()
+    if conversation.conv_type == ConversationType.DIRECT_1ON1:
+        room_label = "cuộc trò chuyện riêng"
     other_members = ConversationMember.objects.select_related("user").filter(
         conversation=conversation,
         left_at__isnull=True,
@@ -1321,6 +1337,7 @@ def list_decrypted_messages(
     after_id: int | None = None,
     search_query: str = "",
     mark_read: bool = True,
+    message_ids: list[int] | None = None,
 ) -> list[dict]:
     """Giải mã tin nhắn AES-256-GCM trong RAM CHỈ khi `can_access_conversation` == True (`INV-05`)."""
     if not can_access_conversation(actor, conversation):
@@ -1336,12 +1353,15 @@ def list_decrypted_messages(
     if after_id is not None:
         qs = qs.filter(id__gt=after_id)
 
+    if message_ids is not None:
+        qs = qs.filter(pk__in=message_ids)
     messages_list = list(qs[:200])
     q_lower = (search_query or "").strip().lower()
     result = []
     max_msg_id = None
     now = timezone.now()
 
+    is_advisor = _is_pure_advisor(actor)
     for msg in messages_list:
         max_msg_id = msg.id
         if msg.is_recalled:
@@ -1381,10 +1401,14 @@ def list_decrypted_messages(
         )
 
         reply_preview = None
-        if msg.reply_to_id:
+        if msg.reply_to_id and msg.reply_to.conversation_id == msg.conversation_id and not msg.is_recalled:
             reply_preview = {
                 "id": msg.reply_to_id,
                 "sender_name": msg.reply_to.sender.public_name,
+                "text": "" if msg.reply_to.is_recalled else decrypt_message_text(
+                    dek=dek, iv_nonce=msg.reply_to.iv_nonce, ciphertext=msg.reply_to.ciphertext,
+                    conversation_id=msg.conversation_id, sender_id=msg.reply_to.sender_id,
+                )[:120],
                 "is_recalled": msg.reply_to.is_recalled,
             }
 
@@ -1402,13 +1426,13 @@ def list_decrypted_messages(
                 "my_reaction": my_rx,
                 "reply_to": reply_preview,
                 "can_recall": (
-                    (not _is_pure_advisor(actor))
+                    (not is_advisor)
                     and msg.sender_id == actor.id
                     and (not msg.is_recalled)
                     and ((now - msg.created_at) <= _RECALL_WINDOW)
                 ),
                 "can_report": (
-                    (not _is_pure_advisor(actor))
+                    (not is_advisor)
                     and msg.sender_id != actor.id
                     and (not msg.is_recalled)
                 ),
@@ -1449,9 +1473,10 @@ def recall_chat_message(actor: User, message: ChatMessage) -> ChatMessage:
     message.iv_nonce = iv_nonce
     message.is_recalled = True
     message.recalled_at = timezone.now()
+    message.edited_at = message.recalled_at
     message.has_attachment = False
     message.save(
-        update_fields=["ciphertext", "iv_nonce", "is_recalled", "recalled_at", "has_attachment"]
+        update_fields=["ciphertext", "iv_nonce", "is_recalled", "recalled_at", "has_attachment", "edited_at"]
     )
     return message
 
@@ -1471,6 +1496,7 @@ def toggle_chat_reaction(
     if message.is_recalled:
         raise GovernanceError("Không thể thả cảm xúc cho tin nhắn đã thu hồi.")
 
+    ChatMessage.objects.filter(pk=message.pk).update(edited_at=timezone.now())
     existing = ChatReaction.objects.filter(message=message, user=actor).first()
     if existing is not None:
         if existing.emoji == emoji:
@@ -1862,7 +1888,7 @@ def send_music_share(
         kind=NotificationKind.MUSIC_SHARE,
         title=f"{actor.public_name} đã gửi tặng bạn một bài hát"[:120],
         message=(
-            f"“{share.title}”" + (f" — {share.personal_message[:100]}" if share.personal_message else "")
+            f"“{share.title}”" + (f" · {share.personal_message[:100]}" if share.personal_message else "")
         )[:255],
         url="/workspace/nhac/",
     )

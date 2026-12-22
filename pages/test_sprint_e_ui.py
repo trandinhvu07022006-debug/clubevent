@@ -83,9 +83,9 @@ class SprintEProductUITests(TestCase):
         self.assertNotIn(reverse("accounts:user_list"), html)
         self.assertNotIn(reverse("aiassist:studio"), html)
 
-        # KMG Soft Icons 1.0 + Light/Dark theme switcher & tokens
+        # Primary navigation and dark theme
         self.assertIn("kmg-icon", html)
-        self.assertIn("themeToggleBtn", html)
+        self.assertNotIn("themeToggleBtn", html)
         self.assertIn("data-bs-theme", html)
         self.assertIn("kmg_editorial.css", html)
         self.assertIn("tokens.css", html)

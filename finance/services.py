@@ -309,7 +309,7 @@ def create_financial_transaction(
 
     AuditLog.write(
         actor,
-        "Lập phiếu tài chính (Maker)",
+        "Lập phiếu tài chính",
         tx.tx_code,
         f"{tx.get_tx_type_display()} · {tx.title} · {tx.amount:,}đ",
     )
@@ -379,9 +379,9 @@ def review_financial_transaction(
 
         AuditLog.write(
             actor,
-            "Duyệt ghi sổ quỹ CLB (Checker)",
+            "Duyệt ghi sổ quỹ CLB",
             locked_tx.tx_code,
-            f"CONFIRMED · {locked_tx.amount:,}đ (Maker: {locked_tx.created_by.username})",
+            f"CONFIRMED · {locked_tx.amount:,}đ (Người lập: {locked_tx.created_by.username})",
         )
         notify_on_commit(
             locked_tx.created_by,
@@ -407,7 +407,7 @@ def review_financial_transaction(
 
         AuditLog.write(
             actor,
-            "Từ chối phiếu tài chính (Checker)",
+            "Từ chối phiếu tài chính",
             locked_tx.tx_code,
             f"REJECTED: {clean_reason}",
         )
@@ -512,7 +512,7 @@ def record_member_contribution(
     bootstrap_finance_categories()
     cat_dues = FundCategory.objects.get(code="THU-QUY")
     clean_period = (period_label or "").strip() or f"{timezone.localdate():%Y}-Q{(timezone.localdate().month - 1)//3 + 1}"
-    clean_title = (title or "").strip() or f"Đóng góp quỹ {clean_period} — {member.public_name}"
+    clean_title = (title or "").strip() or f"Đóng góp quỹ {clean_period} · {member.public_name}"
 
     tx = create_financial_transaction(
         actor,
@@ -699,8 +699,8 @@ def export_ledger_csv(actor: User) -> str:
             "Nội dung",
             "Số tiền ký hiệu (VND)",
             "Trạng thái",
-            "Người lập (Maker)",
-            "Người duyệt (Checker)",
+            "Người lập",
+            "Người duyệt",
             "Phiếu gốc điều chỉnh",
         ]
     )

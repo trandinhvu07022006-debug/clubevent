@@ -19,12 +19,12 @@
       <a class="btn btn-outline-secondary" href="{% url 'aiassist:studio' %}">{% kmg_icon "sliders" "sm" %} AI Studio</a>
     </div>
     <nav class="studio-tabs" aria-label="Công cụ nghiên cứu">
-      <a class="nav-link" {% if section == 'research_demo' %}aria-current="page"{% endif %} href="{% url 'aiassist:research_demo' %}">Tổng quan</a>
-      <a class="nav-link" {% if section == 'research_debug' %}aria-current="page"{% endif %} href="{% url 'aiassist:research_debug' %}">Hình ảnh</a>
-      <a class="nav-link" {% if section == 'research_demo_audio' %}aria-current="page"{% endif %} href="{% url 'aiassist:research_demo_audio' %}">Âm thanh</a>
-      <a class="nav-link" {% if section == 'research_datasets' or dataset %}aria-current="page"{% endif %} href="{% url 'aiassist:research_datasets' %}">Dữ liệu và nhãn</a>
-      <a class="nav-link" {% if section == 'research_experiments' %}aria-current="page"{% endif %} href="{% url 'aiassist:research_experiments' %}">Thực nghiệm</a>
-      <a class="nav-link" {% if section == 'research_synthetic' %}aria-current="page"{% endif %} href="{% url 'aiassist:research_synthetic' %}">Kiểm thử tự động</a>
+      <a class="nav-link" {% if section == 'research_demo' %}aria-current="page"{% endif %} href="{% url 'aiassist:research_demo' %}">{% nhip_icon "home" "sm" %} Tổng quan</a>
+      <a class="nav-link" {% if section == 'research_debug' %}aria-current="page"{% endif %} href="{% url 'aiassist:research_debug' %}">{% nhip_icon "image" "sm" %} Hình ảnh</a>
+      <a class="nav-link" {% if section == 'research_demo_audio' %}aria-current="page"{% endif %} href="{% url 'aiassist:research_demo_audio' %}">{% nhip_icon "volume" "sm" %} Âm thanh</a>
+      <a class="nav-link" {% if section == 'research_datasets' or dataset %}aria-current="page"{% endif %} href="{% url 'aiassist:research_datasets' %}">{% nhip_icon "database" "sm" %} Dữ liệu và nhãn</a>
+      <a class="nav-link" {% if section == 'research_experiments' %}aria-current="page"{% endif %} href="{% url 'aiassist:research_experiments' %}">{% nhip_icon "settings" "sm" %} Thực nghiệm</a>
+      <a class="nav-link" {% if section == 'research_synthetic' %}aria-current="page"{% endif %} href="{% url 'aiassist:research_synthetic' %}">{% nhip_icon "check" "sm" %} Kiểm thử tự động</a>
     </nav>
   </header>
   {% block research_content %}{% endblock %}

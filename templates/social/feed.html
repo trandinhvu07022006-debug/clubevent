@@ -27,16 +27,16 @@
 <!-- Bộ lọc phạm vi -->
 <nav aria-label="Phạm vi bảng tin"><ul class="nav social-scopes">
   <li class="nav-item">
-    <a class="nav-link {% if scope == 'ALL' %}active{% endif %}"{% if scope == 'ALL' %} aria-current="page"{% endif %} href="{% url 'social:feed' %}?scope=ALL">Tất cả bảng tin</a>
+    <a class="nav-link {% if scope == 'ALL' %}active{% endif %}"{% if scope == 'ALL' %} aria-current="page"{% endif %} href="{% url 'social:feed' %}?scope=ALL">{% nhip_icon "grid" "sm" %} Tất cả bảng tin</a>
   </li>
   <li class="nav-item">
-    <a class="nav-link {% if scope == 'CLUB' %}active{% endif %}"{% if scope == 'CLUB' %} aria-current="page"{% endif %} href="{% url 'social:feed' %}?scope=CLUB">Toàn CLB</a>
+    <a class="nav-link {% if scope == 'CLUB' %}active{% endif %}"{% if scope == 'CLUB' %} aria-current="page"{% endif %} href="{% url 'social:feed' %}?scope=CLUB">{% nhip_icon "users" "sm" %} Toàn CLB</a>
   </li>
   <li class="nav-item">
-    <a class="nav-link {% if scope == 'MY_DEPTS' %}active{% endif %}"{% if scope == 'MY_DEPTS' %} aria-current="page"{% endif %} href="{% url 'social:feed' %}?scope=MY_DEPTS">Ban của tôi</a>
+    <a class="nav-link {% if scope == 'MY_DEPTS' %}active{% endif %}"{% if scope == 'MY_DEPTS' %} aria-current="page"{% endif %} href="{% url 'social:feed' %}?scope=MY_DEPTS">{% nhip_icon "users" "sm" %} Ban của tôi</a>
   </li>
   <li class="nav-item">
-    <a class="nav-link {% if scope == 'CUSTOM' %}active{% endif %}"{% if scope == 'CUSTOM' %} aria-current="page"{% endif %} href="{% url 'social:feed' %}?scope=CUSTOM">Nhóm tùy chọn</a>
+    <a class="nav-link {% if scope == 'CUSTOM' %}active{% endif %}"{% if scope == 'CUSTOM' %} aria-current="page"{% endif %} href="{% url 'social:feed' %}?scope=CUSTOM">{% nhip_icon "sliders" "sm" %} Nhóm tùy chọn</a>
   </li>
   <li class="nav-item">
     <a class="nav-link {% if scope == 'PERSONAL' %}active{% endif %}"{% if scope == 'PERSONAL' %} aria-current="page"{% endif %} href="{% url 'social:feed' %}?scope=PERSONAL">{% kmg_icon "lock" "sm" "me-1" %}Nhật ký riêng tư</a>
@@ -95,7 +95,7 @@
         </div>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2">
           <div data-nhip-file>
-            <label for="feed-attachments" class="form-label small mb-1">{% nhip_icon "image" "sm" %} Ảnh và tệp đính kèm</label>
+            <label for="feed-attachments" class="form-label small mb-1"> Ảnh và tệp đính kèm</label>
             <input id="feed-attachments" type="file" name="attachments" class="form-control form-control-sm" multiple accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.mp3,.wav">
             <div class="form-text" style="font-size:0.72rem;">Ảnh/tệp lưu tại kho bảo mật riêng tư, tự động xoá dữ liệu ẩn.</div>
           </div>
@@ -113,7 +113,7 @@
 
     {% if scope == 'MODERATION' %}
       <div class="kmg-card p-4">
-        <h2 class="h5 fw-bold mb-3">{% kmg_icon "shield" "sm" "me-2 text-danger" %}Hàng đợi Kiểm duyệt Theo Phạm vi</h2>
+        <h2 class="h5 fw-bold mb-3">Hàng đợi Kiểm duyệt Theo Phạm vi</h2>
         <p class="small text-body-secondary mb-3">
           Bạn chỉ nhìn thấy báo cáo của các phạm vi mình được phân quyền kiểm duyệt. Bài viết riêng tư hoặc của Ban khác tuyệt đối không xuất hiện.
         </p>
@@ -144,7 +144,7 @@
                 <input type="text" name="note" class="form-control form-control-sm" placeholder="Kết luận kiểm duyệt...">
               </div>
               <div class="col-md-3">
-                <button type="submit" class="btn btn-sm btn-danger w-100">Xử lý báo cáo</button>
+                <button type="submit" class="btn btn-sm btn-danger w-100">{% nhip_icon "security" "sm" %} Xử lý báo cáo</button>
               </div>
             </form>
           </div>
@@ -180,7 +180,7 @@
     </details>
     {% if postable_depts %}
     <section class="social-resources">
-      <h2 class="h6 fw-bold mb-2">{% kmg_icon "layers" "sm" "me-1" %}Lọc nhanh theo Ban của bạn</h2>
+      <h2 class="h6 fw-bold mb-2">Lọc nhanh theo Ban của bạn</h2>
       <div class="d-flex flex-column gap-1">
         {% for d in postable_depts %}
           <a href="{% url 'social:feed' %}?scope=DEPARTMENT&dept={{ d.slug }}" class="btn btn-sm {% if selected_dept and selected_dept.id == d.id %}btn-primary{% else %}btn-outline-secondary{% endif %} text-start">

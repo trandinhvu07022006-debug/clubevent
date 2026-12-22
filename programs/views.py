@@ -254,7 +254,7 @@ def document_detail(request, pk: int):
                     expires_at=expires,
                     request=request,
                 )
-                messages.success(request, "Đã cập nhật danh sách phân quyền ACL.")
+                messages.success(request, "Đã cập nhật quyền truy cập tài liệu.")
                 return redirect("programs:document_detail", pk=doc.pk)
             except GovernanceError as exc:
                 messages.error(request, str(exc))
@@ -267,7 +267,7 @@ def document_detail(request, pk: int):
                     reason=request.POST.get("reason", "Thu hồi quyền từ trang chi tiết"),
                     request=request,
                 )
-                messages.success(request, "Đã thu hồi mục phân quyền ACL.")
+                messages.success(request, "Đã thu hồi quyền truy cập tài liệu.")
                 return redirect("programs:document_detail", pk=doc.pk)
             except GovernanceError as exc:
                 messages.error(request, str(exc))
@@ -297,7 +297,7 @@ def document_detail(request, pk: int):
                 },
                 status=403,
             )
-        raise PermissionDenied("Bạn không có quyền truy cập tài liệu mật này (Skill không tự cấp quyền ACL).")
+        raise PermissionDenied("Bạn không có quyền xem tài liệu mật này. Kỹ năng phù hợp không tự cấp quyền truy cập.")
 
     record_document_access(
         document=doc,

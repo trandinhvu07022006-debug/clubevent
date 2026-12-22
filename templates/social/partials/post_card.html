@@ -180,7 +180,7 @@
         </div>
       </div>
       <textarea name="content" class="form-control form-control-sm mb-2" rows="2" placeholder="Lời dẫn chia sẻ..."></textarea>
-      <button type="submit" class="btn btn-sm btn-primary">Xác nhận Chia sẻ</button>
+      <button type="submit" class="btn btn-sm btn-primary">{% nhip_icon "share" "sm" %} Xác nhận Chia sẻ</button>
     </form>
   </div>
   {% endif %}
@@ -194,7 +194,7 @@
       <label class="form-label small fw-bold">Lý do báo cáo vi phạm (định tuyến đúng phạm vi)</label>
       <div class="input-group input-group-sm">
         <input type="text" name="reason" class="form-control" placeholder="Mô tả nội dung không phù hợp..." required>
-        <button type="submit" class="btn btn-warning">Gửi báo cáo</button>
+        <button type="submit" class="btn btn-warning">{% nhip_icon "send" "sm" %} Gửi báo cáo</button>
       </div>
     </form>
   </div>
@@ -206,7 +206,7 @@
       {% csrf_token %}
       <input type="hidden" name="action" value="moderate_post">
       <input type="hidden" name="post_id" value="{{ item.id }}">
-      <div class="small fw-bold mb-2">Kiểm duyệt bài viết (Ghi sổ cái bất biến)</div>
+      <div class="small fw-bold mb-2">Kiểm duyệt bài viết (có ghi nhật ký)</div>
       <div class="row g-2">
         <div class="col-md-4">
           <select name="mod_action" class="form-select form-select-sm">
@@ -219,7 +219,7 @@
           <input type="text" name="note" class="form-control form-control-sm" placeholder="Lý do / Ghi chú kiểm duyệt...">
         </div>
         <div class="col-md-2">
-          <button type="submit" class="btn btn-sm btn-danger w-100">Áp dụng</button>
+          <button type="submit" class="btn btn-sm btn-danger w-100">{% nhip_icon "check" "sm" %} Áp dụng</button>
         </div>
       </div>
     </form>
@@ -238,7 +238,7 @@
             <input type="hidden" name="action" value="react_comment">
             <input type="hidden" name="comment_id" value="{{ c.id }}">
             <input type="hidden" name="reaction_type" value="LIKE">
-            <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size:0.75rem;">
+            <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size:0.75rem;">{% nhip_icon "heart" "sm" %}
               Thích {% if c.reaction_counts.LIKE %}({{ c.reaction_counts.LIKE }}){% endif %}
             </button>
           </form>
@@ -252,14 +252,14 @@
         {% endfor %}
         {% if item.can_interact %}
         <details class="mt-1">
-          <summary class="text-primary" style="cursor:pointer;font-size:0.75rem;">Trả lời</summary>
+          <summary class="text-primary" style="cursor:pointer;font-size:0.75rem;">{% nhip_icon "chat" "sm" %} Trả lời</summary>
           <form method="post" action="{{ form_action|default:'' }}" class="input-group input-group-sm mt-1">
             {% csrf_token %}
             <input type="hidden" name="action" value="add_comment">
             <input type="hidden" name="post_id" value="{{ item.id }}">
             <input type="hidden" name="parent_id" value="{{ c.id }}">
             <input type="text" name="content" class="form-control" placeholder="Phản hồi (@username để nhắc)..." required>
-            <button type="submit" class="btn btn-outline-primary">Gửi</button>
+            <button type="submit" class="btn btn-outline-primary">{% nhip_icon "send" "sm" %} Gửi</button>
           </form>
         </details>
         {% endif %}
@@ -272,7 +272,7 @@
         <input type="hidden" name="action" value="add_comment">
         <input type="hidden" name="post_id" value="{{ item.id }}">
         <input type="text" name="content" class="form-control" placeholder="Viết bình luận (hỗ trợ @username)..." required>
-        <button type="submit" class="btn btn-outline-primary">Bình luận</button>
+        <button type="submit" class="btn btn-outline-primary">{% nhip_icon "chat" "sm" %} Bình luận</button>
       </form>
     {% endif %}
   </div>

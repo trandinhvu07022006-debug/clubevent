@@ -64,8 +64,8 @@ DEFAULT_KNOWLEDGE = [
         "category": KnowledgeCategory.FINANCE,
         "keywords": "so quy, ngan sach, duyet chi, maker checker, tai chinh, hoa don",
         "content": (
-            "Mọi khoản thu chi trong KMG Workspace đi qua sổ cái bất biến và quy trình duyệt chi "
-            "hai cấp Maker-Checker. Chứng từ hóa đơn được lưu trong kho mật riêng tư có kiểm tra quyền."
+            "Các khoản thu chi được ghi vào sổ quỹ. Giao dịch cần được duyệt qua "
+            "hai cấp độc lập. Chỉ người có quyền mới xem được chứng từ."
         ),
         "priority": 6,
     },
@@ -131,7 +131,7 @@ DEFAULT_PROFILES = [
         "few_shot_examples": [
             {
                 "input": "Đêm nhạc Acoustic Dưới Ánh Đèn",
-                "output": "🎸 ĐÊM NHẠC ACOUSTIC: DƯỚI ÁNH ĐÈN 🎶 — Gác lại deadline, cùng KMG hòa mình vào những giai điệu mộc mạc và ấm áp nhất học kỳ này! 🎟 Đặt vé ngay trên hệ thống!",
+                "output": "Đêm nhạc acoustic Dưới ánh đèn. Hẹn bạn cùng KMG nghe những bản nhạc mộc mạc sau giờ học. Đặt vé tại trang Sự kiện.",
             }
         ],
     },
@@ -175,7 +175,7 @@ DEFAULT_PROFILES = [
         "few_shot_examples": [
             {
                 "input": "Hoàn thành task 72%, chuyên cần sự kiện 68%",
-                "output": "Tiến độ công việc đạt mức trung bình khá nhưng tỷ lệ chuyên cần sự kiện cần cải thiện thông qua cơ chế nhắc RSVP trước 24h.",
+                "output": "Công việc đang theo kịp tiến độ. Hãy nhắc thành viên xác nhận tham gia trước sự kiện 24 giờ.",
             }
         ],
     },

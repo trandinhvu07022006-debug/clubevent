@@ -86,7 +86,7 @@ def mask_destination(channel: str, destination: str) -> str:
     """Che bớt Email hoặc SĐT khi hiển thị trên màn hình xác minh OTP."""
     dest = (destination or "").strip()
     if not dest:
-        return "—"
+        return "Chưa có"
     if channel == OtpChannel.EMAIL and "@" in dest:
         local, domain = dest.split("@", 1)
         head = local[:2] if len(local) >= 2 else local[:1]

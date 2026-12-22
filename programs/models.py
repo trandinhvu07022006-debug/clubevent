@@ -32,7 +32,7 @@ class DocumentClassification(models.TextChoices):
     PUBLIC = "PUBLIC", "Công khai nội bộ CLB"
     CLUB_INTERNAL = "CLUB_INTERNAL", "Nội bộ Toàn CLB"
     DEPT_INTERNAL = "DEPT_INTERNAL", "Nội bộ Ban"
-    RESTRICTED = "RESTRICTED", "Tài liệu mật theo danh sách ACL"
+    RESTRICTED = "RESTRICTED", "Tài liệu mật theo danh sách cấp quyền"
     HIGHLY_RESTRICTED = "HIGHLY_RESTRICTED", "Tuyệt mật (Trưởng ban / Đích danh)"
 
 
@@ -48,16 +48,16 @@ class AclSubjectType(models.TextChoices):
 class AclPermissionLevel(models.TextChoices):
     VIEW = "VIEW", "Chỉ xem thông tin"
     DOWNLOAD = "DOWNLOAD", "Xem & tải tệp"
-    MANAGE = "MANAGE", "Quản lý phiên bản & ACL"
+    MANAGE = "MANAGE", "Quản lý phiên bản và quyền truy cập"
 
 
 class DocumentAccessAction(models.TextChoices):
     VIEW = "VIEW", "Xem chi tiết tài liệu"
     DOWNLOAD = "DOWNLOAD", "Tải tệp tài liệu"
     DENIED_ATTEMPT = "DENIED_ATTEMPT", "Truy cập bị từ chối (403)"
-    BREAK_GLASS = "BREAK_GLASS", "Truy cập khẩn cấp Break-Glass (Chủ nhiệm)"
-    ACL_GRANT = "ACL_GRANT", "Cấp quyền truy cập ACL"
-    ACL_REVOKE = "ACL_REVOKE", "Thu hồi quyền ACL"
+    BREAK_GLASS = "BREAK_GLASS", "Truy cập khẩn cấp (Chủ nhiệm)"
+    ACL_GRANT = "ACL_GRANT", "Cấp quyền truy cập"
+    ACL_REVOKE = "ACL_REVOKE", "Thu hồi quyền truy cập"
     VERSION_UPLOAD = "VERSION_UPLOAD", "Tải lên phiên bản tài liệu"
 
 
@@ -123,7 +123,7 @@ class ConfidentialDocument(models.Model):
         Skill,
         blank=True,
         related_name="recommended_documents",
-        verbose_name="Kỹ năng gợi ý (chỉ dùng lọc UX, KHÔNG cấp quyền INV-01)",
+        verbose_name="Kỹ năng gợi ý (chỉ dùng để lọc, không cấp quyền)",
     )
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -273,7 +273,7 @@ class DocumentACLEntry(models.Model):
         default=AclPermissionLevel.DOWNLOAD,
     )
     is_break_glass = models.BooleanField(
-        "Cấp quyền khẩn cấp Break-Glass", default=False
+        "Cấp quyền khẩn cấp", default=False
     )
     bound_dept_membership = models.ForeignKey(
         DepartmentMembership,
@@ -281,7 +281,7 @@ class DocumentACLEntry(models.Model):
         null=True,
         blank=True,
         related_name="bound_document_acls",
-        verbose_name="Gắn tư cách Ban (PA-02)",
+        verbose_name="Tư cách thành viên Ban",
     )
     bound_appointment = models.ForeignKey(
         Appointment,
@@ -289,7 +289,7 @@ class DocumentACLEntry(models.Model):
         null=True,
         blank=True,
         related_name="bound_document_acls",
-        verbose_name="Gắn quyết định bổ nhiệm (PA-02)",
+        verbose_name="Quyết định bổ nhiệm",
     )
     reason = models.CharField("Lý do cấp quyền", max_length=255, blank=True)
     expires_at = models.DateTimeField("Hết hạn lúc", null=True, blank=True)
@@ -314,8 +314,8 @@ class DocumentACLEntry(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Mục Phân quyền Tài liệu (ACL)"
-        verbose_name_plural = "Danh sách Phân quyền Tài liệu (ACL)"
+        verbose_name = "Mục Phân quyền Tài liệu"
+        verbose_name_plural = "Danh sách Phân quyền Tài liệu"
         ordering = ["-is_active", "-created_at"]
 
     @property
@@ -334,7 +334,7 @@ class DocumentACLEntry(models.Model):
         return True
 
     def __str__(self):
-        return f"ACL {self.document.code} [{self.subject_type}] -> {self.permission_level}"
+        return f"{self.document.code} ({self.get_subject_type_display()}) • {self.get_permission_level_display()}"
 
 
 class DocumentAccessLog(models.Model):

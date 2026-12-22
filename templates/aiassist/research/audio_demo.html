@@ -1,4 +1,5 @@
 {% extends "aiassist/research/base.html" %}
+{% load ui %}
 {% load static %}
 {% block research_content %}
 <section id="audio-demo" class="research-demo" aria-labelledby="audio-title">
@@ -10,8 +11,8 @@
         <label for="audio-wav" class="form-label">Mở WAV PCM</label>
         <input type="file" class="form-control" id="audio-wav" disabled accept=".wav,audio/wav,audio/x-wav">
       </div>
-      <button type="button" class="btn btn-outline-primary" id="audio-sine" disabled>Thử La 440 Hz tổng hợp</button>
-      {% if synthetic_sample %}<button type="button" class="btn btn-outline-primary" id="audio-fixture" disabled data-url="{{ synthetic_sample.url }}" data-sample="{{ synthetic_sample.key }}">Phân tích mẫu {{ synthetic_sample.key }}</button>{% endif %}
+      <button type="button" class="btn btn-outline-primary" id="audio-sine" disabled>{% nhip_icon "volume" "sm" %} Thử La 440 Hz tổng hợp</button>
+      {% if synthetic_sample %}<button type="button" class="btn btn-outline-primary" id="audio-fixture" disabled data-url="{{ synthetic_sample.url }}" data-sample="{{ synthetic_sample.key }}">{% nhip_icon "chart" "sm" %} Phân tích mẫu {{ synthetic_sample.key }}</button>{% endif %}
     </div>
     <p class="small mt-2 mb-0 text-body-secondary">Mono hoặc stereo, 8 đến 96 kHz, tối đa 20 giây và 8 MiB.</p>
   </div>
@@ -39,8 +40,8 @@
     </div>
   </div>
   <details class="demo-panel mt-3">
-    <summary class="fw-semibold">Tại sao đỉnh FFT có thể khác tần số YIN?</summary>
-    <p class="mt-2 mb-0">FFT cho biết tần số nào có năng lượng lớn. Một họa âm có thể mạnh hơn tần số cơ bản. YIN tìm chu kỳ lặp trong miền thời gian. Kết quả của prototype có thể lệch quãng tám khi họa âm mạnh hoặc khi nhiều nốt vang cùng lúc.</p>
+    <summary class="fw-semibold">{% nhip_icon "help" "sm" %} Tại sao đỉnh FFT có thể khác tần số YIN?</summary>
+    <p class="mt-2 mb-0">FFT cho biết tần số nào có năng lượng lớn. Một họa âm có thể mạnh hơn tần số cơ bản. YIN tìm chu kỳ lặp trong miền thời gian. Kết quả đo có thể lệch quãng tám khi họa âm mạnh hoặc khi nhiều nốt vang cùng lúc.</p>
   </details>
 </section>
 {% endblock %}

@@ -140,13 +140,13 @@ def _sql(kit, output, backend, mysqld_path, *, full_suite=False):
 def _markdown(report):
     d = report["dataset"]
     lines = ["# KMG Synthetic Evaluation", "", f"Run `{report['run_id']}` · Git `{report['git']['commit']}`.",
-             "", "**Dữ liệu tổng hợp — phục vụ kiểm thử thuật toán, không đại diện cho độ chính xác trên guitar thật.**",
+             "", "**Dữ liệu tổng hợp phục vụ kiểm thử thuật toán, không đại diện cho độ chính xác trên guitar thật.**",
              "", f"{d['code']} {d['version']} · {d['images']} PNG, {d['wav']} WAV.", "",
              f"Manifest SHA-256 `{d['manifest_sha256']}`.", "",
              "| Hạng mục | Trạng thái | PASS | FAIL | BLOCKED | NOT RUN |", "|---|---|---:|---:|---:|---:|"]
     for name, stage in [*report["geometry"]["methods"].items(), ("Audio", report["audio"]), *report["sql"].items()]:
         counts = stage.get("counts")
-        totals = [str(counts.get(grade, 0)) if counts else "—" for grade in GRADES]
+        totals = [str(counts.get(grade, 0)) if counts else "N/A" for grade in GRADES]
         lines.append("| " + " | ".join([name, stage["status"], *totals]) + " |")
     lines.extend(["", f"Real-world benchmark **{report['real_world_benchmark']}**.", "",
                   "A/B/C dùng tọa độ fixture. A và B dùng chung bộ tọa độ trong kit v1. Các ca đa âm là quan sát.",

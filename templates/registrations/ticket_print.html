@@ -1,5 +1,5 @@
 {% load static ui %}<!doctype html>
-<html lang="vi">
+<html lang="vi" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,8 +41,11 @@
   </style>
   <link rel="stylesheet" href="{% static 'css/components/icons.css' %}">
   <link rel="stylesheet" href="{% static 'css/nhip.css' %}">
+  <link rel="stylesheet" href="{% static 'css/kmg-stage.css' %}">
+  <link rel="stylesheet" href="{% static 'css/kmg-lights.css' %}">
+  <link rel="stylesheet" href="{% static 'css/kmg-quiet.css' %}">
 </head>
-<body>
+<body class="stage-print-preview">
   <article class="ticket">
     <div class="main">
       <div class="brand"><img src="{% static 'img/logo.jpg' %}" alt=""> KMG Club</div>
@@ -70,7 +73,7 @@
     </div>
   </article>
   <div class="actions">
-    <a href="{% url 'registrations:my_tickets' %}">Quay lại</a>
+    <a href="{% url 'registrations:my_tickets' %}">{% nhip_icon "arrow-left" "md" %} Quay lại</a>
     <button type="button" onclick="window.print()">{% nhip_icon "pdf" "md" %} In / Lưu PDF</button>
   </div>
 </body>

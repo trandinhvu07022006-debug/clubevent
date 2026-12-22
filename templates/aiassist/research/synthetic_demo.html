@@ -1,4 +1,5 @@
 {% extends "aiassist/research/base.html" %}
+{% load ui %}
 {% block research_content %}
 <div class="research-demo">
   <p class="research-scope">Dữ liệu tổng hợp · phục vụ kiểm thử thuật toán, không đại diện cho độ chính xác trên guitar thật.</p>
@@ -42,7 +43,7 @@
           </section>
         </div>
         <details class="research-disclosure"{% if report.failures %} open{% endif %}>
-          <summary>Chi tiết thực nghiệm</summary>
+          <summary>{% nhip_icon "chart" "sm" %} Chi tiết thực nghiệm</summary>
           <p class="small text-body-secondary">Run <code>{{ report.run_id }}</code> · Git <code>{{ report.git.commit|truncatechars:13 }}</code>{% if report.git.dirty %} · worktree có thay đổi{% endif %}</p>
           <div class="demo-grid">
             <section>
@@ -72,10 +73,10 @@
               </tbody>
             </table>
           </div>
-          <p class="small text-body-secondary mb-0">A và C nhận tọa độ giả lập. B nhận tọa độ tham chiếu từ fixture. Phòng lab SQL chỉ xử lý dữ liệu cách ly.</p>
+          <p class="small text-body-secondary mb-0">A và C dùng tọa độ mô phỏng. B dùng tọa độ tham chiếu của bộ mẫu. Các phép thử SQL dùng dữ liệu cách ly.</p>
         </details>
       {% else %}
-        <p class="mt-3 mb-0">Chưa có báo cáo khớp checksum manifest. Hãy chạy CLI trong môi trường nghiên cứu.</p>
+        <p class="mt-3 mb-0">Chưa có báo cáo khớp với bộ dữ liệu hiện tại.</p>
       {% endif %}
     </section>
 
@@ -89,7 +90,7 @@
               {% for item in cv_options %}<option{% if item.sample_key == selected.sample_key %} selected{% endif %}>{{ item.sample_key }}</option>{% endfor %}
             </select>
           </div>
-          <button type="submit" class="btn btn-outline-primary">Xem</button>
+          <button type="submit" class="btn btn-outline-primary">{% nhip_icon "eye" "sm" %} Xem</button>
         </form>
         <figure class="mb-0 mt-3">
           <img src="{% url 'aiassist:research_synthetic_asset' 'cv' selected.sample_key %}" class="img-fluid rounded" width="960" height="540" alt="Sơ đồ cần đàn và tọa độ đầu ngón mô phỏng">
@@ -97,7 +98,7 @@
         </figure>
         {% if report %}
         <details class="research-disclosure">
-          <summary>Kết quả mẫu {{ selected.sample_key }}</summary>
+          <summary>{% nhip_icon "chart" "sm" %} Kết quả mẫu {{ selected.sample_key }}</summary>
           <div class="table-responsive" tabindex="0" role="region" aria-label="Kết quả mẫu hình học">
             <table class="table table-sm mb-0">
               <thead><tr><th scope="col">Phương pháp</th><th scope="col">Kết quả</th><th scope="col">Kỳ vọng</th><th scope="col">Trạng thái</th></tr></thead>

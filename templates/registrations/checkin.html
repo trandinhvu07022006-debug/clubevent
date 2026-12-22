@@ -84,7 +84,7 @@
           <input name="code" id="code-input" class="form-control form-control-lg mb-3 py-3 text-center checkin-code"
                  placeholder="VD: A1B2C3D4E5F6" autocomplete="off" autocapitalize="characters"
                  maxlength="12" autofocus required>
-          <button class="btn btn-primary btn-lg w-100 py-3 fw-bold fs-5 shadow-sm text-uppercase">
+          <button class="btn btn-primary btn-lg w-100 py-3 fw-bold fs-5 shadow-sm text-uppercase">{% nhip_icon "check" "sm" %}
             Xác nhận
           </button>
         </form>
@@ -126,9 +126,9 @@
     </div>
 
     <div class="d-flex flex-column gap-2 pb-4">
-      <a href="{% url 'events:detail' event.pk %}" class="btn btn-outline-secondary w-100 py-2 fw-medium">Quay lại trang sự kiện</a>
+      <a href="{% url 'events:detail' event.pk %}" class="btn btn-outline-secondary w-100 py-2 fw-medium">{% nhip_icon "arrow-left" "sm" %} Quay lại trang sự kiện</a>
       {% if user.is_lead %}
-        <a href="{% url 'registrations:participants' event.pk %}" class="btn btn-outline-secondary w-100 py-2 fw-medium">Danh sách người tham gia</a>
+        <a href="{% url 'registrations:participants' event.pk %}" class="btn btn-outline-secondary w-100 py-2 fw-medium">{% nhip_icon "users" "sm" %} Danh sách người tham gia</a>
       {% endif %}
     </div>
   </div>

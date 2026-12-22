@@ -1,4 +1,5 @@
 {% extends "aiassist/research/base.html" %}
+{% load ui %}
 {% block research_content %}
 <h2 class="h4">{{ dataset.title }} <small class="text-body-secondary">v{{ dataset.version }}</small></h2>
 <p class="text-body-secondary">{{ dataset.license_note }}{% if dataset.source_url %} · <a href="{{ dataset.source_url }}">Nguồn</a>{% endif %}</p>
@@ -9,9 +10,9 @@
         <div class="col-sm"><label>Hợp âm<select class="form-select form-select-sm" name="chord"><option value="">Tất cả</option>{% for chord in chords %}<option {% if filters.chord == chord %}selected{% endif %}>{{ chord }}</option>{% endfor %}</select></label></div>
         <div><label>Tìm theo mã người chơi<input class="form-control form-control-sm" name="player" value="{{ filters.player }}"></label></div>
         <div class="col-sm"><label>Trạng thái nhãn<select class="form-select form-select-sm" name="review"><option value="">Tất cả</option>{% for key, title in statuses.items %}<option value="{{ key }}" {% if filters.review == key %}selected{% endif %}>{{ title }}</option>{% endfor %}</select></label></div>
-        <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Lọc</button></div>
+        <div class="col-auto"><button class="btn btn-sm btn-outline-primary">{% nhip_icon "filter" "sm" %} Lọc</button></div>
         <details class="research-disclosure research-extra-filters"{% if filters.error or filters.session or filters.conditions or filters.suggestion %} open{% endif %}>
-          <summary>Bộ lọc bổ sung</summary>
+          <summary>{% nhip_icon "filter" "sm" %} Bộ lọc bổ sung</summary>
           <div class="research-filters">        <div class="col-sm"><label>Loại lỗi<select class="form-select form-select-sm" name="error"><option value="">Tất cả</option>{% for key, title in issues.items %}<option value="{{ key }}" {% if filters.error == key %}selected{% endif %}>{{ title }}</option>{% endfor %}</select></label></div>
         <div class="col-sm"><label>Phiên<input class="form-control form-control-sm" name="session" value="{{ filters.session }}"></label></div>
         <div class="col-sm"><label>Góc chụp<select class="form-select form-select-sm" name="conditions"><option value="">Tất cả</option>{% for key, title in conditions.items %}<option value="{{ key }}" {% if filters.conditions == key %}selected{% endif %}>{{ title }}</option>{% endfor %}</select></label></div>
@@ -52,19 +53,19 @@
         <label>Ảnh riêng (tối đa 8 ảnh, 24 MiB)
           <input type="file" name="images" multiple required accept="image/jpeg,image/png,image/webp">
         </label>
-        <button class="btn btn-primary mt-2">Tải ảnh</button>
+        <button class="btn btn-primary mt-2">{% nhip_icon "upload" "sm" %} Tải ảnh</button>
       </form>
       <details class="mt-3">
-        <summary>Duyệt nhãn và chia tập</summary>
+        <summary>{% nhip_icon "check" "sm" %} Duyệt nhãn và chia tập</summary>
         <form method="post" class="research-form mt-2">{% csrf_token %}
           <input type="hidden" name="action" value="reviewer">
           <label>Tài khoản AI Studio được giao duyệt<input name="reviewer" required maxlength="150" value="{{ dataset.reviewer.username }}"></label>
-          <button class="btn btn-sm btn-outline-primary mt-2">Lưu người duyệt</button>
+          <button class="btn btn-sm btn-outline-primary mt-2">{% nhip_icon "save" "sm" %} Lưu người duyệt</button>
         </form>
         <form method="post" class="research-form mt-2">{% csrf_token %}
           <input type="hidden" name="action" value="split">
           <label>Seed chia theo người chơi và phiên<input name="seed" type="number" min="0" max="4294967295" value="{{ dataset.research_config.split.seed|default_if_none:42 }}" required></label>
-          <button class="btn btn-sm btn-outline-primary mt-2">Chia tập</button>
+          <button class="btn btn-sm btn-outline-primary mt-2">{% nhip_icon "layers" "sm" %} Chia tập</button>
         </form>
         {% if dataset.research_config.split %}
           <p class="mt-2 mb-0">
@@ -75,14 +76,14 @@
         {% endif %}
       </details>
       <details class="mt-3">
-        <summary>Retention và rút đồng ý</summary>
+        <summary>{% nhip_icon "security" "sm" %} Retention và rút đồng ý</summary>
         <p class="small text-body-secondary mt-2">Ảnh hết hạn sau {{ dataset.research_config.retention_days }} ngày sẽ bị ẩn và loại khỏi xuất dữ liệu.</p>
         {% if subjects %}
         <form method="post" class="research-form">{% csrf_token %}
           <input type="hidden" name="action" value="withdraw">
           <label>Người chơi<select name="subject">{% for subject in subjects %}<option value="{{ subject.pk }}">{{ subject.subject_code }}</option>{% endfor %}</select></label>
           <label><input type="checkbox" name="confirm" value="yes" required> Xóa ảnh, nhãn và vô hiệu hóa kết quả phụ thuộc</label>
-          <button class="btn btn-sm btn-outline-danger mt-2">Xóa dữ liệu người chơi</button>
+          <button class="btn btn-sm btn-outline-danger mt-2">{% nhip_icon "delete" "sm" %} Xóa dữ liệu người chơi</button>
         </form>
         {% endif %}
       </details>

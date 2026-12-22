@@ -613,7 +613,7 @@ def transfer_member_department(
             target_user=target_user,
             department=from_department,
             actor=actor,
-            reason=f"Tự động thu hồi ACL do chuyển từ {from_department.name} sang {to_department.name}",
+            reason=f"Tự động thu hồi quyền truy cập tài liệu do chuyển từ {from_department.name} sang {to_department.name}",
         )
     except Exception:
         pass
@@ -909,7 +909,7 @@ def end_appointment(
             target_user=appointment.user,
             appointment=appointment,
             actor=actor,
-            reason=f"Thu hồi ACL gắn với nhiệm kỳ {appointment.position.name}: {appointment.ended_reason}",
+            reason=f"Thu hồi quyền truy cập tài liệu gắn với nhiệm kỳ {appointment.position.name}: {appointment.ended_reason}",
         )
     except Exception:
         pass
@@ -1336,7 +1336,7 @@ def mark_member_left_club(
         revoke_bound_document_acls(
             target_user=target_user,
             actor=actor,
-            reason=f"Thu hồi toàn bộ ACL tài liệu mật do rời CLB: {reason}",
+            reason=f"Thu hồi toàn bộ quyền truy cập tài liệu mật do rời CLB: {reason}",
         )
     except Exception:
         pass

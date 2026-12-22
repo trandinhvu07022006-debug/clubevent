@@ -33,11 +33,11 @@
         <input id="research-upload" class="form-control" type="file" accept="image/jpeg,image/png,image/webp">
         <label for="research-chord">Hợp âm</label>
         <select class="form-select" id="research-chord">{% for chord in chords %}<option>{{ chord }}</option>{% endfor %}</select>
-        <button type="button" data-stage="analyze" class="btn btn-primary w-100 mt-2">Phân tích ảnh</button>
+        <button type="button" data-stage="analyze" class="btn btn-primary w-100 mt-2">{% nhip_icon "image" "sm" %} Phân tích ảnh</button>
         <p id="research-status" class="small mb-0" role="status">Chọn ảnh để bắt đầu. Với ảnh tải lên, bấm bốn mốc theo hướng dẫn trên ảnh.</p>
       </div>
       <details class="research-disclosure">
-        <summary>Điều khiển ảnh và hiệu chỉnh</summary>
+        <summary>{% nhip_icon "sliders" "sm" %} Điều khiển ảnh và hiệu chỉnh</summary>
         <div class="research-field-stack">
           <label>Phóng to <input id="research-zoom" type="range" min="100" max="250" step="25" value="100"></label>
           <label>Đánh dấu <select id="research-marker" class="form-select"><option value="corners">Bốn mốc cần đàn</option><option value="wires">Hai thanh ngăn trong</option></select></label>
@@ -49,13 +49,13 @@
         </div>
       </details>
       <details class="research-disclosure">
-        <summary>Kiểm tra từng công đoạn</summary>
+        <summary>{% nhip_icon "search" "sm" %} Kiểm tra từng công đoạn</summary>
         <div class="research-field-stack">
           <label>Hình học <select class="form-select" id="research-method"><option value="A">A · Baseline</option><option value="C">C · Thanh ngăn đo</option></select></label>
           <div class="d-flex flex-wrap gap-2">
-            <button type="button" data-stage="detect" class="btn btn-sm btn-outline-primary">Phát hiện tay</button>
-            <button type="button" data-stage="project" class="btn btn-sm btn-outline-primary">Chiếu đầu ngón</button>
-            <button type="button" data-stage="compare" class="btn btn-sm btn-outline-primary">Đối chiếu</button>
+            <button type="button" data-stage="detect" class="btn btn-sm btn-outline-primary">{% nhip_icon "cursor-grab" "sm" %} Phát hiện tay</button>
+            <button type="button" data-stage="project" class="btn btn-sm btn-outline-primary">{% nhip_icon "tune" "sm" %} Chiếu đầu ngón</button>
+            <button type="button" data-stage="compare" class="btn btn-sm btn-outline-primary">{% nhip_icon "chart" "sm" %} Đối chiếu</button>
           </div>
           <label>Tọa độ đầu ngón chuẩn hóa (JSON)<input id="research-manual-tips" class="form-control" placeholder='{"8":[0.5,0.4]}'></label>
           <label>Ô dây/ngăn nhập tay<input id="research-manual-cells" class="form-control" placeholder="2/1, 4/2, 5/3"></label>
@@ -69,7 +69,7 @@
     <p id="research-detection" class="small text-body-secondary mb-2"></p>
     <canvas id="research-plane" width="450" height="160" aria-label="Mặt phẳng cần đàn" hidden></canvas>
     <details class="research-disclosure">
-      <summary>Chi tiết kỹ thuật</summary>
+      <summary>{% nhip_icon "settings" "sm" %} Chi tiết kỹ thuật</summary>
       <p id="research-timing" class="small text-body-secondary"></p>
       <div class="table-responsive" tabindex="0" role="region" aria-label="Bảng đầu ngón và phép chiếu">
         <table class="table table-sm small" id="research-trace">
@@ -84,7 +84,7 @@
     </details>
   </section>
   <details class="demo-panel mt-3">
-    <summary>Homography hoạt động thế nào?</summary>
+    <summary>{% nhip_icon "help" "sm" %} Homography hoạt động thế nào?</summary>
     <ol class="mt-2 mb-0">
       <li>Đặt bốn giao điểm ngoài theo thứ tự đầu lược/dây 6, đầu lược/dây 1, cuối ngăn 3/dây 1, cuối ngăn 3/dây 6.</li>
       <li>Ghép bốn điểm với (0,0), (0,1), (1,1), (1,0). Giải tám phương trình cho ma trận <var>H</var>, với <var>h₃₃</var> = 1.</li>

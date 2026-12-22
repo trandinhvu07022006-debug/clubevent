@@ -3,7 +3,8 @@
 {% block title %}Chi tiết bài viết #{{ item.id }} · Mạng xã hội KMG{% endblock %}
 
 {% block content %}
-<div class="mb-3">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <h1 class="h3 fw-bold mb-0">Bài viết của {{ item.author_name }}</h1>
   <a href="{% url 'social:feed' %}" class="btn btn-sm btn-outline-secondary">
     {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Bảng tin Nội bộ
   </a>

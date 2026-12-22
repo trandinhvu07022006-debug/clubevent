@@ -745,7 +745,7 @@ def api_resource_access_check(request, resource_code: str):
     if not PermissionEngine.can_access_resource(request.user, rule):
         return api_error(
             "PERMISSION_DENIED",
-            f"Bạn không được cấp quyền ACL cho tài liệu mật '{rule.title}'. "
+            f"Bạn không được cấp quyền xem tài liệu mật '{rule.title}'. "
             f"(Lưu ý: Có kỹ năng chuyên môn không tự động mở khoá tài liệu mật).",
             status=403,
         )

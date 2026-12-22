@@ -12,7 +12,7 @@
 <div class="kmg-card p-4 mb-4">
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
     <div>
-      <span class="kmg-kicker mb-2">{% nhip_icon "bookmark" "md" %} Sổ cái Bất biến (Chỉ thị 3.2)</span>
+      <span class="kmg-kicker mb-2">{% nhip_icon "bookmark" "md" %} Lịch sử thành viên</span>
       <h1 class="h3 fw-bold mb-1">{{ target.public_name }} <small class="text-body-secondary fw-normal fs-6">(@{{ target.username }})</small></h1>
       <p class="text-body-secondary mb-0">
         {% if club_membership %}
@@ -34,7 +34,7 @@
   <!-- Lịch sử các nhiệm kỳ chức vụ -->
   <div class="col-lg-5">
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-3">{% kmg_icon "award" "sm" "me-2" %}Lịch sử Chức vụ &amp; Nhiệm kỳ</h2>
+      <h2 class="h5 fw-bold mb-3">Lịch sử Chức vụ &amp; Nhiệm kỳ</h2>
       {% if appointments %}
       <div class="vstack gap-2">
         {% for appt in appointments %}
@@ -68,7 +68,7 @@
   <!-- Dòng thời gian 8+ chặng vòng đời thành viên -->
   <div class="col-lg-7">
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-3">{% nhip_icon "history" "md" "me-2" %}Dòng thời gian Vòng đời ({{ events|length }} mốc)</h2>
+      <h2 class="h5 fw-bold mb-3">Dòng thời gian Vòng đời ({{ events|length }} mốc)</h2>
       {% if events %}
       <div class="vstack gap-3">
         {% for ev in events %}

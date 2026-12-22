@@ -14,7 +14,15 @@
         <p class="small text-body-secondary">KMG cũng áp dụng tùy chọn giảm chuyển động của thiết bị.</p>
         <div class="form-check form-switch experience-option">
           <input class="form-check-input" type="checkbox" id="experienceCursor">
-          <label class="form-check-label" for="experienceCursor">{% nhip_icon "cursor" "sm" %} Con trỏ Nhịp</label>
+          <label class="form-check-label" for="experienceCursor"> Con trỏ Nhịp</label>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+          <label for="experienceCursorSize">Cỡ con trỏ chuột</label>
+          <select class="form-select form-select-sm w-auto" id="experienceCursorSize">
+            <option value="18">Nhỏ</option>
+            <option value="22" selected>Vừa</option>
+            <option value="26">Lớn</option>
+          </select>
         </div>
         <div class="nhip-cursor-samples small text-body-secondary">
           <span>{% nhip_icon "cursor" %} Di chuyển</span>
@@ -39,24 +47,24 @@
           <div class="form-check experience-option"><input class="form-check-input" type="checkbox" id="soundNotification" data-sound-category="notification"><label class="form-check-label" for="soundNotification">Thông báo</label></div>
           <h3 class="fs-6 mt-3">Nghe thử từng hiệu ứng</h3>
           <div class="experience-cues" aria-label="Hiệu ứng âm thanh">
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="press">Nhấn nút</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="select">Chọn menu</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="tab">Chuyển tab</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="panel_open">Mở bảng</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="panel_close">Đóng bảng</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="drag_start">Bắt đầu kéo</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="drop">Thả công việc</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="task_complete">Hoàn thành việc</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="reaction">Thả cảm xúc</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="message_sent">Gửi tin nhắn</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="recognition">Vinh danh</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="success">Thành công</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="warning">Cảnh báo</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="error">Lỗi</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="checkin_success">Check-in</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="ai_complete">AI trả lời xong</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="ticket_confirmed">Xác nhận vé</button>
-            <button type="button" class="btn btn-outline-secondary" data-preview-cue="notification">Thông báo</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="press">{% nhip_icon "cursor-link" "sm" %} Nhấn nút</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="select">{% nhip_icon "menu" "sm" %} Chọn menu</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="tab">{% nhip_icon "layers" "sm" %} Chuyển tab</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="panel_open">{% nhip_icon "board" "sm" %} Mở bảng</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="panel_close">{% nhip_icon "x" "sm" %} Đóng bảng</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="drag_start">{% nhip_icon "drag" "sm" %} Bắt đầu kéo</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="drop">{% nhip_icon "drag" "sm" %} Thả công việc</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="task_complete">{% nhip_icon "check" "sm" %} Hoàn thành việc</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="reaction">{% nhip_icon "heart" "sm" %} Thả cảm xúc</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="message_sent">{% nhip_icon "send" "sm" %} Gửi tin nhắn</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="recognition">{% nhip_icon "award" "sm" %} Vinh danh</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="success">{% nhip_icon "check" "sm" %} Thành công</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="warning">{% nhip_icon "error" "sm" %} Cảnh báo</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="error">{% nhip_icon "error" "sm" %} Lỗi</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="checkin_success">{% nhip_icon "scan" "sm" %} Check-in</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="ai_complete">{% nhip_icon "spark" "sm" %} AI trả lời xong</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="ticket_confirmed">{% nhip_icon "ticket" "sm" %} Xác nhận vé</button>
+            <button type="button" class="btn btn-outline-secondary" data-preview-cue="notification">{% nhip_icon "bell" "sm" %} Thông báo</button>
           </div>
         </fieldset>
         <p class="small text-body-secondary mb-0 mt-2" role="status" id="experienceStatus"></p>

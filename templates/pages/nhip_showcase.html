@@ -12,19 +12,16 @@
       {% nhip_icon "sliders" %} Tùy chỉnh trải nghiệm
     </button>
   </div>
-  <section class="nhip-banner" aria-labelledby="nhip-lab-intro">
-    <div><h2 id="nhip-lab-intro">Âm nhạc kết nối chúng ta.</h2>
-      <p>Thử linh vật, bề mặt nút, điểm chạm và âm thanh.</p>
+  <section class="nhip-banner kmg-stage-banner" aria-labelledby="nhip-lab-intro">
+    <div><h2 id="nhip-lab-intro">Không gian KMG</h2>
       <button class="btn nhip-gold" type="button" data-nhip-preview="open">{% nhip_icon "users" %} Thử nút</button>
     </div>
-    <button class="nhip-record" type="button" data-nhip-preview="press" aria-label="Thử giai điệu Nhịp">
-      {% nhip_icon "mascot" %}<span>Chạm thử</span>
-    </button>
+    {% include "partials/turntable.html" %}
   </section>
   <div class="nhip-lab-palettes">
     {% for theme in themes %}
       <section class="nhip-palette" data-nhip-theme="{{ theme }}">
-        <h2>{% if theme == 'light' %}Giao diện sáng{% else %}Giao diện tối{% endif %}</h2>
+        <h2>Giao diện tối</h2>
         <div class="nhip-swatches">
           <span data-color="bg">Nền</span><span data-color="panel">Thẻ</span>
           <span data-color="raised">Lớp nổi</span><span data-color="line">Viền</span>
@@ -35,6 +32,23 @@
       </section>
     {% endfor %}
   </div>
+  <h2 class="h4 mt-4">Biểu tượng điều hướng</h2>
+  <div class="nhip-lab-grid stage-samples">
+    {% for key, label in stage_icons.items %}
+      <article class="nhip-sample" data-stage-sample="{{ key }}">
+        <h2>{{ label }}</h2>
+        <div class="nhip-sample-themes">
+          {% for theme in themes %}
+            <button class="nhip-sample-button" type="button" data-nhip-theme="{{ theme }}" data-nhip-preview="press"
+                    aria-label="{{ label }} trên nền tối">
+              {% include "partials/stage/"|add:key|add:".html" %}
+            </button>
+          {% endfor %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+  <h2 class="h4 mt-4">KMG Nhịp</h2>
   <div class="nhip-lab-grid">
     {% for key, icon in icons.items %}
     <article class="nhip-sample" data-nhip-sample="{{ key }}">
@@ -42,7 +56,7 @@
       <div class="nhip-sample-themes">
         {% for theme in themes %}
           <button class="nhip-sample-button" type="button" data-nhip-theme="{{ theme }}" data-nhip-preview="{{ icon.trigger }}"
-            aria-label="Thử {{ icon.label }} trên nền {% if theme == 'light' %}sáng{% else %}tối{% endif %}">
+            aria-label="Thử {{ icon.label }} trên nền tối">
             {% nhip_icon key "md" %}{% nhip_icon key "lg" %}{% nhip_icon key "quick" %}
           </button>
         {% endfor %}

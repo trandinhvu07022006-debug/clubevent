@@ -526,6 +526,9 @@ class ChatMessage(models.Model):
         blank=True,
         related_name="replies",
     )
+    # Legacy rows and clients need neither field.
+    client_nonce = models.UUIDField(null=True, blank=True, editable=False)
+    edited_at = models.DateTimeField(null=True, blank=True, editable=False)
     ciphertext = models.BinaryField("Bản mã AES-256-GCM")
     iv_nonce = models.BinaryField("Nonce 96-bit", max_length=16)
     has_attachment = models.BooleanField(default=False)
@@ -537,6 +540,9 @@ class ChatMessage(models.Model):
         verbose_name = "Tin nhắn mã hóa"
         verbose_name_plural = "Tin nhắn mã hóa"
         ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(fields=["sender", "conversation", "client_nonce"], name="chat_send_once"),
+        ]
         indexes = [
             models.Index(fields=["conversation", "id"], name="idx_chat_msg_conv_id"),
         ]

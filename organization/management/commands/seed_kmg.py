@@ -566,7 +566,7 @@ class Command(BaseCommand):
             resource_code="DOC-CM-SECRET-GUITAR-SCORE",
             defaults={
                 "resource_type": "DOCUMENT",
-                "title": "Tài liệu Hòa âm Guitar Mật — Liveshow Kỷ niệm KMG (Chưa công bố)",
+                "title": "Hòa âm guitar cho Liveshow Kỷ niệm KMG (Chưa công bố)",
                 "department": dept_cm,
                 "classification": ResourceClassification.RESTRICTED_ACL,
                 "recommended_skill": skill_guitar,
@@ -713,7 +713,7 @@ class Command(BaseCommand):
                 rsvp_freeze_at=now + timedelta(days=7),
                 event_scope=ClubEventScope.CLUB_WIDE,
                 capacity=120,
-                description="Buổi tổng duyệt toàn CLB bắt buộc trước thềm đêm nhạc lớn. Thành viên vui lòng xác nhận RSVP đúng hạn.",
+                description="Buổi tổng duyệt toàn CLB bắt buộc trước thềm đêm nhạc lớn. Thành viên vui lòng xác nhận tham gia đúng hạn.",
                 proposal_note="Phối hợp 3 Ban: Chuyên môn điều phối tiết mục, Truyền thông ghi hình hậu trường, Kỹ thuật vận hành FOH.",
                 supporting_departments=[
                     (dept_tt, EventDeptRoleType.CO_ORGANIZER, "Ghi hình backstage & điều phối check-in thành viên"),
@@ -725,7 +725,7 @@ class Command(BaseCommand):
                 actor=fresh(phocn_sukien),
                 club_event=ce_club_wide,
                 approved=True,
-                review_note="Nhất trí kế hoạch tổng duyệt liên Ban, ban hành RSVP toàn CLB.",
+                review_note="Nhất trí kế hoạch tổng duyệt liên Ban, mở xác nhận cho toàn CLB.",
                 auto_publish=True,
             )
 
@@ -798,14 +798,15 @@ class Command(BaseCommand):
             )
 
         # 9d. Thông báo điều hành chính thức cấp CLB
-        ann_title = "Lịch tổng duyệt toàn CLB & chốt RSVP Showcase Mùa Thu"
-        if not ClubAnnouncement.objects.filter(title=ann_title).exists():
+        ann_title = "Lịch tổng duyệt và hạn xác nhận tham gia Showcase Mùa Thu"
+        previous_title = "Lịch tổng duyệt toàn CLB & chốt RSVP Showcase Mùa Thu"
+        if not ClubAnnouncement.objects.filter(title__in=[ann_title, previous_title]).exists():
             broadcast_announcement(
                 actor=fresh(chunhiem),
                 title=ann_title,
                 content=(
                     "Ban Chủ nhiệm thông báo lịch Tổng duyệt Showcase toàn CLB. "
-                    "Các thành viên vui lòng vào mục Sự kiện Nội bộ & RSVP để xác nhận tham gia "
+                    "Các thành viên vui lòng vào mục Sự kiện nội bộ để xác nhận tham gia "
                     "hoặc gửi đơn xin vắng có lý do trước hạn chốt 48 giờ."
                 ),
                 department=None,
@@ -893,6 +894,7 @@ class Command(BaseCommand):
 
         def ensure_vault_doc(
             *,
+            previous_title: str = "",
             actor: User,
             title: str,
             classification: str,
@@ -904,7 +906,8 @@ class Command(BaseCommand):
             filename: str = "kmg-doc.txt",
             content_bytes: bytes = b"KMG Confidential Vault Document",
         ) -> ConfidentialDocument:
-            existing = ConfidentialDocument.objects.filter(title=title).first()
+            titles = [title, previous_title] if previous_title else [title]
+            existing = ConfidentialDocument.objects.filter(title__in=titles).first()
             if existing:
                 return existing
             upload = SimpleUploadedFile(filename, content_bytes, content_type="text/plain")
@@ -946,12 +949,13 @@ class Command(BaseCommand):
         )
         doc_secret_guitar = ensure_vault_doc(
             actor=truongban_cm,
-            title="Bản phối Hòa âm Guitar Mật — Liveshow Acoustic KMG",
+            title="Bản phối guitar cho Liveshow Acoustic KMG",
+            previous_title="Bản phối Hòa âm Guitar Mật — Liveshow Acoustic KMG",
             classification=DocumentClassification.RESTRICTED,
             department=dept_cm,
             category=cat_cm_score,
             custom_label="Bản phối Liveshow",
-            description="Tài liệu mật chỉ thành viên trong danh sách ACL mới được mở xem/tải (Skill Guitar chỉ để gợi ý).",
+            description="Chỉ người được cấp quyền mới được xem hoặc tải tài liệu. Kỹ năng guitar chỉ dùng để gợi ý.",
             skills=[skill_guitar],
             filename="hoa-am-guitar-liveshow.txt",
             content_bytes=b"Am7 - D9 - Gmaj7 - Cmaj7 | Acoustic Lead Arrangement (Restricted).\n",
@@ -978,7 +982,7 @@ class Command(BaseCommand):
             department=dept_cm,
             category=cat_cm_sop,
             custom_label="Tuyệt mật Điều hành",
-            description="Giới hạn chỉ Trưởng ban và đích danh USER ACL (hoặc Chủ nhiệm mở Break-Glass khẩn cấp).",
+            description="Chỉ Trưởng ban và người được cấp quyền đích danh mới được xem. Chủ nhiệm có thể mở quyền khẩn cấp.",
             filename="tuyet-mat-ban-chuyen-mon.txt",
             content_bytes=b"Highly Restricted Executive Script & Budget Plan.\n",
         )
@@ -1232,7 +1236,7 @@ class Command(BaseCommand):
             send_chat_message(
                 fresh(chunhiem),
                 conv_club,
-                plaintext="Chào mừng mọi người đến với Kênh chung Toàn CLB KMG (bảo mật AES-256-GCM)!",
+                plaintext="Chào mừng mọi người đến với kênh chung của KMG!",
             )
 
         conv_cm = ensure_department_conversation(dept_cm, created_by=fresh(truongban_cm))
@@ -1259,8 +1263,8 @@ class Command(BaseCommand):
         if not MusicPlaylist.objects.filter(owner=thanhvien_khong_guitar).exists():
             pl_priv = create_playlist(
                 fresh(thanhvien_khong_guitar),
-                title="Góc Nhạc Riêng — Mai Phương",
-                description="Danh sách luyện giọng buổi sáng (chế độ Riêng tư `INV-05`).",
+                title="Góc nhạc của Mai Phương",
+                description="Danh sách luyện giọng buổi sáng (riêng tư).",
                 visibility=PlaylistVisibility.PRIVATE,
             )
             add_track_to_playlist(
@@ -1512,6 +1516,6 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                "Đã khởi tạo thành công toàn bộ dữ liệu KMG Platform (Phase 1, 2, 3, 4 & 5 — Finance & Evaluations)!"
+                "Đã khởi tạo dữ liệu mẫu KMG."
             )
         )

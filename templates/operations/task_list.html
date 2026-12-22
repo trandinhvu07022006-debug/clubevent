@@ -5,22 +5,20 @@
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2">{% kmg_icon "clipboard-list" size="sm" %} Điều phối công việc</span>
-    <h1 class="h3 fw-bold mb-1">Không gian Công việc CLB</h1>
-    <p class="text-body-secondary mb-0 small">Giao việc theo Ban, gợi ý nhân sự phù hợp theo kỹ năng, nộp kết quả bảo mật và nghiệm thu minh bạch.</p>
+    <h1 class="h3 fw-bold mb-0">Công việc</h1>
   </div>
   <div class="d-flex flex-wrap align-items-center gap-2">
     {% if user.is_staff_btc %}
-      <a href="{% url 'organizing:my_tasks' %}" class="btn btn-sm btn-outline-primary">Việc BTC</a>
+      <a href="{% url 'organizing:my_tasks' %}" class="btn btn-sm btn-outline-primary">{% nhip_icon "board" "sm" %} Việc BTC</a>
     {% endif %}
     <form method="get" class="d-flex flex-wrap gap-2">
-    <select name="ban" class="form-select form-select-sm" style="max-width:220px;">
+    <select aria-label="Ban" name="ban" class="form-select form-select-sm" style="max-width:220px;">
       <option value="">Tất cả các Ban</option>
       {% for d in assignable_depts %}
         <option value="{{ d.slug }}" {% if d.slug == selected_dept_slug %}selected{% endif %}>{{ d.name }}</option>
       {% endfor %}
     </select>
-    <select name="status" class="form-select form-select-sm" style="max-width:200px;">
+    <select aria-label="Trạng thái" name="status" class="form-select form-select-sm" style="max-width:200px;">
       <option value="">Mọi trạng thái</option>
       {% for code, label in status_choices %}
         <option value="{{ code }}" {% if code == filter_status %}selected{% endif %}>{{ label }}</option>
@@ -43,15 +41,15 @@
 
 <div class="row g-4">
   <div class="{% if assignable_depts %}col-xl-7{% else %}col-12{% endif %}">
-    <div class="kmg-card p-4 mb-4">
-      <h2 class="h5 fw-bold mb-3">{% nhip_icon "users" "md" "me-2" %}Nhiệm vụ của tôi ({{ my_tasks|length }})</h2>
-      {% include "operations/_task_table.html" with tasks=my_tasks empty_text="Bạn chưa được giao nhiệm vụ nào." %}
+    <div class="kmg-card p-3 p-md-4 mb-4">
+      <h2 id="my-tasks" class="h5 fw-bold mb-3">Nhiệm vụ của tôi ({{ my_tasks|length }})</h2>
+      {% include "operations/_task_table.html" with tasks=my_tasks heading_id="my-tasks" empty_text="Bạn chưa được giao nhiệm vụ nào." %}
     </div>
 
     {% if managed_tasks %}
-    <div class="kmg-card p-4">
-      <h2 class="h5 fw-bold mb-3">{% nhip_icon "chart" "md" "me-2" %}Nhiệm vụ trong phạm vi quản lý ({{ managed_tasks|length }})</h2>
-      {% include "operations/_task_table.html" with tasks=managed_tasks empty_text="Không có nhiệm vụ." show_assignees=True %}
+    <div class="kmg-card p-3 p-md-4">
+      <h2 id="managed-tasks" class="h5 fw-bold mb-3">Nhiệm vụ trong phạm vi quản lý ({{ managed_tasks|length }})</h2>
+      {% include "operations/_task_table.html" with tasks=managed_tasks heading_id="managed-tasks" empty_text="Không có nhiệm vụ." show_assignees=True %}
     </div>
     {% endif %}
   </div>
@@ -59,7 +57,7 @@
   {% if assignable_depts %}
   <div class="col-xl-5">
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h5 fw-bold mb-3">{% nhip_icon "send" "md" "me-2" %}Giao nhiệm vụ mới</h2>
+      <h2 class="h5 fw-bold mb-3">Giao nhiệm vụ mới</h2>
       <form method="post" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="create_task">
@@ -134,7 +132,7 @@
     {% if preview_dept %}
     <div class="kmg-card p-4">
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-        <h2 class="h6 fw-bold mb-0">{% kmg_icon "sparkles" "sm" "me-1 text-warning" %}Gợi ý nhân sự · {{ preview_dept.name }}</h2>
+        <h2 class="h6 fw-bold mb-0">Gợi ý nhân sự · {{ preview_dept.name }}</h2>
         <form method="get" class="d-flex gap-1">
           <input type="hidden" name="ban" value="{{ preview_dept.slug }}">
           <select name="skill" class="form-select form-select-sm" onchange="this.form.submit()">
@@ -156,7 +154,7 @@
             <span class="text-body-secondary">{{ c.active_task_count }} việc mở{% if c.overdue_task_count %} · <span class="text-danger">{{ c.overdue_task_count }} quá hạn</span>{% endif %}</span>
           </li>
         {% empty %}
-          <li class="list-group-item px-0 text-body-secondary bg-transparent">Ban chưa có thành viên ACTIVE.</li>
+          <li class="list-group-item px-0 text-body-secondary bg-transparent">Ban chưa có thành viên đang hoạt động.</li>
         {% endfor %}
       </ul>
     </div>

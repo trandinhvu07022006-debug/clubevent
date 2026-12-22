@@ -150,7 +150,7 @@ class PushSubscription(models.Model):
 
 class ReminderTargetType(models.TextChoices):
     CLUB_TASK = "CLUB_TASK", "Công việc CLB"
-    EVENT_RSVP = "EVENT_RSVP", "Phản hồi RSVP Sự kiện"
+    EVENT_RSVP = "EVENT_RSVP", "Xác nhận tham gia sự kiện"
     TRAINING_SESSION = "TRAINING_SESSION", "Khóa / Buổi đào tạo"
     PRACTICE_SESSION = "PRACTICE_SESSION", "Buổi tập luyện / Rehearsal"
 

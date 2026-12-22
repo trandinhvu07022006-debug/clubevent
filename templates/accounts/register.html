@@ -7,26 +7,15 @@
 <div class="auth-wrap">
   <aside class="auth-aside d-none d-lg-flex">
     <div>
-      <span class="lp-eyebrow text-white-50">{{ club.name }}</span>
-      <h2 class="fw-bold mt-2 mb-3">Tạo tài khoản để đặt vé</h2>
-      <p class="opacity-75 mb-4">Ai cũng tạo được tài khoản để xem lịch, giữ chỗ và nhận vé các sự kiện của {{ club.name }}.</p>
-      <ul class="auth-points">
-        <li>{% kmg_icon "ticket" "sm" %}<span>Giữ chỗ sự kiện, nhận vé QR ngay trên điện thoại.</span></li>
-        <li>{% kmg_icon "qr" "sm" %}<span>Chuyển khoản một lần cho cả nhóm vé bằng VietQR.</span></li>
-        <li>{% nhip_icon "clock" "md" %}<span>Được nhắc lịch qua email trước 24 giờ.</span></li>
-      </ul>
-      <div class="auth-note mt-4">
-        {% kmg_icon "info" "sm" %}
-        <span>Tài khoản mới ở vai trò <strong>Khách</strong>. Muốn trở thành <strong>thành viên CLB</strong>, bạn nộp đơn ở mục <em>Tuyển thành viên</em> khi CLB mở đợt tuyển.</span>
-      </div>
+      <h2 class="fw-bold mt-2">{{ club.name }}</h2>
+      <p>Tài khoản mới có quyền Khách.</p>
     </div>
     <a href="{% url 'recruitment:home' %}" class="small text-white-50">Xem đợt tuyển thành viên {% kmg_icon "arrow-right" "sm" %}</a>
   </aside>
 
   <div class="auth-main">
     <div class="auth-card">
-      <h1 class="h3 fw-bold mb-1">Tạo tài khoản</h1>
-      <p class="text-body-secondary mb-4">Ai cũng tạo được: sinh viên Học viện, sinh viên trường khác hay người đi làm đều đặt vé xem show được.</p>
+      <h1 class="h3 fw-bold mb-4">Tạo tài khoản</h1>
       {% if form.non_field_errors %}
         <div class="alert alert-danger py-2">{{ form.non_field_errors|first }}</div>
       {% endif %}
@@ -51,7 +40,7 @@
             {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|first }}</div>{% endif %}
           </div>
         {% endif %}{% endfor %}
-        <button class="btn btn-primary btn-lg w-100 mt-2">Tạo tài khoản</button>
+        <button class="btn btn-primary btn-lg w-100 mt-2">{% nhip_icon "invite" "sm" %} Tạo tài khoản</button>
       </form>
       <p class="mt-4 mb-0 text-center small text-body-secondary">
         Đã có tài khoản? <a href="{% url 'accounts:login' %}" class="fw-semibold">Đăng nhập</a>

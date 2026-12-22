@@ -5,8 +5,7 @@
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
   <div>
-    <h1 class="h4 fw-bold mb-1">Phiên đăng nhập &amp; Thiết bị</h1>
-    <p class="text-body-secondary small mb-0">Kiểm tra các thiết bị đang truy cập tài khoản KMG của bạn và thu hồi từ xa nếu phát hiện bất thường.</p>
+    <h1 class="h4 fw-bold mb-0">Thiết bị và phiên đăng nhập</h1>
   </div>
   <form method="post" action="{% url 'accounts:session_revoke_others' %}">
     {% csrf_token %}
@@ -50,7 +49,7 @@
               {% if s.is_active_session and s.session_key != current_session_key %}
                 <form method="post" action="{% url 'accounts:session_revoke' s.pk %}" class="d-inline">
                   {% csrf_token %}
-                  <button type="submit" class="btn btn-sm btn-outline-danger">Thu hồi</button>
+                  <button type="submit" class="btn btn-sm btn-outline-danger">{% nhip_icon "undo" "sm" %} Thu hồi</button>
                 </form>
               {% endif %}
             </td>

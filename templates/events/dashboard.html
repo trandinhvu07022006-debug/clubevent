@@ -4,13 +4,9 @@
 
 {% block content %}
 <header class="page-header">
-  <span class="kicker">Thống kê</span>
   <div class="page-header-row">
     <div>
       <h1 class="h3 fw-bold">Thống kê tổng hợp</h1>
-      <p class="text-muted">
-        So sánh các sự kiện: số người tham gia, tỉ lệ check-in, điểm đánh giá và tiến độ công việc BTC.
-      </p>
     </div>
     <div class="page-header-actions">
       <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle rounded-pill px-3 py-2">
@@ -83,7 +79,7 @@
       <div class="card-body">
         <h6 class="card-title fw-bold mb-1">Điểm đánh giá trung bình</h6>
         <p class="small text-muted mb-3">
-          Thang 1 đến 5 sao, chỉ tính sự kiện đã có người đánh giá.
+          Thang điểm từ 1 đến 5 sao. Chỉ tính sự kiện đã có đánh giá.
         </p>
         {% if rating_chart.labels|length > 1 %}
           <div style="height: {{ rating_chart.labels|length|add:1 }}00px">

@@ -11,10 +11,9 @@
 </nav>
 
 <header class="page-header mb-4">
-  <span class="kicker">Đăng ký vé</span>
   <h1 class="h3 fw-bold mb-1">Chuyển nhượng vé</h1>
   <p class="text-body-secondary mb-0">
-    Đổi chủ sở hữu vé cho thành viên khác trước khi sự kiện diễn ra. Mã vé cũ sẽ hết hiệu lực ngay lập tức.
+    Chỉ chuyển vé trước khi sự kiện bắt đầu. Mã vé cũ hết hiệu lực ngay khi chuyển.
   </p>
 </header>
 
@@ -74,7 +73,7 @@
             {% csrf_token %}{% once_token %}
             <div class="mb-3">
               <label class="form-label fw-bold" for="recipient">
-                {% kmg_icon "user" "sm" "text-primary me-1" %} Tên đăng nhập hoặc địa chỉ email người nhận <span class="text-danger">*</span>
+                 Tên đăng nhập hoặc địa chỉ email người nhận <span class="text-danger">*</span>
               </label>
               <input type="text" id="recipient" name="recipient" value="{{ recipient }}"
                      class="form-control form-control-lg mb-2"
@@ -88,7 +87,7 @@
             <button class="btn btn-primary btn-lg w-100 py-2 fw-bold shadow-sm mb-2">
               {% nhip_icon "ticket-transfer" "md" "me-1" %} Chuyển vé
             </button>
-            <a href="{% url 'registrations:my_tickets' %}" class="btn btn-link w-100 text-body-secondary text-decoration-none">
+            <a href="{% url 'registrations:my_tickets' %}" class="btn btn-link w-100 text-body-secondary text-decoration-none">{% nhip_icon "arrow-left" "sm" %}
               Huỷ, quay lại vé của tôi
             </a>
           </form>

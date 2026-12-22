@@ -55,7 +55,7 @@
         <option value="DOING" {% if task.status == 'DOING' %}selected{% endif %}>Đang làm</option>
         <option value="DONE" {% if task.status == 'DONE' %}selected{% endif %}>Hoàn thành</option>
       </select>
-      <button class="btn btn-sm btn-outline-primary" type="submit">Lưu</button>
+      <button class="btn btn-sm btn-outline-primary" type="submit">{% nhip_icon "save" "sm" %} Lưu</button>
     </form>
     <div>
       <a href="{% url 'organizing:update' task.pk %}" class="btn btn-sm btn-outline-secondary px-2 border-0" title="Sửa">{% kmg_icon "edit" "sm" %}</a>

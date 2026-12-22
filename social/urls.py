@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, chat_sync
 
 app_name = "social"
 
@@ -12,6 +12,7 @@ urlpatterns = [
         views.social_attachment_download,
         name="attachment_download",
     ),
+    path("tin-nhan/dong-bo/", chat_sync.sync, name="chat_sync"),
     path("tin-nhan/", views.messaging_inbox, name="messaging_inbox"),
     path("tin-nhan/bao-cao/", views.message_abuse_reports_view, name="abuse_reports"),
     path("tin-nhan/<int:pk>/", views.conversation_detail, name="conversation_detail"),

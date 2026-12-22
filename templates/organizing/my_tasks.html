@@ -6,36 +6,31 @@
 <div class="d-flex justify-content-center w-100 my-2 my-lg-0 min-w-0">
   {% comment %} Segmented control dùng chung (app.css mục 17). Giữ lại ?view khi lọc trạng thái. {% endcomment %}
   <nav class="segmented" aria-label="Lọc theo trạng thái">
-    <a href="?view={{ view }}" class="segmented-item {% if not current_status %}active{% endif %}">Tất cả ({{ counts.all }})</a>
-    <a href="?view={{ view }}&status=TODO" class="segmented-item {% if current_status == 'TODO' %}active{% endif %}">Chưa làm ({{ counts.todo }})</a>
-    <a href="?view={{ view }}&status=DOING" class="segmented-item {% if current_status == 'DOING' %}active{% endif %}">Đang làm ({{ counts.doing }})</a>
-    <a href="?view={{ view }}&status=DONE" class="segmented-item {% if current_status == 'DONE' %}active{% endif %}">Hoàn thành ({{ counts.done }})</a>
+    <a href="?view={{ view }}" class="segmented-item {% if not current_status %}active{% endif %}">{% nhip_icon "grid" "sm" "me-1" %} Tất cả ({{ counts.all }})</a>
+    <a href="?view={{ view }}&status=TODO" class="segmented-item {% if current_status == 'TODO' %}active{% endif %}">{% nhip_icon "circle" "sm" "me-1" %} Chưa làm ({{ counts.todo }})</a>
+    <a href="?view={{ view }}&status=DOING" class="segmented-item {% if current_status == 'DOING' %}active{% endif %}">{% nhip_icon "clock" "sm" "me-1" %} Đang làm ({{ counts.doing }})</a>
+    <a href="?view={{ view }}&status=DONE" class="segmented-item {% if current_status == 'DONE' %}active{% endif %}">{% nhip_icon "check" "sm" "me-1" %} Hoàn thành ({{ counts.done }})</a>
   </nav>
 </div>
 {% endblock %}
 
 {% block content %}
 <header class="page-header">
-  <span class="kicker">{% if view == 'assigned' %}Ban chủ nhiệm{% else %}Cá nhân{% endif %}</span>
   <div class="page-header-row d-flex flex-wrap justify-content-between align-items-end gap-3">
     <div>
       <h1 class="h3 fw-bold">{% if view == 'assigned' %}Việc tôi đã giao{% else %}Việc của tôi{% endif %}</h1>
-      <p class="text-muted mb-0">
-        {% if view == 'assigned' %}Theo dõi tiến độ những việc bạn đã giao cho thành viên BTC và Ban chủ nhiệm.
-        {% else %}Danh sách công việc bạn cần hoàn thành.{% endif %}
-      </p>
     </div>
     <div class="page-header-actions d-flex flex-wrap align-items-center gap-2">
       {% if overdue_count %}
         <span class="badge bg-danger px-3 py-2 fs-6 shadow-sm">{% kmg_icon "alert" "sm" %} {{ overdue_count }} việc quá hạn</span>
       {% endif %}
       {% if user.has_active_club_access %}
-        <a href="{% url 'operations:task_list' %}" class="btn btn-outline-secondary">Công việc CLB</a>
+        <a href="{% url 'operations:task_list' %}" class="btn btn-outline-secondary">{% nhip_icon "board" "sm" %} Công việc CLB</a>
       {% endif %}
       {% if can_assign %}
         <nav class="segmented" aria-label="Chế độ xem">
-          <a href="?view=mine" class="segmented-item {% if view == 'mine' %}active{% endif %}">Việc của tôi</a>
-          <a href="?view=assigned" class="segmented-item {% if view == 'assigned' %}active{% endif %}">Tôi đã giao</a>
+          <a href="?view=mine" class="segmented-item {% if view == 'mine' %}active{% endif %}">{% nhip_icon "board" "sm" "me-1" %} Việc của tôi</a>
+          <a href="?view=assigned" class="segmented-item {% if view == 'assigned' %}active{% endif %}">{% nhip_icon "send" "sm" "me-1" %} Tôi đã giao</a>
         </nav>
         <a href="{% url 'organizing:assign' %}" class="btn btn-primary fw-semibold">{% kmg_icon "send" "sm" %} Giao việc</a>
       {% endif %}
@@ -46,7 +41,7 @@
 {% if claimable %}
 <section class="card shadow-sm mb-4 border-warning-subtle" id="cho-nhan" aria-labelledby="claim-title">
   <div class="card-body pb-1">
-    <h2 class="h6 fw-bold mb-1" id="claim-title">{% kmg_icon "clipboard-list" "sm" "text-warning" %} Việc Ban đang chờ nhận ({{ claimable|length }})</h2>
+    <h2 class="h6 fw-bold mb-1" id="claim-title"> Việc Ban đang chờ nhận ({{ claimable|length }})</h2>
     <p class="small text-body-secondary mb-2">Việc giao cho Ban của bạn mà chưa ai nhận. Bấm <strong>Nhận việc</strong> để chuyển sang việc của bạn.</p>
     {% for task in claimable %}
       <div class="icon-list-item">

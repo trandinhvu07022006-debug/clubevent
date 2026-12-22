@@ -319,7 +319,7 @@ def finalize_evaluation(actor: User, ev: MemberEvaluation) -> MemberEvaluation:
     notify_on_commit(
         ev.member,
         NotificationKind.EVALUATION,
-        f"Phiếu đánh giá {ev.cycle.code} — {ev.department.name}",
+        f"Phiếu đánh giá {ev.cycle.code} · {ev.department.name}",
         "Ban đã gửi nhận xét phát triển cá nhân cho bạn. Bạn có thể phản hồi trực tiếp trên phiếu.",
         url=reverse("evaluations:detail", kwargs={"pk": ev.pk}),
     )
@@ -334,7 +334,7 @@ def submit_evaluation_response(actor: User, ev: MemberEvaluation, message: str) 
     if ev.status != EvaluationStatus.CONFIRMED:
         raise GovernanceError("Chỉ phản hồi trên phiếu đánh giá đã chốt.")
     if not ev.cycle.is_open:
-        raise GovernanceError("Kỳ đánh giá đã khoá — không thể gửi thêm phản hồi.")
+        raise GovernanceError("Kỳ đánh giá đã khoá. Không thể gửi thêm phản hồi.")
     deadline = ev.cycle.response_deadline
     is_member = ev.member_id == actor.pk
     if is_member:

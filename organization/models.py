@@ -261,7 +261,7 @@ class Position(models.Model):
     is_read_only = models.BooleanField(
         "Chế độ Giám sát Read-Only",
         default=False,
-        help_text="True đối với Cố vấn (INV-04).",
+        help_text="Áp dụng quyền chỉ xem cho Cố vấn.",
     )
     rank_order = models.PositiveSmallIntegerField("Thứ bậc hiển thị", default=10)
 
@@ -609,7 +609,7 @@ class Permission(models.Model):
     is_mutation = models.BooleanField(
         "Là quyền thay đổi dữ liệu / phê duyệt",
         default=True,
-        help_text="True đối với mọi thao tác ghi/duyệt/xóa để chặn cứng Cố vấn (INV-04).",
+        help_text="Đánh dấu với quyền thêm, sửa, duyệt hoặc xóa. Cố vấn không được thực hiện các thao tác này.",
     )
 
     class Meta:
@@ -618,7 +618,7 @@ class Permission(models.Model):
         ordering = ["module", "code"]
 
     def __str__(self):
-        return f"{self.code} — {self.name}"
+        return f"{self.code} · {self.name}"
 
 
 class PositionPermission(models.Model):
@@ -655,24 +655,24 @@ class GrantBundleCode(models.TextChoices):
     """
 
     # Gói ủy quyền cấp Ban dành cho Phó ban
-    BUNDLE_TASK_OPS = "BUNDLE_TASK_OPS", "Phó ban — Gói Điều phối Công việc Ban"
+    BUNDLE_TASK_OPS = "BUNDLE_TASK_OPS", "Phó ban · Gói Điều phối Công việc Ban"
     BUNDLE_TRAINING_CONTENT = (
         "BUNDLE_TRAINING_CONTENT",
-        "Phó ban — Gói Đào tạo & Xác minh Kỹ năng",
+        "Phó ban · Gói Đào tạo & Xác minh Kỹ năng",
     )
-    BUNDLE_HR_SCREENING = "BUNDLE_HR_SCREENING", "Phó ban — Gói Sơ duyệt Nhân sự & Đánh giá"
+    BUNDLE_HR_SCREENING = "BUNDLE_HR_SCREENING", "Phó ban · Gói Sơ duyệt Nhân sự & Đánh giá"
     BUNDLE_RESOURCE_PROPOSAL = (
         "BUNDLE_RESOURCE_PROPOSAL",
-        "Phó ban — Gói Tài liệu, Sự kiện Ban & Đề xuất BCN",
+        "Phó ban · Gói Tài liệu, Sự kiện Ban & Đề xuất BCN",
     )
 
     # Mảng phụ trách cấp CLB dành cho Phó chủ nhiệm
-    PORTFOLIO_OPS = "PORTFOLIO_OPS", "Phó CN — Mảng Vận hành chung các Ban"
-    PORTFOLIO_HR = "PORTFOLIO_HR", "Phó CN — Mảng Nhân sự & Tổ chức"
-    PORTFOLIO_EVENT = "PORTFOLIO_EVENT", "Phó CN — Mảng Sự kiện & Truyền thông công khai"
+    PORTFOLIO_OPS = "PORTFOLIO_OPS", "Phó CN · Mảng Vận hành chung các Ban"
+    PORTFOLIO_HR = "PORTFOLIO_HR", "Phó CN · Mảng Nhân sự & Tổ chức"
+    PORTFOLIO_EVENT = "PORTFOLIO_EVENT", "Phó CN · Mảng Sự kiện & Truyền thông công khai"
     PORTFOLIO_FINANCE_DOC = (
         "PORTFOLIO_FINANCE_DOC",
-        "Phó CN — Mảng Tài chính & Tài liệu điều hành",
+        "Phó CN · Mảng Tài chính & Tài liệu điều hành",
     )
 
     CUSTOM = "CUSTOM", "Ủy quyền tuỳ chỉnh (chọn quyền lẻ)"
@@ -768,7 +768,7 @@ class ResourceClassification(models.TextChoices):
 
     PUBLIC_CLUB = "PUBLIC_CLUB", "Chung toàn CLB (mọi thành viên ACTIVE)"
     DEPARTMENT_INTERNAL = "DEPARTMENT_INTERNAL", "Nội bộ Ban (chỉ thành viên ACTIVE của Ban)"
-    RESTRICTED_ACL = "RESTRICTED_ACL", "Tài liệu mật theo danh sách cấp quyền (ACL)"
+    RESTRICTED_ACL = "RESTRICTED_ACL", "Tài liệu mật theo danh sách cấp quyền"
     EXECUTIVE_CONFIDENTIAL = "EXECUTIVE_CONFIDENTIAL", "Mật Ban Chủ nhiệm"
 
 
@@ -828,8 +828,8 @@ class ResourceAccessRule(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Quy tắc ACL Tài nguyên"
-        verbose_name_plural = "Quy tắc ACL Tài nguyên"
+        verbose_name = "Quy tắc truy cập tài nguyên"
+        verbose_name_plural = "Quy tắc truy cập tài nguyên"
 
     def __str__(self):
         return f"{self.title} [{self.get_classification_display()}]"

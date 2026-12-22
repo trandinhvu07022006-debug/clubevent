@@ -7,7 +7,6 @@
 <header class="studio-header">
   <div>
     <h1>AI Studio</h1>
-    <p class="text-body-secondary mb-0">Quản lý tri thức, cấu hình trả lời và theo dõi chất lượng KMG AI.</p>
   </div>
   {% if music_research_enabled %}
     <a class="btn btn-primary" href="{% url 'aiassist:research_demo' %}">{% kmg_icon "music" "sm" %} Mở nghiên cứu Music Coach</a>
@@ -15,30 +14,30 @@
 </header>
 
 <details class="studio-tools">
-  <summary>Công cụ kiểm định và xuất dữ liệu</summary>
+  <summary>{% nhip_icon "settings" "sm" %} Công cụ kiểm định và xuất dữ liệu</summary>
   <div class="d-flex flex-wrap gap-2 pt-2">
     <form method="post" action="{% url 'aiassist:studio_run_pipeline' %}">
       {% csrf_token %}
-      <button type="submit" class="btn btn-outline-primary">Chạy kiểm định và xuất dữ liệu</button>
+      <button type="submit" class="btn btn-outline-primary">{% nhip_icon "download" "sm" %} Chạy kiểm định và xuất dữ liệu</button>
     </form>
     <form method="post" action="{% url 'aiassist:studio_eval' %}">
       {% csrf_token %}
-      <button type="submit" class="btn btn-outline-primary">Chạy bộ kiểm định chất lượng</button>
+      <button type="submit" class="btn btn-outline-primary">{% nhip_icon "check" "sm" %} Chạy bộ kiểm định chất lượng</button>
     </form>
     <div class="dropdown">
-      <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Xuất JSONL</button>
+      <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">{% nhip_icon "download" "sm" %} Xuất JSONL</button>
       <ul class="dropdown-menu">
-        <li><a class="dropdown-item" href="{% url 'aiassist:studio_eval_export' %}?only_down=1">Đánh giá cần rà soát</a></li>
-        <li><a class="dropdown-item" href="{% url 'aiassist:studio_eval_export' %}">Tất cả đánh giá</a></li>
-        <li><a class="dropdown-item" href="{% url 'aiassist:studio_export' %}?format=gemini&module=all">Tập Gemini</a></li>
-        <li><a class="dropdown-item" href="{% url 'aiassist:studio_export' %}?format=openai&module=all">Tập OpenAI</a></li>
+        <li><a class="dropdown-item" href="{% url 'aiassist:studio_eval_export' %}?only_down=1">{% nhip_icon "star" "sm" %} Đánh giá cần rà soát</a></li>
+        <li><a class="dropdown-item" href="{% url 'aiassist:studio_eval_export' %}">{% nhip_icon "star" "sm" %} Tất cả đánh giá</a></li>
+        <li><a class="dropdown-item" href="{% url 'aiassist:studio_export' %}?format=gemini&module=all">{% nhip_icon "database" "sm" %} Tập Gemini</a></li>
+        <li><a class="dropdown-item" href="{% url 'aiassist:studio_export' %}?format=openai&module=all">{% nhip_icon "database" "sm" %} Tập OpenAI</a></li>
       </ul>
     </div>
   </div>
 </details>
 
 <details class="studio-tools">
-  <summary>Số liệu vận hành</summary>
+  <summary>{% nhip_icon "chart" "sm" %} Số liệu vận hành</summary>
   <dl class="studio-stats">
     <div><dt>Tri thức đang dùng</dt><dd>{{ active_kb_count }} <small>({{ pending_kb_count }} chờ duyệt)</small></dd></div>
     <div><dt>Tỷ lệ hài lòng</dt><dd>{{ satisfaction_rate }}% <small>({{ up_count }} tích cực, {{ down_count }} cần cải thiện)</small></dd></div>
@@ -48,9 +47,9 @@
 </details>
 
 <ul class="nav studio-tabs mb-3" id="studioTabs" role="tablist" aria-label="Quản trị KMG AI">
-  <li class="nav-item" role="presentation"><button id="studio-tab-rag" class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-rag" type="button" role="tab" aria-controls="tab-rag" aria-selected="true">Kho tri thức</button></li>
-  <li class="nav-item" role="presentation"><button id="studio-tab-prompts" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-prompts" type="button" role="tab" aria-controls="tab-prompts" aria-selected="false">Cấu hình trả lời</button></li>
-  <li class="nav-item" role="presentation"><button id="studio-tab-feedback" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-feedback" type="button" role="tab" aria-controls="tab-feedback" aria-selected="false">Cần rà soát{% if need_review_logs %} ({{ need_review_logs|length }}){% endif %}</button></li>
+  <li class="nav-item" role="presentation"><button id="studio-tab-rag" class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-rag" type="button" role="tab" aria-controls="tab-rag" aria-selected="true">{% nhip_icon "database" "sm" %} Kho tri thức</button></li>
+  <li class="nav-item" role="presentation"><button id="studio-tab-prompts" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-prompts" type="button" role="tab" aria-controls="tab-prompts" aria-selected="false">{% nhip_icon "sliders" "sm" %} Cấu hình trả lời</button></li>
+  <li class="nav-item" role="presentation"><button id="studio-tab-feedback" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-feedback" type="button" role="tab" aria-controls="tab-feedback" aria-selected="false">{% nhip_icon "search" "sm" %} Cần rà soát{% if need_review_logs %} ({{ need_review_logs|length }}){% endif %}</button></li>
 </ul>
 <div class="tab-content">
   <!-- TAB 1: KHO TRI THỨC RAG -->
@@ -59,7 +58,7 @@
       <div class="col-lg-5">
         <div class="card shadow-sm">
           <div class="card-body">
-            <h2 class="h6 fw-bold mb-3">{% kmg_icon "plus" "sm" "text-primary" %} Thêm tri thức mới cho AI</h2>
+            <h2 class="h6 fw-bold mb-3"> Thêm tri thức mới cho AI</h2>
             <form method="post">
               {% csrf_token %}
               <input type="hidden" name="action" value="add_kb">
@@ -89,7 +88,7 @@
                 <label class="form-label small fw-semibold">Nội dung tri thức chuẩn</label>
                 <textarea name="content" rows="4" class="form-control form-control-sm" placeholder="Nhập thông tin chính xác để AI dựa vào đó trả lời..." required></textarea>
               </div>
-              <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">Lưu vào Kho Tri thức</button>
+              <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">{% nhip_icon "save" "sm" %} Lưu vào Kho Tri thức</button>
             </form>
           </div>
         </div>
@@ -115,14 +114,14 @@
                       {% csrf_token %}
                       <input type="hidden" name="action" value="approve_kb">
                       <input type="hidden" name="kb_id" value="{{ kb.pk }}">
-                      <button type="submit" class="btn btn-xs btn-outline-success py-0 px-2 small">Duyệt</button>
+                      <button type="submit" class="btn btn-xs btn-outline-success py-0 px-2 small">{% nhip_icon "approve" "sm" %} Duyệt</button>
                     </form>
                     {% endif %}
                     <form method="post" class="d-inline">
                       {% csrf_token %}
                       <input type="hidden" name="action" value="toggle_kb">
                       <input type="hidden" name="kb_id" value="{{ kb.pk }}">
-                      <button type="submit" class="btn btn-xs btn-outline-secondary py-0 px-2 small">
+                      <button type="submit" class="btn btn-xs btn-outline-secondary py-0 px-2 small">{% nhip_icon "sliders" "sm" %}
                         {% if kb.is_active %}Tắt{% else %}Bật{% endif %}
                       </button>
                     </form>
@@ -130,13 +129,13 @@
                       {% csrf_token %}
                       <input type="hidden" name="action" value="archive_kb">
                       <input type="hidden" name="kb_id" value="{{ kb.pk }}">
-                      <button type="submit" class="btn btn-xs btn-outline-warning py-0 px-2 small">Lưu trữ</button>
+                      <button type="submit" class="btn btn-xs btn-outline-warning py-0 px-2 small">{% nhip_icon "folder" "sm" %} Lưu trữ</button>
                     </form>
                     <form method="post" class="d-inline" onsubmit="return confirm('Xoá mục tri thức này?')">
                       {% csrf_token %}
                       <input type="hidden" name="action" value="delete_kb">
                       <input type="hidden" name="kb_id" value="{{ kb.pk }}">
-                      <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2 small">Xoá</button>
+                      <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2 small">{% nhip_icon "delete" "sm" %} Xoá</button>
                     </form>
                   </div>
                 </div>
@@ -192,7 +191,7 @@
                     <input class="form-check-input" type="checkbox" name="is_active" id="sw-{{ prof.task_key }}" {% if prof.is_active %}checked{% endif %}>
                     <label class="form-check-label small" for="sw-{{ prof.task_key }}">Kích hoạt</label>
                   </div>
-                  <button type="submit" class="btn btn-sm btn-primary fw-semibold">Lưu cấu hình</button>
+                  <button type="submit" class="btn btn-sm btn-primary fw-semibold">{% nhip_icon "save" "sm" %} Lưu cấu hình</button>
                 </div>
               </form>
             </div>
@@ -214,15 +213,15 @@
                 <span class="badge {% if log.feedback == 'DOWN' %}text-bg-danger{% else %}text-bg-warning{% endif %} me-1">
                   {{ log.get_feedback_display }}
                 </span>
-                <span class="badge text-bg-light border me-1">{{ log.source }} · {{ log.intent|default:"unknown" }}</span>
+                <span class="badge text-bg-light border me-1">{{ log.source }} · {% if not log.intent or log.intent == 'unknown' %}Chưa xác định{% else %}{{ log.intent }}{% endif %}</span>
                 <strong class="d-block mt-1">Hỏi: "{{ log.question }}"</strong>
               </div>
               <form method="post">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="mark_log_up">
                 <input type="hidden" name="log_id" value="{{ log.pk }}">
-                <button type="submit" class="btn btn-sm btn-outline-success" title="Đánh dấu đạt chuẩn 👍">
-                  👍 Đạt chuẩn
+                <button type="submit" class="btn btn-sm btn-outline-success" title="Đánh dấu đạt chuẩn">{% nhip_icon "approve" "sm" %}
+                  Đạt chuẩn
                 </button>
               </form>
             </div>
@@ -231,7 +230,7 @@
             {% endif %}
           </div>
         {% empty %}
-          <p class="text-muted small mb-0">Tuyệt vời! Chưa có câu hỏi nào bị đánh giá 👎 hoặc rơi vào unknown.</p>
+          <p class="text-muted small mb-0">Không có câu hỏi cần rà soát.</p>
         {% endfor %}
       </div>
     </div>

@@ -230,7 +230,7 @@ def is_legacy_expense_locked(expense: Expense) -> bool:
 def save_expense(actor, expense: Expense, is_new: bool) -> Expense:
     if not is_new and is_legacy_expense_locked(expense):
         raise PermissionDenied(
-            "Khoản chi này đã được duyệt ghi sổ cái tài chính (CONFIRMED), không thể chỉnh sửa (CM-03)."
+            "Khoản chi này đã được duyệt ghi sổ, không thể chỉnh sửa."
         )
     expense.save()
     AuditLog.write(actor, "Thêm khoản chi" if is_new else "Sửa khoản chi",
@@ -241,7 +241,7 @@ def save_expense(actor, expense: Expense, is_new: bool) -> Expense:
 def delete_expense(actor, expense: Expense):
     if is_legacy_expense_locked(expense):
         raise PermissionDenied(
-            "Khoản chi này đã được duyệt ghi sổ cái tài chính (CONFIRMED), không thể xoá (CM-03)."
+            "Khoản chi này đã được duyệt ghi sổ, không thể xoá."
         )
     AuditLog.write(actor, "Xoá khoản chi", expense.event.name,
                    f"{expense.title} - {expense.amount}đ")

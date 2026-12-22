@@ -40,6 +40,11 @@
       const next = rows.rows[Math.min(index, rows.rows.length - 1)]?.querySelector("button");
       if (next) next.focus();
       else document.getElementById("main").focus();
+      const success = document.getElementById("payment-success");
+      if (success) {
+        status.prepend(success.content.cloneNode(true));
+        status.dispatchEvent(new CustomEvent("kmg:nhip-result", { bubbles: true }));
+      }
       window.KMGSound?.play("ticket_confirmed");
     } catch (_) {
       status.textContent = navigator.onLine

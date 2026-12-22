@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Người tham gia{% endblock %}
 
 {% block content %}
@@ -8,14 +9,14 @@
     <p class="text-muted mb-0 small">{{ event.name }}</p>
   </div>
   <a href="{% url 'registrations:participants_csv' event.pk %}"
-     class="btn btn-outline-success btn-sm">Xuất CSV</a>
+     class="btn btn-outline-success btn-sm">{% nhip_icon "download" "sm" %} Xuất CSV</a>
 </div>
 
 {% include "events/partials/event_tabs.html" %}
 
 <nav class="segmented mb-3" aria-label="Chế độ xem">
-  <a href="?" class="segmented-item {% if view != 'waitlist' %}active{% endif %}">Người có vé</a>
-  <a href="?view=waitlist" class="segmented-item {% if view == 'waitlist' %}active{% endif %}">Danh sách chờ ({{ waitlist|length }})</a>
+  <a href="?" class="segmented-item {% if view != 'waitlist' %}active{% endif %}">{% nhip_icon "ticket" "sm" "me-1" %} Người có vé</a>
+  <a href="?view=waitlist" class="segmented-item {% if view == 'waitlist' %}active{% endif %}">{% nhip_icon "clock" "sm" "me-1" %} Danh sách chờ ({{ waitlist|length }})</a>
 </nav>
 
 {% if view == 'waitlist' %}
@@ -67,7 +68,7 @@
       {% endfor %}
     </select>
   </div>
-  <div class="col-auto"><button class="btn btn-outline-primary">Lọc</button></div>
+  <div class="col-auto"><button class="btn btn-outline-primary">{% nhip_icon "filter" "sm" %} Lọc</button></div>
 </form>
 
 <div class="card shadow-sm">

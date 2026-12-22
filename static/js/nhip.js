@@ -58,7 +58,6 @@
     x: [["cross", transforms(neutral, "scale(.92)", neutral)]],
     sidebar: [["pane", transforms(neutral, "scaleX(.55)", neutral)], ["divider", transforms(neutral, "translateX(-3px)", neutral)]],
     record: [["groove", transforms("rotate(0deg)", "rotate(180deg)")], ["cups", transforms(neutral, "scaleX(1.08)", neutral)]],
-    mascot: [["disc", transforms("rotate(0deg)", "rotate(180deg)")], ["cups", transforms(neutral, "scaleX(1.12)", neutral)]],
     search: [["shine", [{ opacity: 0, transform: "translateX(-2px)" }, { opacity: 1 }, { opacity: 0, transform: "translateX(5px)" }]]],
     profile: [["ring", [{ strokeDasharray: "20", strokeDashoffset: 20 }, { strokeDasharray: "20", strokeDashoffset: 0 }]]],
     qr: [["ticket", transforms("translateY(8px)", neutral)]],
@@ -120,7 +119,7 @@
   }
 
   const controls = "button, a[href], summary, [role='button']";
-  const decorative = ".page-link, .btn, .app-action, .app-tab, .app-menu-nav a, .app-menu-nav summary, .home-quick a, .nhip-card, .nhip-sample-button, .nhip-record, .kmg-guest-dock a, .dropdown-item, .post-actions button, [data-nhip-interactive]";
+  const decorative = ".page-link, .btn, .app-action, .app-tab, .app-menu-nav a, .app-menu-nav summary, .home-quick a, .nhip-card, .nhip-sample-button, .kmg-guest-dock a, .dropdown-item, .post-actions button, [data-nhip-interactive]";
   const excluded = ":disabled, [aria-disabled='true'], [data-nhip-quiet], [data-sound-quiet], [contenteditable], label, input, textarea, select, video, [draggable='true']";
   function controlFor(target) {
     if (!(target instanceof Element) || target.closest(excluded)) return null;
@@ -129,17 +128,14 @@
   }
 
   function playParts(control, phase, preview = false) {
-    if (!control?.querySelectorAll) return;
+    if (!control?.querySelectorAll || control.matches?.("[data-nhip-confirm]")) return;
     control.querySelectorAll(".nhip-icon").forEach(icon => {
       const trigger = icon.dataset.nhipTrigger;
       if (trigger === phase || (trigger === "hover" && phase === "press") || preview) animate(icon, phase);
     });
   }
 
-  const cursor = document.createElement("span");
-  cursor.className = "nhip-cursor";
-  cursor.setAttribute("aria-hidden", "true");
-  document.body.append(cursor);
+  // The native CSS cursor owns the hotspot. Keep hover feedback on the control.
   document.addEventListener("pointerover", event => {
     root.toggleAttribute("data-nhip-touch", event.pointerType !== "mouse");
   }, { passive: true });
@@ -147,24 +143,30 @@
   try { preference = localStorage.getItem("kmg.nhip.cursor") !== "false"; } catch (_) {}
   root.toggleAttribute("data-nhip-pointer", preference);
   const cursorSetting = document.getElementById("experienceCursor");
+  const cursorSize = document.getElementById("experienceCursorSize");
+  let tip = "22";
+  try { tip = localStorage.getItem("kmg.nhip.tip") || tip; } catch (_) {}
+  root.dataset.tip = ["18", "22", "26"].includes(tip) ? tip : "22";
+  if (cursorSize) {
+    cursorSize.value = root.dataset.tip;
+    cursorSize.disabled = !preference;
+    cursorSize.addEventListener("change", () => {
+      root.dataset.tip = cursorSize.value;
+      try { localStorage.setItem("kmg.nhip.tip", cursorSize.value); } catch (_) {}
+    });
+  }
   if (cursorSetting) {
     cursorSetting.checked = preference;
     cursorSetting.addEventListener("change", () => {
       preference = cursorSetting.checked;
+      if (cursorSize) cursorSize.disabled = !preference;
       root.toggleAttribute("data-nhip-pointer", preference);
       try { localStorage.setItem("kmg.nhip.cursor", String(preference)); } catch (_) {}
-      clearCursor();
     });
   }
 
-  let target;
-  let rect;
-  let spotlight;
-  let frame;
-  let point;
   let dragging = false;
   let touch;
-  let modalTransition = false;
   function overlay(control, className) {
     const layer = document.createElement("span");
     layer.className = "nhip-effect " + className;
@@ -173,50 +175,12 @@
     control.append(layer);
     return layer;
   }
-  function clearCursor() {
-    cancelAnimationFrame(frame);
-    frame = null;
-    cursor.classList.remove("is-visible", "is-pressed");
-    spotlight?.remove();
-    spotlight = null;
-    target?.classList.remove("nhip-pointer-target");
-    target = null;
-    rect = null;
-  }
   function reset() {
-    clearCursor();
     effects.forEach(effect => effect.remove());
     effects.clear();
     motion.forEach(entry => entry.animations.forEach(animation => animation.cancel()));
     motion.clear();
   }
-  function draw() {
-    frame = null;
-    if (!point || !target || reduce() || modalTransition) return;
-    cursor.style.transform = `translate3d(${point.x}px,${point.y}px,0)`;
-    cursor.classList.add("is-visible");
-    if (spotlight) {
-      spotlight.style.setProperty("--nh-x", point.x - rect.left + "px");
-      spotlight.style.setProperty("--nh-y", point.y - rect.top + "px");
-    }
-  }
-  function position(event, control) {
-    if (!preference || !finePointer.matches || reduce() || dragging || modalTransition || event.pointerType !== "mouse") return;
-    if (target !== control) {
-      clearCursor();
-      if (!control) return;
-      target = control;
-      target.classList.add("nhip-pointer-target");
-      if (control.matches(".nhip-card")) {
-        rect = control.getBoundingClientRect();
-        spotlight = overlay(control, "nhip-spotlight");
-      }
-    }
-    if (!control) return;
-    point = { x: event.clientX, y: event.clientY };
-    if (frame == null) frame = requestAnimationFrame(draw);
-  }
-
   function ripple(control, event, result = false) {
     if (reduce() || dragging || !control?.animate) return;
     if (result && control.querySelector('[data-part="rays"], [data-part="stars"]')) return;
@@ -250,27 +214,18 @@
     if (event.pointerType === "mouse" && finePointer.matches && control && !control.contains(event.relatedTarget) && !dragging) {
       playParts(control, "hover");
     }
-    position(event, control);
   }, { passive: true });
   document.addEventListener("pointermove", event => {
     if (touch && event.pointerId === touch.id && Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > 10) touch.cancelled = true;
-    position(event, controlFor(event.target));
-  }, { passive: true });
-  document.addEventListener("pointerout", event => {
-    if (!event.relatedTarget || (target && !target.contains(event.relatedTarget))) clearCursor();
   }, { passive: true });
   document.addEventListener("pointerdown", event => {
     if (event.pointerType === "touch") touch = { id: event.pointerId, x: event.clientX, y: event.clientY, cancelled: false };
-    if (target) cursor.classList.add("is-pressed");
   }, { passive: true });
-  document.addEventListener("pointerup", () => cursor.classList.remove("is-pressed"), { passive: true });
   document.addEventListener("pointercancel", () => {
     if (touch) touch.cancelled = true;
-    clearCursor();
   });
   document.addEventListener("scroll", () => {
     if (touch) touch.cancelled = true;
-    clearCursor();
   }, { capture: true, passive: true });
   document.addEventListener("dragstart", event => {
     if (event.defaultPrevented || !event.target.closest('[draggable="true"]')) return;
@@ -278,7 +233,6 @@
     reset();
   });
   document.addEventListener("dragend", () => { dragging = false; }, true);
-  window.addEventListener("resize", clearCursor, { passive: true });
   window.addEventListener("blur", reset);
   window.addEventListener("pagehide", reset);
   document.addEventListener("visibilitychange", () => { if (document.hidden) reset(); });
@@ -291,7 +245,6 @@
     playParts(control, "focus");
   });
 
-  let beat = 0;
   let lastBell = -Infinity;
   document.addEventListener("click", async event => {
     if (!event.isTrusted || event.defaultPrevented) return;
@@ -302,7 +255,6 @@
     touch = null;
     if (cancelled) return;
     const preview = control.dataset.nhipPreview;
-    const record = control.classList.contains("nhip-record");
     if (preview) playParts(control, preview, true);
     else if (!control.matches("[data-nhip-confirm], [data-reaction-id]")) {
       playParts(control, "press");
@@ -310,16 +262,15 @@
     }
     const result = preview === "result";
     if (!control.matches("[data-nhip-confirm], [data-reaction-id]")) ripple(control, event, result);
-    if (preview || record) {
+    if (preview) {
       const cue = control.querySelector(".nhip-icon")?.dataset.nhipCue || (preview === "open" ? "panel_open" : "");
-      const actual = cue === "beat" ? "beat" + (beat++ % 4) : cue;
-      if (actual && await sound?.unlock(event)) sound.play(actual);
+      if (cue && await sound?.unlock(event)) sound.play(cue);
     }
   });
 
   for (const kind of ["dropdown", "offcanvas", "modal", "collapse"]) {
     document.addEventListener(`show.bs.${kind}`, event => {
-      if (kind === "modal") { modalTransition = true; reset(); }
+      if (kind === "modal") reset();
       const id = event.target.id;
       const control = event.relatedTarget || (id ? document.querySelector(`[aria-controls="${CSS.escape(id)}"]`) : null);
       playParts(control, "open");
@@ -331,10 +282,6 @@
   document.addEventListener("hidden.bs.offcanvas", event => {
     if (event.target.id) document.querySelector(`[aria-controls="${CSS.escape(event.target.id)}"]`)?.removeAttribute("data-nhip-expanded");
   });
-  for (const name of ["shown.bs.modal", "hidden.bs.modal"]) {
-    document.addEventListener(name, () => { modalTransition = false; clearCursor(); });
-  }
-
   function syncSoundToggle() {
     const enabled = Boolean(sound?.getSettings().enabled);
     root.dataset.nhipSound = enabled ? "on" : "off";
@@ -365,15 +312,10 @@
     document.querySelectorAll('.nhip-icon[data-nhip-icon="volume"]').forEach(icon => animate(icon, "volume"));
   });
   syncSoundToggle();
-  new MutationObserver(records => {
-    for (const record of records) {
-      if (record.attributeName === "data-reduced-motion") reset();
-      if (record.attributeName === "data-bs-theme") {
-        document.querySelectorAll('.themeToggleBtn :is([data-nhip-icon="sun"], [data-nhip-icon="moon"])').forEach(icon => animate(icon, "theme"));
-        sound?.play("select");
-      }
-    }
-  }).observe(root, { attributes: true, attributeFilter: ["data-reduced-motion", "data-bs-theme"] });
+  new MutationObserver(reset).observe(root, {
+    attributes: true,
+    attributeFilter: ["data-reduced-motion"],
+  });
 
   document.addEventListener("kmg:nhip-result", event => {
     if (event.target.matches("[data-nhip-notification]")) {

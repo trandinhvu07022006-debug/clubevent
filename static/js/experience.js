@@ -13,6 +13,16 @@
   const save = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
   const motionEnabled = () => !reducedMotion.matches && root.dataset.reducedMotion !== "true";
 
+  const preferences = document.querySelector("[data-save-preferences]");
+  if (preferences) {
+    const saveButton = preferences.querySelector("button[type=submit]");
+    preferences.addEventListener("submit", event => {
+      if (saveButton.disabled) event.preventDefault();
+      if (!event.defaultPrevented) saveButton.disabled = true;
+    });
+    window.addEventListener("pageshow", () => { saveButton.disabled = false; });
+  }
+
   if (rail) {
     const searchButton = document.getElementById("sidebarSearchBtn");
     const searchPanel = document.getElementById("sidebarSearchPanel");
@@ -24,6 +34,17 @@
       ...sidebar.querySelectorAll("nav a[href]"),
       ...workspaceLinks.querySelectorAll("a[href]"),
     ];
+    // Only index links already rendered for this account, including Workspace shortcuts.
+    const index = new Map();
+    for (const link of menuLinks) {
+      const label = link.textContent.trim();
+      let keywords = link.dataset.keywords || '';
+      if (workspaceLinks.contains(link)) {
+        keywords = 'task, nhiệm vụ, nhận việc, nộp bài';
+        if (label.includes('Giao việc')) keywords += ', giao việc';
+      }
+      if (!index.has(link.href)) index.set(link.href, {link, label, keywords});
+    }
     const normalize = value => value.toLocaleLowerCase("vi").normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").trim();
 
@@ -37,6 +58,7 @@
 
     searchButton.addEventListener("click", () => {
       if (!searchPanel.hidden) return closeSearch();
+      if (desktop.matches && root.dataset.railCollapsed === "true") rememberRail(false);
       searchPanel.hidden = false;
       searchButton.setAttribute("aria-expanded", "true");
       searchInput.focus();
@@ -45,12 +67,13 @@
       results.replaceChildren();
       const query = normalize(searchInput.value);
       if (query) {
-        for (const link of menuLinks) {
-          const label = link.textContent.trim();
-          if (!normalize(label).includes(query)) continue;
+        for (const {link, label, keywords} of index.values()) {
+          if (!normalize(label + ', ' + keywords).includes(query)) continue;
           const result = document.createElement("a");
           result.href = link.href;
-          result.textContent = label;
+          const icon = link.querySelector("svg");
+          if (icon) result.append(icon.cloneNode(true));
+          result.append(document.createTextNode(label));
           results.append(result);
         }
       }
@@ -61,12 +84,25 @@
         event.stopPropagation();
         closeSearch();
         searchButton.focus();
-      } else if (event.key === "Enter" && event.target === searchInput) {
+      } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const links = [...results.children];
+        const next = links.indexOf(event.target) + (event.key === "ArrowDown" ? 1 : -1);
+        (links[next] || searchInput).focus();
+      } else if (event.key === "Enter" && !event.isComposing && event.target === searchInput) {
+        event.preventDefault();
         results.firstElementChild?.click();
       }
     });
 
+    sidebar.addEventListener('hidden.bs.offcanvas', closeSearch);
+    let activeHint;
+    function hideHint() {
+      activeHint?.dispose();
+      activeHint = null;
+    }
     function setCollapsed(collapsed) {
+      hideHint();
       if (collapsed) closeSearch();
       root.dataset.railCollapsed = String(collapsed);
       rail.setAttribute("aria-expanded", String(!collapsed));
@@ -86,25 +122,75 @@
       save(railKey(), String(collapsed));
     }
 
-    const groups = sidebar.querySelectorAll("details[data-menu-section]");
-    if (desktop.matches) {
-      try {
-        const opened = JSON.parse(sessionStorage.getItem("kmg.menu.sections") || "[]");
-        for (const group of groups) {
-          if (opened.includes(group.dataset.menuSection)) group.open = true;
-        }
-      } catch (_) {}
+    const groups = [...sidebar.querySelectorAll("details[data-menu-section]")];
+    const routeGroup = groups.find(group => group.open && group.classList.contains("app-menu-group"));
+    const menuBody = document.getElementById("app-menu-links");
+    const positionKey = () => "kmg.menu.position." + sidebar.dataset.menuUser + (desktop.matches ? ".rail" : ".drawer");
+    const scrollArea = () => desktop.matches ? sidebar : menuBody;
+    let clickedLink = null;
+
+    function savePosition() {
+      if (!desktop.matches && !sidebar.classList.contains("show")) return;
+      const area = scrollArea();
+      const state = {
+        key: positionKey(),
+        top: area.scrollTop,
+        opened: groups.filter(group => group.open).map(group => group.dataset.menuSection),
+        href: clickedLink?.getAttribute("href"),
+        offset: clickedLink ? clickedLink.getBoundingClientRect().top - area.getBoundingClientRect().top : 0,
+      };
+      try { sessionStorage.setItem(state.key, JSON.stringify(state)); } catch (_) {}
+      try { history.replaceState({...history.state, kmgMenu: state}, ""); } catch (_) {}
     }
-    window.addEventListener("pagehide", () => {
-      if (!desktop.matches) return;
-      const opened = Array.from(groups).filter(group => group.open).map(group => group.dataset.menuSection);
-      try { sessionStorage.setItem("kmg.menu.sections", JSON.stringify(opened)); } catch (_) {}
+
+    function restorePosition() {
+      const area = scrollArea();
+      const key = positionKey();
+      const entry = history.state?.kmgMenu;
+      const sameEntry = entry?.key === key;
+      let state = sameEntry ? entry : null;
+      if (!state) {
+        try { state = JSON.parse(sessionStorage.getItem(key)); } catch (_) {}
+      }
+      const active = sidebar.querySelector('nav a[aria-current="page"]');
+      if (state) {
+        for (const group of groups) group.open = state.opened.includes(group.dataset.menuSection);
+      }
+      const group = active?.closest("details") || (!sameEntry && !active && routeGroup);
+      if (group) group.open = true;
+      const anchor = state?.href && menuLinks.find(link => link.getAttribute("href") === state.href && sidebar.contains(link));
+      const visible = link => link && link.getClientRects().length && link.offsetHeight > 0;
+      if (state) area.scrollTop = state.top;
+      if (visible(anchor) && (sameEntry || anchor.pathname === location.pathname)) {
+        area.scrollTop += anchor.getBoundingClientRect().top - area.getBoundingClientRect().top - state.offset;
+      } else if (!sameEntry && visible(active)) {
+        const box = active.getBoundingClientRect();
+        const viewport = area.getBoundingClientRect();
+        if (box.top < viewport.top) area.scrollTop += box.top - viewport.top;
+        else if (box.bottom > viewport.bottom) area.scrollTop += box.bottom - viewport.bottom;
+      }
+    }
+
+    sidebar.addEventListener("click", event => {
+      const link = event.target.closest("nav a[href]");
+      if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+          event.shiftKey || event.altKey || link.target === "_blank") return;
+      clickedLink = link;
+      savePosition();
     });
+    sidebar.addEventListener("hide.bs.offcanvas", savePosition);
+    sidebar.addEventListener("show.bs.offcanvas", restorePosition);
+    window.addEventListener("pagehide", savePosition);
     window.addEventListener("pageshow", event => {
-      if (event.persisted) syncRail();
+      if (event.persisted) {
+        syncRail();
+        restorePosition();
+        clickedLink = null;
+      }
     });
 
     syncRail();
+    restorePosition();
     narrowRail.addEventListener("change", syncRail);
     rail.addEventListener("click", () => {
       const collapsed = root.dataset.railCollapsed !== "true";
@@ -112,7 +198,30 @@
       sound?.play(collapsed ? "panel_close" : "panel_open");
     });
     sidebar.querySelectorAll(".app-menu-nav > details > summary, .app-menu-home").forEach(control => {
-      control.title = control.textContent.trim();
+      const label = control.textContent.trim();
+      function showHint() {
+        if (!desktop.matches || root.dataset.railCollapsed !== "true" || !window.bootstrap?.Tooltip) return;
+        hideHint();
+        activeHint = new bootstrap.Tooltip(control, {
+          title: label, placement: "right", trigger: "manual", container: "body", animation: false,
+        });
+        activeHint.show();
+      }
+      control.addEventListener("focus", showHint);
+      control.addEventListener("mouseenter", showHint);
+      control.addEventListener("mouseleave", hideHint);
+      control.addEventListener("blur", hideHint);
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") hideHint();
+      if (!desktop.matches || event.defaultPrevented || event.repeat ||
+          !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k" ||
+          document.querySelector(".modal.show") ||
+          event.target.closest("input,textarea,select,[contenteditable=true]")) return;
+      event.preventDefault();
+      if (root.dataset.railCollapsed === "true") rememberRail(false);
+      if (searchPanel.hidden) searchButton.click();
+      searchInput.focus();
     });
     sidebar.addEventListener("click", event => {
       const summary = event.target.closest(".app-menu-group > summary");

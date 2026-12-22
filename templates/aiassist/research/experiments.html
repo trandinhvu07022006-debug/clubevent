@@ -1,4 +1,5 @@
 {% extends "aiassist/research/base.html" %}
+{% load ui %}
 {% load l10n %}
 {% block research_content %}
 <div class="row g-3">
@@ -16,7 +17,7 @@
             <td>{% if run.status == 'completed' %}<a href="{% url 'aiassist:research_run_export' run.pk 'json' %}">JSON</a> · <a href="{% url 'aiassist:research_run_export' run.pk 'md' %}">Markdown</a>{% endif %}</td>
           </tr>{% endfor %}</tbody>
         </table></div>
-        <button class="btn btn-outline-primary">So sánh tối đa hai lần chạy</button>
+        <button class="btn btn-outline-primary">{% nhip_icon "chart" "sm" %} So sánh tối đa hai lần chạy</button>
       </form>
       {% else %}<p class="text-body-secondary mb-0">Chưa có kết quả đánh giá cho bộ dữ liệu bạn được phép xem.</p>{% endif %}
     </div>
@@ -33,7 +34,7 @@
             <td>{{ stats.confusion.tp }} / {{ stats.confusion.fp }} / {{ stats.confusion.fn }} / {{ stats.confusion.tn }}</td></tr></tbody>
         </table></div>
       {% endfor %}
-      <details><summary>Mẫu dự đoán sai hoặc thiếu bằng chứng</summary>
+      <details><summary>{% nhip_icon "search" "sm" %} Mẫu dự đoán sai hoặc thiếu bằng chứng</summary>
         <ul class="small mt-2">
           {% for row in run.metrics.samples %}
             {% for method, outcome in row.variants.items %}
@@ -55,9 +56,9 @@
           {% if model.sha256 %}<br><code class="small text-break">{{ model.sha256 }}</code>{% endif %}
         </li>
       {% empty %}<li class="list-group-item px-0">Chưa có mô hình được đăng ký.</li>{% endfor %}</ul>
-      <details><summary>Đăng ký phiên bản nghiên cứu</summary>
+      <details><summary>{% nhip_icon "add" "sm" %} Đăng ký phiên bản nghiên cứu</summary>
         <form class="research-form mt-2" method="post">{% csrf_token %}{{ form.as_div }}
-          <button class="btn btn-outline-primary mt-2">Đăng ký metadata</button>
+          <button class="btn btn-outline-primary mt-2">{% nhip_icon "database" "sm" %} Đăng ký metadata</button>
         </form>
       </details>
     </div>

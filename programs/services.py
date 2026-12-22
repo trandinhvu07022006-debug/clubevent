@@ -804,17 +804,17 @@ def grant_document_acl(
     - Gắn chặt `bound_dept_membership` / `bound_appointment` để tự động thu hồi khi chuyển Ban / hết nhiệm kỳ (`PA-02`).
     """
     if not can_access_document(actor, document, required_level=AclPermissionLevel.MANAGE):
-        raise PermissionDenied("Bạn không có quyền phân quyền ACL cho tài liệu này.")
+        raise PermissionDenied("Bạn không được cấp quyền truy cập tài liệu này cho người khác.")
     if subject_type not in AclSubjectType.values:
         raise GovernanceError(
-            "Loại đối tượng ACL không hợp lệ (Hệ thống cấm cấp quyền theo Kỹ năng theo bất biến INV-01 / PA-01)."
+            "Đối tượng nhận quyền không hợp lệ. Không thể cấp quyền theo kỹ năng."
         )
     if permission_level not in AclPermissionLevel.values:
-        raise GovernanceError("Mức quyền ACL không hợp lệ.")
+        raise GovernanceError("Mức quyền truy cập không hợp lệ.")
     if document.classification == DocumentClassification.HIGHLY_RESTRICTED and subject_type != AclSubjectType.USER:
         raise GovernanceError("Tài liệu Tuyệt mật chỉ cho phép cấp quyền đích danh theo từng Thành viên (USER).")
     if expires_at is not None and expires_at <= timezone.now():
-        raise GovernanceError("Thời hạn hiệu lực ACL phải nằm ở tương lai.")
+        raise GovernanceError("Thời điểm hết hạn quyền truy cập phải sau thời điểm hiện tại.")
 
     bound_dm = None
     bound_appt = None
@@ -889,7 +889,7 @@ def grant_document_acl(
         request=request,
         reason=f"{subject_type} -> {permission_level}",
     )
-    AuditLog.write(actor, "Cấp ACL tài liệu mật", document.code, note=f"{subject_type}: {entry.reason}")
+    AuditLog.write(actor, "Cấp quyền truy cập tài liệu mật", document.code, note=f"{subject_type}: {entry.reason}")
     return entry
 
 
@@ -903,7 +903,7 @@ def revoke_document_acl(
 ) -> DocumentACLEntry:
     doc = acl_entry.document
     if not can_access_document(actor, doc, required_level=AclPermissionLevel.MANAGE):
-        raise PermissionDenied("Bạn không có quyền thu hồi ACL của tài liệu này.")
+        raise PermissionDenied("Bạn không được thu hồi quyền truy cập tài liệu này.")
     if not acl_entry.is_active:
         return acl_entry
 
@@ -911,7 +911,7 @@ def revoke_document_acl(
     acl_entry.is_active = False
     acl_entry.revoked_at = now
     acl_entry.revoked_by = actor
-    acl_entry.revoked_reason = (reason or "Thu hồi ACL")[:255]
+    acl_entry.revoked_reason = (reason or "Thu hồi quyền truy cập")[:255]
     acl_entry.save(update_fields=["is_active", "revoked_at", "revoked_by", "revoked_reason"])
 
     record_document_access(
@@ -921,7 +921,7 @@ def revoke_document_acl(
         request=request,
         reason=acl_entry.revoked_reason,
     )
-    AuditLog.write(actor, "Thu hồi ACL tài liệu", doc.code, note=acl_entry.revoked_reason)
+    AuditLog.write(actor, "Thu hồi quyền truy cập tài liệu", doc.code, note=acl_entry.revoked_reason)
     return acl_entry
 
 
@@ -932,7 +932,7 @@ def revoke_bound_document_acls(
     department: Department | None = None,
     appointment: Appointment | None = None,
     actor: User | None = None,
-    reason: str = "Tự động thu hồi ACL do biến động nhân sự / nhiệm kỳ (PA-02)",
+    reason: str = "Tự động thu hồi quyền truy cập khi thay đổi nhân sự hoặc nhiệm kỳ",
 ) -> int:
     """
     Hook tự động thu hồi quyền tài liệu mật (`PA-02`):
@@ -966,7 +966,7 @@ def revoke_bound_document_acls(
             document=entry.document,
             actor=actor,
             action=DocumentAccessAction.ACL_REVOKE,
-            reason=f"PA-02 Auto-Revoke ({target_user.public_name}): {reason[:160]}",
+            reason=f"Tự động thu hồi quyền ({target_user.public_name}): {reason[:160]}",
         )
     return len(entries)
 
@@ -1161,7 +1161,7 @@ def _notify_dept_leads_new_proposal(proposal: DepartmentProposal) -> None:
                 user=appt.user,
                 kind=NotificationKind.PROPOSAL_UPDATE,
                 title=f"Đề xuất mới tại {proposal.department.name}",
-                message=f"[{proposal.code}] {proposal.title} — chờ Ban xem xét.",
+                message=f"[{proposal.code}] {proposal.title} đang chờ Ban xem xét.",
                 url=f"/workspace/de-xuat/{proposal.pk}/",
             )
 
@@ -1242,7 +1242,7 @@ def review_proposal(
         actor, "is_server_admin", False
     ):
         raise PermissionDenied(
-            "Vi phạm nguyên tắc phân tách nhiệm vụ (INV-03): Không thể tự phê duyệt đề xuất của chính mình."
+            "Không thể tự phê duyệt đề xuất của chính mình."
         )
 
     is_bcn_approver = (

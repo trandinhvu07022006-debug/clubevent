@@ -310,7 +310,8 @@ class SevenRoleAutomatedUATSuites(TestCase):
         self.client.force_login(self.member)
         dash_resp = self.client.get(reverse("pages:dashboard"))
         dash_html = dash_resp.content.decode("utf-8")
-        self.assertIn('<html lang="vi">', dash_html)
+        self.assertRegex(dash_html, r'<html\b[^>]*\blang="vi"[^>]*>')
+        self.assertRegex(dash_html, r'<html\b[^>]*\bdata-bs-theme="dark"[^>]*>')
         self.assertIn('class="skip-link"', dash_html)
         self.assertIn("data-bs-theme", dash_html)
 

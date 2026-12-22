@@ -84,7 +84,7 @@ class ClubTask(models.Model):
         null=True,
         blank=True,
         related_name="recommended_tasks",
-        verbose_name="Kỹ năng gợi ý nhân sự (INV-01)",
+        verbose_name="Kỹ năng gợi ý nhân sự",
     )
     category_tag = models.CharField("Nhãn phân loại Ban", max_length=60, blank=True)
     priority = models.CharField(
@@ -113,7 +113,7 @@ class ClubTask(models.Model):
     )
     deadline = models.DateTimeField("Hạn hoàn thành", db_index=True)
     reassignment_needed = models.BooleanField(
-        "Cần phân công lại (BE-02)",
+        "Cần phân công lại",
         default=False,
         db_index=True,
         help_text="Tự động bật khi người nhận việc chuyển Ban, bị tạm khoá hoặc rời CLB.",
@@ -256,7 +256,7 @@ class TaskSubmission(models.Model):
         ordering = ["-submitted_at", "-id"]
 
     def __str__(self) -> str:
-        return f"Bài nộp #{self.pk} ({self.submitted_by.public_name}) — {self.task.title}"
+        return f"Bài nộp #{self.pk} ({self.submitted_by.public_name}) · {self.task.title}"
 
 
 class ExtensionStatus(models.TextChoices):
@@ -310,7 +310,7 @@ class TaskExtensionRequest(models.Model):
 
 
 class TaskReviewDecision(models.TextChoices):
-    APPROVED = "APPROVED", "Đạt — Duyệt hoàn thành"
+    APPROVED = "APPROVED", "Đã duyệt hoàn thành"
     REVISION_REQUESTED = "REVISION_REQUESTED", "Yêu cầu bổ sung / chỉnh sửa"
     REJECTED = "REJECTED", "Không đạt"
 
@@ -382,7 +382,7 @@ class TaskReview(models.Model):
 # ---------------------------------------------------------------------------
 class ClubEventScope(models.TextChoices):
     DEPT_INTERNAL = "DEPT_INTERNAL", "Sự kiện sinh hoạt nội bộ Ban"
-    CLUB_WIDE = "CLUB_WIDE", "Sự kiện nội bộ toàn CLB (Có RSVP)"
+    CLUB_WIDE = "CLUB_WIDE", "Sự kiện toàn CLB (cần xác nhận)"
     PUBLIC_SHOW = "PUBLIC_SHOW", "Show diễn / Sự kiện công khai bán vé"
 
 
@@ -432,7 +432,7 @@ class ClubEventProfile(models.Model):
         verbose_name="Ban chủ trì",
     )
     require_club_rsvp = models.BooleanField(
-        "Yêu cầu thành viên CLB phản hồi RSVP",
+        "Yêu cầu thành viên xác nhận tham gia",
         default=False,
     )
     default_opt_out_rsvp = models.BooleanField(
@@ -440,12 +440,12 @@ class ClubEventProfile(models.Model):
         default=True,
     )
     rsvp_freeze_at = models.DateTimeField(
-        "Thời hạn chốt danh sách RSVP",
+        "Hạn xác nhận",
         null=True,
         blank=True,
     )
     rsvp_frozen_at = models.DateTimeField(
-        "Đã khoá sổ RSVP lúc",
+        "Đã chốt danh sách lúc",
         null=True,
         blank=True,
     )
@@ -455,7 +455,7 @@ class ClubEventProfile(models.Model):
         null=True,
         blank=True,
         related_name="+",
-        verbose_name="Phiên bản chính sách áp dụng (BE-08)",
+        verbose_name="Phiên bản chính sách áp dụng",
     )
     proposal_note = models.TextField(" Tờ trình kế hoạch / Mục tiêu", blank=True)
     review_note = models.CharField("Ý kiến phê duyệt BCN / Trưởng ban", max_length=255, blank=True)
@@ -544,7 +544,7 @@ class RsvpStatus(models.TextChoices):
     PENDING_RESPONSE = "PENDING_RESPONSE", "Chờ phản hồi"
     CONFIRMED_ATTENDING = "CONFIRMED_ATTENDING", "Xác nhận tham gia"
     AUTO_COMMITTED = "AUTO_COMMITTED", "Mặc định tham gia (sau hạn chốt)"
-    DECLINED_PENDING = "DECLINED_PENDING", "Xin vắng — Chờ duyệt lý do"
+    DECLINED_PENDING = "DECLINED_PENDING", "Xin vắng · Chờ duyệt lý do"
     DECLINED_EXEMPTED = "DECLINED_EXEMPTED", "Xin vắng có phép (Miễn trừ)"
     DECLINED_UNEXCUSED = "DECLINED_UNEXCUSED", "Vắng không lý do hợp lệ"
     EXEMPT_SUSPENDED = "EXEMPT_SUSPENDED", "Miễn trừ do đang tạm khoá CLB"
@@ -576,7 +576,7 @@ class EventAttendance(models.Model):
         verbose_name="Thành viên",
     )
     rsvp_status = models.CharField(
-        "Trạng thái RSVP",
+        "Phản hồi tham gia",
         max_length=24,
         choices=RsvpStatus.choices,
         default=RsvpStatus.PENDING_RESPONSE,
@@ -613,8 +613,8 @@ class EventAttendance(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "Điểm danh & RSVP Thành viên"
-        verbose_name_plural = "Điểm danh & RSVP Thành viên"
+        verbose_name = "Điểm danh và xác nhận tham gia"
+        verbose_name_plural = "Điểm danh và xác nhận tham gia"
         ordering = ["user__full_name", "user__username"]
         indexes = [
             models.Index(fields=["user", "checkin_status"], name="att_user_checkin_idx"),
@@ -674,8 +674,8 @@ class EventAttendanceHistory(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Lịch sử Thay đổi RSVP"
-        verbose_name_plural = "Lịch sử Thay đổi RSVP"
+        verbose_name = "Lịch sử phản hồi"
+        verbose_name_plural = "Lịch sử phản hồi"
         ordering = ["-created_at", "-id"]
 
 
@@ -698,7 +698,7 @@ class DisciplineTriggerType(models.TextChoices):
 
 
 class DisciplineStatus(models.TextChoices):
-    FLAGGED = "FLAGGED", "Hệ thống gắn cờ cảnh báo — Chờ BCN xem xét"
+    FLAGGED = "FLAGGED", "Hệ thống gắn cờ cảnh báo · Chờ BCN xem xét"
     UNDER_REVIEW = "UNDER_REVIEW", "Đang xác minh & lắng nghe giải trình"
     EXEMPTED_DISMISSED = "EXEMPTED_DISMISSED", "Miễn trừ / Đóng hồ sơ không kỷ luật"
     WARNING_ISSUED = "WARNING_ISSUED", "Nhắc nhở / Cảnh cáo chính thức"
@@ -742,7 +742,7 @@ class DisciplineCase(models.Model):
         null=True,
         blank=True,
         related_name="+",
-        verbose_name="Phiên bản chính sách (BE-08)",
+        verbose_name="Phiên bản chính sách",
     )
     summary = models.CharField("Tóm tắt cảnh báo", max_length=255)
     evidence_snapshot = models.JSONField(
@@ -784,7 +784,7 @@ class DisciplineCase(models.Model):
         ordering = ["-created_at", "-id"]
 
     def __str__(self) -> str:
-        return f"Hồ sơ #{self.pk} — {self.target_user.public_name} ({self.get_status_display()})"
+        return f"Hồ sơ #{self.pk} · {self.target_user.public_name} ({self.get_status_display()})"
 
 
 class AppealTargetType(models.TextChoices):
@@ -806,7 +806,7 @@ class AppealStatus(models.TextChoices):
     SUBMITTED = "SUBMITTED", "Mới gửi khiếu nại"
     UNDER_REVIEW = "UNDER_REVIEW", "Đang thụ lý độc lập"
     UPHELD = "UPHELD", "Giữ nguyên quyết định ban đầu"
-    OVERTURNED = "OVERTURNED", "Chấp nhận khiếu nại — Khôi phục / Huỷ quyết định cũ"
+    OVERTURNED = "OVERTURNED", "Chấp nhận khiếu nại · Khôi phục / Huỷ quyết định cũ"
 
 
 class Appeal(models.Model):

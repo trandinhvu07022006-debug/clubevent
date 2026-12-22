@@ -82,3 +82,57 @@ body:not(.login, .popup) :is(#header, #content) {
 #container .theme-icon-when-auto { background-image: var(--admin-sliders); }
 #container .theme-icon-when-light { background-image: var(--admin-sun); }
 #container .theme-icon-when-dark { background-image: var(--admin-moon); }
+
+#logout-form button::before,
+#changelist-filter summary::before,
+#changelist .actions button::before {
+  content: "";
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  vertical-align: middle;
+  background: var(--admin-check) center / contain no-repeat;
+  margin-inline-end: .3rem;
+}
+#logout-form button::before { background-image: var(--admin-logout); }
+#changelist-filter summary::before { background-image: var(--admin-filter); }
+
+#container .selector :is(.selector-add,.selector-remove,.selector-chooseall,.selector-clearall) {
+  background: var(--admin-arrow-right) center / 1.15rem no-repeat;
+}
+#container .selector .selector-remove { transform: rotate(180deg); }
+#container .selector .selector-chooseall { background-image:var(--admin-approve); background-position:right center; }
+#container .selector .selector-clearall { background-image:var(--admin-reject); background-position:left center; }
+
+#container .stacked .selector-add { transform:rotate(90deg); }
+#container .stacked .selector-remove { transform:rotate(-90deg); }
+@media (max-width:767px) {
+  #container .selector .selector-add { transform:rotate(90deg); }
+  #container .selector .selector-remove { transform:rotate(-90deg); }
+}
+
+#container #site-name a, #container #content > h1 {
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+#container #site-name a { color: #fff; }
+#container #header {
+  background: radial-gradient(ellipse at 93% 100%, #f6a48930, transparent 48%),
+    repeating-radial-gradient(circle at 90% 74%, transparent 0 11px, #e5e4ff15 12px, transparent 13px),
+    linear-gradient(120deg, #161f40, #293570 65%, #59448a);
+}
+.dashboard #content .module, .dashboard #content-related {
+  border-radius: 12px;
+  border: 1px solid var(--hairline-color);
+  overflow: hidden;
+}
+#container .submit-row input[type="submit"] {
+  padding-inline-start: 2rem;
+  background-image: var(--admin-check);
+  background-position: .55rem center;
+  background-size: 1.1rem;
+  background-repeat: no-repeat;
+}
+#container .submit-row input[name="_addanother"] {background-image:var(--admin-add)}
+#container .submit-row input[name="_continue"] {background-image:var(--admin-edit)}

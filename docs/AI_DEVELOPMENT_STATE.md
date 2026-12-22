@@ -243,3 +243,9 @@ Main bao gồm bản sửa bài kiểm thử âm thanh `143d802` và bộ lọc 
 Đã sao lưu MySQL, media, kho riêng và cấu hình ngoài Git. Đã thử phục hồi, kiểm tra đủ dữ liệu, đối soát khóa và chạy migration trên bản sao trước khi áp dụng lên database vận hành theo phê duyệt. Máy chính thức chạy Windows với Waitress, MySQL và Redis riêng, sử dụng cấu hình production. Đã mở Cốc Cốc kiểm tra giao diện, tài nguyên tĩnh, điều hướng đăng nhập, trang sức khỏe và giới hạn truy cập. Tác vụ Windows khởi động web khi tài khoản vận hành đăng nhập.
 
 Cả bốn nhóm CI của commit `143d802` đã đạt, gồm SQLite, MySQL/Redis, kiểm tra gói Docker và Playwright. Bản sao lưu, cấu hình máy và bằng chứng có dữ liệu nội bộ được lưu riêng trên máy vận hành.
+
+## Giao diện thống nhất cho giai đoạn vận hành web, ngày 22/12/2026
+
+Chủ dự án chọn KMG Nhịp V7.3 sau lần tinh gọn trang chủ và sửa vị trí thanh bên ngày 22/12. Mã nguồn ứng dụng khớp gói Windows `v73-075b2c037eba`. Bản này dùng giao diện tối, trang chủ tối giản, bỏ vệt sáng dưới con trỏ, giữ các hiệu ứng Nhịp và lưu vị trí menu khi chuyển trang. Bao gồm tin nhắn nổi và phần luyện đàn đã nghiệm thu.
+
+Đã chạy Django system check, kiểm tra migration, 66 kiểm thử thuộc pages, social và UAT, đánh giá AI và kiểm tra camera mô phỏng. Mốc GitHub dùng để tiếp tục phát triển. Việc đưa phiên bản vào phục vụ tài khoản thật được thực hiện riêng trên máy chủ.

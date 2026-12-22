@@ -25,11 +25,11 @@
               {% endif %}
             </div>
           {% endfor %}
-          <button class="btn btn-primary">Lưu</button>
+          <button class="btn btn-primary">{% nhip_icon "save" "sm" %} Lưu</button>
           {% if event %}
-            <a href="{% url 'organizing:board' event.pk %}" class="btn btn-link">Huỷ</a>
+            <a href="{% url 'organizing:board' event.pk %}" class="btn btn-link">{% nhip_icon "x" "sm" %} Huỷ</a>
           {% else %}
-            <a href="{% url 'organizing:my_tasks' %}?view=assigned" class="btn btn-link">Huỷ</a>
+            <a href="{% url 'organizing:my_tasks' %}?view=assigned" class="btn btn-link">{% nhip_icon "x" "sm" %} Huỷ</a>
           {% endif %}
         </form>
       </div>

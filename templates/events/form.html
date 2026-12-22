@@ -34,10 +34,10 @@
               {% endif %}
             </div>
           {% endfor %}
-          <button class="btn btn-primary">
+          <button class="btn btn-primary">{% nhip_icon "calendar" "sm" %}
             {% if is_new %}Tạo sự kiện{% else %}Lưu thay đổi{% endif %}
           </button>
-          <a href="{% url 'events:list' %}" class="btn btn-link">Huỷ</a>
+          <a href="{% url 'events:list' %}" class="btn btn-link">{% nhip_icon "x" "sm" %} Huỷ</a>
         </form>
       </div>
     </div>

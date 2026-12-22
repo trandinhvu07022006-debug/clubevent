@@ -5,18 +5,20 @@
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2">{% nhip_icon "help" "md" %} Đề xuất &amp; Thẩm định Hoạt động</span>
-    <h1 class="h3 fw-bold mb-1">Trung tâm Đề xuất Hoạt động &amp; Sáng kiến</h1>
-    <p class="text-body-secondary mb-0 small">Quy trình 6 trạng thái từ thành viên → Ban sơ duyệt → BCN phê duyệt &amp; chuyển đổi thành Sự kiện / Khóa đào tạo thực thi.</p>
+    <h1 class="h3 fw-bold mb-0">Đề xuất hoạt động</h1>
+    <details class="mt-2 small">
+      <summary>Quy trình duyệt</summary>
+      <p class="mt-2 mb-0">Ban sơ duyệt trước khi trình Ban Chủ nhiệm. Đề xuất được duyệt có thể chuyển thành sự kiện hoặc khóa đào tạo.</p>
+    </details>
   </div>
   <form method="get" class="d-flex flex-wrap gap-2">
-    <select name="dept" class="form-select form-select-sm" style="max-width:210px;">
+    <select aria-label="Ban" name="dept" class="form-select form-select-sm" style="max-width:210px;">
       <option value="">Tất cả các Ban</option>
       {% for d in departments %}
         <option value="{{ d.slug }}" {% if d.slug == selected_dept_slug %}selected{% endif %}>{{ d.name }}</option>
       {% endfor %}
     </select>
-    <select name="status" class="form-select form-select-sm" style="max-width:210px;">
+    <select aria-label="Trạng thái" name="status" class="form-select form-select-sm" style="max-width:210px;">
       <option value="">Mọi trạng thái</option>
       {% for code, label in proposal_statuses %}
         <option value="{{ code }}" {% if code == selected_status %}selected{% endif %}>{{ label }}</option>
@@ -29,7 +31,7 @@
 <div class="row g-4">
   <div class="{% if creatable_depts and not is_advisor %}col-xl-7{% else %}col-12{% endif %}">
     <div class="kmg-card p-4">
-      <h2 class="h5 fw-bold mb-3">{% nhip_icon "board" "md" "me-2" %}Danh sách Đề xuất ({{ proposals|length }})</h2>
+      <h2 class="h5 fw-bold mb-3">Danh sách Đề xuất ({{ proposals|length }})</h2>
       {% if proposals %}
       <div class="vstack gap-3">
         {% for p in proposals %}
@@ -59,7 +61,7 @@
                 {{ p.get_status_display }}
               </span>
               <div class="mt-2">
-                <a href="{% url 'programs:proposal_detail' p.pk %}" class="btn btn-sm btn-outline-primary">Xem &amp; Thẩm định</a>
+                <a href="{% url 'programs:proposal_detail' p.pk %}" class="btn btn-sm btn-outline-primary">{% nhip_icon "check" "sm" %} Xem &amp; Thẩm định</a>
               </div>
             </div>
           </div>
@@ -75,7 +77,7 @@
   {% if creatable_depts and not is_advisor %}
   <div class="col-xl-5">
     <div class="kmg-card p-4">
-      <h2 class="h5 fw-bold mb-3">{% nhip_icon "add" "md" "me-2" %}Gửi Đề xuất Hoạt động mới</h2>
+      <h2 class="h5 fw-bold mb-3">Gửi Đề xuất Hoạt động mới</h2>
       <form method="post" enctype="multipart/form-data" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="create_proposal">
@@ -136,7 +138,7 @@
           <label class="form-check-label" for="propSubmitNow">Gửi ngay lên Ban xem xét sau khi tạo</label>
         </div>
         <div class="col-12 mt-2">
-          <button type="submit" class="btn btn-sm btn-primary w-100">Tạo Đề xuất Hoạt động</button>
+          <button type="submit" class="btn btn-sm btn-primary w-100">{% nhip_icon "file" "sm" %} Tạo Đề xuất Hoạt động</button>
         </div>
       </form>
     </div>

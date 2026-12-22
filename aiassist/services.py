@@ -1593,7 +1593,7 @@ def analyze_club_operations(metrics: dict, scope_label: str = "Toàn CLB") -> tu
         "summary": f"Hoạt động tại phạm vi '{scope_label}' đang vận hành ổn định dựa trên các chỉ số nhiệm vụ, chuyên cần và tài chính hiện tại.",
         "bottlenecks": [
             "Cần theo dõi tỷ lệ hoàn thành công việc đúng hạn giữa các nhóm thành viên.",
-            "Cần tăng cường nhắc nhở xác nhận RSVP và hoàn tất phiếu đánh giá định kỳ.",
+            "Nhắc thành viên xác nhận tham gia và hoàn tất phiếu đánh giá định kỳ.",
         ],
         "action_plan": [
             "Rà soát các đầu việc quá hạn hàng tuần cùng Trưởng ban phụ trách.",

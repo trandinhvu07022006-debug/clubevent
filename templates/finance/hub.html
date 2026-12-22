@@ -5,9 +5,11 @@
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2">{% kmg_icon "wallet" "sm" %} Sổ quỹ Tài chính CLB</span>
-    <h1 class="h3 fw-bold mb-1">Quỹ &amp; Tài chính CLB</h1>
-    <p class="text-body-secondary mb-0 small">Phê duyệt hai cấp độc lập · Giao dịch đã duyệt không thể sửa/xoá · chỉ điều chỉnh bằng bút toán bù trừ.</p>
+    <h1 class="h3 fw-bold mb-0">Quỹ CLB</h1>
+    <details class="mt-2 small">
+      <summary>Quy định duyệt giao dịch</summary>
+      <p class="mt-2 mb-0">Giao dịch cần hai cấp phê duyệt độc lập. Sau khi duyệt, chỉ có thể điều chỉnh bằng bút toán bù trừ.</p>
+    </details>
   </div>
   {% if can_export %}
   <a href="{% url 'finance:ledger_csv' %}" class="btn btn-outline-success btn-sm">{% kmg_icon "download" "sm" "me-1" %}Xuất sổ cái CSV</a>
@@ -48,7 +50,7 @@
   </div>
   <div class="col-lg-6 min-w-0">
     <div class="kmg-card p-3 p-sm-4 h-100">
-      <h2 class="h6 fw-bold mb-3">Phiếu chờ Checker duyệt ({{ pending_txs|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">Phiếu chờ duyệt ({{ pending_txs|length }})</h2>
       {% for tx in pending_txs %}
         <div class="d-flex justify-content-between border-bottom py-1 small">
           <a href="{% url 'finance:transaction_detail' tx.pk %}" class="text-decoration-none"><code>{{ tx.tx_code }}</code> {{ tx.title|truncatechars:50 }}</a>
@@ -116,7 +118,7 @@
   {% if can_make %}
   <div class="col-lg-5 min-w-0">
     <div class="kmg-card p-3 p-sm-4 h-100">
-      <h2 class="h6 fw-bold mb-3">{% kmg_icon "wallet" "sm" "me-1" %}Ghi nhận đóng góp quỹ thành viên</h2>
+      <h2 class="h6 fw-bold mb-3">Ghi nhận đóng góp quỹ thành viên</h2>
       <form method="post" enctype="multipart/form-data" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="record_contribution">
@@ -132,7 +134,7 @@
         <div class="col-12"><input name="title" class="form-control form-control-sm" placeholder="Khoản đóng góp"></div>
         <div class="col-6"><input name="paid_on" type="date" class="form-control form-control-sm"></div>
         <div class="col-6"><select name="department_id" class="form-select form-select-sm"><option value="">Ban</option>{% for d in departments %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select></div>
-        <div class="col-12"><button class="btn btn-outline-primary btn-sm">Ghi nhận &amp; tạo phiếu thu</button></div>
+        <div class="col-12"><button class="btn btn-outline-primary btn-sm">{% nhip_icon "payment" "sm" %} Ghi nhận &amp; tạo phiếu thu</button></div>
       </form>
     </div>
   </div>
@@ -165,7 +167,7 @@
 {% endif %}
 
 <div class="kmg-card p-3 p-sm-4">
-  <h2 class="h6 fw-bold mb-3">{% kmg_icon "user" "sm" "me-1" %}Đóng góp quỹ của tôi</h2>
+  <h2 class="h6 fw-bold mb-3">Đóng góp quỹ của tôi</h2>
   {% for c in my_contributions %}
     <div class="d-flex justify-content-between border-bottom py-1 small">
       <span>{{ c.period_label }} · {{ c.title }}</span>

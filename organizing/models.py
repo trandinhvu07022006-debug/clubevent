@@ -186,7 +186,7 @@ def _lock_editable_expenses(using, ids):
         legacy_expense_id__in=ids
     ).order_by("pk").values_list("status", flat=True)
     if TransactionStatus.CONFIRMED in statuses:
-        raise ValidationError("Khoản chi đã ghi sổ CONFIRMED không thể sửa hoặc xoá (CM-03).")
+        raise ValidationError("Không thể sửa hoặc xoá khoản chi đã ghi sổ.")
 
 
 class ExpenseQuerySet(models.QuerySet):

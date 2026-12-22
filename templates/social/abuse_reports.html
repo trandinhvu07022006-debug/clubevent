@@ -5,11 +5,11 @@
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
   <div>
-    <span class="kmg-kicker mb-1">{% kmg_icon "alert" "sm" %} Lưu trữ bằng chứng bảo mật</span>
-    <h1 class="h3 fw-bold mb-1">Bằng chứng Tố cáo Tin nhắn Vi phạm</h1>
-    <p class="text-body-secondary small mb-0">
-      Ban Chủ nhiệm chỉ xem được nguyên văn tin nhắn bị tố cáo đã đóng dấu xác thực toàn vẹn, hoàn toàn không có quyền đọc các tin nhắn khác trong hộp thư.
-    </p>
+    <h1 class="h3 fw-bold mb-0">Báo cáo vi phạm</h1>
+    <details class="mt-2 small">
+      <summary>Quyền xem tin nhắn</summary>
+      <p class="mt-2 mb-0">Ban Chủ nhiệm chỉ được xem tin nhắn bị tố cáo và kết quả xác thực của tin nhắn đó.</p>
+    </details>
   </div>
   <a href="{% url 'social:messaging_inbox' %}" class="btn btn-sm btn-outline-secondary">
     {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Nhắn tin
@@ -25,9 +25,9 @@
       </div>
       <div class="d-flex gap-1">
         {% if it.hmac_valid %}
-          <span class="badge text-bg-success">{% kmg_icon "award" "sm" "me-1" %}HMAC-SHA256 Hợp lệ</span>
+          <span class="badge text-bg-success">{% kmg_icon "award" "sm" "me-1" %}Đã xác thực bằng chứng</span>
         {% else %}
-          <span class="badge text-bg-danger">{% kmg_icon "alert" "sm" "me-1" %}HMAC Không khớp</span>
+          <span class="badge text-bg-danger">{% kmg_icon "alert" "sm" "me-1" %}Mã xác thực bằng chứng không khớp</span>
         {% endif %}
         <span class="badge text-bg-secondary">{{ it.report.get_status_display }}</span>
       </div>
@@ -56,7 +56,7 @@
         <input type="text" name="resolution_note" class="form-control form-control-sm" placeholder="Kết luận xem xét kỷ luật...">
       </div>
       <div class="col-md-2">
-        <button type="submit" class="btn btn-sm btn-danger w-100">Chốt kết luận</button>
+        <button type="submit" class="btn btn-sm btn-danger w-100">{% nhip_icon "check" "sm" %} Chốt kết luận</button>
       </div>
     </form>
     {% elif it.report.resolution_note %}

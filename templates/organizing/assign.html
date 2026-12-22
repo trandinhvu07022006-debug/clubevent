@@ -60,7 +60,7 @@
           <div class="d-flex flex-wrap gap-2 mt-4">
             <button class="btn btn-primary px-4">{% kmg_icon "send" "sm" %} Giao việc</button>
             <button class="btn btn-outline-primary" name="again" value="1">{% kmg_icon "plus" "sm" %} Giao và giao tiếp việc khác</button>
-            <a href="{% url 'organizing:my_tasks' %}?view=assigned" class="btn btn-link">Huỷ</a>
+            <a href="{% url 'organizing:my_tasks' %}?view=assigned" class="btn btn-link">{% nhip_icon "x" "sm" %} Huỷ</a>
           </div>
         </form>
       </div>

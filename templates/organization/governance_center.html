@@ -1,14 +1,13 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Trung tâm Quản trị Tổ chức &amp; Phân quyền. CLB Âm nhạc KMG{% endblock %}
+{% block title %}Tổ chức và phân quyền{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2">{% kmg_icon "shield" "sm" %} Quản trị Cấp CLB</span>
-    <h1 class="h3 fw-bold mb-1">Trung tâm Quản trị Tổ chức &amp; Phân quyền KMG</h1>
+    <h1 class="h3 fw-bold mb-1">Tổ chức và phân quyền</h1>
     <p class="text-body-secondary mb-0">
-      Mọi quyết định nhân sự, bổ nhiệm, miễn nhiệm và ủy quyền đều được kiểm tra ở Backend và ghi vào Sổ cái lịch sử bất biến.
+      Thay đổi nhân sự được lưu vào nhật ký.
     </p>
   </div>
   <div class="d-flex gap-2">
@@ -31,7 +30,7 @@
 
 {% if announce_depts or can_publish_club_announcement %}
 <div class="kmg-card p-4 mb-4">
-  <h2 class="h5 fw-bold mb-3">{% nhip_icon "megaphone" "md" "me-2" %}Phát Thông báo Chính thức</h2>
+  <h2 class="h5 fw-bold mb-3">Phát Thông báo Chính thức</h2>
   <div class="row g-4">
     <div class="col-lg-7">
       <form method="post" class="row g-2">
@@ -68,16 +67,15 @@
 {% if can_approve_member %}
 <div class="kmg-card p-4 mb-4">
   <h2 class="h5 fw-bold mb-3">
-    {% nhip_icon "member" "md" "me-2" %}1. Duyệt Khách &rarr; Thành viên CLB &amp; Phân Ban (Chủ nhiệm / Phó CN)
+    1. Duyệt Khách &rarr; Thành viên CLB &amp; Phân Ban (Chủ nhiệm / Phó CN)
   </h2>
 
   <div class="p-3 rounded-3 bg-body-tertiary border mb-4">
     <h3 class="h6 fw-bold mb-1">
-      {% nhip_icon "invite" "md" "me-1" %}Nâng cấp Tài khoản Khách mới đăng ký (`Guest`) &amp; Phân vào Ban ({{ guest_users|length }} tài khoản Khách)
+      Nâng cấp Tài khoản Khách mới đăng ký (`Guest`) &amp; Phân vào Ban ({{ guest_users|length }} tài khoản Khách)
     </h3>
     <p class="small text-body-secondary mb-3">
-      Tài khoản đăng ký qua Email / SĐT (kể cả đã xác minh OTP) mặc định là <strong>Khách</strong>.
-      Chỉ sau khi <strong>Chủ nhiệm</strong> hoặc <strong>Phó chủ nhiệm</strong> nâng role và tích chọn ít nhất 01 Ban dưới đây, các chức năng Thành viên mới được mở khoá.
+      Chủ nhiệm hoặc Phó chủ nhiệm cấp quyền thành viên và chọn ít nhất một Ban.
     </p>
     {% if guest_users %}
     <form method="post" class="row g-3 align-items-end">
@@ -164,7 +162,7 @@
               </div>
               {% endif %}
               <input type="text" name="decision_note" class="form-control form-control-sm" style="max-width:200px;" value="Chào mừng gia nhập KMG!">
-              <button type="submit" class="btn btn-sm btn-success">Phê duyệt vào CLB</button>
+              <button type="submit" class="btn btn-sm btn-success">{% nhip_icon "member" "sm" %} Phê duyệt vào CLB</button>
             </form>
           </td>
         </tr>
@@ -204,13 +202,13 @@
           <input type="text" name="note" class="form-control form-control-sm" value="Đăng ký sinh hoạt đa ban" placeholder="Ghi chú">
         </div>
         <div class="col-md-4">
-          <button type="submit" class="btn btn-sm btn-outline-primary w-100">Thêm vào Ban</button>
+          <button type="submit" class="btn btn-sm btn-outline-primary w-100">{% nhip_icon "invite" "sm" %} Thêm vào Ban</button>
         </div>
       </form>
     </div>
 
     <div class="col-lg-6">
-      <h3 class="h6 fw-bold mb-2">Điều chuyển Ban (Lưu vết lịch sử bất biến)</h3>
+      <h3 class="h6 fw-bold mb-2">Điều chuyển Ban (có ghi nhật ký)</h3>
       <form method="post" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="transfer_dept">
@@ -244,7 +242,7 @@
           <input type="text" name="note" class="form-control form-control-sm" placeholder="Lý do điều chuyển công tác">
         </div>
         <div class="col-md-4">
-          <button type="submit" class="btn btn-sm btn-outline-warning w-100">Chuyển Ban</button>
+          <button type="submit" class="btn btn-sm btn-outline-warning w-100">{% nhip_icon "users" "sm" %} Chuyển Ban</button>
         </div>
       </form>
     </div>
@@ -256,11 +254,11 @@
 <div class="kmg-card p-4 mb-4">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h2 class="h5 fw-bold mb-0">
-      {% nhip_icon "award" "md" "me-2" %}2. Quản lý Nhiệm kỳ Chức vụ (Bổ nhiệm &amp; Thu hồi tức thời)
+      2. Quản lý Nhiệm kỳ Chức vụ (Bổ nhiệm &amp; Thu hồi tức thời)
     </h2>
     {% if can_appoint_head %}
       <a href="{% url 'accounts:user_list' %}" class="btn btn-sm btn-primary">
-        {% nhip_icon "database" "md" "me-1" %}Bảng Nâng cấp Lãnh đạo của Admin Server
+        {% nhip_icon "database" "md" "me-1" %}Bổ nhiệm lãnh đạo CLB
       </a>
     {% endif %}
   </div>
@@ -269,7 +267,7 @@
   <div class="alert alert-secondary border-0 small py-2 px-3 mb-3">
     {% kmg_icon "shield" "sm" "me-1 text-primary" %}
     <strong>Chính sách phân quyền 2 tầng:</strong> Các chức vụ lãnh đạo chủ chốt
-    (<strong>Chủ nhiệm, Phó chủ nhiệm, Trưởng ban, Cố vấn</strong>) chỉ do <strong>Admin Server</strong> nâng cấp sau khi đăng ký tài khoản.
+    (<strong>Chủ nhiệm, Phó chủ nhiệm, Trưởng ban, Cố vấn</strong>) chỉ do <strong>Quản trị viên hệ thống</strong> nâng cấp sau khi đăng ký tài khoản.
     Ban Chủ nhiệm &amp; Trưởng ban có quyền bổ nhiệm / miễn nhiệm <strong>Phó ban</strong> và <strong>Thành viên nòng cốt</strong>.
   </div>
   {% endif %}
@@ -317,7 +315,7 @@
       <input type="text" name="term_label" class="form-control form-control-sm" value="2026-2027">
     </div>
     <div class="col-md-2">
-      <button type="submit" class="btn btn-sm btn-primary w-100">Bổ nhiệm</button>
+      <button type="submit" class="btn btn-sm btn-primary w-100">{% nhip_icon "member" "sm" %} Bổ nhiệm</button>
     </div>
   </form>
   {% endif %}
@@ -348,10 +346,10 @@
               <input type="hidden" name="action" value="end_appointment">
               <input type="hidden" name="appointment_id" value="{{ appt.id }}">
               <input type="text" name="reason" class="form-control form-control-sm" style="max-width:190px;" value="Kết thúc nhiệm kỳ">
-              <button type="submit" class="btn btn-sm btn-outline-danger">Kết thúc nhiệm kỳ</button>
+              <button type="submit" class="btn btn-sm btn-outline-danger">{% nhip_icon "remove" "sm" %} Kết thúc nhiệm kỳ</button>
             </form>
             {% else %}
-            <span class="small text-body-secondary">Đương nhiệm (Admin Server quản lý)</span>
+            <span class="small text-body-secondary">Đương nhiệm (Quản trị viên hệ thống quản lý)</span>
             {% endif %}
           </td>
         </tr>
@@ -364,7 +362,7 @@
 
   {% if historical_appointments %}
   <details class="small">
-    <summary class="fw-semibold text-body-secondary" style="cursor:pointer;">
+    <summary class="fw-semibold text-body-secondary" style="cursor:pointer;">{% nhip_icon "history" "sm" %}
       Xem lưu trữ lịch sử các nhiệm kỳ đã kết thúc ({{ historical_appointments|length }} bản ghi gần nhất)
     </summary>
     <div class="table-responsive mt-2">
@@ -398,7 +396,7 @@
 <!-- 3. Phân công Mảng Phụ trách Phó CN & Gói Ủy quyền Phó Ban (Chỉ thị 3.1) -->
 <div class="kmg-card p-4 mb-4">
   <h2 class="h5 fw-bold mb-3">
-    {% nhip_icon "key" "md" "me-2" %}3. Ủy quyền Mảng phụ trách (Phó CN) &amp; Gói năng lực (Phó ban)
+    3. Ủy quyền Mảng phụ trách (Phó CN) &amp; Gói năng lực (Phó ban)
   </h2>
 
   {% if can_delegate_club and delegable_appointments %}
@@ -428,7 +426,7 @@
       <input type="text" name="reason" class="form-control form-control-sm" value="Phân công nhiệm kỳ">
     </div>
     <div class="col-md-2">
-      <button type="submit" class="btn btn-sm btn-primary w-100">Cấp ủy quyền</button>
+      <button type="submit" class="btn btn-sm btn-primary w-100">{% nhip_icon "key" "sm" %} Cấp ủy quyền</button>
     </div>
   </form>
   {% endif %}
@@ -458,7 +456,7 @@
               <input type="hidden" name="action" value="revoke_grant">
               <input type="hidden" name="grant_id" value="{{ g.id }}">
               <input type="hidden" name="reason" value="Thu hồi phân công theo quyết định BCN">
-              <button type="submit" class="btn btn-sm btn-outline-danger">Thu hồi</button>
+              <button type="submit" class="btn btn-sm btn-outline-danger">{% nhip_icon "undo" "sm" %} Thu hồi</button>
             </form>
             {% endif %}
           </td>
@@ -474,7 +472,7 @@
 <!-- 4. Danh bạ Thành viên CLB & Tạm khoá / Khôi phục -->
 <div class="kmg-card p-4 mb-4">
   <h2 class="h5 fw-bold mb-3">
-    {% nhip_icon "users" "md" "me-2" %}4. Hồ sơ Thành viên CLB &amp; Kiểm soát Trạng thái ({{ club_members|length }})
+    4. Hồ sơ Thành viên CLB &amp; Kiểm soát Trạng thái ({{ club_members|length }})
   </h2>
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">
@@ -513,7 +511,7 @@
           </td>
           <td>
             <div class="d-flex flex-wrap gap-2 align-items-center">
-              <a href="{% url 'organization:member_lifecycle' cm.user.id %}" class="btn btn-sm btn-outline-secondary">
+              <a href="{% url 'organization:member_lifecycle' cm.user.id %}" class="btn btn-sm btn-outline-secondary">{% nhip_icon "history" "sm" %}
                 Lịch sử
               </a>
               {% if can_suspend_member and cm.user.id != user.id %}
@@ -523,7 +521,7 @@
                   <input type="hidden" name="action" value="suspend_member">
                   <input type="hidden" name="user_id" value="{{ cm.user.id }}">
                   <input type="text" name="reason" class="form-control form-control-sm" style="max-width:150px;" placeholder="Lý do tạm khoá" required>
-                  <button type="submit" class="btn btn-sm btn-outline-warning">Tạm khoá</button>
+                  <button type="submit" class="btn btn-sm btn-outline-warning">{% nhip_icon "lock" "sm" %} Tạm khoá</button>
                 </form>
                 {% elif cm.status == 'SUSPENDED' %}
                 <form method="post" class="d-inline-flex gap-1">
@@ -531,7 +529,7 @@
                   <input type="hidden" name="action" value="restore_member">
                   <input type="hidden" name="user_id" value="{{ cm.user.id }}">
                   <input type="hidden" name="reason" value="Khôi phục tư cách thành viên">
-                  <button type="submit" class="btn btn-sm btn-success">Khôi phục</button>
+                  <button type="submit" class="btn btn-sm btn-success">{% nhip_icon "undo" "sm" %} Khôi phục</button>
                 </form>
                 {% endif %}
               {% endif %}
@@ -546,7 +544,7 @@
 
 <!-- 5. Phiên bản Chính sách Vận hành đang áp dụng -->
 <div class="kmg-card p-4">
-  <h2 class="h5 fw-bold mb-3">{% nhip_icon "file" "md" "me-2" %}5. Chính sách Vận hành CLB Hiện hành (Versioned Policies)</h2>
+  <h2 class="h5 fw-bold mb-3">5. Chính sách Vận hành CLB Hiện hành (Versioned Policies)</h2>
   <div class="row g-3">
     {% for pol in policies %}
     <div class="col-md-6">

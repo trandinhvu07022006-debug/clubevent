@@ -41,7 +41,7 @@ class EvaluationCycle(models.Model):
         ordering = ["-starts_on", "-id"]
 
     def __str__(self) -> str:
-        return f"{self.code} — {self.name}"
+        return f"{self.code} · {self.name}"
 
     @property
     def is_open(self) -> bool:
@@ -96,7 +96,7 @@ class MemberEvaluation(models.Model):
     strengths = models.TextField("Điểm mạnh ghi nhận", blank=True)
     growth_areas = models.TextField("Định hướng cải thiện mang tính xây dựng", blank=True)
     development_plan = models.TextField("Kế hoạch phát triển kỳ tới", blank=True)
-    telemetry_snapshot = models.JSONField("Số liệu hoạt động tự động (Phase 2/3)", default=dict, blank=True)
+    telemetry_snapshot = models.JSONField("Số liệu hoạt động tự động", default=dict, blank=True)
     drafted_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="evaluations_drafted"
     )
@@ -216,4 +216,4 @@ class MemberRecognition(models.Model):
         ordering = ["-verified_at", "-created_at"]
 
     def __str__(self) -> str:
-        return f"{self.title} — {self.recipient}"
+        return f"{self.title} · {self.recipient}"

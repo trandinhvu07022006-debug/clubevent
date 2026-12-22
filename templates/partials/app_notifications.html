@@ -15,7 +15,7 @@
         <form method="post" action="{% url 'notifications:read_all' %}">
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ request.get_full_path }}">
-          <button class="btn btn-link btn-sm p-0 text-decoration-none">Đánh dấu đã đọc hết</button>
+          <button class="btn btn-link btn-sm p-0 text-decoration-none">{% nhip_icon "read-all" "sm" %} Đánh dấu đã đọc hết</button>
         </form>
       {% endif %}
     </div>

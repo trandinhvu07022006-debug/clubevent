@@ -14,11 +14,11 @@
   <div class="d-flex align-items-start gap-3">
     <div class="fs-2 text-danger">{% kmg_icon "alert" "sm" %}</div>
     <div class="flex-grow-1">
-      <span class="badge text-bg-danger mb-2">HTTP 403 · Tài liệu ngoài danh sách ACL hiện hành</span>
+      <span class="badge text-bg-danger mb-2">Bạn chưa được cấp quyền xem</span>
       <h1 class="h4 fw-bold mb-1">{{ doc.title }} ({{ doc.code }})</h1>
       <p class="small text-body-secondary mb-3">
-        Tài liệu thuộc phân loại <strong>{{ doc.get_classification_display }}</strong>. Theo quy định bảo mật dữ liệu (Rule 10 &amp; Trần cứng Chủ nhiệm), ngay cả Chủ nhiệm CLB cũng không tự động xem nội dung nếu không nằm trong danh sách ACL.
-        Nếu có tình huống khẩn cấp cần xử lý, bạn có thể kích hoạt cơ chế <strong>Break-Glass có thời hạn</strong> · hệ thống sẽ ghi nhận <code>DocumentAccessLog</code>, <code>AuditLog</code> và gửi cảnh báo ngay lập tức tới Trưởng ban &amp; Chủ sở hữu tài liệu.
+        Tài liệu thuộc phân loại <strong>{{ doc.get_classification_display }}</strong>. Chỉ người được cấp quyền mới xem được nội dung, kể cả Chủ nhiệm CLB.
+        Nếu bạn mở <strong>quyền truy cập khẩn cấp có thời hạn</strong>, KMG sẽ ghi nhật ký và báo ngay cho Trưởng ban cùng chủ tài liệu.
       </p>
       <form method="post" class="row g-2 bg-body-tertiary p-3 rounded-3">
         {% csrf_token %}
@@ -33,7 +33,7 @@
         </div>
         <div class="col-md-2 d-flex align-items-end">
           <button type="submit" class="btn btn-sm btn-danger w-100">
-            {% nhip_icon "key" "md" "me-1" %}Mở Break-Glass
+            {% nhip_icon "key" "md" "me-1" %}Mở quyền khẩn cấp
           </button>
         </div>
       </form>
@@ -74,7 +74,7 @@
           {% kmg_icon "download" "sm" "me-1" %}Tải phiên bản mới nhất (v{{ doc.latest_version.version_number }})
         </a>
       {% else %}
-        <span class="badge text-bg-secondary py-2 px-3">{% kmg_icon "eye" "sm" "me-1" %}Chỉ xem thông tin (VIEW)</span>
+        <span class="badge text-bg-secondary py-2 px-3">{% kmg_icon "eye" "sm" "me-1" %}Chỉ xem thông tin</span>
       {% endif %}
     </div>
   </div>
@@ -83,7 +83,7 @@
 <div class="row g-4 mb-4">
   <div class="{% if can_manage %}col-lg-7{% else %}col-12{% endif %}">
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-3">{% nhip_icon "history" "md" "me-2" %}Lịch sử Phiên bản Tệp ({{ versions|length }})</h2>
+      <h2 class="h5 fw-bold mb-3">Lịch sử Phiên bản Tệp ({{ versions|length }})</h2>
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
           <thead>
@@ -109,7 +109,7 @@
               <td class="small">{{ v.uploaded_by.public_name|default:"Chưa có" }}<div class="text-body-secondary">{{ v.created_at|date:"d/m/Y H:i" }}</div></td>
               <td class="text-end">
                 {% if can_download %}
-                  <a href="{% url 'programs:document_download' doc.pk %}?version={{ v.pk }}" class="btn btn-sm btn-outline-primary">Tải</a>
+                  <a href="{% url 'programs:document_download' doc.pk %}?version={{ v.pk }}" class="btn btn-sm btn-outline-primary">{% nhip_icon "download" "sm" %} Tải</a>
                 {% endif %}
               </td>
             </tr>
@@ -123,7 +123,7 @@
   {% if can_manage %}
   <div class="col-lg-5">
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-3">{% nhip_icon "upload" "md" "me-2" %}Tải lên Phiên bản mới</h2>
+      <h2 class="h5 fw-bold mb-3">Tải lên Phiên bản mới</h2>
       <form method="post" enctype="multipart/form-data" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="upload_version">
@@ -136,7 +136,7 @@
           <input type="text" name="change_note" class="form-control form-control-sm" placeholder="VD: Bổ sung hợp âm đoạn Bridge & Tempo">
         </div>
         <div class="col-12">
-          <button type="submit" class="btn btn-sm btn-primary w-100">Lưu phiên bản mới</button>
+          <button type="submit" class="btn btn-sm btn-primary w-100">{% nhip_icon "save" "sm" %} Lưu phiên bản mới</button>
         </div>
       </form>
     </div>
@@ -149,14 +149,14 @@
   <div class="col-lg-7">
     <div class="kmg-card p-4 h-100">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h5 fw-bold mb-0">{% nhip_icon "security" "md" "me-2" %}Danh sách Phân quyền ACL ({{ acl_entries|length }})</h2>
+        <h2 class="h5 fw-bold mb-0">Danh sách phân quyền ({{ acl_entries|length }})</h2>
         <span class="badge bg-body-secondary text-body border small">Gắn lịch sử vòng đời</span>
       </div>
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
           <thead>
             <tr>
-              <th>Đối tượng ACL</th>
+              <th>Người được cấp quyền</th>
               <th>Quyền</th>
               <th>Trạng thái</th>
               <th>Lý do &amp; Hạn</th>
@@ -173,7 +173,7 @@
                 {% elif e.task %}{{ e.task.title|truncatechars:36 }}
                 {% elif e.department %}{{ e.department.name }}
                 {% endif %}
-                {% if e.is_break_glass %}<span class="badge text-bg-danger ms-1">Break-Glass</span>{% endif %}
+                {% if e.is_break_glass %}<span class="badge text-bg-danger ms-1">Quyền khẩn cấp</span>{% endif %}
               </td>
               <td><span class="badge text-bg-primary">{{ e.permission_level }}</span></td>
               <td class="small">
@@ -193,13 +193,13 @@
                   {% csrf_token %}
                   <input type="hidden" name="action" value="revoke_acl">
                   <input type="hidden" name="entry_id" value="{{ e.pk }}">
-                  <button type="submit" class="btn btn-sm btn-outline-danger">Thu hồi</button>
+                  <button type="submit" class="btn btn-sm btn-outline-danger">{% nhip_icon "undo" "sm" %} Thu hồi</button>
                 </form>
                 {% endif %}
               </td>
             </tr>
             {% empty %}
-            <tr><td colspan="5" class="text-center text-body-secondary small py-3">Chưa có mục ACL bổ sung nào.</td></tr>
+            <tr><td colspan="5" class="text-center text-body-secondary small py-3">Chưa cấp thêm quyền.</td></tr>
             {% endfor %}
           </tbody>
         </table>
@@ -209,7 +209,7 @@
 
   <div class="col-lg-5">
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-1">{% kmg_icon "key" "sm" "me-2 text-primary" %}Cấp quyền ACL mới</h2>
+      <h2 class="h5 fw-bold mb-1">Cấp quyền mới</h2>
       <p class="small text-body-secondary mb-3">
         Chỉ cấp theo Thành viên, Chức vụ, Nhiệm vụ hoặc Ban. Tuyệt đối <strong>không cấp quyền theo Kỹ năng</strong>.
       </p>
@@ -279,7 +279,7 @@
           <input type="text" name="reason" class="form-control form-control-sm" placeholder="VD: Hát bè Liveshow">
         </div>
         <div class="col-12">
-          <button type="submit" class="btn btn-sm btn-primary w-100">Lưu quyền ACL</button>
+          <button type="submit" class="btn btn-sm btn-primary w-100">{% nhip_icon "save" "sm" %} Lưu quyền</button>
         </div>
       </form>
     </div>
@@ -287,7 +287,7 @@
 </div>
 
 <div class="kmg-card p-4">
-  <h2 class="h5 fw-bold mb-3">{% kmg_icon "file-text" "sm" "me-2" %}Nhật ký Truy cập Tài liệu Mật (Bất biến)</h2>
+  <h2 class="h5 fw-bold mb-3">Nhật ký truy cập tài liệu mật (chỉ đọc)</h2>
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">
       <thead>

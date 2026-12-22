@@ -73,20 +73,18 @@
 
 <header class="page-header d-flex flex-wrap justify-content-between align-items-end gap-3">
   <div>
-    <span class="kicker">Đăng ký của bạn</span>
     <h1 class="h3 fw-bold">Vé của tôi</h1>
-    <p class="text-muted mb-0">Quản lý các sự kiện bạn đã đăng ký tham gia</p>
   </div>
   <nav class="segmented" aria-label="Nhóm vé">
-    <a href="?tab=active" class="segmented-item {% if tab != 'history' %}active{% endif %}">Sắp tới ({{ active_count }})</a>
-    <a href="?tab=history" class="segmented-item {% if tab == 'history' %}active{% endif %}">Đã qua / đã huỷ ({{ history_count }})</a>
+    <a href="?tab=active" class="segmented-item {% if tab != 'history' %}active{% endif %}">{% nhip_icon "calendar" "sm" "me-1" %} Sắp tới ({{ active_count }})</a>
+    <a href="?tab=history" class="segmented-item {% if tab == 'history' %}active{% endif %}">{% nhip_icon "history" "sm" "me-1" %} Đã qua / đã huỷ ({{ history_count }})</a>
   </nav>
 </header>
 
 {% if tab != 'history' and payments %}
   {% comment %} F4.7 - Cần thanh toán: gom theo mã giao dịch, 1 lần chuyển khoản cho cả nhóm vé. {% endcomment %}
   <section class="mb-4" aria-labelledby="pay-title">
-    <h2 class="h5 fw-bold mb-3" id="pay-title">{% nhip_icon "payment" "md" %} Cần thanh toán</h2>
+    <h2 class="h5 fw-bold mb-3" id="pay-title"> Cần thanh toán</h2>
     <div class="d-flex flex-column gap-3">
       {% for p in payments %}
         <div class="pay-box shadow-sm">
@@ -136,7 +134,7 @@
   {% comment %} F4.8 - Các lượt đang chờ, vị trí tính tại thời điểm xem. {% endcomment %}
   <section class="card border-0 shadow-sm mb-4" aria-labelledby="wait-title">
     <div class="card-body">
-      <h2 class="h6 fw-bold mb-3" id="wait-title">{% nhip_icon "clock" "md" %} Đang chờ vé</h2>
+      <h2 class="h6 fw-bold mb-3" id="wait-title"> Đang chờ vé</h2>
       {% for w in waitlist %}
         <div class="icon-list-item px-0">
           <div class="icon-list-item-content">
@@ -147,7 +145,7 @@
             <span class="badge bg-warning-subtle text-warning-emphasis">Vị trí {{ w.position }}</span>
             <form method="post" action="{% url 'registrations:waitlist_leave' w.pk %}" onsubmit="return confirm('Rời danh sách chờ?')">
               {% csrf_token %}
-              <button class="btn btn-sm btn-outline-secondary">Rời</button>
+              <button class="btn btn-sm btn-outline-secondary">{% nhip_icon "logout" "sm" %} Rời</button>
             </form>
           </div>
         </div>
@@ -220,10 +218,10 @@
               <form method="post" action="{% url 'registrations:cancel' ticket.pk %}"
                     onsubmit="return confirm('Bạn có chắc muốn huỷ vé này? Chỗ sẽ được nhường lại cho người khác.')">
                 {% csrf_token %}
-                <button class="btn btn-sm btn-outline-danger px-4 rounded-pill fw-medium">Huỷ vé</button>
+                <button class="btn btn-sm btn-outline-danger px-4 rounded-pill fw-medium">{% nhip_icon "reject" "sm" %} Huỷ vé</button>
               </form>
             {% endif %}
-            <a href="{% url 'events:detail' ticket.event.pk %}" class="btn btn-sm btn-outline-secondary px-4 rounded-pill fw-medium">Xem sự kiện</a>
+            <a href="{% url 'events:detail' ticket.event.pk %}" class="btn btn-sm btn-outline-secondary px-4 rounded-pill fw-medium">{% nhip_icon "calendar" "sm" %} Xem sự kiện</a>
             {% if ticket.can_transfer %}
               <a href="{% url 'registrations:transfer' ticket.pk %}" class="btn btn-sm btn-outline-secondary px-3 rounded-pill fw-medium">{% nhip_icon "ticket-transfer" "md" %} Chuyển vé</a>
             {% endif %}
@@ -249,7 +247,7 @@
             <div class="text-center">
               <div class="display-5 text-warning mb-2">{% kmg_icon "qr" "sm" %}</div>
               <div class="small text-muted mb-2">QR check-in hiện sau khi<br>BTC xác nhận thanh toán</div>
-              <a href="#pay-title" class="btn btn-sm btn-warning rounded-pill fw-medium">Xem QR chuyển khoản</a>
+              <a href="#pay-title" class="btn btn-sm btn-warning rounded-pill fw-medium">{% nhip_icon "qr" "sm" %} Xem QR chuyển khoản</a>
             </div>
           {% elif ticket.is_active %}
             {% if ticket.qr %}

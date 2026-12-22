@@ -5,9 +5,7 @@
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2">{% nhip_icon "chart" "md" %} Phân tích Vận hành &amp; Báo cáo</span>
-    <h1 class="h3 fw-bold mb-1">Trung tâm Phân tích &amp; Báo cáo Hoạt động</h1>
-    <p class="text-body-secondary mb-0 small">Theo dõi tiến độ, tỉ lệ chuyên cần, hoàn thành nhiệm vụ &amp; tài chính toàn CLB hoặc theo từng Ban.</p>
+    <h1 class="h3 fw-bold mb-0">Báo cáo hoạt động</h1>
   </div>
   <div class="d-flex flex-wrap gap-2">
     <a href="?{% if selected_dept %}dept={{ selected_dept.id }}&{% endif %}ai=1" class="btn btn-primary btn-sm">
@@ -22,7 +20,7 @@
 {% if ai_insight %}
 <div class="kmg-card p-4 mb-4 border-primary border-opacity-25 bg-primary bg-opacity-10">
   <div class="d-flex justify-content-between align-items-center mb-2">
-    <h2 class="h6 fw-bold mb-0">{% kmg_icon "sparkles" "sm" "text-primary me-2" %}Phân tích Điều hành AI {% if not ai_used %}(Dự phòng){% endif %}</h2>
+    <h2 class="h6 fw-bold mb-0">Phân tích Điều hành AI {% if not ai_used %}(Dự phòng){% endif %}</h2>
   </div>
   <p class="small mb-3">{{ ai_insight.summary }}</p>
   <div class="row g-3 small">
@@ -45,24 +43,24 @@
 <!-- Bộ lọc Ban -->
 <div class="d-flex flex-wrap gap-2 mb-4">
   {% if can_club %}
-  <a href="{% url 'evaluations:analytics' %}" class="btn btn-sm {% if not selected_dept %}btn-primary{% else %}btn-outline-secondary{% endif %}">Toàn CLB</a>
+  <a href="{% url 'evaluations:analytics' %}" class="btn btn-sm {% if not selected_dept %}btn-primary{% else %}btn-outline-secondary{% endif %}">{% nhip_icon "users" "sm" %} Toàn CLB</a>
   {% endif %}
   {% for d in accessible_departments %}
-  <a href="{% url 'evaluations:analytics' %}?dept={{ d.id }}" class="btn btn-sm {% if selected_dept and selected_dept.id == d.id %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ d.name }}</a>
+  <a href="{% url 'evaluations:analytics' %}?dept={{ d.id }}" class="btn btn-sm {% if selected_dept and selected_dept.id == d.id %}btn-primary{% else %}btn-outline-secondary{% endif %}">{% nhip_icon "users" "sm" %} {{ d.name }}</a>
   {% endfor %}
 </div>
 
 {% if executive_data %}
 <!-- TOÀN CLB -->
 <div class="row g-3 mb-4">
-  <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Thành viên ACTIVE</div><div class="h4 fw-bold text-success mb-0">{{ executive_data.club_kpis.active_members }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Thành viên đang hoạt động</div><div class="h4 fw-bold text-success mb-0">{{ executive_data.club_kpis.active_members }}</div></div></div>
   <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Kỹ năng đã xác minh</div><div class="h4 fw-bold text-primary mb-0">{{ executive_data.club_kpis.verified_skills }}</div></div></div>
   <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Số dư quỹ CLB (đã ghi sổ)</div><div class="h4 fw-bold mb-0">{{ executive_data.club_kpis.net_fund_balance|vnd }}đ</div></div></div>
   <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Hồ sơ kỷ luật mở</div><div class="h4 fw-bold text-warning mb-0">{{ executive_data.club_kpis.flagged_discipline }}</div></div></div>
 </div>
 
 <div class="kmg-card p-4 mb-4">
-  <h2 class="h5 fw-bold mb-3">{% kmg_icon "layers" "sm" "me-2" %}Chỉ số Hoạt động So sánh giữa các Ban</h2>
+  <h2 class="h5 fw-bold mb-3">Chỉ số Hoạt động So sánh giữa các Ban</h2>
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">
       <thead><tr><th>Ban</th><th>Thành viên</th><th>Tiến độ công việc</th><th>Có mặt sự kiện</th><th>Tập luyện</th><th>Đề xuất duyệt</th><th>Đánh giá chốt</th></tr></thead>
@@ -87,7 +85,7 @@
 {% if dept_data %}
 <!-- CHI TIẾT 1 BAN -->
 <div class="row g-3 mb-4">
-  <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Nhân sự Ban ACTIVE</div><div class="h4 fw-bold text-success mb-0">{{ dept_data.active_members_count }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Nhân sự Ban đang hoạt động</div><div class="h4 fw-bold text-success mb-0">{{ dept_data.active_members_count }}</div></div></div>
   <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Hoàn thành công việc</div><div class="h4 fw-bold text-primary mb-0">{{ dept_data.tasks.rate }}%</div></div></div>
   <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Tỉ lệ tham gia sự kiện</div><div class="h4 fw-bold mb-0">{{ dept_data.events.attendance_rate }}%</div></div></div>
   <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Phiếu đánh giá đã chốt</div><div class="h4 fw-bold text-info mb-0">{{ dept_data.evaluations.confirmed }}/{{ dept_data.evaluations.total }}</div></div></div>

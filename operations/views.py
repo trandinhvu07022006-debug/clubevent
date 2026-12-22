@@ -104,7 +104,7 @@ def task_list(request):
     ctx = PermissionEngine.summarize_actor_context(actor)
     if ctx["is_advisor"] and not ctx["departments"] and not ctx["can_access_club_governance"]:
         raise PermissionDenied(
-            "Theo Ma trận Phân quyền D04, Cố vấn giám sát tiến độ tổng hợp tại Cổng Giám sát, không truy cập nhiệm vụ cá nhân."
+            "Cố vấn chỉ được xem tiến độ tổng hợp tại Cổng Giám sát. Bạn không có quyền xem nhiệm vụ cá nhân."
         )
 
     all_depts = list(Department.objects.filter(is_active=True))
@@ -608,7 +608,7 @@ def event_detail(request, pk: int):
                 publish_club_event(actor=actor, club_event=club_event)
                 messages.success(
                     request,
-                    "Đã ban hành sự kiện và khởi tạo danh sách RSVP thành viên CLB!",
+                    "Đã ban hành sự kiện và mở xác nhận tham gia.",
                 )
 
             elif action == "respond_rsvp":
@@ -621,7 +621,7 @@ def event_detail(request, pk: int):
                 )
                 messages.success(
                     request,
-                    f"Đã ghi nhận phản hồi RSVP của bạn: {att.get_rsvp_status_display()}.",
+                    f"Đã ghi nhận phản hồi của bạn: {att.get_rsvp_status_display()}.",
                 )
 
             elif action == "review_exemption":
@@ -646,7 +646,7 @@ def event_detail(request, pk: int):
                 cnt = freeze_event_rsvp(club_event, actor=actor)
                 messages.info(
                     request,
-                    f"Đã khoá sổ RSVP sự kiện ({cnt} thành viên chưa phản hồi được chuyển sang Mặc định tham gia).",
+                    f"Đã chốt danh sách tham gia ({cnt} thành viên chưa phản hồi được chuyển sang Mặc định tham gia).",
                 )
 
             elif action == "checkin_member":

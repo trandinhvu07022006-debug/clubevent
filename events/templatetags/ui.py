@@ -3,6 +3,7 @@ Các filter dùng chung cho giao diện.
 
 Đặt trong app events nhưng dùng được ở mọi template, chỉ cần {% load ui %}.
 """
+import re
 from urllib.parse import quote
 
 from django import template
@@ -16,6 +17,18 @@ from core.nhip_icons import MASCOT, NHIP_ALIASES, NHIP_ICONS
 register = template.Library()
 
 _ICON_SIZES = {"sm", "md", "lg", "xl"}
+
+
+# Business-rule references identify internal checks in logs and API responses.
+_RULE_REFERENCE = re.compile(
+    r" \(`?(?:INV|SEC|CM|CF|INT|PA|BE|ERR|MIG|DB)-[0-9]{2}`?\)"
+)
+
+
+@register.filter
+def user_notice(value):
+    """Format a system notice for display while preserving the business reason."""
+    return _RULE_REFERENCE.sub("", str(value)).replace("Hard Read-Only", "chỉ đọc")
 
 
 def _ink_gradient(color):

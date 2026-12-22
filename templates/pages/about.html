@@ -25,7 +25,6 @@
   <div class="container">
     <div class="row g-4 gy-lg-5 align-items-center">
       <div class="col-lg-7">
-        <span class="lp-eyebrow">Câu chuyện</span>
         <h2 class="lp-title mt-1">CLB lâu đời nhất Học viện</h2>
         <p class="lp-sub">{{ profile.summary }}</p>
         <p class="small text-body-secondary mb-2 mt-4 fw-semibold text-uppercase">Tiêu chí hoạt động</p>
@@ -33,7 +32,7 @@
       </div>
       <div class="col-lg-5">
         <div class="panel">
-          <div class="panel-head"><h2>{% nhip_icon "compass" "md" %} Bạn muốn làm gì?</h2></div>
+          <div class="panel-head"><h2> Bạn muốn làm gì?</h2></div>
           <a class="panel-row" href="{% url 'recruitment:home' %}">{% kmg_icon "users" "lg" "text-primary" %}<div class="main"><div class="title">Trở thành thành viên{% if recruit_round %} <span class="badge text-bg-success">Đang mở</span>{% endif %}</div><div class="meta">Ứng tuyển theo đợt, chọn Ban phù hợp</div></div>{% kmg_icon "chevron-right" "sm" %}</a>
           <a class="panel-row" href="{% url 'events:list' %}?when=upcoming">{% kmg_icon "calendar" "lg" "text-primary" %}<div class="main"><div class="title">Đi xem show của CLB</div><div class="meta">Đặt vé, nhận vé QR</div></div>{% kmg_icon "chevron-right" "sm" %}</a>
           <a class="panel-row" href="{% url 'pages:for_organizers' %}">{% kmg_icon "layers" "lg" "text-primary" %}<div class="main"><div class="title">Tôi ở Ban tổ chức</div><div class="meta">Quy trình, vai trò, các Ban</div></div>{% kmg_icon "chevron-right" "sm" %}</a>
@@ -69,7 +68,6 @@
 <section class="lp-section" id="thanh-tich">
   <div class="container">
     <div class="lp-head">
-      <span class="lp-eyebrow">Thành tích</span>
       <h2 class="lp-title mt-1">Dấu ấn trên sân khấu</h2>
     </div>
     <div class="row g-3">
@@ -108,7 +106,6 @@
 <section class="lp-section" id="cac-ban">
   <div class="container">
     <div class="lp-head">
-      <span class="lp-eyebrow">Cơ cấu</span>
       <h2 class="lp-title mt-1">Các Ban của {{ profile.short_name }}</h2>
     </div>
     <div class="row g-4">
@@ -132,7 +129,7 @@
     <div class="cta-band">
       <h2>Muốn trở thành một phần của {{ profile.short_name }}?</h2>
       <p>Không cần biết chơi nhạc cụ - chọn Ban Chuyên môn nếu bạn mê đàn hát, hoặc Ban Truyền thông & Sự kiện nếu bạn thích thiết kế, quay chụp, tổ chức.</p>
-      <a href="{% url 'recruitment:home' %}" class="btn btn-light btn-lg px-4">{% if recruit_round %}Ứng tuyển ngay{% else %}Xem thông tin tuyển thành viên{% endif %}</a>
+      <a href="{% url 'recruitment:home' %}" class="btn btn-light btn-lg px-4">{% nhip_icon "mic" "sm" %} {% if recruit_round %}Ứng tuyển ngay{% else %}Xem thông tin tuyển thành viên{% endif %}</a>
     </div>
   </div>
 </section>

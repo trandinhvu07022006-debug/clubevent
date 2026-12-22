@@ -27,7 +27,7 @@
             onsubmit="return confirm(this.dataset.confirm)">
         {% csrf_token %}
         <input type="hidden" name="q" value="{{ keyword }}">
-        <button class="btn btn-sm btn-success text-nowrap">{% kmg_icon "check" "sm" %} Đã nhận tiền</button>
+        <button data-nhip-confirm class="btn btn-sm btn-success text-nowrap">{% kmg_icon "check" "sm" %} Đã nhận tiền</button>
       </form>
     </td>
   </tr>

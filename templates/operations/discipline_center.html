@@ -4,12 +4,8 @@
 
 {% block content %}
 <div class="mb-4">
-  <span class="kmg-kicker mb-2">{% kmg_icon "shield" "sm" %} Theo dõi chuyên cần &amp; Khiếu nại</span>
-  <h1 class="h3 fw-bold mb-1">Trung tâm Chuyên cần &amp; Khiếu nại</h1>
-  <p class="text-body-secondary small mb-0">
-    Vượt ngưỡng vi phạm (&gt; 3 lần/kỳ) chỉ tạo hồ sơ cảnh báo để Ban Chủ nhiệm xem xét · hệ thống <strong>không bao giờ tự khoá</strong> thành viên.
-    Người ra quyết định ban đầu không được tự phán quyết đơn khiếu nại về quyết định đó.
-  </p>
+  <h1 class="h3 fw-bold mb-0">Chuyên cần và khiếu nại</h1>
+  <details class="mt-2 small"><summary>Quy định xử lý vi phạm</summary><p class="mt-2 mb-0">Khi có hơn 3 lần vi phạm trong một kỳ, hệ thống chỉ tạo hồ sơ cảnh báo để Ban Chủ nhiệm xem xét. Hệ thống không tự khóa tài khoản. Người ra quyết định không được tự xét khiếu nại về quyết định đó.</p></details>
 </div>
 
 {% if can_supervise and not can_adjudicate %}
@@ -19,7 +15,7 @@
 <div class="row g-4">
   <div class="col-lg-5">
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3">{% nhip_icon "error" "md" "me-2" %}Hồ sơ cảnh báo của tôi ({{ my_cases|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">Hồ sơ cảnh báo của tôi ({{ my_cases|length }})</h2>
       {% for c in my_cases %}
       <div class="border rounded-3 p-3 mb-2 small">
         <div class="d-flex justify-content-between mb-1"><strong>#{{ c.id }} · {{ c.get_trigger_type_display }}</strong><span class="badge text-bg-warning">{{ c.get_status_display }}</span></div>
@@ -32,7 +28,7 @@
           <input type="hidden" name="discipline_case_id" value="{{ c.id }}">
           <input type="text" name="reason" class="form-control form-control-sm" placeholder="Giải trình / lý do khách quan..." required>
           <input type="url" name="evidence_url" class="form-control form-control-sm" placeholder="Link minh chứng (tuỳ chọn)">
-          <button class="btn btn-sm btn-outline-primary">Gửi giải trình</button>
+          <button class="btn btn-sm btn-outline-primary">{% nhip_icon "send" "sm" %} Gửi giải trình</button>
         </form>
         {% endif %}
       </div>
@@ -42,7 +38,7 @@
     </div>
 
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3">{% nhip_icon "mail" "md" "me-2" %}Đơn khiếu nại của tôi ({{ my_appeals|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">Đơn khiếu nại của tôi ({{ my_appeals|length }})</h2>
       {% for ap in my_appeals %}
       <div class="border rounded-3 p-2 mb-2 small">
         <div class="d-flex justify-content-between"><strong>#{{ ap.id }} · {{ ap.get_target_type_display }}</strong><span class="badge text-bg-light border">{{ ap.get_status_display }}</span></div>
@@ -56,7 +52,7 @@
 
     {% if proposable_depts %}
     <div class="kmg-card p-4">
-      <h2 class="h6 fw-bold mb-3">{% nhip_icon "add" "md" "me-2" %}Đề xuất xem xét thành viên</h2>
+      <h2 class="h6 fw-bold mb-3">Đề xuất xem xét thành viên</h2>
       <form method="post" class="vstack gap-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="propose_case">
@@ -70,7 +66,7 @@
         </select>
         <input type="text" name="summary" class="form-control form-control-sm" maxlength="255" placeholder="Tóm tắt nội dung đề xuất" required>
         <textarea name="evidence_note" rows="2" class="form-control form-control-sm" placeholder="Căn cứ / minh chứng"></textarea>
-        <button class="btn btn-sm btn-outline-warning">Lập hồ sơ đề xuất</button>
+        <button class="btn btn-sm btn-outline-warning">{% nhip_icon "file" "sm" %} Lập hồ sơ đề xuất</button>
       </form>
     </div>
     {% endif %}
@@ -79,7 +75,7 @@
   <div class="col-lg-7">
     {% if managed_cases %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3">{% nhip_icon "folder" "md" "me-2" %}Hồ sơ cảnh báo trong phạm vi ({{ managed_cases|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">Hồ sơ cảnh báo trong phạm vi ({{ managed_cases|length }})</h2>
       {% for c in managed_cases %}
       <div class="border rounded-3 p-3 mb-2 small">
         <div class="d-flex flex-wrap justify-content-between gap-2 mb-1">
@@ -96,7 +92,7 @@
           <input type="hidden" name="case_id" value="{{ c.id }}">
           <div class="col-md-5"><select name="new_status" class="form-select form-select-sm">{% for code, label in resolution_choices %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></div>
           <div class="col-md-5"><input type="text" name="resolution_note" class="form-control form-control-sm" placeholder="Kết luận minh bạch (bắt buộc)" required></div>
-          <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Lưu</button></div>
+          <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">{% nhip_icon "save" "sm" %} Lưu</button></div>
         </form>
         {% endif %}
       </div>
@@ -106,7 +102,7 @@
 
     {% if managed_appeals %}
     <div class="kmg-card p-4">
-      <h2 class="h6 fw-bold mb-3">{% nhip_icon "bank" "md" "me-2" %}Đơn khiếu nại cần thụ lý ({{ managed_appeals|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">Đơn khiếu nại cần thụ lý ({{ managed_appeals|length }})</h2>
       {% for ap in managed_appeals %}
       <div class="border rounded-3 p-3 mb-2 small">
         <div class="d-flex flex-wrap justify-content-between gap-2 mb-1">
@@ -127,7 +123,7 @@
             <input type="hidden" name="appeal_id" value="{{ ap.id }}">
             <div class="col-md-5"><select name="decision_status" class="form-select form-select-sm">{% for code, label in appeal_decision_choices %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></div>
             <div class="col-md-5"><input type="text" name="decision_note" class="form-control form-control-sm" placeholder="Căn cứ giải quyết (bắt buộc)" required></div>
-            <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Phán quyết</button></div>
+            <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">{% nhip_icon "check" "sm" %} Phán quyết</button></div>
           </form>
           {% endif %}
         {% endif %}

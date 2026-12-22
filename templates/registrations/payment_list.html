@@ -4,7 +4,6 @@
 
 {% block content %}
 <header class="page-header">
-  <span class="kicker">Ban tổ chức</span>
   <h1 class="h3 fw-bold mb-1">Xác nhận thanh toán</h1>
   <p class="text-muted small mb-0">
     Vé chờ thanh toán được gom theo <strong>mã giao dịch</strong> - mỗi lần đặt là 1 lần chuyển khoản.
@@ -24,11 +23,12 @@
     <input name="q" value="{{ keyword }}" class="form-control" aria-label="Tìm giao dịch"
            placeholder="Dán nội dung CK (KMG ABCD2345), mã vé, tên hoặc MSSV">
   </div>
-  <div class="col-auto"><button class="btn btn-outline-primary">Tìm</button></div>
-  {% if keyword %}<div class="col-auto"><a href="{% url 'registrations:payment_list' %}" class="btn btn-link">Bỏ lọc</a></div>{% endif %}
+  <div class="col-auto"><button class="btn btn-outline-primary">{% nhip_icon "search" "sm" %} Tìm</button></div>
+  {% if keyword %}<div class="col-auto"><a href="{% url 'registrations:payment_list' %}" class="btn btn-link">{% nhip_icon "undo" "sm" %} Bỏ lọc</a></div>{% endif %}
 </form>
 
 <p class="small text-body-secondary mb-2" id="payment-status" role="status"></p>
+<template id="payment-success">{% nhip_icon "attendance" "sm" "me-1" %}</template>
 <div class="card shadow-sm">
   <div class="table-responsive" tabindex="0" role="region" aria-label="Giao dịch thanh toán">
     <table class="table table-hover align-middle mb-0">

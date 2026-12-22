@@ -5,12 +5,11 @@
 {% block content %}
 <header class="page-header d-flex flex-wrap justify-content-between align-items-end gap-3">
   <div>
-    <span class="kicker">Lịch sự kiện</span>
-    <h1 class="h3 fw-bold mb-0">Tháng {{ month }}/{{ year }}</h1>
+    <h1 class="h3 fw-bold mb-0">Lịch sự kiện tháng {{ month }}/{{ year }}</h1>
   </div>
   <div class="d-flex gap-2 page-header-actions">
     <a href="?y={{ prev.y }}&m={{ prev.m }}" class="btn btn-outline-secondary btn-sm" aria-label="Tháng trước">{% nhip_icon "chevron-left" "md" %}</a>
-    <a href="{% url 'events:calendar' %}" class="btn btn-outline-secondary btn-sm">Tháng này</a>
+    <a href="{% url 'events:calendar' %}" class="btn btn-outline-secondary btn-sm">{% nhip_icon "calendar" "sm" %} Tháng này</a>
     <a href="?y={{ next.y }}&m={{ next.m }}" class="btn btn-outline-secondary btn-sm" aria-label="Tháng sau">{% kmg_icon "chevron-right" "sm" %}</a>
     <a href="{% url 'events:list' %}" class="btn btn-outline-primary btn-sm">{% nhip_icon "grid" "md" %} Dạng lưới</a>
   </div>

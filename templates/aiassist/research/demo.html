@@ -3,11 +3,7 @@
 {% block research_content %}
 <div class="research-demo">
   <section class="research-overview">
-    <div>
-      <h2>Quan sát thế bấm và cao độ</h2>
-      <p class="text-body-secondary mb-0">Đối chiếu vị trí đầu ngón trên ảnh và xem phổ tần số của một nốt WAV.</p>
-    </div>
-    <a class="btn btn-primary" href="{% url 'aiassist:research_debug' %}">{% kmg_icon "camera" "sm" %} Mở CV Debugger</a>
+    <a class="btn btn-primary" href="{% url 'aiassist:research_debug' %}">{% kmg_icon "camera" "sm" %} Phân tích ảnh</a>
   </section>
   <div class="research-summary">
     <section class="demo-panel">
@@ -31,7 +27,7 @@
     </section>
   </div>
   <details class="demo-panel mt-3">
-    <summary>Kiến trúc đa phương thức đề xuất</summary>
+    <summary>{% nhip_icon "layers" "sm" %} Kiến trúc đa phương thức đề xuất</summary>
     <div class="demo-flow">
       <div><strong>Ảnh</strong><span>Ứng viên dây và ngăn</span></div>
       <div><strong>Âm thanh</strong><span>Cao độ và thời điểm bắt đầu nốt</span></div>

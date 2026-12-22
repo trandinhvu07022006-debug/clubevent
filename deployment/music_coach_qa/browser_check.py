@@ -44,21 +44,29 @@ def browser(args):
                 page.on('console', lambda msg: errors.append(msg.text) if 'Content Security Policy' in msg.text else None)
                 page.on('response', lambda resp: errors.append(f'{resp.status} {resp.url}') if resp.status >= 400 else None)
                 assert page.goto(origin + '/troly/').status == 200
-                page.locator(f'a[href="{COACH_PATH}"]').click()
+                page.locator(f'main a[href="{COACH_PATH}"]').click()
                 expect(page.get_by_role('heading', name='KMG Music Coach')).to_be_visible()
-                expect(page.locator('html')).to_have_attribute('data-bs-theme', theme)
+                expect(page.locator('html')).to_have_attribute('data-bs-theme', 'dark')
+                expect(page.locator('.themeToggleBtn')).to_have_count(0)
                 expect(page.locator('#mc-submit')).to_be_disabled()
 
                 if width == 375 and theme == 'light':
                     page.locator('#mc-camera').click()
                     video = page.locator('#mc-video')
                     expect(video).to_be_visible()
+                    expect(page.locator('#mc-stop')).to_be_enabled()
                     started = video.evaluate("""video => video.videoWidth > 0 || new Promise(resolve => {
                         video.addEventListener('loadeddata', () => resolve(true), {once: true});
                         setTimeout(() => resolve(false), 5000);
                     })""")
                     assert started, 'The emulated camera did not deliver a frame'
+                    mirror = page.locator('#mc-mirror')
+                    expect(mirror).to_have_attribute('aria-pressed', 'true')
+                    mirror.click()
+                    expect(video).to_have_css('transform', 'none')
+                    mirror.click()
                     page.locator('#mc-capture').click()
+                    assert video.evaluate('v => v.srcObject === null')
                     expect(video).to_be_hidden()
                     expect(page.locator('#mc-canvas')).to_be_visible()
 
@@ -66,13 +74,21 @@ def browser(args):
                 expect(page.locator('#mc-step')).to_contain_text('Mốc 1')
                 canvas = page.locator('#mc-canvas')
                 box = canvas.bounding_box()
+                width_px, height_px = canvas.evaluate('c => [c.width, c.height]')
+                scale = min(box['width'] / width_px, box['height'] / height_px)
                 for x, y in args.corners:
-                    canvas.click(position={'x': box['width'] * x, 'y': box['height'] * y})
+                    canvas.click(position={
+                        'x': box['width'] / 2 + (x - .5) * scale * width_px,
+                        'y': box['height'] / 2 + (y - .5) * scale * height_px,
+                    })
                 page.locator('#mc-chord').select_option(args.chord)
                 with page.expect_response(origin + COACH_PATH + 'phan-tich/') as response_info:
                     page.locator('#mc-submit').click()
                 response = response_info.value
                 assert response.status == 200, response.status
+                submitted = response.request.post_data_json['corners']
+                for point, expected in zip(submitted, args.corners, strict=True):
+                    assert all(abs(a - b) < .01 for a, b in zip(point, expected, strict=True))
                 verdict = response.json()
                 assert verdict['target_chord'] == args.chord and verdict['audio_status'] == 'not_analyzed'
                 expect(page.locator('#mc-message')).to_have_text(verdict['message'])

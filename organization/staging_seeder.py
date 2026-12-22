@@ -628,7 +628,7 @@ def generate_staging_dataset(
             author=all_actors[i % len(all_actors)],
             department=depts[i % len(depts)],
             visibility=rng.choice(SocialPostVisibility.values),
-            content=f"[{ns}] Chia sẻ buổi tập Guitar & Acoustic #{i + 1} {rng.choice(_EMOJI_SAMPLES)} — Âm nhạc gắn kết KMG!",
+            content=f"[{ns}] Chia sẻ buổi tập Guitar & Acoustic #{i + 1} {rng.choice(_EMOJI_SAMPLES)}. Âm nhạc gắn kết KMG!",
         )
         for i in range(posts_to_make)
     ]

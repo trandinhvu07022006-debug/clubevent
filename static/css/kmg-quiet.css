@@ -1,0 +1,312 @@
+:root {
+  color-scheme: dark;
+}
+
+/* Raise text contrast without changing filled status badges. */
+html[data-bs-theme="dark"] main .text-success { --bs-success-rgb: 108, 226, 184; }
+html[data-bs-theme="dark"] main .text-danger { --bs-danger-rgb: 255, 143, 156; }
+html[data-bs-theme="dark"] main .btn-outline-success {
+  --bs-btn-color: #76e6c0;
+  --bs-btn-border-color: #50b694;
+}
+html[data-bs-theme="dark"] main .btn-outline-danger {
+  --bs-btn-color: #ff98a4;
+  --bs-btn-border-color: #df7582;
+}
+
+html.nhip-app .nhip-quick-panel {
+  container-type: inline-size;
+}
+
+html.nhip-app .nhip-quick-panel .nhip-quick {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-auto-rows: 1fr;
+  gap: 10px;
+  padding: 12px 16px 16px;
+}
+
+html.nhip-app body .nhip-quick-panel .nhip-quick .nhip-card {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  min-height: 52px;
+  min-block-size: 52px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  background: #20263a;
+  border: 1px solid #333c55;
+  color: #edf0fa;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+html.nhip-app body .nhip-quick-panel .nhip-quick .nhip-card:is(:hover,:focus-visible) {
+  background: #2a3350;
+  border-color: #95aafa;
+}
+
+html.nhip-app .nhip-quick-panel .nhip-card strong {
+  font-size: .9rem;
+  font-weight: 600;
+}
+
+.nhip-quick-panel .nhip-card:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+
+@container (min-width:490px) {
+  html.nhip-app .nhip-quick-panel .nhip-quick:has(>:nth-child(6)) {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+  }
+  html.nhip-app .nhip-quick-panel .nhip-quick:has(>:nth-child(5):last-child) {
+    grid-template-columns: repeat(6,minmax(0,1fr));
+  }
+  html.nhip-app .nhip-quick:has(>:nth-child(5):last-child)>.nhip-card {
+    grid-column: span 2;
+  }
+  html.nhip-app .nhip-quick:has(>:nth-child(5):last-child)>.nhip-card:nth-child(n+4) {
+    grid-column: span 3;
+  }
+}
+
+@container (min-width:650px) {
+  html.nhip-app .nhip-quick-panel .nhip-quick:has(>:nth-child(4):last-child) {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+  }
+}
+
+html.nhip-app .nhip-dashboard .home-agenda:not(:has(>section)) {
+  display: none;
+}
+
+html.nhip-app .nhip-dashboard:not(:has(.home-agenda>section)) {
+  grid-template-columns: minmax(0,1fr);
+}
+
+html.nhip-app .app-menu-nav .app-shortcuts a {
+  min-height: 44px;
+  padding: 9px 12px 9px 20px;
+  line-height: 1.4;
+  border-radius: 9px;
+  font-size: .9rem;
+  white-space: normal;
+}
+
+html.nhip-app .app-menu-nav .app-shortcuts a[aria-current=page] {
+  color: #dbe4ff;
+  background: #283350;
+}
+
+html.nhip-app .app-menu-nav :is(.app-menu-home,summary)>.nhip-icon {
+  filter: saturate(.62);
+}
+
+html.nhip-app .app-menu-nav :is(.app-menu-home,summary):hover>.nhip-icon {
+  filter: none;
+}
+
+html.nhip-app .app-menu-nav .app-menu-group>summary {
+  min-height: 48px;
+}
+
+.setup-links summary,.setup-links a.dropdown-item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .55rem 1rem;
+  white-space: normal;
+}
+
+.setup-links summary {
+  cursor: pointer;
+  justify-content: space-between;
+}
+
+.setup-links summary::after {
+  content: "+";
+  margin-inline-start: 8px;
+}
+
+.setup-links[open] summary::after {
+  content: "−";
+}
+
+.setup-links a.dropdown-item {
+  font-size: .875rem;
+  padding-inline-start: 1.5rem;
+  color: #c1ceff;
+}
+
+.app-shell-header .app-account-menu {
+  background-color: #191e30;
+  --bs-dropdown-header-color: #bbc2d8;
+}
+
+.app-account-menu:has(.setup-links) {
+  max-height: 75dvh;
+  overflow-y: auto;
+  max-width: calc(100vw - 24px);
+}
+
+html.nhip-app .kmg-home-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 8px;
+}
+
+html.nhip-app .kmg-home-shortcuts a {
+  min-height: 48px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.kmg-home-paths .audience-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 100%;
+}
+
+html.nhip-app .nhip-lab-palettes,html.nhip-app .nhip-sample-themes {
+  grid-template-columns: minmax(0,1fr);
+}
+
+@media screen {
+  .stage-print-preview .ticket, .stage-print-preview .sheet {
+    background: #191e30;
+    color: #edf0fa;
+    --ink: #edf0fa;
+    --brand: #bdcaff;
+    --gold: #e6c175;
+    --line: #48516a;
+  }
+  .stage-print-preview :is(.meta, .cell small, .screen-hint, .sign .date, .sub) {
+    color: #c5cce1;
+  }
+  .stage-print-preview :is(.verify-link,.note) {
+    color: #c5cce1;
+  }
+  .stage-print-preview .void {
+    color: #ffada7;
+  }
+  .stage-print-preview .actions a {
+    background: #20263a;
+    color: #e8edff;
+  }
+  .stage-print-preview img.qr {
+    background: white;
+  }
+}
+
+html.nhip-app .nhip-dashboard > .nhip-banner {
+  grid-column: 1 / -1;
+}
+
+html.nhip-app body.is-app .nhip-dashboard .nhip-quick-panel {
+  border: 1px solid #333c55;
+  border-radius: 16px;
+  background: #181d2f;
+}
+
+html.nhip-app .nhip-quick-panel .panel-head {
+  padding: 14px 16px 0;
+}
+
+html.nhip-app .nhip-quick-panel .nhip-secondary-links {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: .25rem;
+  padding: 0 1rem .5rem;
+}
+html.nhip-app .nhip-quick-panel .nhip-secondary-links a {
+  justify-content: center;
+  text-align: center;
+  text-underline-offset: .2em;
+}
+@media (max-width:540px) {
+  html.nhip-app .kmg-home-shortcuts { gap: 0; }
+  html.nhip-app .kmg-home-shortcuts a { padding-inline: .125rem; }
+}
+
+.club-operations-table {
+  min-width: 48rem;
+}
+
+.club-operations-table th {
+  white-space: nowrap;
+}
+
+.club-operations-table td:first-child {
+  min-width: 12rem;
+}
+
+#music-coach .mc-actions:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#music-coach .mc-actions button {
+  min-height: 44px;
+  flex: 1 1 auto;
+}
+
+#mc-camera-status:empty {
+  display: none;
+}
+
+#mc-mirror[aria-pressed="true"] {
+  background: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary-text-emphasis);
+  border-color: var(--bs-primary-border-subtle);
+}
+
+#mc-video, #mc-canvas {
+  width: 100%;
+  height: auto;
+  max-height: 65svh;
+  padding: 0;
+  border: 0;
+  object-fit: contain;
+  background: #10131f;
+}
+
+#mc-canvas {
+  cursor: crosshair;
+}
+
+#mc-canvas:focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: 3px;
+}
+
+#club-event-form .form-control, #club-event-form .form-select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 768px) {
+  #club-event-form :is(.form-control, .form-select, button) {
+    min-height: 44px;
+  }
+
+  #club-event-form .form-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+  }
+
+  #club-event-form .form-check-input {
+    flex-shrink: 0;
+    margin-top: 0;
+  }
+}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Không có quyền truy cập{% endblock %}
 
 {% block content %}
@@ -8,7 +9,7 @@
       <div class="display-2 fw-bold text-danger mb-2">403</div>
       <h1 class="h4 fw-bold mb-3">Bạn không có quyền truy cập trang này</h1>
       <p class="text-body-secondary">
-        {% if exception %}{{ exception }}{% else %}
+        {% if exception %}{{ exception|user_notice }}{% else %}
           Chức năng này chỉ dành cho một số vai trò nhất định trong KMG.
         {% endif %}
       </p>
@@ -19,11 +20,11 @@
       </p>
       <div class="d-flex flex-wrap justify-content-center gap-2">
         {% if user.is_authenticated %}
-          <a href="{% url 'pages:dashboard' %}" class="btn btn-primary">Về Tổng quan</a>
+          <a href="{% url 'pages:dashboard' %}" class="btn btn-primary">{% nhip_icon "home" "sm" %} Về Tổng quan</a>
         {% else %}
-          <a href="{% url 'pages:home' %}" class="btn btn-primary">Về Trang chủ</a>
+          <a href="{% url 'pages:home' %}" class="btn btn-primary">{% nhip_icon "home" "sm" %} Về Trang chủ</a>
         {% endif %}
-        <a href="{% url 'events:list' %}" class="btn btn-outline-secondary">Xem sự kiện</a>
+        <a href="{% url 'events:list' %}" class="btn btn-outline-secondary">{% nhip_icon "calendar" "sm" %} Xem sự kiện</a>
       </div>
     </div>
   </div>

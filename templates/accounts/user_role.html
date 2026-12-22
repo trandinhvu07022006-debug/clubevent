@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Đổi vai trò{% endblock %}
 
 {% block content %}
@@ -17,8 +18,8 @@
             <label class="form-label">Vai trò mới</label>
             {{ form.role }}
           </div>
-          <button class="btn btn-primary">Lưu</button>
-          <a href="{% url 'accounts:user_list' %}" class="btn btn-link">Huỷ</a>
+          <button class="btn btn-primary">{% nhip_icon "save" "sm" %} Lưu</button>
+          <a href="{% url 'accounts:user_list' %}" class="btn btn-link">{% nhip_icon "x" "sm" %} Huỷ</a>
         </form>
       </div>
     </div>

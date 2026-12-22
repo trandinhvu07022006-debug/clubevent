@@ -616,7 +616,7 @@ def review_task_extension(
 
     if actor.id == extension_request.requested_by_id or actor.id in task.assignee_user_ids:
         raise PermissionDenied(
-            "Vi phạm nguyên tắc phân tách nhiệm vụ (PA-04 / INV-03): Không được tự duyệt gia hạn cho nhiệm vụ của chính mình."
+            "Không được tự duyệt gia hạn cho nhiệm vụ của chính mình."
         )
     if extension_request.status != ExtensionStatus.PENDING:
         raise GovernanceError("Yêu cầu gia hạn này đã được xử lý trước đó.")
@@ -660,7 +660,7 @@ def finalize_task_review(
         submission is not None and submission.submitted_by_id == actor.id
     ):
         raise PermissionDenied(
-            "Vi phạm nguyên tắc phân tách nhiệm vụ (PA-04 / INV-03): Người được giao việc không được tự nghiệm thu nhiệm vụ của chính mình."
+            "Người được giao việc không được tự nghiệm thu nhiệm vụ của chính mình."
         )
 
     if decision not in TaskReviewDecision.values:
@@ -735,7 +735,7 @@ def finalize_task_review(
             user=u,
             kind=NotificationKind.TASK_REVIEWED,
             title=f"Kết quả nghiệm thu: {review.get_decision_display()}",
-            message=f"{task.title} — Điểm chất lượng: {score}/5. Nhận xét: {clean_feedback[:120]}",
+            message=f"{task.title} · Điểm chất lượng: {score}/5. Nhận xét: {clean_feedback[:120]}",
             url=f"/workspace/cong-viec/{task.id}/",
             email_category="important" if decision == TaskReviewDecision.REJECTED else None,
         )
@@ -1136,17 +1136,17 @@ def respond_event_rsvp(
     """Thành viên phản hồi Tham gia hoặc Xin vắng có lý do trước hạn chốt (`WF12`)."""
     cm = actor.club_membership_record if getattr(actor, "is_authenticated", False) else None
     if not cm or cm.status != ClubMembershipStatus.ACTIVE:
-        raise PermissionDenied("Chỉ thành viên CLB đang ACTIVE mới có thể phản hồi RSVP sự kiện nội bộ.")
+        raise PermissionDenied("Chỉ thành viên đang hoạt động mới được phản hồi sự kiện nội bộ.")
 
     if club_event.approval_status not in (
         ClubEventApprovalStatus.PUBLISHED,
         ClubEventApprovalStatus.ONGOING,
     ):
-        raise GovernanceError("Sự kiện này hiện chưa mở nhận phản hồi RSVP.")
+        raise GovernanceError("Sự kiện này hiện chưa nhận phản hồi.")
 
     if club_event.is_rsvp_frozen:
         raise GovernanceError(
-            "Đã quá thời hạn chốt danh sách RSVP của sự kiện này, không thể tự thay đổi phản hồi.",
+            "Đã quá hạn xác nhận tham gia của sự kiện này, không thể tự thay đổi phản hồi.",
             code="RSVP_FROZEN",
         )
 
@@ -1265,7 +1265,7 @@ def freeze_event_rsvp(
                 previous_rsvp_status=RsvpStatus.PENDING_RESPONSE,
                 new_rsvp_status=RsvpStatus.EXEMPT_SUSPENDED,
                 actor=actor,
-                note="Tự động miễn trừ do thành viên đang tạm khoá / không ACTIVE tại thời điểm chốt (CF-02)",
+                note="Tự động miễn trừ vì thành viên tạm khóa hoặc không hoạt động khi chốt danh sách.",
             )
             continue
 
@@ -1278,7 +1278,7 @@ def freeze_event_rsvp(
                 previous_rsvp_status=RsvpStatus.PENDING_RESPONSE,
                 new_rsvp_status=RsvpStatus.AUTO_COMMITTED,
                 actor=actor,
-                note="Chốt danh sách tự động theo Chính sách RSVP Sự kiện cấp CLB (Quyết định A3)",
+                note="Chốt danh sách theo quy định xác nhận tham gia sự kiện CLB",
             )
 
     if club_event.rsvp_frozen_at is None:
@@ -1783,7 +1783,7 @@ def adjudicate_appeal(
         and not getattr(actor, "is_server_admin", False)
     ):
         raise PermissionDenied(
-            "Vi phạm nguyên tắc khách quan độc lập (WF24): Người ra quyết định ban đầu không được tự phán quyết đơn khiếu nại về chính quyết định đó."
+            "Người ra quyết định ban đầu không được tự phán quyết đơn khiếu nại về chính quyết định đó."
         )
 
     if decision_status not in (
@@ -2047,7 +2047,7 @@ def run_proactive_operations_cycle(now=None) -> dict:
                     recipient=att.user,
                     stage=stage,
                     kind=NotificationKind.EVENT_RSVP,
-                    title=f"Nhắc phản hồi RSVP: {ce.event.name}",
+                    title=f"Nhắc xác nhận tham gia: {ce.event.name}",
                     message=(
                         f"Vui lòng xác nhận Tham gia hoặc Xin phép trước "
                         f"{timezone.localtime(ce.rsvp_freeze_at):%H:%M %d/%m/%Y}."

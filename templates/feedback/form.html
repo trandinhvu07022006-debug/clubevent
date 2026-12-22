@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Đánh giá sự kiện{% endblock %}
 
 {% block content %}
@@ -26,8 +27,8 @@
             <label class="form-label">{{ form.content.label }}</label>
             {{ form.content }}
           </div>
-          <button class="btn btn-primary">Gửi đánh giá</button>
-          <a href="{% url 'events:detail' event.pk %}" class="btn btn-link">Huỷ</a>
+          <button class="btn btn-primary">{% nhip_icon "star" "sm" %} Gửi đánh giá</button>
+          <a href="{% url 'events:detail' event.pk %}" class="btn btn-link">{% nhip_icon "x" "sm" %} Huỷ</a>
         </form>
       </div>
     </div>

@@ -21,8 +21,8 @@
               {% endif %}
             </div>
           {% endfor %}
-          <button class="btn btn-primary">Lưu</button>
-          <a href="{% url 'organizing:budget' event.pk %}" class="btn btn-link">Huỷ</a>
+          <button class="btn btn-primary">{% nhip_icon "save" "sm" %} Lưu</button>
+          <a href="{% url 'organizing:budget' event.pk %}" class="btn btn-link">{% nhip_icon "x" "sm" %} Huỷ</a>
         </form>
       </div>
     </div>

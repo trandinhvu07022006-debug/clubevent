@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Thêm loại vé{% endblock %}
 
 {% block content %}
@@ -23,8 +24,8 @@
             </div>
           {% endfor %}
           <div class="form-text mb-3">Để giá = 0 nếu là vé miễn phí.</div>
-          <button class="btn btn-primary">Thêm loại vé</button>
-          <a href="{% url 'events:detail' event.pk %}" class="btn btn-link">Quay lại</a>
+          <button class="btn btn-primary">{% nhip_icon "ticket" "sm" %} Thêm loại vé</button>
+          <a href="{% url 'events:detail' event.pk %}" class="btn btn-link">{% nhip_icon "arrow-left" "sm" %} Quay lại</a>
         </form>
       </div>
     </div>

@@ -33,7 +33,7 @@ function selectedFinger() {
 }
 
 function format(point) {
-  return point ? point.map((number) => number.toFixed(3)).join(", ") : "—";
+  return point ? point.map((number) => number.toFixed(3)).join(", ") : "Chưa có";
 }
 
 function drawStroke(context, points, color, width = 2) {
@@ -121,7 +121,7 @@ function showMapping() {
     }
     const outcome = trace.cell ? "Dây " + trace.cell[0] + " · ngăn " + trace.cell[1] : reasons[trace.reason];
     for (const text of [trace.finger, format(trace.image_xy), format(trace.board_uv),
-      trace.string_distances.map((distance) => (100 * distance).toFixed(1) + "%").join(" · ") || "—", outcome]) {
+      trace.string_distances.map((distance) => (100 * distance).toFixed(1) + "%").join(" · ") || "Chưa có", outcome]) {
       const cell = document.createElement("td");
       cell.textContent = text;
       row.append(cell);

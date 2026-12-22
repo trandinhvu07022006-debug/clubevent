@@ -6,6 +6,7 @@ không gian của mình, và quyền vẫn được kiểm ở server (thành vi
 ?space=org không vào được không gian tổ chức).
 """
 from django.core.cache import cache
+from django.template.loader import render_to_string
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -36,6 +37,13 @@ class Base(TestCase):
 
 
 class PublicPagesTests(Base):
+    def test_permission_notice_shows_reason_without_internal_rule(self):
+        notice = "Không có quyền xem <hồ sơ> của TV-123 (`INV-04`)."
+        request = self.client.get(reverse("pages:home")).wsgi_request
+        html = render_to_string("403.html", {"exception": notice}, request=request)
+        self.assertIn("Không có quyền xem &lt;hồ sơ&gt; của TV-123.", html)
+        self.assertNotIn("INV-04", html)
+
     def setUp(self):
         super().setUp()
         from pages.models import ClubOfficer
@@ -186,6 +194,14 @@ class DashboardTests(Base):
     def test_onboarding_tracks_profile(self):
         r = self.get(self.member)
         self.assertLess(r.context["steps_done"], r.context["steps_total"])
+        self.assertContains(r, 'class="setup-links"')
+        self.assertNotContains(r, 'id="ob-title"')
+        self.assertNotContains(self.client.get(reverse("accounts:profile")), 'class="setup-links"')
+        header = render_to_string("partials/app_header.html", {
+            "user": self.member, "space": "me", "steps": [{"done": True}],
+            "steps_done": 1, "steps_total": 1,
+        })
+        self.assertNotIn('class="setup-links"', header)
 
     def test_department_progress_on_org_space(self):
         d = Department.objects.create(name="Ban Truyền thông", slug="tt", lead=self.staff)

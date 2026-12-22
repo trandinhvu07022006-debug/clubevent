@@ -475,7 +475,7 @@ class Command(BaseCommand):
         """
         rows = [
             ("Ban Truyền thông & Sự kiện", "truyen-thong-su-kien", "bi-megaphone",
-             "Truyền thông fanpage, thiết kế ấn phẩm, chụp ảnh – quay video; lên kế "
+             "Truyền thông fanpage, thiết kế ấn phẩm, chụp ảnh, quay video và lên kế "
              "hoạch, hậu cần và vận hành các show, sự kiện của CLB.",
              "btc2", ["btc2", "truongbtc", "thanhvien2"]),
             ("Ban Chuyên môn", "chuyen-mon", "bi-music-note-beamed",

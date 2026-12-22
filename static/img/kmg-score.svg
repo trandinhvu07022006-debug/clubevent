@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 188" fill="none">
+  <defs>
+    <linearGradient id="ink">
+      <stop stop-color="#8295dd" stop-opacity="0"/>
+      <stop offset=".46" stop-color="#8295dd" stop-opacity=".13"/>
+      <stop offset="1" stop-color="#ad8acd" stop-opacity=".21"/>
+    </linearGradient>
+    <path id="staff" d="M0 91 C212 -88 421 230 780 28"/>
+  </defs>
+  <g stroke="url(#ink)" stroke-width="1.2">
+    <use href="#staff"/><use href="#staff" y="9"/><use href="#staff" y="18"/>
+    <use href="#staff" y="27"/><use href="#staff" y="36"/>
+  </g>
+  <g fill="#8897db" opacity=".24" transform="rotate(-10 650 119)">
+    <ellipse cx="643" cy="121" rx="7" ry="5"/>
+    <ellipse cx="670" cy="116" rx="7" ry="5"/>
+    <path d="M647 121V87l30-5v34h-3V90l-24 4v27z"/>
+  </g>
+</svg>

@@ -1,0 +1,237 @@
+:root{--glyph:20px;--rail-glyph:24px;--quick-glyph:36px;--beam-alpha:.62}
+html.nhip-app :is(.app-menu-nav .app-shortcuts a,.app-action,.btn,section button) :is(.stage-mark,.nhip-icon:not(.kmg-icon-quick,.kmg-icon-sm,.nhip-sample-button *)){
+ inline-size:var(--glyph);block-size:var(--glyph);flex:0 0 var(--glyph)
+}
+html.nhip-app :is(.app-menu-home,.app-menu-nav summary,.app-tab) :is(.nhip-icon,.kmg-icon){
+ inline-size:var(--rail-glyph);block-size:var(--rail-glyph);flex:0 0 var(--rail-glyph)
+}
+html.nhip-app .nhip-quick .nhip-card .nhip-icon.kmg-icon-quick{
+ inline-size:var(--quick-glyph);block-size:var(--quick-glyph)
+}
+html.nhip-app :is(.app-action,.app-tab,.app-menu-home){min-block-size:44px;min-inline-size:44px}
+@media(max-width:767.98px){:root{--quick-glyph:32px;--rail-glyph:22px}}
+@media screen and (forced-colors:none){
+ html.nhip-app :is(.auth-wrap .auth-aside,.kmg-stage-banner,.kmg-public-body .kmg-hero){
+  position:relative;isolation:isolate;overflow:hidden;color:white;
+  background:linear-gradient(94deg,#0d1331 0%,#151943e6 23%,transparent 63%),url("kmg-waves.svg") center/100% 100% no-repeat,linear-gradient(125deg,#141938,#25255e 55%,#47264f) #141938;
+  box-shadow:0 14px 38px #1e144321,inset 0 0 0 1px #aeaaff26;
+ }
+ html.nhip-app .auth-wrap .auth-aside{
+  background:linear-gradient(180deg,#111436e8,transparent 58%,#101630e6),url("kmg-waves.svg") 75% 64%/205% 70% no-repeat,linear-gradient(145deg,#171a42,#343278 62%,#492854) #171a42;
+ }
+ html.nhip-app :is(.auth-wrap .auth-aside,.kmg-stage-banner,.kmg-public-body .kmg-hero)::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:radial-gradient(ellipse at 68% 65%,#71eaff59,transparent 30%),linear-gradient(118deg,transparent 46%,#aebbff40 51%,transparent 57%);
+  opacity:var(--beam-alpha);
+ }
+ :root[data-power=soft] :is(.auth-aside,.nhip-banner){background-blend-mode:normal,soft-light,normal}
+ html.nhip-app .nhip-quick .nhip-card:hover{border-color:var(--nh-accent);box-shadow:0 4px 0 var(--stage-cool),0 6px 22px var(--stage-cool)}
+}
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+ html.nhip-app:not([data-reduced-motion=true],[data-power=off]) :is(.auth-wrap .auth-aside,.kmg-stage-banner,.kmg-public-body .kmg-hero)::after{animation:kmg-stage-sweep 2.6s ease-out both}
+ html.nhip-app:not([data-reduced-motion=true],[data-power=off]) .nhip-card:hover .kmg-icon-quick{animation:kmg-lift .34s ease-out}
+}
+@keyframes kmg-stage-sweep{from{transform:translateX(-35%);opacity:0}60%{opacity:var(--beam-alpha)}to{transform:translateX(0);opacity:var(--beam-alpha)}}
+@keyframes kmg-lift{50%{transform:translateY(-3px) rotate(-5deg)}}
+
+html[data-nhip-pointer][data-tip="18"]{ --tip:url("kmg-arrow-18.svg") 1 1,auto;--tap:url("kmg-hand-18.svg") 8 2,pointer }
+
+html[data-nhip-pointer][data-tip="22"]{ --tip:url("kmg-arrow-22.svg") 1 1,auto;--tap:url("kmg-hand-22.svg") 9 2,pointer }
+
+html[data-nhip-pointer][data-tip="26"]{ --tip:url("kmg-arrow-26.svg") 2 2,auto;--tap:url("kmg-hand-26.svg") 11 3,pointer }
+@media (hover:hover) and (pointer:fine) and (forced-colors:none) and (prefers-reduced-motion:no-preference){
+ html.nhip-app[data-nhip-pointer]:not([data-reduced-motion=true],[data-nhip-touch]) body{cursor:var(--tip,url("kmg-arrow-22.svg") 1 1,auto)}
+ html.nhip-app[data-nhip-pointer]:not([data-reduced-motion=true],[data-nhip-touch]) body :is(a[href],summary,button:enabled,select,[role=button]):not([aria-disabled=true]){cursor:var(--tap,url("kmg-hand-22.svg") 9 2,pointer)}
+ html.nhip-app[data-nhip-pointer]:not([data-reduced-motion=true],[data-nhip-touch]) body :is(input:not([type]),input:is([type=text],[type=email],[type=password],[type=tel],[type=url],[type=search]),textarea,[contenteditable=true]):not(:disabled){cursor:text}
+ html.nhip-app[data-nhip-pointer]:not([data-reduced-motion=true],[data-nhip-touch]) body [draggable=true]:not(:active){cursor:grab}
+ html.nhip-app[data-nhip-pointer]:not([data-reduced-motion=true],[data-nhip-touch]) body [draggable=true]:active{cursor:grabbing}
+}
+
+/* One continuous canvas behind the shell, including long pages. */
+@media screen and (forced-colors:none) {
+  :root {
+    --flow-art:url("flow-light.svg");
+    --flow-sheet:rgba(255,255,255,.88);
+    --flow-fade:rgba(244,246,255,.66);
+    --flow-base:#f4f6ff;
+    --flow-height:clamp(780px,75vw,1300px);
+  }
+  :root[data-bs-theme="dark"],html[data-theme="dark"] {
+    --flow-art:url("flow-dark.svg");
+    --flow-sheet:rgba(23,28,47,.94);
+    --flow-fade:rgba(16,20,35,.65);
+    --flow-base:#101423;
+  }
+  html.nhip-app body:is(.is-public,.is-app,.kmg-public-body), html[data-theme] body, body.stage-print-preview{
+    min-block-size:100vh;
+    background:var(--flow-base) var(--flow-art) center top / 100% var(--flow-height) repeat-y;
+  }
+  html.nhip-app[data-power="soft"] body:is(.is-public,.is-app){
+    background-image:linear-gradient(var(--flow-fade),var(--flow-fade)),var(--flow-art)
+  }
+  html.nhip-app body.is-public main.landing,
+  html.nhip-app body.is-app .app-frame,
+  html.nhip-app body.is-app .app-frame>.app-content,
+  html.nhip-app body.is-app main.container {background:transparent}
+  html.nhip-app body.overview-page .app-content::before{content:none}
+  html.nhip-app body.is-public .lp-section.alt,
+  html.nhip-app body:is(.is-public,.is-app) :is(.site-footer,.app-footer,.public-subbar){background:var(--flow-fade)}
+  html.nhip-app body.is-app #appSidebar{
+    background:linear-gradient(var(--flow-fade),var(--flow-fade)),var(--flow-base) var(--flow-art) left top / auto 100% no-repeat;
+  }
+  html.nhip-app body.is-app :is(.nhip-quick-panel,.nhip-dashboard .panel,.nhip-app-panel){background-color:var(--flow-sheet)}
+  html.nhip-app body .nhip-quick .nhip-card:not(:hover){background-color:var(--flow-sheet)}
+  @media(max-width:767.98px){
+    html.nhip-app body:is(.is-public,.is-app,.kmg-public-body), html[data-theme] body, body.stage-print-preview{background-size:100% 720px}
+  }
+}
+
+.kmg-turntable{width:min(100%,208px);justify-self:center;pointer-events:none;user-select:none}
+.kmg-turntable svg{display:block;width:100%;height:auto;filter:drop-shadow(0 8px 12px #0c0b2633)}
+.kmg-turntable .kmg-vinyl{transform-box:view-box;transform-origin:110px 89px;animation:kmg-vinyl-spin 5s linear infinite}
+@keyframes kmg-vinyl-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+html[data-reduced-motion=true] .kmg-turntable .kmg-vinyl,html[data-power=off] .kmg-turntable .kmg-vinyl{animation:none}
+@media(prefers-reduced-motion:reduce){.kmg-turntable .kmg-vinyl{animation:none}}
+@media(max-width:767.98px){.kmg-turntable{width:min(100%,144px)}}
+
+html.nhip-app .kmg-stage-banner{
+ position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+ padding-inline-end:47%;min-block-size:224px;
+}
+html.nhip-app body .kmg-stage-banner:has(.kmg-turntable){
+ background-image:linear-gradient(94deg,#0d1331 0%,#151943e6 23%,transparent 63%),url("kmg-halo.svg"),linear-gradient(125deg,#141938,#25255e 55%,#47264f);
+ background-size:100% 100%;background-position:center;background-origin:border-box
+}
+html.nhip-app .kmg-stage-banner>.kmg-turntable{
+ position:absolute;left:75.625%;top:47.1428571429%;right:auto;
+ width:min(46%,214px);transform:translate(-50%,-50%);margin:0
+}
+html.nhip-app .kmg-turntable svg{overflow:visible;aspect-ratio:220/178}
+html.nhip-app .kmg-stage-banner h2{
+  overflow-wrap:anywhere;
+  font-size:clamp(1.38rem,3vw,2.8rem);
+  letter-spacing:-.035em;
+  font-weight:800;
+  line-height:1.16;
+  color:#fff;
+}
+@media(max-width:540px){
+ html.nhip-app .kmg-stage-banner{min-block-size:176px;min-height:176px;padding:14px 47% 14px 14px}
+ html.nhip-app .kmg-stage-banner>.kmg-turntable{max-width:168px}
+ html.nhip-app .kmg-stage-banner .btn{white-space:normal;padding-inline:8px}
+}
+
+/* Pages outside the standard shell and controls over the music backdrop. */
+@media screen and (forced-colors:none) {
+  @media (prefers-color-scheme:dark) {
+    html[data-theme="auto"], body.stage-print-preview {
+      --flow-art:url("flow-dark.svg");
+      --flow-base:#101423;
+      --flow-sheet:rgba(23,28,47,.94);
+    }
+  }
+  html.nhip-app body :is(.app-shell-header,.site-nav,.app-primary,.kmg-guest-dock) {
+    background:color-mix(in srgb,var(--nh-panel) 94%,var(--flow-base));
+  }
+  html.nhip-app body :is(.app-footer,.site-footer,.public-subbar) {
+    background:var(--flow-sheet);
+  }
+  html.nhip-app body.is-app #appSidebar {
+    background:linear-gradient(var(--flow-sheet),var(--flow-sheet)),var(--flow-art) left top / auto var(--flow-height) repeat-y;
+  }
+  html.nhip-app :is(.kmg-stage-banner,.kmg-public-body .kmg-hero)::before {content:none}
+  html.nhip-app .kmg-stage-banner {border:1px solid #ffffff21; color:white}
+  .kmg-stage-label {display:block; margin-block-end:.55rem; font-size:.68rem; letter-spacing:.16em; color:#ffdf94; font-weight:800; text-transform:uppercase}
+  html.nhip-app .kmg-stage-banner > div:first-child {max-width:100%;min-width:0}
+  html.nhip-app .kmg-stage-banner .btn {max-width:100%; display:inline-flex;align-items:center;justify-content:center;gap:.35rem}
+  html.nhip-app .nhip-quick .nhip-card {
+    display:flex;align-items:center;justify-content:flex-start;gap:.8rem;
+    border-radius:13px; min-height:104px; padding:.9rem;
+  }
+  html.nhip-app .nhip-quick .nhip-card strong {font-weight:650;line-height:1.4;min-width:0}
+  html.nhip-app .nhip-quick .nhip-card:hover {background:var(--nh-raised)}
+  html.nhip-app .nhip-quick-panel.panel {background:transparent;box-shadow:none;border:0}
+  html.nhip-app .nhip-quick-panel .panel-head {padding:.5rem 0;border-bottom:0}
+  html.nhip-app .nhip-quick {padding:.4rem 0}
+  html.nhip-app .nhip-secondary-links {padding-inline:0}
+  html.nhip-app body.is-app .nhip-dashboard .nhip-quick-panel {background:transparent}
+  .nhip-app .home-stream .home-stats > summary,
+  .nhip-app .dash-head .sub {color:var(--nh-text)}
+  html.nhip-app .app-menu-nav .app-shortcuts a {min-height:44px}
+  html.nhip-app :is(.app-menu-nav .app-shortcuts a,.rail-search-results a) > svg {
+    inline-size:20px;block-size:20px;flex:0 0 20px
+  }
+  html.nhip-app :is(.btn,.dropdown-item,.app-action,.segmented-item) .kmg-icon-sm {
+    inline-size:18px;block-size:18px;flex:0 0 18px
+  }
+  .nhip-app :is(.btn,.page-link,.segmented-item,.dropdown-item,.app-action) > svg {vertical-align:middle}
+  .nhip-app :is(.btn,.dropdown-item,.segmented-item,.page-link) {touch-action:manipulation}
+  .nhip-app .rail-search-results a {display:flex;gap:.6rem;align-items:center;min-height:44px}
+  .nhip-app .app-menu-nav details > summary {min-height:44px}
+  .nhip-app #notificationOptions > summary {min-height:44px;line-height:2.5}
+  .nhip-app #notificationOptions label {min-height:44px}
+  .nhip-app :is(input,select,textarea,button,a):focus-visible {scroll-margin-block:5rem 7rem}
+  html.nhip-app body [aria-disabled="true"],html.nhip-app body :disabled {cursor:not-allowed}
+  @media (max-width:767.98px){
+    html.nhip-app .nhip-quick {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+    html.nhip-app .nhip-quick .nhip-card {
+      flex-direction:column;justify-content:center;gap:.35rem;
+      padding:.5rem .2rem;min-height:94px;text-align:center;font-size:.8rem;
+    }
+    html.nhip-app .kmg-stage-banner .btn {font-size:.85rem}
+    html.nhip-app .nhip-quick .nhip-card strong {font-size:.8rem}
+    html.nhip-app #experienceSettings .modal-header {gap:.5rem;justify-content:space-between}
+    html.nhip-app #experienceSettings .nhip-close {flex:none}
+    html.nhip-app .kmg-stage-banner .btn svg {flex-shrink:0}
+    @media (max-width:359px) {
+      html.nhip-app .kmg-stage-banner .btn {font-size:.78rem;gap:.22rem;padding-inline:5px}
+      html.nhip-app .nhip-secondary-links {flex-wrap:wrap;justify-content:start}
+      html.nhip-app .nhip-quick .nhip-card strong {font-size:.75rem}
+    }
+    html.nhip-app .kmg-stage-banner h2 {font-size:clamp(1.22rem,5.6vw,1.45rem);margin-bottom:.65rem}
+    html.nhip-app .kmg-stage-label {font-size:.58rem;letter-spacing:.1em;margin-bottom:.35rem}
+    html.nhip-app .home-main .dash-head {gap:.55rem}
+    html.nhip-app .app-primary .app-tab {line-height:1.25}
+    html.nhip-app .nhip-secondary-links {gap:.5rem;justify-content:space-between}
+    html.nhip-app body.is-app main {padding-bottom:calc(5rem + env(safe-area-inset-bottom)) !important}
+    html.nhip-app #experienceSettings .modal-dialog {margin:0;display:flex;align-items:end;min-height:100dvh}
+    html.nhip-app #experienceSettings .modal-content {max-height:94dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+    html.nhip-app #experienceSettings .modal-body {overflow-y:auto}
+    .nhip-app .offcanvas-body {padding-bottom:calc(1rem + env(safe-area-inset-bottom))}
+  }
+}
+@media (min-width:992px) and (prefers-reduced-motion:no-preference) {
+  html.nhip-app:not([data-reduced-motion=true]) body.is-app .app-frame {transition:padding-inline-start .2s ease}
+  html.nhip-app:not([data-reduced-motion=true]) body.is-app #appSidebar {transition:width .2s ease}
+}
+@media print, (forced-colors:active) {
+  .kmg-turntable {display:none}
+}
+
+@media (min-width:768px) {
+  html.nhip-app .kmg-stage-banner h2 {font-size:clamp(1.6rem,2.75vw,2.8rem);text-wrap:balance}
+}
+.nhip-app .kmg-stage-banner {container-type:inline-size}
+html.nhip-app .kmg-stage-banner h2 {max-width:100%}
+html.nhip-app .nhip-quick-panel .nhip-secondary-links a {color:var(--nh-text)}
+html.nhip-app .nhip-quick-panel .nhip-secondary-links a:hover {text-decoration-thickness:2px}
+html.nhip-app .app-menu-nav .app-shortcuts > a > .nhip-icon {inline-size:20px;block-size:20px;flex-basis:20px}
+html.nhip-app .app-menu-nav .app-overview-row .app-menu-home > svg {inline-size:var(--rail-glyph);block-size:var(--rail-glyph)}
+html.nhip-app .app-shell-header .app-primary .app-tab > svg {inline-size:var(--rail-glyph);block-size:var(--rail-glyph)}
+html.nhip-app .nhip-quick .nhip-card .kmg-icon-quick {flex:0 0 var(--quick-glyph)}
+
+
+@media screen and (forced-colors:none) {
+  html.nhip-app #musicProfile .btn {min-height:44px}
+  html.nhip-app[data-bs-theme="dark"] #musicProfile .btn-outline-danger {
+    --bs-btn-color:#ffada7;
+    --bs-btn-border-color:#d9747e;
+    --bs-btn-hover-bg:#962c46;
+    --bs-btn-hover-color:#fff;
+  }
+  @media (max-width:420px) {
+    html.nhip-app .app-shell-header .app-wordmark small {display:none}
+    html.nhip-app #musicProfile .modal-footer [role=status] {flex-basis:100%}
+    html.nhip-app #musicProfile .modal-footer [role=status]:empty {display:none}
+  }
+}

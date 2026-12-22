@@ -7,18 +7,16 @@
 {% block content %}
 <section class="lp-hero compact" style="--hero-img: url('{% static 'img/scene-3.jpg' %}')">
   <div class="container">
-    <span class="lp-eyebrow">{% kmg_icon "layers" "sm" %} Lối đi tổ chức</span>
     <h1 class="mt-2">Dành cho Ban tổ chức</h1>
-    <p class="lead mb-4">Chia việc theo Ban, biết ai đang làm gì, không sót hạn chót. Mỗi người trong Ban tổ chức có một không gian làm việc riêng với đúng những việc của mình.</p>
     <div class="d-flex flex-wrap gap-2">
       {% if user.is_authenticated and user.is_staff_btc %}
-        <a href="{% url 'pages:dashboard' %}?space=org" class="btn btn-light btn-lg px-4">Vào không gian tổ chức</a>
+        <a href="{% url 'pages:dashboard' %}?space=org" class="btn btn-light btn-lg px-4">{% nhip_icon "users" "sm" %} Vào không gian tổ chức</a>
       {% elif user.is_authenticated %}
-        <a href="{% url 'pages:dashboard' %}" class="btn btn-light btn-lg px-4">Về trang Tổng quan</a>
+        <a href="{% url 'pages:dashboard' %}" class="btn btn-light btn-lg px-4">{% nhip_icon "home" "sm" %} Về trang Tổng quan</a>
       {% else %}
         <a href="{% url 'accounts:login' %}" class="btn btn-light btn-lg px-4">Đăng nhập Ban tổ chức</a>
       {% endif %}
-      <a href="#vai-tro" class="btn btn-outline-light btn-lg px-4">Xem vai trò & quyền</a>
+      <a href="#vai-tro" class="btn btn-outline-light btn-lg px-4">{% nhip_icon "security" "sm" %} Xem vai trò & quyền</a>
     </div>
   </div>
 </section>
@@ -26,7 +24,6 @@
 <section class="lp-section">
   <div class="container">
     <div class="lp-head center">
-      <span class="lp-eyebrow">Quy trình</span>
       <h2 class="lp-title mt-1">Từ cuộc họp đầu tiên tới bản tổng kết</h2>
     </div>
     <div class="steps">
@@ -42,9 +39,7 @@
 <section class="lp-section alt" id="vai-tro">
   <div class="container">
     <div class="lp-head">
-      <span class="lp-eyebrow">Vai trò & quyền hạn</span>
       <h2 class="lp-title mt-1">Mỗi người thấy đúng phần việc của mình</h2>
-      <p class="lp-sub">Quyền được kiểm tra ở máy chủ: gõ thẳng đường dẫn vượt quyền sẽ bị chặn (lỗi 403), không chỉ ẩn nút trên giao diện.</p>
     </div>
     <div class="card border-0 shadow-sm">
       <div class="table-responsive">
@@ -71,7 +66,6 @@
 <section class="lp-section" id="cac-ban">
   <div class="container">
     <div class="lp-head">
-      <span class="lp-eyebrow">Đơn vị tổ chức</span>
       <h2 class="lp-title mt-1">Các Ban trong CLB</h2>
       <p class="lp-sub">Việc có thể giao cho cả một Ban: thành viên nào rảnh thì bấm "Nhận việc". Trưởng ban thấy mỗi người đang giữ bao nhiêu việc để chia đều tay.</p>
     </div>
@@ -102,8 +96,8 @@
       <h2>Muốn vào Ban tổ chức?</h2>
       <p>Trở thành thành viên qua đợt tuyển trước; thành viên tích cực sẽ được Ban Quản trị mời vào Ban tổ chức các show.</p>
       <div class="d-flex flex-wrap justify-content-center gap-2">
-        <a href="{% url 'recruitment:home' %}" class="btn btn-light btn-lg px-4">Tuyển thành viên</a>
-        {% if club.email %}<a href="mailto:{{ club.email }}" class="btn btn-outline-light btn-lg px-4">Liên hệ Ban chủ nhiệm</a>{% endif %}
+        <a href="{% url 'recruitment:home' %}" class="btn btn-light btn-lg px-4">{% nhip_icon "mic" "sm" %} Tuyển thành viên</a>
+        {% if club.email %}<a href="mailto:{{ club.email }}" class="btn btn-outline-light btn-lg px-4">{% nhip_icon "mail" "sm" %} Liên hệ Ban chủ nhiệm</a>{% endif %}
       </div>
     </div>
   </div>

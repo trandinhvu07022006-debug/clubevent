@@ -7,6 +7,8 @@ REST API `/api/v1/` — Phase 4 Internal Social, Encrypted Messaging & Music Pla
 from __future__ import annotations
 
 from functools import wraps
+from uuid import UUID
+from django.views.decorators.cache import never_cache
 import os
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -82,6 +84,8 @@ from .services import (
 def _api_guard(view_func):
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
+        if request.headers.get("X-KMG-Actor", str(request.user.pk)) != str(request.user.pk):
+            return api_error("SESSION_CHANGED", "Tài khoản đã thay đổi.", status=403)
         try:
             return view_func(request, *args, **kwargs)
         except PermissionDenied as exc:
@@ -430,6 +434,7 @@ def api_conversations(request):
 
 @require_http_methods(["GET", "POST"])
 @api_login_required
+@never_cache
 @_api_guard
 def api_conversation_messages(request, pk: int):
     conv = get_object_or_404(Conversation, pk=pk)
@@ -473,9 +478,16 @@ def api_conversation_messages(request, pk: int):
         if str(reply_id or "").isdigit()
         else None
     )
+    if reply_id and reply_to is None:
+        raise GovernanceError("Tin nhắn được trả lời không thuộc cuộc trò chuyện này.")
+    try:
+        nonce = UUID(str(data["client_nonce"])) if data.get("client_nonce") else None
+    except ValueError:
+        raise GovernanceError("Không thể xác nhận lượt gửi. Hãy thử lại.")
     msg = send_chat_message(
         request.user,
         conv,
+        client_nonce=nonce,
         plaintext=data.get("plaintext", ""),
         attachment_file=att_file,
         reply_to=reply_to,

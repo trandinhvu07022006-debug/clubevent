@@ -111,4 +111,32 @@ def design_system_showcase(request):
 def nhip_showcase(request):
     if not settings.DEBUG or not getattr(request.user, "is_server_admin", False):
         raise Http404
-    return render(request, "pages/nhip_showcase.html", {"icons": NHIP_ICONS, "themes": ("light", "dark")})
+    stage_icons = {
+        "add": "Thêm",
+        "advisor": "Giám sát",
+        "audit": "Nhật ký thao tác",
+        "bell": "Thông báo",
+        "board": "Không gian làm việc",
+        "calendar": "Lịch sự kiện",
+        "chart": "Thống kê",
+        "finance": "Tài chính",
+        "info": "Giới thiệu",
+        "key": "Quản trị tổ chức",
+        "lab": "Nghiên cứu",
+        "member": "Trạng thái thành viên",
+        "mic": "Tuyển thành viên",
+        "music": "Góc âm nhạc",
+        "payment": "Thanh toán",
+        "playlist": "Danh sách phát",
+        "proposal": "Đề xuất",
+        "rating": "Đánh giá",
+        "save": "Lưu",
+        "security": "Phân quyền",
+        "spark": "Trợ lý KMG",
+        "stage": "Sự kiện nội bộ",
+        "studio": "AI Studio",
+        "users": "Các Ban",
+    }
+    return render(request, "pages/nhip_showcase.html", {
+        "icons": NHIP_ICONS, "themes": ("dark",), "stage_icons": stage_icons,
+    })

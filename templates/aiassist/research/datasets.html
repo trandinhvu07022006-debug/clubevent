@@ -1,4 +1,5 @@
 {% extends "aiassist/research/base.html" %}
+{% load ui %}
 {% block research_content %}
 <div class="row g-3">
   <section class="col-lg-7">
@@ -16,10 +17,10 @@
     </div>
   </section>
   <section class="col-lg-5">
-    <details class="demo-panel"><summary>Tạo bộ dữ liệu</summary><form class="research-form mt-2" method="post">
+    <details class="demo-panel"><summary>{% nhip_icon "database" "sm" %} Tạo bộ dữ liệu</summary><form class="research-form mt-2" method="post">
       {% csrf_token %}
       {{ form.as_div }}
-      <button class="btn btn-primary align-self-start mt-2">Tạo phiên bản</button>
+      <button class="btn btn-primary align-self-start mt-2">{% nhip_icon "add" "sm" %} Tạo phiên bản</button>
     </form></details>
   </section>
 </div>

@@ -246,7 +246,7 @@ def api_document_download(request, pk: int):
 def api_document_acl(request, pk: int):
     doc = get_object_or_404(ConfidentialDocument, pk=pk)
     if not can_access_document(request.user, doc, AclPermissionLevel.MANAGE):
-        raise PermissionDenied("Bạn không có quyền quản trị ACL của tài liệu này.")
+        raise PermissionDenied("Bạn không có quyền quản lý quyền truy cập tài liệu này.")
 
     if request.method == "GET":
         entries = doc.acl_entries.select_related("user", "position", "department", "task")

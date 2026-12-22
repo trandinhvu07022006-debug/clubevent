@@ -87,7 +87,7 @@
                         <option value="{{ value }}">{{ label }}</option>
                       {% endfor %}
                     </select>
-                    <button class="btn btn-outline-secondary">Chuyển trạng thái</button>
+                    <button class="btn btn-outline-secondary">{% nhip_icon "refresh" "sm" %} Chuyển trạng thái</button>
                   </div>
                   <div class="form-text">Huỷ sự kiện sẽ huỷ mọi vé, lượt chờ và gửi thông báo cho người tham gia.</div>
                 </form>
@@ -148,7 +148,7 @@
             <div class="d-flex justify-content-between align-items-center mb-3">
               <h2 class="h6 card-title fw-bold mb-0">Các loại vé</h2>
               {% if user.is_lead and event.status != 'CANCELLED' and event.status != 'DONE' %}
-                <a href="{% url 'events:tt_create' event.pk %}" class="btn btn-sm btn-outline-secondary">+ Thêm</a>
+                <a href="{% url 'events:tt_create' event.pk %}" class="btn btn-sm btn-outline-secondary">{% nhip_icon "add" "sm" %} Thêm</a>
               {% endif %}
             </div>
 
@@ -244,7 +244,7 @@
                         <label class="form-label small fw-bold" for="qty">Số lượng</label>
                         <input type="number" id="qty" name="quantity" value="1" min="1" max="{{ can_book_more }}" class="form-control" required>
                       </div>
-                      <button class="btn btn-primary w-100" {% if not ticket_types %}disabled{% endif %}>
+                      <button class="btn btn-primary w-100" {% if not ticket_types %}disabled{% endif %}>{% nhip_icon "add" "sm" %}
                         Đăng ký ngay
                       </button>
                     {% else %}
@@ -271,7 +271,7 @@
                           <form method="post" action="{% url 'registrations:waitlist_leave' tt.my_wait.pk %}">
                             {% csrf_token %}
                             <input type="hidden" name="next" value="event">
-                            <button class="btn btn-sm btn-outline-secondary w-100">Rời danh sách chờ</button>
+                            <button class="btn btn-sm btn-outline-secondary w-100">{% nhip_icon "remove" "sm" %} Rời danh sách chờ</button>
                           </form>
                         {% elif can_book_more %}
                           <p class="small text-muted mb-2">Vào danh sách chờ để được tự động cấp vé khi có người huỷ. Vị trí có thể thay đổi, không bảo đảm chắc chắn có vé.</p>

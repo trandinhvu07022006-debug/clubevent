@@ -5,10 +5,10 @@
 {% block topbar %}
 <div class="d-flex justify-content-center w-100 my-2 my-lg-0 min-w-0">
   <nav class="segmented" aria-label="Lọc theo trạng thái">
-    <a href="?" class="segmented-item {% if not current_status %}active{% endif %}">Tất cả ({{ counts.all }})</a>
-    <a href="?status=TODO" class="segmented-item {% if current_status == 'TODO' %}active{% endif %}">Chưa làm ({{ counts.todo }})</a>
-    <a href="?status=DOING" class="segmented-item {% if current_status == 'DOING' %}active{% endif %}">Đang làm ({{ counts.doing }})</a>
-    <a href="?status=DONE" class="segmented-item {% if current_status == 'DONE' %}active{% endif %}">Xong ({{ counts.done }})</a>
+    <a href="?" class="segmented-item {% if not current_status %}active{% endif %}">{% nhip_icon "grid" "sm" "me-1" %} Tất cả ({{ counts.all }})</a>
+    <a href="?status=TODO" class="segmented-item {% if current_status == 'TODO' %}active{% endif %}">{% nhip_icon "circle" "sm" "me-1" %} Chưa làm ({{ counts.todo }})</a>
+    <a href="?status=DOING" class="segmented-item {% if current_status == 'DOING' %}active{% endif %}">{% nhip_icon "clock" "sm" "me-1" %} Đang làm ({{ counts.doing }})</a>
+    <a href="?status=DONE" class="segmented-item {% if current_status == 'DONE' %}active{% endif %}">{% nhip_icon "check" "sm" "me-1" %} Xong ({{ counts.done }})</a>
   </nav>
 </div>
 {% endblock %}
@@ -51,7 +51,7 @@
 <div class="row g-4">
   <div class="col-lg-8">
     <section class="panel" aria-labelledby="tasks-title">
-      <div class="panel-head"><h2 id="tasks-title">{% kmg_icon "clipboard-list" "sm" "text-primary" %} Công việc của Ban</h2></div>
+      <div class="panel-head"><h2 id="tasks-title"> Công việc của Ban</h2></div>
       {% for task in tasks %}
         <div class="panel-row {% if task.is_overdue %}border-start border-4 border-danger{% endif %}">
           {% if task.status == "DONE" %}{% nhip_icon "approve" %}{% elif task.status == "DOING" %}{% nhip_icon "play" %}{% else %}{% nhip_icon "circle" %}{% endif %}
@@ -90,7 +90,7 @@
 
   <div class="col-lg-4">
     <section class="panel" aria-labelledby="people-title">
-      <div class="panel-head"><h2 id="people-title">{% kmg_icon "users" "sm" "text-primary" %} Thành viên</h2></div>
+      <div class="panel-head"><h2 id="people-title"> Thành viên</h2></div>
       <div class="panel-body">
         {% for p in people %}
           <div class="person-row">

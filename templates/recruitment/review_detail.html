@@ -15,7 +15,7 @@
   <div class="col-lg-7">
     <section class="panel">
       <div class="panel-head">
-        <h2 class="d-flex align-items-center gap-2">{% include "partials/avatar.html" with person=app.user size="avatar-sm" %} {{ app.user.full_name|default:app.user.username }}</h2>
+        {% include "partials/avatar.html" with person=app.user size="avatar-sm" %}
         <span class="status-pill {% if app.status == 'ACCEPTED' %}bg-success-subtle text-success-emphasis{% elif app.status == 'INTERVIEW' %}bg-primary-subtle text-primary-emphasis{% elif app.status == 'PENDING' %}bg-warning-subtle text-warning-emphasis{% else %}bg-secondary-subtle text-secondary-emphasis{% endif %}">{{ app.get_status_display }}</span>
       </div>
       <div class="panel-body">
@@ -48,7 +48,7 @@
       <section class="panel mb-3 border border-primary-subtle shadow-sm">
         <div class="panel-head bg-primary-subtle d-flex justify-content-between align-items-center py-2 px-3">
           <h2 class="h6 mb-0 text-primary-emphasis d-flex align-items-center gap-2">
-            {% kmg_icon "sparkles" "sm" %} Trợ lý AI gợi ý phỏng vấn
+             Trợ lý AI gợi ý phỏng vấn
           </h2>
           <span class="badge bg-primary">Điểm: {{ ai_screening.score }}/10</span>
         </div>
@@ -71,7 +71,7 @@
     {% endif %}
 
     <section class="panel">
-      <div class="panel-head"><h2>{% kmg_icon "check-circle" "sm" "text-primary" %} Quyết định</h2></div>
+      <div class="panel-head"><h2> Quyết định</h2></div>
       <div class="panel-body">
         {% if form %}
           <form method="post" novalidate>
@@ -84,7 +84,7 @@
               </div>
             {% endfor %}
             <div class="form-text mb-3">Chọn <strong>Đã nhận</strong>: tài khoản tự lên Thành viên và vào {{ app.department.name|default:"Ban" }}. Ứng viên nhận thông báo + email cho mọi quyết định.</div>
-            <button class="btn btn-primary w-100">Lưu quyết định</button>
+            <button class="btn btn-primary w-100">{% nhip_icon "save" "sm" %} Lưu quyết định</button>
           </form>
         {% else %}
           <p class="mb-0 text-body-secondary">Đơn đã ở trạng thái cuối (<strong>{{ app.get_status_display }}</strong>), không đổi được nữa.</p>

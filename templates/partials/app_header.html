@@ -29,38 +29,44 @@
         {% nhip_icon "sidebar" "lg" %}
       </button>
       {% if club_access %}
-      <a class="app-action" href="{% url 'social:messaging_inbox' %}" aria-label="Tin nhắn" title="Tin nhắn" {% if rm.namespace == 'social' and rm.url_name == 'messaging_inbox' or rm.namespace == 'social' and rm.url_name == 'conversation_detail' %}aria-current="page"{% endif %}>
-        {% kmg_icon "message" %}
+      <a class="app-action" id="chat-trigger" aria-controls="chat-popup" aria-expanded="false" href="{% url 'social:messaging_inbox' %}" aria-label="Tin nhắn" title="Tin nhắn" {% if rm.namespace == 'social' and rm.url_name == 'messaging_inbox' or rm.namespace == 'social' and rm.url_name == 'conversation_detail' %}aria-current="page"{% endif %}>
+        {% kmg_icon "message" %}<span id="chat-count" class="km-count" hidden></span>
       </a>
       {% endif %}
       {% include "partials/app_notifications.html" %}
       <button type="button" class="app-action nhip-sound-switch" data-nhip-toggle-sound aria-label="Bật âm thanh giao diện" aria-pressed="false">
         {% nhip_icon "volume" %}
       </button>
-      <button type="button" class="app-action themeToggleBtn" aria-label="Đổi giao diện sáng tối"><span class="theme-icon-light">{% nhip_icon "sun" %}</span><span class="theme-icon-dark">{% nhip_icon "moon" %}</span></button>
+
       <div class="dropdown">
-        <button class="app-action app-account" type="button" data-bs-toggle="dropdown" aria-label="Tài khoản" title="Tài khoản" aria-expanded="false">
+        <button class="app-action app-account" data-bs-auto-close="outside" type="button" data-bs-toggle="dropdown" aria-label="Tài khoản" title="Tài khoản" aria-expanded="false">
           {% include "partials/avatar.html" with person=user size="avatar-sm" %}
         </button>
         <ul class="dropdown-menu dropdown-menu-end app-account-menu">
+          {% if space == 'me' and steps and steps_done < steps_total %}
+          <li><details class="setup-links">
+            <summary>Thiết lập tài khoản ({{ steps_done }}/{{ steps_total }})</summary>
+            {% for step in steps %}
+              {% if not step.done %}<a class="dropdown-item" href="{{ step.url }}">{{ step.label }}</a>{% endif %}
+            {% endfor %}
+          </details></li>
+          {% endif %}
           <li class="dropdown-header text-truncate">{{ user.full_name|default:user.username }}</li>
-          <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">{% kmg_icon "user" "sm" "me-2" %}Trang cá nhân</a></li>
-          <li><a class="dropdown-item" href="{% url 'accounts:password_change' %}">{% kmg_icon "key" "sm" "me-2" %}Đổi mật khẩu</a></li>
-          <li><a class="dropdown-item" href="{% url 'pages:home' %}?xem=1">{% kmg_icon "compass" "sm" "me-2" %}Giới thiệu CLB</a></li>
+          <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">Trang cá nhân</a></li>
+          <li><a class="dropdown-item" href="{% url 'accounts:password_change' %}">Đổi mật khẩu</a></li>
+          <li><a class="dropdown-item" href="{% url 'pages:home' %}?xem=1">Giới thiệu CLB</a></li>
           {% if user.is_admin_role or debug %}
-          <li><a class="dropdown-item" href="{% url 'pages:design_system' %}">{% kmg_icon "palette" "sm" "me-2" %}Hệ thống thiết kế</a></li>
+          <li><a class="dropdown-item" href="{% url 'pages:design_system' %}">Hệ thống thiết kế</a></li>
           {% endif %}
           {% if nhip_lab_available %}
-          <li><a class="dropdown-item" href="{% url 'pages:nhip_showcase' %}">{% nhip_icon "sliders" "sm" "me-2" %}Kiểm tra KMG Nhịp</a></li>
+          <li><a class="dropdown-item" href="{% url 'pages:nhip_showcase' %}">Kiểm tra KMG Nhịp</a></li>
           {% endif %}
-          <li><button class="dropdown-item themeToggleBtn" type="button">
-            <span class="theme-icon-light">{% kmg_icon "sun" "sm" "me-2" %}</span><span class="theme-icon-dark">{% kmg_icon "moon" "sm" "me-2" %}</span>Đổi giao diện sáng/tối
-          </button></li>
-          <li><a class="dropdown-item" href="{% url 'accounts:sessions' %}">{% kmg_icon "shield" "sm" "me-2" %}Thiết bị và phiên đăng nhập</a></li>
-          <li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#experienceSettings">{% kmg_icon "sliders" "sm" "me-2" %}Âm thanh và chuyển động</button></li>
+
+          <li><a class="dropdown-item" href="{% url 'accounts:sessions' %}">Thiết bị và phiên đăng nhập</a></li>
+          <li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#experienceSettings">Âm thanh và chuyển động</button></li>
           <li><hr class="dropdown-divider"></li>
           <li><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
-            <button type="submit" class="dropdown-item text-danger">{% kmg_icon "logout" "sm" "me-2" %}Đăng xuất</button>
+            <button type="submit" class="dropdown-item text-danger">Đăng xuất</button>
           </form></li>
         </ul>
       </div>

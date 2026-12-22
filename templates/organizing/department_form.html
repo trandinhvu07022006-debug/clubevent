@@ -13,7 +13,6 @@
 <div class="row justify-content-center">
   <div class="col-lg-8">
     <header class="page-header">
-      <span class="kicker">Tổ chức</span>
       <h1 class="h3 fw-bold mb-1">{% if dept %}Sửa {{ dept.name }}{% else %}Tạo Ban mới{% endif %}</h1>
       <p class="text-body-secondary mb-0">Trưởng ban được giao việc cho người trong Ban mình. Thành viên Ban nhận được thông báo khi có việc giao cho cả Ban.</p>
     </header>
@@ -62,8 +61,8 @@
             </div>
           </div>
           <div class="d-flex flex-wrap gap-2 mt-4">
-            <button class="btn btn-primary px-4">Lưu</button>
-            <a href="{% if dept %}{{ dept.get_absolute_url }}{% else %}{% url 'organizing:department_list' %}{% endif %}" class="btn btn-link">Huỷ</a>
+            <button class="btn btn-primary px-4">{% nhip_icon "save" "sm" %} Lưu</button>
+            <a href="{% if dept %}{{ dept.get_absolute_url }}{% else %}{% url 'organizing:department_list' %}{% endif %}" class="btn btn-link">{% nhip_icon "x" "sm" %} Huỷ</a>
           </div>
         </form>
         {% if dept %}

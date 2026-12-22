@@ -5,12 +5,14 @@
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2">{% kmg_icon "music" "sm" %} Đào tạo &amp; Lịch tập Band</span>
-    <h1 class="h3 fw-bold mb-1">Đào tạo Chuyên môn &amp; Lịch tập Band</h1>
-    <p class="text-body-secondary mb-0 small">Đăng ký khóa đào tạo (có danh sách chờ sĩ số), điều phối lịch tập luyện tách biệt khỏi Sự kiện &amp; nhắc lịch tự động T-48h / T-12h.</p>
+    <h1 class="h3 fw-bold mb-0">Đào tạo và lịch tập</h1>
+    <details class="mt-2 small">
+      <summary>Đăng ký chờ và nhắc lịch</summary>
+      <p class="mt-2 mb-0">Khi lớp đầy, bạn có thể đăng ký chờ. Lịch tập được nhắc trước 48 giờ và 12 giờ.</p>
+    </details>
   </div>
-  <form method="get" class="d-flex gap-2">
-    <select name="dept" class="form-select form-select-sm" style="max-width:220px;">
+  <form method="get" class="d-flex flex-wrap gap-2">
+    <select aria-label="Ban" name="dept" class="form-select form-select-sm" style="max-width:220px;">
       <option value="">Tất cả các Ban</option>
       {% for d in departments %}
         <option value="{{ d.slug }}" {% if d.slug == selected_dept_slug %}selected{% endif %}>{{ d.name }}</option>
@@ -24,7 +26,7 @@
 <div class="row g-4 mb-5">
   <div class="{% if manage_training_depts and not is_advisor %}col-xl-8{% else %}col-12{% endif %}">
     <div class="kmg-card p-3 p-md-4">
-      <h2 class="h5 fw-bold mb-3">{% nhip_icon "training" "md" "me-2" %}Các Khóa / Buổi Đào tạo ({{ courses|length }})</h2>
+      <h2 class="h5 fw-bold mb-3">Các Khóa / Buổi Đào tạo ({{ courses|length }})</h2>
       {% if courses %}
       <div class="vstack gap-3">
         {% for item in courses %}
@@ -58,7 +60,7 @@
                   {% csrf_token %}
                   <input type="hidden" name="action" value="drop_course">
                   <input type="hidden" name="enrollment_id" value="{{ enr.pk }}">
-                  <button type="submit" class="btn btn-sm btn-outline-secondary">Rút đăng ký</button>
+                  <button type="submit" class="btn btn-sm btn-outline-secondary">{% nhip_icon "undo" "sm" %} Rút đăng ký</button>
                 </form>
                 {% endif %}
               {% else %}
@@ -66,7 +68,7 @@
                   {% csrf_token %}
                   <input type="hidden" name="action" value="enroll_course">
                   <input type="hidden" name="course_id" value="{{ c.pk }}">
-                  <button type="submit" class="btn btn-sm btn-primary">
+                  <button type="submit" class="btn btn-sm btn-primary">{% nhip_icon "ticket" "sm" %}
                     {% if item.active_count >= c.capacity %}Đăng ký Danh sách chờ{% else %}Đăng ký tham gia{% endif %}
                   </button>
                 </form>
@@ -87,7 +89,7 @@
                   {% csrf_token %}
                   <input type="hidden" name="action" value="complete_enrollment">
                   <input type="hidden" name="enrollment_id" value="{{ student.pk }}">
-                  <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2">Xác nhận hoàn thành</button>
+                  <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2">{% nhip_icon "check" "sm" %} Xác nhận hoàn thành</button>
                 </form>
                 {% endif %}
               </div>
@@ -108,7 +110,7 @@
   {% if manage_training_depts and not is_advisor %}
   <div class="col-xl-4">
     <div class="kmg-card p-3 p-md-4">
-      <h2 class="h5 fw-bold mb-3">{% kmg_icon "plus" "sm" "me-2 text-primary" %}Mở Khóa Đào tạo mới</h2>
+      <h2 class="h5 fw-bold mb-3">Mở Khóa Đào tạo mới</h2>
       <form method="post" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="create_course">
@@ -162,7 +164,7 @@
           <textarea name="description" rows="2" class="form-control form-control-sm"></textarea>
         </div>
         <div class="col-12 mt-2">
-          <button type="submit" class="btn btn-sm btn-primary w-100">Tạo Khóa Đào tạo</button>
+          <button type="submit" class="btn btn-sm btn-primary w-100">{% nhip_icon "training" "sm" %} Tạo Khóa Đào tạo</button>
         </div>
       </form>
     </div>
@@ -174,7 +176,7 @@
 <div class="row g-4">
   <div class="{% if manage_training_depts and not is_advisor %}col-xl-8{% else %}col-12{% endif %}">
     <div class="kmg-card p-3 p-md-4">
-      <h2 class="h5 fw-bold mb-3">{% kmg_icon "calendar" "sm" "me-2" %}Lịch tập Band ({{ sessions|length }})</h2>
+      <h2 class="h5 fw-bold mb-3">Lịch tập Band ({{ sessions|length }})</h2>
       {% if sessions %}
       <div class="vstack gap-3">
         {% for item in sessions %}
@@ -206,14 +208,14 @@
                 <input type="hidden" name="action" value="practice_rsvp">
                 <input type="hidden" name="participant_id" value="{{ mp.pk }}">
                 <input type="hidden" name="response_status" value="CONFIRMED">
-                <button type="submit" class="btn btn-sm {% if mp.response_status == 'CONFIRMED' %}btn-success{% else %}btn-outline-success{% endif %}">Xác nhận tập</button>
+                <button type="submit" class="btn btn-sm {% if mp.response_status == 'CONFIRMED' %}btn-success{% else %}btn-outline-success{% endif %}">{% nhip_icon "check" "sm" %} Xác nhận tập</button>
               </form>
               <form method="post" class="d-inline">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="practice_rsvp">
                 <input type="hidden" name="participant_id" value="{{ mp.pk }}">
                 <input type="hidden" name="response_status" value="EXCUSED">
-                <button type="submit" class="btn btn-sm {% if mp.response_status == 'EXCUSED' %}btn-warning{% else %}btn-outline-secondary{% endif %}">Xin phép vắng</button>
+                <button type="submit" class="btn btn-sm {% if mp.response_status == 'EXCUSED' %}btn-warning{% else %}btn-outline-secondary{% endif %}">{% nhip_icon "calendar" "sm" %} Xin phép vắng</button>
               </form>
             </div>
             {% endif %}
@@ -241,7 +243,7 @@
   {% if manage_training_depts and not is_advisor %}
   <div class="col-xl-4">
     <div class="kmg-card p-3 p-md-4">
-      <h2 class="h5 fw-bold mb-3">{% kmg_icon "mic" "sm" "me-2 text-primary" %}Lên lịch Tập luyện Band</h2>
+      <h2 class="h5 fw-bold mb-3">Lên lịch Tập luyện Band</h2>
       <form method="post" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="create_practice">
@@ -295,7 +297,7 @@
           </select>
         </div>
         <div class="col-12 mt-2">
-          <button type="submit" class="btn btn-sm btn-primary w-100">Lên lịch Tập &amp; Gửi thông báo</button>
+          <button type="submit" class="btn btn-sm btn-primary w-100">{% nhip_icon "calendar" "sm" %} Lên lịch Tập &amp; Gửi thông báo</button>
         </div>
       </form>
     </div>

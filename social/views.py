@@ -12,6 +12,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.http import FileResponse, Http404
+from django.views.decorators.cache import never_cache
 from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.models import User
@@ -66,7 +67,6 @@ from .services import (
     get_or_create_direct_conversation,
     leave_conversation,
     list_abuse_reports_for_reviewer,
-    list_conversations_for_user,
     list_decrypted_messages,
     list_visible_posts,
     moderate_social_post,
@@ -506,7 +506,7 @@ def _messaging_sidebar_context(actor: User) -> dict:
         .order_by("-id")[:10]
     )
     return {
-        "conversations": list_conversations_for_user(actor),
+
         "peer_members": _active_non_advisor_peers(actor) if not _is_pure_advisor(actor) else [],
         "my_depts": my_depts,
         "my_events": my_events,
@@ -517,6 +517,7 @@ def _messaging_sidebar_context(actor: User) -> dict:
     }
 
 
+@never_cache
 @club_member_required
 def messaging_inbox(request):
     actor = request.user
@@ -528,32 +529,18 @@ def messaging_inbox(request):
         except GovernanceError as exc:
             messages.error(request, str(exc))
 
-    ctx = _messaging_sidebar_context(actor)
-    active_conv = ctx["conversations"][0]["conversation"] if ctx["conversations"] else None
-    decrypted_msgs = (
-        list_decrypted_messages(actor, active_conv) if active_conv is not None else []
-    )
-    room_members = (
-        list(
-            ConversationMember.objects.select_related("user")
-            .filter(conversation=active_conv, left_at__isnull=True)
-            .order_by("joined_at")
-        )
-        if active_conv is not None
-        else []
-    )
-    ctx.update(
-        {
-            "active_conv": active_conv,
-            "decrypted_messages": decrypted_msgs,
-            "room_members": room_members,
-            "search_query": "",
-            "last_message_id": decrypted_msgs[-1]["id"] if decrypted_msgs else 0,
-        }
-    )
+    ctx = {
+        "is_advisor": _is_pure_advisor(actor),
+        "can_review_abuse": can_review_abuse_reports(actor),
+    }
+    if request.GET.get("new") == "1" and not ctx["is_advisor"]:
+        ctx.update(_messaging_sidebar_context(actor))
+    ctx["active_id"] = None
+    ctx["search_query"] = request.GET.get("q", "").strip()
     return render(request, "social/messaging.html", ctx)
 
 
+@never_cache
 @club_member_required
 def conversation_detail(request, pk: int):
     actor = request.user
@@ -570,22 +557,14 @@ def conversation_detail(request, pk: int):
             messages.error(request, str(exc))
 
     q = (request.GET.get("q") or "").strip()
-    ctx = _messaging_sidebar_context(actor)
-    decrypted_msgs = list_decrypted_messages(actor, conv, search_query=q)
-    room_members = list(
-        ConversationMember.objects.select_related("user")
-        .filter(conversation=conv, left_at__isnull=True)
-        .order_by("joined_at")
-    )
-    ctx.update(
-        {
-            "active_conv": conv,
-            "decrypted_messages": decrypted_msgs,
-            "room_members": room_members,
-            "search_query": q,
-            "last_message_id": decrypted_msgs[-1]["id"] if decrypted_msgs else 0,
-        }
-    )
+    ctx = {
+        "is_advisor": _is_pure_advisor(actor),
+        "can_review_abuse": can_review_abuse_reports(actor),
+    }
+    if request.GET.get("new") == "1" and not ctx["is_advisor"]:
+        ctx.update(_messaging_sidebar_context(actor))
+    ctx["active_id"] = conv.pk
+    ctx["search_query"] = request.GET.get("q", "").strip()
     return render(request, "social/messaging.html", ctx)
 
 

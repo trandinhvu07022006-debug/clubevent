@@ -1,6 +1,6 @@
 {% load static ui kmg_navigation %}
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-bs-theme="dark" data-theme="dark" style="color-scheme:dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -19,10 +19,7 @@
   <meta name="theme-color" content="#1c2440">
   <link rel="icon" href="{% static 'img/favicon.png' %}" type="image/png">
 
-  {% comment %}
-    Bật lại theme sáng/tối đã lưu TRƯỚC khi tải CSS, để không bị "nháy" trắng
-    một nhịp khi mở trang ở chế độ tối. Không có gì lưu thì mặc định là sáng.
-  {% endcomment %}
+
   <script>
     (function () {
       document.documentElement.classList.add("nhip-app");
@@ -31,8 +28,6 @@
         var rail = localStorage.getItem(compactRail ? "kmg.rail.compact" : "kmg.rail.wide") ?? localStorage.getItem("kmg.rail.collapsed");
         document.documentElement.dataset.railCollapsed = rail === null ? compactRail : rail === "true";
         document.documentElement.dataset.reducedMotion = localStorage.getItem("kmg.motion.reduce") === "true";
-        var t = localStorage.getItem("theme");
-        document.documentElement.setAttribute("data-bs-theme", t === "dark" ? "dark" : "light");
       } catch (e) {}
     })();
   </script>
@@ -53,23 +48,15 @@
   <link rel="stylesheet" href="{% static 'css/app_shell.css' %}">
   <link rel="stylesheet" href="{% static 'css/interaction.css' %}">
   <link rel="stylesheet" href="{% static 'css/experience_layout.css' %}">
-  <link rel="stylesheet" href="{% static 'css/community_ui.css' %}">
-  <link rel="stylesheet" href="{% static 'css/nhip.css' %}">
+  <link rel="stylesheet" href="{% static 'css/community_ui.css' %}?v=73.1">
+  <link rel="stylesheet" href="{% static 'css/nhip.css' %}?v=73.1">
+  <link rel="stylesheet" href="{% static 'css/kmg-stage.css' %}">
+  <link rel="stylesheet" href="{% static 'css/kmg-lights.css' %}">
+  <link rel="stylesheet" href="{% static 'css/kmg-quiet.css' %}?v=73.1">
+  {% if user.is_authenticated and user.has_active_club_access %}
+  <link rel="stylesheet" href="{% static 'css/kmg-chat.css' %}?v=73">
+  {% endif %}
   {% block extra_head %}{% endblock %}
-  <style>
-    :root {
-      --nhip-pointer: url("{% nhip_background 'cursor' 'light' %}");
-      --nhip-link-pointer: url("{% nhip_background 'cursor-link' 'light' %}");
-      --nhip-text-pointer: url("{% nhip_background 'cursor-type' 'light' %}");
-      --nhip-grab-pointer: url("{% nhip_background 'cursor-grab' 'light' %}");
-    }
-    [data-bs-theme="dark"] {
-      --nhip-pointer: url("{% nhip_background 'cursor' 'dark' %}");
-      --nhip-link-pointer: url("{% nhip_background 'cursor-link' 'dark' %}");
-      --nhip-text-pointer: url("{% nhip_background 'cursor-type' 'dark' %}");
-      --nhip-grab-pointer: url("{% nhip_background 'cursor-grab' 'dark' %}");
-    }
-  </style>
 </head>
 <body class="{% if user.is_authenticated %}is-app{% else %}is-public{% if request.resolver_match.namespace != 'accounts' %} has-guest-dock{% endif %}{% endif %} {% block body_class %}{% endblock %}">
   {% nhip_ink_palette %}
@@ -98,7 +85,7 @@
         {% if m.extra_tags == 'kmg-recognition' %}{% nhip_icon "award" "md" "me-1" %}
         {% elif m.extra_tags == 'kmg-security-saved' %}{% nhip_icon "security" "md" "me-1" %}
         {% elif m.level_tag == 'error' %}{% nhip_icon "error" "md" "me-1" %}{% endif %}
-        {{ m }}
+        {% if m.level >= 30 %}{{ m|user_notice }}{% else %}{{ m }}{% endif %}
         <button type="button" class="btn-close nhip-dismiss" data-nhip-interactive data-bs-dismiss="alert" aria-label="Đóng">{% nhip_icon "x" "sm" %}</button>
       </div>
     {% endfor %}
@@ -123,26 +110,18 @@
 {% else %}
   {% include "partials/public_footer.html" %}
 {% endif %}
+{% if user.is_authenticated and club_access %}
+  {% include "partials/chat_layer.html" %}
+{% endif %}
 {% endwith %}
 
 {% include "partials/experience_settings.html" %}
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'js/sonic.js' %}" defer></script>
-<script src="{% static 'js/experience.js' %}" defer></script>
-<script src="{% static 'js/nhip.js' %}" defer></script>
+<script src="{% static 'js/experience.js' %}?v=73-sidebar2" defer></script>
+<script src="{% static 'js/nhip.js' %}?v=73.1" defer></script>
 <script>
-  // Nút đổi sáng/tối: lật data-bs-theme trên <html> và ghi nhớ vào localStorage.
   (function () {
-    var btns = document.querySelectorAll(".themeToggleBtn");
-    btns.forEach(function(btn) {
-      btn.addEventListener("click", function () {
-        var isDark = document.documentElement.getAttribute("data-bs-theme") === "dark";
-        var next = isDark ? "light" : "dark";
-        document.documentElement.setAttribute("data-bs-theme", next);
-        try { localStorage.setItem("theme", next); } catch (e) {}
-      });
-    });
-
     // CHỐNG GỬI TRÙNG cho MỌI form POST: đang gửi thì không gửi lại nữa.
     // Lỗi thật: mạng chậm + bấm đúp "Đăng ký" -> đặt 2 vé. Server cũng chặn
     // (core/once.py), lớp này giúp người dùng thấy ngay là đã bấm rồi.

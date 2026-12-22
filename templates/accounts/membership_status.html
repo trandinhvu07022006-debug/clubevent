@@ -10,7 +10,7 @@
         <div class="d-flex align-items-center gap-3 mb-3">
           {% kmg_icon "alert" "xl" "text-warning" %}
           <div>
-            <h1 class="h4 fw-bold mb-1">Cổng thông tin trạng thái Thành viên CLB</h1>
+            <h1 class="h4 fw-bold mb-1">Trạng thái thành viên</h1>
             <p class="text-body-secondary small mb-0">Tài khoản: <strong>{{ user.public_name }}</strong> (@{{ user.username }})</p>
           </div>
         </div>
@@ -24,7 +24,7 @@
             {% endif %}
           </div>
           <p class="small text-body-secondary mb-0">
-            Trong thời gian tạm khoá tư cách thành viên CLB, quyền truy cập Không gian Nội bộ các Ban được tạm ngưng và hệ thống tự động miễn trừ điểm danh sự kiện nội bộ mới (chống phạt kép <code>CF-02</code>).
+            Trong thời gian tạm khoá tư cách thành viên CLB, quyền truy cập Không gian Nội bộ các Ban được tạm ngưng và hệ thống tự động miễn trừ điểm danh sự kiện nội bộ mới.
             Bạn vẫn có toàn quyền gửi <strong>Đơn khiếu nại / Giải trình độc lập</strong> ngay bên dưới.
           </p>
         {% else %}
@@ -35,9 +35,9 @@
 
     {% if club_membership and club_membership.status == 'SUSPENDED' %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h5 fw-bold mb-2">{% nhip_icon "mail" "md" "me-2" %}Gửi Đơn Khiếu nại / Giải trình Độc lập</h2>
+      <h2 class="h5 fw-bold mb-2">Gửi Đơn Khiếu nại / Giải trình Độc lập</h2>
       <p class="small text-body-secondary mb-3">
-        Đơn khiếu nại của bạn được bảo vệ theo nguyên tắc khách quan: người ra quyết định tạm khoá ban đầu không được phép tự bác bỏ đơn này.
+        Người ra quyết định tạm khoá không được tự bác đơn khiếu nại của bạn.
       </p>
       <form method="post" class="row g-3">
         {% csrf_token %}
@@ -72,7 +72,7 @@
 
     {% if my_appeals %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3">{% kmg_icon "shield" "sm" "me-2" %}Lịch sử Đơn Khiếu nại của bạn ({{ my_appeals|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">Lịch sử Đơn Khiếu nại của bạn ({{ my_appeals|length }})</h2>
       <div class="vstack gap-2">
         {% for ap in my_appeals %}
         <div class="border rounded-3 p-3">
@@ -100,7 +100,7 @@
 
     {% if my_contributions %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3">{% nhip_icon "finance" "md" "me-2" %}Đóng góp quỹ cá nhân của bạn ({{ my_contributions|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">Đóng góp quỹ cá nhân của bạn ({{ my_contributions|length }})</h2>
       <div class="vstack gap-2">
         {% for c in my_contributions %}
         <div class="border rounded-3 p-3 d-flex justify-content-between align-items-center">
@@ -120,7 +120,7 @@
 
     {% if my_evaluations %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3">{% nhip_icon "check" "md" "me-2" %}Kết quả đánh giá định kỳ của bạn</h2>
+      <h2 class="h6 fw-bold mb-3">Kết quả đánh giá định kỳ của bạn</h2>
       <div class="vstack gap-2">
         {% for e in my_evaluations %}
         <div class="border rounded-3 p-3">

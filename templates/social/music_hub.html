@@ -5,11 +5,7 @@
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <span class="kmg-kicker mb-2">{% nhip_icon "record" "md" %} Personal Music &amp; Track Gifting</span>
-    <h1 class="h3 fw-bold mb-1">Playlist Âm nhạc Cá nhân &amp; Tặng nhạc</h1>
-    <p class="text-body-secondary small mb-0">
-      Playlist riêng tư được bảo vệ theo tài khoản; gửi tặng bài hát kèm thẻ xác thực thành viên để tránh nhầm tên.
-    </p>
+    <h1 class="h3 fw-bold mb-0">Góc âm nhạc</h1>
   </div>
   <a href="{% url 'social:feed' %}" class="btn btn-sm btn-outline-secondary">
     {% kmg_icon "arrow-left" "sm" "me-1" %}Về Mạng xã hội
@@ -20,7 +16,7 @@
   <div>
     <div class="kmg-card p-4 h-100">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h5 fw-bold mb-0">{% nhip_icon "playlist" "md" "me-2" %}Playlist của tôi</h2>
+        <h2 class="h5 fw-bold mb-0">Playlist của tôi</h2>
         <span class="badge text-bg-light border">{{ my_playlists|length }} danh sách</span>
       </div>
 
@@ -58,7 +54,7 @@
         </div>
         <div class="input-group input-group-sm">
           <input type="text" name="description" class="form-control" placeholder="Mô tả gu nhạc / chủ đề...">
-          <button type="submit" class="btn btn-primary">Tạo Playlist</button>
+          <button type="submit" class="btn btn-primary">{% nhip_icon "playlist" "sm" %} Tạo Playlist</button>
         </div>
       </form>
       {% endif %}
@@ -68,7 +64,7 @@
   <!-- Tặng bài hát chống trùng tên BE-05 + SEC-04 -->
   <div>
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-2">{% nhip_icon "gift" "md" "me-2" %}Gửi tặng Bài hát cho Thành viên KMG</h2>
+      <h2 class="h5 fw-bold mb-2">Gửi tặng Bài hát cho Thành viên KMG</h2>
       <p class="small text-body-secondary mb-3">
         Tìm chính xác người nhận bằng thẻ định danh chống nhầm tên (mã thành viên &amp; Ban trực thuộc, ẩn hoàn toàn SĐT/Email/MSSV).
       </p>
@@ -81,7 +77,7 @@
           <label class="form-label small fw-semibold mb-1">1. Tìm người nhận (nhập tên hoặc mã thành viên KMG)</label>
           <div class="input-group input-group-sm">
             <input type="text" id="recipientSearchInput" class="form-control" placeholder="Gõ tên thành viên (VD: Quang Anh, KMG-)...">
-            <button type="button" id="recipientSearchBtn" class="btn btn-outline-primary">Tìm thẻ định danh</button>
+            <button type="button" id="recipientSearchBtn" class="btn btn-outline-primary">{% nhip_icon "search" "sm" %} Tìm thẻ định danh</button>
           </div>
           <div id="recipientSearchStatus" class="small text-primary fw-semibold mt-1"></div>
           <div id="recipientResultsList" class="d-flex flex-column gap-1 mt-2"></div>
@@ -99,7 +95,7 @@
         </div>
         <div class="input-group input-group-sm">
           <input type="text" name="personal_message" class="form-control" placeholder="Lời nhắn gửi tặng...">
-          <button type="submit" class="btn btn-warning fw-semibold">Gửi tặng nhạc</button>
+          <button type="submit" class="btn btn-warning fw-semibold">{% nhip_icon "gift" "sm" %} Gửi tặng nhạc</button>
         </div>
       </form>
       {% else %}
@@ -113,7 +109,7 @@
 <div class="music-layout">
   <div>
     <div class="kmg-card p-4 h-100">
-      <h2 class="h6 fw-bold mb-3">{% kmg_icon "music" "sm" "me-2 text-success" %}Bài hát được tặng cho tôi</h2>
+      <h2 class="h6 fw-bold mb-3">Bài hát được tặng cho tôi</h2>
       {% for sh in received_shares %}
         <div class="border rounded-3 p-3 mb-2">
           <div class="d-flex justify-content-between align-items-start">
@@ -121,7 +117,7 @@
               <strong>{{ sh.title }}</strong>{% if sh.artist_name %} · {{ sh.artist_name }}{% endif %}
               <div class="small text-body-secondary">Từ <strong>{{ sh.sender.public_name }}</strong> · {{ sh.get_source_provider_display }}</div>
             </div>
-            <a href="{{ sh.track_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">Nghe</a>
+            <a href="{{ sh.track_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">{% nhip_icon "play" "sm" %} Nghe</a>
           </div>
           {% if sh.personal_message %}
             <div class="small fst-italic text-body-secondary mt-1">“{{ sh.personal_message }}”</div>
@@ -137,7 +133,7 @@
                   <option value="{{ pl.id }}">{{ pl.title }}</option>
                 {% endfor %}
               </select>
-              <button type="submit" class="btn btn-sm btn-success text-nowrap">Lưu vào Playlist</button>
+              <button type="submit" class="btn btn-sm btn-success text-nowrap">{% nhip_icon "playlist" "sm" %} Lưu vào Playlist</button>
             </form>
           {% elif sh.is_saved_to_playlist %}
             <div class="small text-success mt-1">{% kmg_icon "check-circle" "sm" "me-1" %}Đã lưu vào Playlist</div>
@@ -151,14 +147,14 @@
 
   <div>
     <div class="kmg-card p-4 h-100">
-      <h2 class="h6 fw-bold mb-3">{% nhip_icon "globe" "md" "me-2" %}Playlist được Thành viên CLB chia sẻ</h2>
+      <h2 class="h6 fw-bold mb-3">Playlist được Thành viên CLB chia sẻ</h2>
       {% for pl in club_shared_playlists %}
         <div class="border rounded-3 p-3 mb-2 d-flex justify-content-between align-items-center">
           <div>
             <a href="{% url 'social:playlist_detail' pl.pk %}" class="fw-bold text-decoration-none">{{ pl.title }}</a>
             <div class="small text-body-secondary">Của {{ pl.owner.public_name }} · {{ pl.items.count }} bài</div>
           </div>
-          <a href="{% url 'social:playlist_detail' pl.pk %}" class="btn btn-sm btn-outline-primary">Mở</a>
+          <a href="{% url 'social:playlist_detail' pl.pk %}" class="btn btn-sm btn-outline-primary">{% nhip_icon "expand" "sm" %} Mở</a>
         </div>
       {% empty %}
         <p class="small text-body-secondary mb-0">Chưa có playlist chia sẻ công khai trong CLB.</p>

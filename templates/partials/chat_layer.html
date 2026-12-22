@@ -1,0 +1,12 @@
+{% load static ui %}
+<div id="chat-layer" class="km" data-actor="{{ user.pk }}" data-sync="{% url 'social:chat_sync' %}">
+  {% csrf_token %}
+  <aside class="km-list" id="chat-popup" aria-label="Đoạn chat" hidden>
+    <header class="km-bar"><h2>Đoạn chat</h2></header>
+    <a class="km-all" href="{% url 'social:messaging_inbox' %}">Xem tất cả tin nhắn</a>
+  </aside>
+  <div id="chat-dock"></div>
+  <div id="chat-mini"></div>
+  <dialog class="km-view" aria-label="Ảnh đính kèm"><button type="button" aria-label="Đóng ảnh">{% nhip_icon "x" %}</button><img alt="Ảnh đính kèm"></dialog>
+</div>
+<script src="{% static 'js/kmg-chat.js' %}?v=73" defer></script>

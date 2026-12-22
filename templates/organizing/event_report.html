@@ -55,9 +55,7 @@
     <div>
       <h1 class="h3 fw-bold d-flex align-items-center gap-2">
         Báo cáo Tổng kết Sự kiện
-        <span class="report-badge-ai">{% kmg_icon "sparkles" "sm" %} AI Post-Mortem</span>
       </h1>
-      <p class="text-muted mb-0">Tự động phân tích và tổng hợp 4 nguồn dữ liệu: vé & tham dự, tài chính, tiến độ công việc và phản hồi khán giả.</p>
     </div>
     <div class="page-header-actions d-flex flex-wrap gap-2 btn-print-hide">
       <form method="post" action="{% url 'organizing:report_generate' event.pk %}" class="d-inline">
@@ -142,7 +140,7 @@
   <div class="report-section-card">
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h2 class="h5 fw-bold mb-0 d-flex align-items-center gap-2">
-        {% nhip_icon "file" "md" %} 1. Tóm tắt Điều hành (Executive Summary)
+         1. Tóm tắt Điều hành (Executive Summary)
       </h2>
       <span class="small text-muted">Cập nhật lúc: {{ post_mortem.generated_at|date:"H:i d/m/Y" }}</span>
     </div>
@@ -154,7 +152,7 @@
   <!-- Điểm Nổi bật & Thành tựu -->
   <div class="report-section-card">
     <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
-      {% nhip_icon "award" "md" %} 2. Điểm Nổi bật & Thành tựu Đạt được
+       2. Điểm Nổi bật & Thành tựu Đạt được
     </h2>
     <div class="row g-2">
       {% for h in post_mortem.highlights %}
@@ -175,7 +173,7 @@
     <div class="col-lg-6">
       <div class="report-section-card h-100 mb-0">
         <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
-          {% nhip_icon "finance" "md" %} 3. Đánh giá Quản lý Tài chính & Ngân sách
+           3. Đánh giá Quản lý Tài chính & Ngân sách
         </h2>
         <div class="lh-base">
           {{ post_mortem.financial_analysis|linebreaksbr }}
@@ -191,7 +189,7 @@
     <div class="col-lg-6">
       <div class="report-section-card h-100 mb-0">
         <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
-          {% nhip_icon "chat" "md" %} 4. Phân tích Cảm nhận & Phản hồi Khán giả
+           4. Phân tích Cảm nhận & Phản hồi Khán giả
         </h2>
         <div class="lh-base">
           {{ post_mortem.feedback_analysis|linebreaksbr }}
@@ -205,7 +203,7 @@
     <div class="col-lg-6">
       <div class="report-section-card h-100 mb-0">
         <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
-          {% nhip_icon "help" "md" %} 5. Bài học Kinh nghiệm (Lessons Learned)
+           5. Bài học Kinh nghiệm (Lessons Learned)
         </h2>
         <ul class="list-group list-group-flush">
           {% for l in post_mortem.lessons_learned %}
@@ -223,7 +221,7 @@
     <div class="col-lg-6">
       <div class="report-section-card h-100 mb-0">
         <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
-          {% nhip_icon "compass" "md" %} 6. Khuyến nghị & Kế hoạch Tiếp theo (Action Items)
+           6. Khuyến nghị & Kế hoạch Tiếp theo (Action Items)
         </h2>
         <ul class="list-group list-group-flush">
           {% for a in post_mortem.action_items %}
@@ -247,8 +245,7 @@
     </div>
     <h2 class="h4 fw-bold">Chưa có Báo cáo Tổng kết AI cho sự kiện này</h2>
     <p class="text-muted mx-auto" style="max-width: 550px;">
-      Hệ thống sẽ tự động quét toàn bộ số liệu bán vé, tỷ lệ check-in, ngân sách thu - chi thực tế,
-      tiến độ công việc các Ban và phản hồi của sinh viên để AI tổng hợp thành một bản báo cáo điều hành toàn diện.
+      AI tổng hợp số vé, tỷ lệ check-in, thu chi, tiến độ của từng Ban và phản hồi của sinh viên.
     </p>
     <form method="post" action="{% url 'organizing:report_generate' event.pk %}" class="mt-3">
       {% csrf_token %}

@@ -8,7 +8,7 @@
     <p class="text-muted mb-3 prose mx-auto">{{ desc }}</p>
   {% endif %}
   {% if action_url and action_label %}
-    <a href="{{ action_url }}" class="btn btn-outline-primary btn-sm">
+    <a href="{{ action_url }}" class="btn btn-outline-primary btn-sm">{% nhip_icon "arrow-right" "sm" %}
       {{ action_label }}
     </a>
   {% endif %}
