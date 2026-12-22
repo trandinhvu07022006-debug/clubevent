@@ -1,0 +1,5 @@
+# Điều khiển máy chủ
+
+Bộ launcher nằm trong deployment/windows. Nút 01 bật fixture và connector đã định danh, kiểm tra 200. Nút 02 đóng connector rồi tắt fixture, lưu cờ dừng chủ động. Nút 03 xem trạng thái staging, readiness, MySQL, Redis, tác vụ scheduler, tài nguyên và backup đã phục hồi gần nhất. Nút 04 sao lưu runtime thật. Nút 05 khởi động lại staging. Nút 06 mở đường dẫn HTTPS đã cấu hình. Nút 07 bật/tắt bảo trì cục bộ. Nút 08 hiển thị lịch sử triển khai Worker, hỏi UUID và xác nhận rollback.
+
+Lệnh Boot tôn trọng cờ dừng. Control dùng khóa độc quyền trên file để hai thao tác quản lý không chạy đồng thời. Trước khi dừng, script kiểm tra process thực sự sở hữu cổng. Ở giai đoạn này, lệnh điều khiển mạng chỉ tác động fixture có dữ liệu giả lập. Quy trình drain giao dịch, dừng scheduler và điều khiển release Django thật còn phải diễn tập sau duyệt cutover. Nếu nút 03 cho Degraded, so sánh /ready của connector và /health/ từ edge rồi mới chọn restart.

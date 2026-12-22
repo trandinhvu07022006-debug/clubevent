@@ -1,0 +1,5 @@
+# Trang ngoại tuyến
+
+HTML 503 sử dụng logo nhúng từ static/img/logo.jpg, SVG đĩa và tai nghe, CSS và JavaScript nội tuyến. Trang có hướng dẫn thử lại, hỗ trợ reduced motion và không tải font. Trình duyệt mới chưa có cache đã được kiểm tra ở bảy viewport. API và thao tác ghi nhận JSON 503. POST bị gián đoạn có mã outcome_unknown. Người dùng kiểm tra đơn hoặc vé trước khi gửi lại.
+
+Mất fixture và mất connector đều trả được lỗi offline qua Worker. 403 và 500 từ ứng dụng đi qua nguyên trạng. Response offline có Retry-After và no-store. Các lần thăm dò GET /health/ tăng dần từ khoảng 15 giây tới tối đa 5 phút, có jitter và tạm ngừng khi tab ẩn hoặc offline. Khi readiness trả JSON ok, trang dùng GET để mở lại cùng URL. Nếu thiết bị mất Internet hoặc Cloudflare hết quota/gián đoạn, trang offline tại edge có thể không đến được trình duyệt.

@@ -1,6 +1,6 @@
 # Thư viện cần thiết. Cài bằng: pip install -r requirements.txt
 
-Django>=5.0,<6.0
+Django>=5.2.20,<6.0
 
 # Driver MySQL viết bằng Python thuần, không cần biên dịch như mysqlclient
 # nên cài dễ hơn trên Windows.
@@ -12,7 +12,7 @@ bcrypt>=4.0.0
 
 # Sinh mã QR cho vé. Pillow là thư viện xử lý ảnh mà qrcode cần.
 qrcode>=7.4
-Pillow>=10.0
+Pillow>=13.0.0
 
 # Mã hóa phong bì AES-256-GCM cho Nhắn tin nội bộ bảo mật (Phase 4 — INV-05).
 cryptography>=44.0

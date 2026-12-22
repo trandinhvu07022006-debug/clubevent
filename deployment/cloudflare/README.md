@@ -1,0 +1,5 @@
+# Worker staging
+
+Từ worker/, chạy npm test bằng Node 24 trở lên. Sao chép wrangler.jsonc.example thành wrangler.jsonc và điền PUBLIC_HOST cùng service_id lấy từ staging. Cấu hình thật bị bỏ qua trong Git. VPC Service kiểu HTTP phải trỏ chính xác tới IP/port cố định của fixture. Bật cloudflared với credential riêng của Tunnel trong kho bảo vệ của hệ điều hành. Không đưa credential vào dòng lệnh, mã nguồn hoặc báo cáo.
+
+Chạy node tests/fixture.mjs trên laptop để mở 127.0.0.1:19873. Chỉ deploy khi xác nhận đúng tài khoản Free, tên Worker staging và binding. Wrangler deploy -c wrangler.jsonc tải Worker, không mở cổng mạng Windows. Xác minh /health/, /denied/, /application-error/ và /redirect/. Dừng fixture rồi thử điều hướng mới và GET API, bật lại và kiểm đường dẫn cũ. Rollback theo docs/deployment/09_ROLLBACK_GUIDE.md.

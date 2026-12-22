@@ -1,0 +1,7 @@
+# Cấu hình bảo mật trước cutover
+
+Runtime hiện dùng localhost, HTTP, TRUST_PROXY_HEADERS=False. Production phải có hostname riêng chính xác trong ALLOWED_HOSTS, origin HTTPS trong CSRF_TRUSTED_ORIGINS và SITE_URL, tắt DEBUG và seed. Giữ ba khóa độc lập đang dùng. Xác nhận secure cookies, SameSite, CSP, chống framing, rate limit, quyền GUEST và dữ liệu giữa các CLB bằng phiên trình duyệt qua proxy.
+
+Worker xóa các header proxy client cung cấp, đặt X-Forwarded-Proto và lấy IP từ CF-Connecting-IP do edge cấp. Chỉ cấu hình Waitress tin proxy loopback cùng danh sách header cần thiết sau khi cô lập endpoint khỏi tiến trình khác, kiểm tra địa chỉ thực qua mọi lớp và xác minh HTTPS redirect không lặp. Yêu cầu trình diễn hai client có IP độc lập. Worker giữ cookie và Authorization trên đúng origin, chặn redirect ngoài host. KMG chat hiện dùng HTTP polling. Khả năng WebSocket không nằm trong kết quả nghiệm thu.
+
+Token của connector staging được bảo vệ bằng DPAPI theo user và ACL. OAuth triển khai nằm ở Windows keyring. Wrangler và cloudflared được cài riêng cho staging, binary connector đã đối chiếu SHA-256 do Cloudflare công bố. Khi nâng phiên bản, tải bản chính thức, kiểm digest, thử staging rồi giữ binary trước để rollback. Quyền CLI tạo VPC Service rộng hơn quyền bind và cần xét lại sau triển khai. Hạn chế giao diện admin, đăng ký ngoài, media/vault, upload, webhook và tài khoản đặc quyền phải được kiểm thử trên cấu hình production-candidate trước khi mở thật.
