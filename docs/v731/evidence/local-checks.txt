@@ -1,0 +1,141 @@
+V7.3.1 | 2026-12-23 | Trích log local đã lọc, không phải GitHub Actions.
+
+[sqlite.log]
+Ran 887 tests in 275.070s
+OK (skipped=38)
+[PILOT-CHAT-100] ok=100/100, p95=15.5ms
+[PILOT-CHECKIN-100] checked_in=100/100, p95=50.4ms
+[PILOT-BOOK-100] ok=60, rejected=40, sold=60/60, p95=594.3ms
+
+[mysql.log]
+Disposable server: 8.4.13
+[PILOT-CHAT-100] ok=100/100, p95=21.4ms
+[PILOT-CHECKIN-100] checked_in=100/100, p95=17.6ms
+[PILOT-BOOK-100] ok=60, rejected=40, sold=60/60, p95=205.2ms
+Ran 887 tests in 415.562s
+OK (skipped=3)
+
+[chat.log]
+Ran 9 tests in 7.802s
+OK
+
+[deployment.log]
+Ran 24 tests in 5.835s
+OK (skipped=1)
+
+[traces.log]
+Ran 887 tests in 267.366s
+OK (skipped=38)
+
+[reg4.log]
+mobile draft restored
+recall, HTTP 500/502/503, reconnect PASS
+history, cancel, retry once PASS
+training overflow 0
+RSVP PASS
+sidebar, Ctrl+K, scroll PASS
+rooms, scroll, file, logout, account switch PASS
+
+[runtime-verify.log]
+Runtime smoke PASS 704eb1911c9196ff12c47b0cb279eefd6191fa0c 19881 19440 django.db.backends.sqlite3
+
+[recheck/SUMMARY.md]
+- Total viewport/theme/page checks: 440
+- Hard failures (HTTP>=500, JS error, console.error, missing /static/): 0
+- Horizontal overflows (>2px): 0
+- Zero-box SVGs: 0
+- Lab Timing (CI Chromium localhost): samples=78, fcp_median=148.0ms, load_median=146.6ms, load_max=320.4ms
+- Contrast review pages (<min ratio): 0
+- Verified Web Audio output for 18 previews, including mute and reduced motion.
+
+[browser.log]
+enabled Music Coach 16 sizes PASS
+fake capture no audio ended reload PASS
+drawer outside PASS
+19882 2 {'JSEventListeners': 179, 'Nodes': 1627, 'JSHeapUsedSize': 2222272}
+19882 15 {'JSEventListeners': 179, 'Nodes': 1619, 'JSHeapUsedSize': 2310696}
+19882 hidden calls 0
+19882 resume PASS
+19885 2 {'JSEventListeners': 181, 'Nodes': 1653, 'JSHeapUsedSize': 2240864}
+19885 15 {'JSEventListeners': 181, 'Nodes': 1645, 'JSHeapUsedSize': 2347708}
+19885 hidden calls 0
+19885 resume PASS
+
+[worker.log]
+✔ multipart, authentication, query, redirect and cookies (79.2745ms)
+✔ use edge address and HTTPS, discard supplied forwarding chain (2.8812ms)
+✔ preserve application errors and security headers (6.4102ms)
+✔ interrupted writes are never retried (4.5058ms)
+✔ offline navigation and JSON APIs (1.9324ms)
+✔ maintenance does not contact the origin, HEAD has no body (1.2137ms)
+✔ deny another host and offsite redirect (2.4294ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 505.5762
+
+[ai.log]
+Ý định [dev]: 38/38 (100%)
+Ý định [holdout]: 22/22 (100%)
+Ý định [blind]: 50/50 (100%)
+Truy xuất tri thức [dev]: 13/13 (100%)
+Truy xuất tri thức [holdout]: 8/8 (100%)
+Che PII: đạt 6/6
+Fallback khi AI lỗi: đạt
+Bảo mật & Music/Companion: đạt 7/7
+Hiệu năng Router (local): p50=0.12ms | p95=0.21ms
+EVAL ĐẠT
+
+[deploy.log]
+System check identified no issues (0 silenced).
+
+[check.log]
+System check identified no issues (0 silenced).
+No changes detected
+
+[ruff.log]
+All checks passed!
+
+[pipcheck.log]
+No broken requirements found.
+
+[env-audit.log]
+pillow 13.0.0  CVE-2026-137940
+
+[pipaudit.log]
+pillow 13.0.0  CVE-2026-137940
+
+AI V2 {"FAIL": 229, "PASS": 3, "PARTIAL": 45, "NEEDS_REVIEW": 134}
+
+GET 1119/1119 matched baseline (status and body check), 7 roles
+
+MySQL 128/128 count match, 274 FK, 0 orphans, 26/26 hashes matched backup
+
+Cloudflare GET only [503, 200, 200]
+
+[Kiểm tra lại trước khi push]
+push-test.log
+Ran 17 tests in 14.620s
+OK
+sync-business.log
+Ran 153 tests in 62.252s
+OK
+tickets-sync.log
+Ran 4 tests in 0.936s
+OK
+sync-reg.log
+mobile draft restored
+recall, HTTP 500/502/503, reconnect PASS
+history, cancel, retry once PASS
+training overflow 0
+RSVP PASS
+sidebar, Ctrl+K, scroll PASS
+rooms, scroll, file, logout, account switch PASS
+before | 128 tables | 1363 rows | 0 orphans
+after | 128 tables | 1363 rows | 0 orphans
+verified | 128 tables | 1363 rows | 0 orphans
+sync-pre | 128 tables | 1363 rows | 0 orphans

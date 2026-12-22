@@ -6,7 +6,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 ## 1. Trạng thái hệ thống hiện tại
 
-- 2026-12-23, V7.3.1 trên fix/kmg-v7.3.1-stability. Nền 6824e2c, mã 2581457 trước commit tài liệu. BLOCKED chờ xử lý CVE Pillow, chất lượng AI, migration trên clone và CI đúng SHA. Chưa push, merge hay chuyển production. Xem [kiểm thử](v731/11_TEST_RESULTS.md), [dữ liệu](v731/01_MYSQL_INTEGRITY.md) và [runtime](v731/12_VERSION_AND_RUNTIME.md).
+- 2026-12-23, V7.3.1 trên fix/kmg-v7.3.1-stability. Nền 6824e2c, mã ứng dụng 2581457, bổ sung kiểm thử vé fd597cc. BLOCKED chờ xử lý CVE Pillow, chất lượng AI, migration trên clone và CI đúng SHA. Đã duyệt push nhánh riêng, chưa duyệt merge hay chuyển production. Xem [nghiệm thu](v731/13_FINAL_ACCEPTANCE.md). Xem [kiểm thử](v731/11_TEST_RESULTS.md), [dữ liệu](v731/01_MYSQL_INTEGRITY.md) và [runtime](v731/12_VERSION_AND_RUNTIME.md).
 
 - **Cập nhật lần cuối** 2026-12-02. TASK 01, 02, 04 và 05 đã đóng. TASK 03 ở `AWAITING_DATA`.
 - **Feature Freeze & System Consolidation** đã được Chủ dự án nghiệm thu tại `aa210d3426d94306d8f09597b1048c699aa05650`. `docs/kmg-feature-freeze` là nhánh hồ sơ tổng hợp hiện tại, gồm 14 tài liệu và 245 mục định tuyến. [Commit nghiệm thu](https://github.com/trandinhvu07022006-debug/clubevent/commit/aa210d3426d94306d8f09597b1048c699aa05650) · [Chỉ mục hồ sơ](final_report/SYSTEM_OVERVIEW.md).
@@ -77,6 +77,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
+| — | codex | fix/kmg-v7.3.1-stability | Đã giải phóng khóa sau đối soát, kiểm thử và lập biên bản bàn giao. | 2026-12-23 |
 | — | codex | feature/kmg-v73-cloudflare-deployment | Đã giải phóng khóa. Staging HTTPS qua 4G/5G, phục hồi GET và backup đã thử. CI 08849da đạt 3/4, production chờ Pillow. Xem docs/deployment/11_FINAL_ACCEPTANCE.md. | 2026-12-22 |
 | — | — | — | Đã giải phóng khóa sau kiểm thử và đối soát khôi phục KMG AI | 2026-12-03 |
 

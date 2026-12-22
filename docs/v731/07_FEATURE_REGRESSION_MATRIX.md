@@ -2,11 +2,11 @@
 
 Đơn vị đếm chức năng là một URL pattern, kể cả API và admin sinh tự động. 641 URL và 89 API, tổng 730. Không đếm lại 254 định nghĩa view công khai trong các tệp views, 176 template, 127 model gồm bảng nối và 25 lệnh hoặc tác vụ phát hiện. Đối chiếu resolver Django, callback, tên, AST Python, git ls-files và model registry của cả hai checkout. Danh mục tĩnh trùng nhau. Không phát hiện route mất. Một route có thể chứa nhiều hành động, nên không suy ra tất cả quy trình còn nguyên.
 
-**443 PASS**, **287 NOT TESTED** theo ca HTTP thành công, 0 FAIL được xác nhận ở cấp route đang bật. Không có route chủ ý gỡ hay đổi hợp đồng được phân loại CHANGED WITH APPROVAL. Các điều chỉnh hành vi và giới hạn trong [chat](03_CHAT_REGRESSION.md), [UI](08_DESKTOP_MOBILE_QA.md), [AI](06_AI_DATA_AND_EVALUATION.md) và [kiểm thử](11_TEST_RESULTS.md) vẫn được tính khi nghiệm thu. Không gộp điểm AI với mã phản hồi HTTP.
+**450 PASS**, **280 NOT TESTED** theo ca HTTP thành công, 0 FAIL được xác nhận ở cấp route đang bật. Không có route chủ ý gỡ hay đổi hợp đồng được phân loại CHANGED WITH APPROVAL. Các điều chỉnh hành vi và giới hạn trong [chat](03_CHAT_REGRESSION.md), [UI](08_DESKTOP_MOBILE_QA.md), [AI](06_AI_DATA_AND_EVALUATION.md) và [kiểm thử](11_TEST_RESULTS.md) vẫn được tính khi nghiệm thu. Không gộp điểm AI với mã phản hồi HTTP.
 
 So sánh 1.119 GET mỗi bản bằng Django client, cùng fixture smoke và 7 vai trò. HTTP 200 có 681 lượt, 302 có 89, 400 có 6, 401 có 31, 403 có 155, 404 có 30, 405 có 127. Không có 5xx hay khác biệt về mã phản hồi. Kiểm tra body không rỗng, HTML hoàn chỉnh hoặc JSON/JSONL đọc được khi phù hợp. Không gửi POST trên luồng so sánh này. JSONL tương tác tổng hợp có 17 dòng, xuất eval trống ở cả hai fixture. Không tự coi file rỗng là xác nhận dữ liệu đầy đủ.
 
-PASS giới hạn ở phương thức và fixture được nêu. Bằng chứng là GET 200 hợp lệ cả hai bản, một test Django thành công thực sự gọi route với HTTP 2xx hoặc Chrome tới đúng URL, HTTP 200. Trích vết lần chạy riêng 887 test SQLite, không ghi payload hay định danh. Không suy từ sự có mặt của mã. Các ca chỉ thấy redirect, 403 hoặc chưa có bằng chứng dương để NOT TESTED, kể cả khi kiểm tra từ chối đạt. Các dòng phụ lục View, Model, Job, Template không tính vào mẫu số và chưa đánh giá độc lập từng thành phần. Task scheduler, backup, nhập liệu và quyền có kiểm thử riêng.
+PASS giới hạn ở phương thức và fixture được nêu. Bảy dòng bổ sung đã kiểm tra thay đổi dữ liệu sau POST dù phản hồi là 302. Các dòng khác có bằng chứng là GET 200 hợp lệ cả hai bản, một test Django thành công thực sự gọi route với HTTP 2xx hoặc Chrome tới đúng URL, HTTP 200. Trích vết lần chạy riêng 887 test SQLite, không ghi payload hay định danh. Không suy từ sự có mặt của mã. Các ca chỉ thấy redirect, 403 hoặc chưa có bằng chứng dương để NOT TESTED, kể cả khi kiểm tra từ chối đạt. Các dòng phụ lục View, Model, Job, Template không tính vào mẫu số và chưa đánh giá độc lập từng thành phần. Task scheduler, backup, nhập liệu và quyền có kiểm thử riêng.
 
 ## Phạm vi nghiệp vụ
 
@@ -1008,26 +1008,26 @@ A tài khoản qua accounts. B tổ chức, lịch sử và quyền qua organiza
 | F0992 | aiassist | `aiassist:chat_stream_api troly/stream/` | Theo fixture của test | Có | Có | PASS | aiassist.test_business_queries.BusinessQueriesTests.test_finance_adjustment_and_json_sse_endpoints | URL POST 200 |
 | F0993 | recruitment | `recruitment:home tuyen-thanh-vien/` | Thành viên | Có | Có | PASS | Chrome, 16 kích thước | URL GET |
 | F0994 | recruitment | `recruitment:my_application tuyen-thanh-vien/don-cua-toi/` | Thành viên, Trưởng Ban, Chủ nhiệm, Cố vấn, Ứng viên, Admin | Có | Có | PASS | GET 200 hai bản | URL smoke |
-| F0995 | recruitment | `recruitment:withdraw tuyen-thanh-vien/don/<int:pk>/rut/` | Chưa thử | Có | Có | NOT TESTED | Kiểm kê | URL |
+| F0995 | recruitment | `recruitment:withdraw tuyen-thanh-vien/don/<int:pk>/rut/` | Ứng viên | Có | Có | PASS | recruitment.tests.ApplyTests.test_withdraw | POST 302 và trạng thái DB |
 | F0996 | recruitment | `recruitment:round_update tuyen-thanh-vien/dot/<int:pk>/sua/` | Chưa thử | Có | Có | NOT TESTED | Kiểm kê | URL |
 | F0997 | recruitment | `recruitment:round_create tuyen-thanh-vien/dot/tao/` | Trưởng Ban, Chủ nhiệm, Admin | Có | Có | PASS | GET 200 hai bản | URL smoke |
 | F0998 | recruitment | `recruitment:review_list tuyen-thanh-vien/duyet/` | Trưởng Ban, Chủ nhiệm, Admin | Có | Có | PASS | GET 200 hai bản | URL smoke |
-| F0999 | recruitment | `recruitment:review_detail tuyen-thanh-vien/duyet/<int:pk>/` | Chưa thử | Có | Có | NOT TESTED | Kiểm kê | URL |
+| F0999 | recruitment | `recruitment:review_detail tuyen-thanh-vien/duyet/<int:pk>/` | Lãnh đạo | Có | Có | PASS | recruitment.tests.ReviewTests.test_review_via_view | POST 302 và trạng thái DB |
 | F1000 | recruitment | `recruitment:apply tuyen-thanh-vien/nop-don/` | Theo fixture của test | Có | Có | PASS | recruitment.tests.ApplyTests.test_department_must_be_open_in_round | URL POST 200 |
 | F1001 | registrations | `registrations:transfer ve/<int:pk>/chuyen/` | Theo fixture của test | Có | Có | PASS | registrations.test_transfer.TransferTests.test_view_flow | URL GET 200 |
-| F1002 | registrations | `registrations:cancel ve/<int:pk>/huy/` | Chưa thử | Có | Có | NOT TESTED | Kiểm kê | URL |
+| F1002 | registrations | `registrations:cancel ve/<int:pk>/huy/` | Chủ vé | Có | Có | PASS | registrations.test_v731_flows.TicketFlowTests.test_waitlist_leave_before_owner_cancels | POST 302 và trạng thái DB |
 | F1003 | registrations | `registrations:print ve/<int:pk>/in/` | Theo fixture của test | Có | Có | PASS | notifications.test_views.SmokeTests.test_pages | URL GET 200 |
 | F1004 | registrations | `registrations:checkin ve/checkin/<int:event_id>/` | Theo fixture của test | Có | Có | PASS | core.test_uat_e2e.SevenRoleAutomatedUATSuites.test_member_staff_lead_chair_advisor_and_admin_journeys | URL GET 200 |
 | F1005 | registrations | `registrations:checkin_scan ve/checkin/<int:event_id>/quet/` | Theo fixture của test | Có | Có | PASS | core.test_uat_e2e.SevenRoleAutomatedUATSuites.test_member_staff_lead_chair_advisor_and_admin_journeys | URL POST 200 |
 | F1006 | registrations | `registrations:checkin_progress ve/checkin/<int:event_id>/tiendo/` | Theo fixture của test | Có | Có | PASS | registrations.test_features.CheckinProgressTests.test_t5_4_1_progress_by_type_and_recent | URL GET 200 |
-| F1007 | registrations | `registrations:waitlist_leave ve/cho/<int:pk>/roi/` | Chưa thử | Có | Có | NOT TESTED | Kiểm kê | URL |
-| F1008 | registrations | `registrations:waitlist_join ve/cho/<int:ticket_type_id>/` | Chưa thử | Có | Có | NOT TESTED | Kiểm kê | URL |
+| F1007 | registrations | `registrations:waitlist_leave ve/cho/<int:pk>/roi/` | Người chờ | Có | Có | PASS | registrations.test_v731_flows.TicketFlowTests.test_waitlist_leave_before_owner_cancels | POST 302 và trạng thái DB |
+| F1008 | registrations | `registrations:waitlist_join ve/cho/<int:ticket_type_id>/` | Người chờ | Có | Có | PASS | registrations.test_v731_flows.TicketFlowTests.test_waitlist_leave_before_owner_cancels | POST 302 và trạng thái DB |
 | F1009 | registrations | `registrations:my_tickets ve/cua-toi/` | Thành viên | Có | Có | PASS | Chrome, 16 kích thước | URL GET |
-| F1010 | registrations | `registrations:book ve/dangky/<int:event_id>/` | Chưa thử | Có | Có | NOT TESTED | Kiểm kê | URL |
+| F1010 | registrations | `registrations:book ve/dangky/<int:event_id>/` | Thành viên | Có | Có | PASS | registrations.test_v731_flows.TicketFlowTests.test_payment_then_two_scans | POST 302 và trạng thái DB |
 | F1011 | registrations | `registrations:participants ve/thamgia/<int:event_id>/` | Theo fixture của test | Có | Có | PASS | notifications.test_views.SmokeTests.test_pages | URL GET 200 |
 | F1012 | registrations | `registrations:participants_csv ve/thamgia/<int:event_id>/csv/` | Theo fixture của test | Có | Có | PASS | core.test_security_phase1.Phase1SecurityHardeningTests.test_sec02_csv_formula_injection_neutralized_while_preserving_numbers | URL GET 200 |
 | F1013 | registrations | `registrations:payment_list ve/thanhtoan/` | Chủ nhiệm | Có | Có | PASS | Chrome, 16 kích thước | URL GET |
-| F1014 | registrations | `registrations:payment_confirm ve/thanhtoan/<int:pk>/xacnhan/` | Chưa thử | Có | Có | NOT TESTED | Kiểm kê | URL |
+| F1014 | registrations | `registrations:payment_confirm ve/thanhtoan/<int:pk>/xacnhan/` | Ban tổ chức | Có | Có | PASS | registrations.test_v731_flows.TicketFlowTests.test_payment_then_two_scans | POST 302 và trạng thái DB |
 | F1015 | registrations | `registrations:payment_confirm_booking ve/thanhtoan/nhom/<str:ref>/xacnhan/` | Theo fixture của test | Có | Có | PASS | registrations.test_features.BookingRefTests.test_payment_confirmation_json_reports_only_saved_booking | URL POST 200 |
 | F1016 | registrations | `registrations:sepay_webhook ve/thanhtoan/webhook/sepay/` | Theo fixture của test | Có | Có | PASS | core.test_phase7_mysql_readiness.Phase7BusinessIntegrityMySQLTests.test_sepay_webhook_replay_is_idempotent | URL POST 200 |
 | F1017 | organization | `organization:workspace_home workspace/` | Trưởng Ban | Có | Có | PASS | Chrome, 16 kích thước | URL GET |

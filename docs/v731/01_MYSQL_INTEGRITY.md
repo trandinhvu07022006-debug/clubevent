@@ -1,5 +1,11 @@
 # Đối soát MySQL trước và sau
 
+## Kiểm tra lại trước khi đồng bộ lên GitHub
+
+Mốc trước sửa lấy từ snapshot giữ ngoài Git của lần làm V7.3.1, đã đối chiếu với manifest EFS phase01-20261222-164008. Ngày 23/12/2026, đọc lại bằng giao dịch chỉ đọc và so từng tên bảng, số dòng với cả hai nguồn. 128/128 bảng, 1.363 dòng tổng cộng, không có bảng mới hoặc thiếu. Bảng chi tiết bên dưới vẫn đúng với lần đo lại. Không tạo baseline từ kết quả sau sửa.
+
+Đo lại 6 sự kiện OPEN, 4 vé có giá dương với 4 mã vé và 4 mã đặt khác nhau. 3 vé CANCELLED và 1 PENDING, 0 vé đã check-in. Trạng thái khớp lần đo chi tiết đã lưu trong đợt QA. Mốc thời gian của số liệu trạng thái vé khác với snapshot đếm dòng trước sửa. Không suy doanh thu hay giao dịch ngân hàng từ số mã đặt. Không có hồ sơ casting trong bảng recruitment_application tại hai lần đếm, nên không thể kiểm chứng nội dung hồ sơ lịch sử từ DB này.
+
 Ngày 23/12/2026. Hai giao dịch START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY dùng cấu hình runtime đã cài. MySQL 8.4.13 cục bộ cổng 3306, schema c•••t, utf8mb4, utf8mb4_0900_ai_ci, SYSTEM theo SE Asia Standard Time, REPEATABLE-READ. 128 bảng InnoDB. foreign_key_checks bật. 274 quan hệ FK, không tìm thấy bản ghi mồ côi qua LEFT JOIN. 512 chỉ mục, gồm 92 unique ngoài PK. Không có bộ giá trị khác NULL trùng trên 92 ràng buộc đó. Đây không phải kiểm tra mọi khả năng trùng nghiệp vụ.
 
 Redis cục bộ cổng 16379 trả PONG, cache production qua CACHE_URL. Test dùng LocMem hoặc Redis độc lập trên 19878 DB 1. Waitress dùng kho media và private_vault riêng ngoài checkout vá. So SHA-256 với backup cho 6 tệp media và 20 tệp vault, không chênh. 10 trường FileField/ImageField có 5 tham chiếu không rỗng, gồm một bìa và bốn phiên bản tài liệu. Cả 5 đều nằm trong thư mục tương ứng và tồn tại. Không coi tệp không được FileField tham chiếu là rác. Biên nhận phục hồi xác minh 3 tin đọc được bằng khóa hiện hành tại thời điểm backup.
