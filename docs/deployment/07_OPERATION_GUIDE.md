@@ -1,5 +1,7 @@
 # Điều khiển máy chủ
 
+Mở nút 03 để xem cảnh báo tại máy nếu dịch vụ nội bộ mất kết nối, ổ D còn dưới 10 GiB, bản sao gần nhất quá 24 giờ hoặc staging ở trạng thái Degraded. Mốc 10 GiB là ngưỡng cảnh báo do công cụ chọn. Việc theo dõi chỉ chạy khi gọi nút 03. Mã HTTP 0 biểu thị phép đo thất bại hoặc phản hồi không khớp fixture. Trạng thái Online kiểm tra cả header nhận diện và JSON readiness. SHA hiển thị là commit của công cụ, xem 01_CURRENT_STATE.md để đối chiếu mã chạy trên cổng 8080.
+
 Bộ launcher nằm trong deployment/windows. Nút 01 bật fixture và connector đã định danh, kiểm tra 200. Nút 02 đóng connector rồi tắt fixture, lưu cờ dừng chủ động. Nút 03 xem trạng thái staging, readiness, MySQL, Redis, tác vụ scheduler, tài nguyên và backup đã phục hồi gần nhất. Nút 04 sao lưu runtime thật. Nút 05 khởi động lại staging. Nút 06 mở đường dẫn HTTPS đã cấu hình. Nút 07 bật/tắt bảo trì cục bộ. Nút 08 hiển thị lịch sử triển khai Worker, hỏi UUID và xác nhận rollback.
 
 Lệnh Boot tôn trọng cờ dừng. Control dùng khóa độc quyền trên file để hai thao tác quản lý không chạy đồng thời. Trước khi dừng, script kiểm tra process thực sự sở hữu cổng. Ở giai đoạn này, lệnh điều khiển mạng chỉ tác động fixture có dữ liệu giả lập. Quy trình drain giao dịch, dừng scheduler và điều khiển release Django thật còn phải diễn tập sau duyệt cutover. Nếu nút 03 cho Degraded, so sánh /ready của connector và /health/ từ edge rồi mới chọn restart.

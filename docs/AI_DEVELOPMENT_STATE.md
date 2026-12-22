@@ -75,7 +75,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
-| — | codex | feature/kmg-v73-cloudflare-deployment | Khóa đã giải phóng. Staging và backup đã thử, production chờ CI/bản vá Pillow. Xem docs/deployment/11_FINAL_ACCEPTANCE.md. | 2026-12-22 |
+| — | codex | feature/kmg-v73-cloudflare-deployment | Đã giải phóng khóa. Staging HTTPS qua 4G/5G, phục hồi GET và backup đã thử. CI 08849da đạt 3/4, production chờ Pillow. Xem docs/deployment/11_FINAL_ACCEPTANCE.md. | 2026-12-22 |
 | — | — | — | Đã giải phóng khóa sau kiểm thử và đối soát khôi phục KMG AI | 2026-12-03 |
 
 - **Hàng đợi bàn giao còn lại (Chủ dự án / BCN / Môi trường ngoài):**

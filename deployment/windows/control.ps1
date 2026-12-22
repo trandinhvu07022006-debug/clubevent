@@ -2,12 +2,16 @@
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot\..\..").Path
 $local=Join-Path $env:LOCALAPPDATA 'KMG\phase01-staging'
-$runtime=Join-Path $env:LOCALAPPDATA 'KMG\production-windows'
 $python='D:\clubevent\clubevent\venv\Scripts\python.exe'
 $workerConfig=Join-Path $root 'deployment\cloudflare\worker\wrangler.jsonc'
-$settings=Get-Content -LiteralPath $workerConfig -Raw |ConvertFrom-Json
-if($settings.name -ne 'kmg-v73-staging' -or $settings.vars.PUBLIC_HOST -notmatch '^kmg-v73-staging\.[a-z0-9-]+\.workers\.dev$'){throw 'Sai cấu hình staging'}
-$url='https://'+$settings.vars.PUBLIC_HOST
+# Stopping the connector and backing up the runtime must also work without the Worker config.
+if ($Action -notin 'Stop','Backup') {
+    $settings = Get-Content -LiteralPath $workerConfig -Raw | ConvertFrom-Json
+    if ($settings.name -ne 'kmg-v73-staging' -or $settings.vars.PUBLIC_HOST -notmatch '^kmg-v73-staging\.[a-z0-9-]+\.workers\.dev$') {
+        throw 'Sai cấu hình staging'
+    }
+    $url = 'https://' + $settings.vars.PUBLIC_HOST
+}
 $fixture=Join-Path $root 'deployment\cloudflare\worker\tests\fixture.mjs'
 $connector=Join-Path $env:LOCALAPPDATA 'KMG\cloudflared-2026.12.2.exe'
 $paused=Join-Path $local 'stopped'
@@ -22,14 +26,21 @@ function Owned([int]$Port) {
     $p=Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)"
     if ($Port -eq 19873 -and $p.Name -eq 'node.exe' -and $p.CommandLine.Contains($fixture)){return $p}
     if ($Port -eq 19874 -and $p.ExecutablePath -eq $connector -and $p.CommandLine.Contains('127.0.0.1:19874')){return $p}
-    throw "Cong $Port dang do tien trinh khac su dung."
+    throw "Cổng $Port đang do tiến trình khác sử dụng."
 }
 function Stop-Owned([int]$Port) {
     $p=Owned $Port
     if ($p){Stop-Process -Id $p.ProcessId -ErrorAction Stop; Wait-Process -Id $p.ProcessId -Timeout 10 -ErrorAction SilentlyContinue}
 }
-function Probe($Uri) {
-    try { return (Invoke-WebRequest $Uri -UseBasicParsing -TimeoutSec 8).StatusCode }
+function Probe($Uri, [switch]$CheckFixture) {
+    try {
+        $response = Invoke-WebRequest $Uri -UseBasicParsing -TimeoutSec 8 -MaximumRedirection 0
+        if ($CheckFixture -and ($response.Headers['X-KMG-Fixture'] -ne 'phase01' -or
+            ($response.Content | ConvertFrom-Json).ok -ne $true)) {
+            return 0
+        }
+        return $response.StatusCode
+    }
     catch { if ($_.Exception.Response){return [int]$_.Exception.Response.StatusCode};return 0 }
 }
 function Start-Staging {
@@ -45,9 +56,12 @@ function Start-Staging {
         $start.EnvironmentVariables['TUNNEL_TOKEN']=$credential.GetNetworkCredential().Password
         [Diagnostics.Process]::Start($start).Dispose()
     }
-    for($attempt=0;$attempt -lt 12;$attempt++){
-        if ((Probe "$url/health/") -eq 200 -and (Owned 19873) -and (Owned 19874)){Write-Host "Staging online $url";return}
-        Start-Sleep -Seconds 2
+    foreach ($delay in 1,2,4,8,10) {
+        if ((Owned 19873) -and (Owned 19874) -and (Probe "$url/health/" -CheckFixture) -eq 200) {
+            Write-Host "Staging online $url"
+            return
+        }
+        Start-Sleep -Seconds $delay
     }
     throw 'Staging chưa sẵn sàng.'
 }
@@ -68,18 +82,76 @@ function Backup-Live {
 $lock=[IO.File]::Open((Join-Path $local 'operations.lock'),'OpenOrCreate','ReadWrite','None')
 try {
     switch($Action){
-        'Start' {Remove-Item -LiteralPath $paused,$maintenance -ErrorAction SilentlyContinue; Start-Staging}
+        'Start' {
+            Start-Staging
+            foreach ($flag in $paused,$maintenance) {
+                if (Test-Path $flag) { Remove-Item -LiteralPath $flag }
+            }
+        }
         'Boot' {if (!(Test-Path $paused) -and !(Test-Path $maintenance)){Start-Staging}}
         'Stop' {Set-Content $paused 'stopped';Stop-Owned 19874;Stop-Owned 19873;Write-Host 'Đã tắt staging'}
-        'Restart' {if(Test-Path $maintenance){throw 'Hãy tắt bảo trì trước'};Set-Content $paused 'stopped';Stop-Owned 19874;Stop-Owned 19873;Remove-Item $paused;Start-Staging}
-        'Maintenance' {if(Test-Path $maintenance){Remove-Item $maintenance;if(!(Test-Path $paused)){Start-Staging}}else{Set-Content $maintenance 'maintenance';Stop-Owned 19874;Write-Host 'Đã bật bảo trì staging'}}
+        'Restart' {
+            if (Test-Path $maintenance) { throw 'Hãy tắt bảo trì trước.' }
+            Set-Content $paused 'stopped'
+            Stop-Owned 19874
+            Stop-Owned 19873
+            Start-Staging
+            Remove-Item -LiteralPath $paused
+        }
+        'Maintenance' {
+            if (Test-Path $paused) { throw 'Staging đang tắt. Dùng nút 01 để mở.' }
+            if (Test-Path $maintenance) {
+                Start-Staging
+                Remove-Item -LiteralPath $maintenance
+            } else {
+                Set-Content $maintenance 'maintenance'
+                Stop-Owned 19874
+                Write-Host 'Đã bật bảo trì staging'
+            }
+        }
         'Open' {Start-Process $url}
         'Backup' {Backup-Live}
         'Status' {
-            $edge=Probe "$url/health/"
-            $status=if(Test-Path $maintenance){'Maintenance'}elseif(Test-Path $paused){'Offline'}elseif($edge -eq 200 -and (Owned 19873) -and (Owned 19874)){'Online'}else{'Degraded'}
-            $backup=Get-ChildItem D:\KMG-Backups -Directory |Where-Object {Test-Path (Join-Path $_.FullName 'restore-result.json')}|Sort-Object Name -Descending|Select-Object -First 1
-            [pscustomobject]@{Staging=$status;URL=$url;WorkerHTTP=$edge;TunnelReady=(Probe 'http://127.0.0.1:19874/ready');Git=(git -C $root rev-parse --short HEAD);WebLocalHTTP=(Probe 'http://127.0.0.1:8080/health/');MySQL=(Get-Service MySQL84).Status;RedisPort=[bool](Listener 16379);SchedulerTask=[bool](Get-ScheduledTask -TaskName 'KMG-Production-scheduler' -ErrorAction SilentlyContinue);Backup=$backup.Name;Boot=(Get-CimInstance Win32_OperatingSystem).LastBootUpTime;FreeRAM_KiB=(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory;CPU_pct=(Get-CimInstance Win32_Processor).LoadPercentage;DiskD_free_GiB=[math]::Round((Get-PSDrive D).Free/1GB,1)}|Format-List
+            $edge = Probe "$url/health/" -CheckFixture
+            $ready = Probe 'http://127.0.0.1:19874/ready'
+            $node = Owned 19873
+            $tunnel = Owned 19874
+            $status = if ((Test-Path $paused) -and !$tunnel -and !$node) {
+                'Offline'
+            } elseif ((Test-Path $maintenance) -and !$tunnel) {
+                'Maintenance'
+            } elseif ($edge -eq 200 -and $ready -eq 200 -and $node -and $tunnel) {
+                'Online'
+            } else { 'Degraded' }
+            $backup = Get-ChildItem D:\KMG-Backups -Directory -Filter 'phase01-*' -ErrorAction SilentlyContinue |
+                Where-Object { Test-Path (Join-Path $_.FullName 'restore-result.json') } |
+                Sort-Object Name -Descending | Select-Object -First 1
+            $system = Get-CimInstance Win32_OperatingSystem
+            $free = [math]::Round((Get-PSDrive D).Free/1GB,1)
+            $web = Probe 'http://127.0.0.1:8080/health/'
+            $mysql = Get-Service MySQL84 -ErrorAction SilentlyContinue
+            $redis = [bool](Listener 16379)
+            $scheduler = Get-ScheduledTask -TaskName 'KMG-Production-scheduler' -ErrorAction SilentlyContinue
+            [pscustomobject]@{
+                'Staging' = $status
+                'URL thử nghiệm' = $url
+                'Worker HTTP' = $edge
+                'Tunnel readiness HTTP' = $ready
+                'Commit công cụ' = (git -C $root rev-parse --short HEAD)
+                'Waitress nội bộ HTTP' = $web
+                'MySQL' = $mysql.Status
+                'Redis cổng 16379' = $redis
+                'Tác vụ scheduler' = if ($scheduler) { $scheduler.State } else { 'Chưa đăng ký' }
+                'Sao lưu đã phục hồi' = $backup.Name
+                'Windows đã chạy' = ((Get-Date) - $system.LastBootUpTime).ToString('d\.hh\:mm\:ss')
+                'RAM trống GiB' = [math]::Round($system.FreePhysicalMemory / 1MB, 2)
+                'CPU %' = (Get-CimInstance Win32_Processor).LoadPercentage
+                'Ổ D trống GiB' = $free
+            } | Format-List
+            if ($mysql.Status -ne 'Running' -or !$redis -or $web -ne 200) { Write-Warning 'Kiểm tra dịch vụ nội bộ.' }
+            if ($free -lt 10) { Write-Warning 'Ổ D còn dưới 10 GiB.' }
+            if ($status -eq 'Degraded') { Write-Warning 'Kiểm tra mạng, fixture và Tunnel staging.' }
+            if (!$backup -or $backup.LastWriteTime -lt (Get-Date).AddDays(-1)) { Write-Warning 'Chưa có bản sao lưu đã xác minh trong 24 giờ qua.' }
         }
         'Rollback' {
             $env:npm_config_prefix=Join-Path $env:LOCALAPPDATA 'KMG\cloudflare-staging-tools'

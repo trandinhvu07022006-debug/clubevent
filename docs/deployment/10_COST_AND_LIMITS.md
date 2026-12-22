@@ -10,5 +10,8 @@ Trang chủ cache lạnh trên Django staging gọi 27 request cùng origin, g�
 | 5 | 73,3 | 72,1 | 94,2 |
 | 10 | 115,4 | 129,5 | 159,4 |
 | 20 | 237,8 | 274,1 | 308,1 |
+| 50 | 737,8 | 749,0 | 1069,8 |
 
-Mẫu ngắn trên GET trang chủ với Django/Waitress và DB giả lập. Chưa đo tốc độ upload WAN, truy vấn SQL/phiên, chi phí khi tab chạy nền và trần đồng thời toàn hệ thống. Tránh benchmark tải trên URL public. Cloudflare khuyến nghị workers.dev cho dự án cá nhân/hobby; trước bán vé chính thức cần xác nhận quyền đại diện CLB, điều khoản và yêu cầu độ sẵn sàng. [workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) · [Điều khoản](https://www.cloudflare.com/terms/)
+Mẫu ngắn trên GET trang chủ với Django/Waitress và DB giả lập. Mốc 50 là một đợt 50 yêu cầu đọc đồng thời. Khi mô phỏng tab ẩn trong 60 giây, số request chat là 0, sau khi hiển thị có một request trong 1,5 giây. Trong MySQL 8.4.13 riêng, CaptureQueriesContext đo được 11 truy vấn ở trang chủ, 41 ở trang đào tạo và 20 ở trang tin nhắn cho lần GET thử. Chưa đo thông lượng upload WAN hay tải ổn định dài hạn.
+
+Cloudflare khuyến nghị workers.dev cho dự án cá nhân/hobby. Trước bán vé chính thức cần xác nhận quyền đại diện CLB, điều khoản và yêu cầu độ sẵn sàng. [workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) · [Điều khoản](https://www.cloudflare.com/terms/)
