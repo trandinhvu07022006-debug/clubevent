@@ -30,5 +30,31 @@ vm.runInNewContext(fs.readFileSync('static/js/music_coach.js','utf8'),{document:
  await el('switch').click();assert.equal(v.style.transform,'none');
  await el('switch').click();assert.equal(v.style.transform,'scaleX(-1)');
  window.pagehide();assert.equal(v.srcObject,null);
- delay=true;const pending=el('camera').click();el('stop').click();resume();await pending;assert.equal(v.srcObject,null);assert.equal(stops,10);console.log('camera mock PASS')
+ delay=true;const pending=el('camera').click();el('stop').click();resume();await pending;assert.equal(v.srcObject,null);assert.equal(stops,10);
+ const status=el('camera-status');
+ for(const [name,pattern] of [['NotAllowedError',/chưa cho phép/],['NotReadableError',/đang bận/],['NotFoundError',/Không tìm thấy/]]){
+   mediaDevices.getUserMedia=async()=>{throw {name}};
+   await el('camera').click();assert.match(status.textContent,pattern);assert.equal(v.srcObject,null);
+ }
+ delete mediaDevices.getUserMedia;
+ await el('camera').click();assert.match(status.textContent,/HTTPS/);
+ let ended,active=0;
+ mediaDevices.enumerateDevices=async()=>['a','b'].map(deviceId=>({kind:'videoinput',deviceId}));
+ mediaDevices.getUserMedia=async({video,audio})=>{
+   assert.equal(audio,false);
+   if(video.facingMode?.exact)throw {name:'OverconstrainedError'};
+   const deviceId=video.deviceId?.exact||'a';
+   assert.equal(++active,1);
+   const track={getSettings:()=>({deviceId}),stop:()=>active--,addEventListener(k,fn){if(k==='ended')ended=fn}};
+   return {getTracks:()=>[track],getVideoTracks:()=>[track]};
+ };
+ await el('camera').click();assert.equal(v.style.transform,'scaleX(-1)');
+ const stale=ended;
+ await el('switch').click();assert.equal(v.style.transform,'none');
+ stale();assert.equal(active,1);
+ el('mirror').click();window.resize();
+ await el('switch').click();await el('switch').click();assert.equal(v.style.transform,'scaleX(-1)');
+ ended();assert.equal(active,0);assert.equal(v.srcObject,null);assert.match(status.textContent,/ngắt kết nối/);
+ el('file').files=[{size:12000001}];await el('file').change();assert.match(status.textContent,/quá lớn/);
+ console.log('camera mock PASS')
 })()

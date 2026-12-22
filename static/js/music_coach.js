@@ -144,6 +144,10 @@
   };
 
   async function openCamera(mode, switching = false, deviceId = '') {
+    if (request) {
+      generation++;
+      clearResult();
+    }
     const previous = facing;
     const previousMirror = liveMirrored;
     const previousId = stream?.getVideoTracks()[0]?.getSettings?.().deviceId;
@@ -197,7 +201,7 @@
           const other = devices.find(d => d.kind === 'videoinput' && d.deviceId && d.deviceId !== previousId);
           if (other && error.name !== 'NotReadableError') {
             // Retry the original only on acquisition failure, never after an explicit stop.
-            const failed = await openCamera(previous, false, other.deviceId);
+            const failed = await openCamera(mode, false, other.deviceId);
             if (!failed || failed !== cameraEpoch || stream) return;
           }
         }
