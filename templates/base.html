@@ -54,7 +54,7 @@
   <link rel="stylesheet" href="{% static 'css/kmg-lights.css' %}">
   <link rel="stylesheet" href="{% static 'css/kmg-quiet.css' %}?v=73.1">
   {% if user.is_authenticated and user.has_active_club_access %}
-  <link rel="stylesheet" href="{% static 'css/kmg-chat.css' %}?v=73">
+  <link rel="stylesheet" href="{% static 'css/kmg-chat.css' %}?v=731">
   {% endif %}
   {% block extra_head %}{% endblock %}
 </head>
@@ -118,7 +118,7 @@
 {% include "partials/experience_settings.html" %}
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'js/sonic.js' %}" defer></script>
-<script src="{% static 'js/experience.js' %}?v=73-sidebar2" defer></script>
+<script src="{% static 'js/experience.js' %}?v=731" defer></script>
 <script src="{% static 'js/nhip.js' %}?v=73.1" defer></script>
 <script>
   (function () {

@@ -152,7 +152,7 @@
     {% for enr in my_enrollments %}
       <div class="col-md-6">
         <div class="border rounded-3 p-2 px-3 small d-flex justify-content-between align-items-center">
-          <div>
+          <div style="min-width:0;overflow-wrap:anywhere">
             <strong>[Đào tạo] {{ enr.course.title }}</strong>
             <div class="text-body-secondary">{{ enr.course.starts_at|date:"H:i d/m" }} · {{ enr.course.location }}</div>
           </div>
@@ -163,7 +163,7 @@
     {% for part in my_practices %}
       <div class="col-md-6">
         <div class="border rounded-3 p-2 px-3 small d-flex justify-content-between align-items-center">
-          <div>
+          <div style="min-width:0;overflow-wrap:anywhere">
             <strong>[Tập ban nhạc] {{ part.session.title }}</strong>
             <div class="text-body-secondary">{{ part.session.starts_at|date:"H:i d/m" }} · {{ part.assigned_role }}</div>
           </div>

@@ -183,9 +183,9 @@
         {% with s=item.session mp=item.my_participation %}
         <div class="border rounded-3 p-3">
           <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-            <div>
+            <div class="mw-100" style="min-width:0;overflow-wrap:anywhere">
               <div class="d-flex flex-wrap gap-2 mb-1">
-                <span class="badge text-bg-light border">{{ s.department.name }}</span>
+                <span class="badge text-bg-light border text-wrap mw-100">{{ s.department.name }}</span>
                 <span class="badge text-bg-secondary">{{ s.get_status_display }}</span>
                 {% if s.club_event %}
                   <span class="badge text-bg-info text-wrap text-start">Chuẩn bị: {{ s.club_event.event.name }}</span>

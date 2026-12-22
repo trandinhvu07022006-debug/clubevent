@@ -564,7 +564,7 @@
           </div>
           {% else %}
             {% for ps in dept_practices %}
-            <div class="border rounded-3 p-3 mb-2 small">
+            <div class="border rounded-3 p-3 mb-2 small" style="overflow-wrap:anywhere">
               <div class="fw-bold">{{ ps.title }}</div>
               <div class="text-body-secondary mt-1">{{ ps.starts_at|date:"H:i d/m/Y" }} · {{ ps.location }}</div>
             </div>

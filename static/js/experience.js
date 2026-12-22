@@ -147,11 +147,14 @@
       const area = scrollArea();
       const key = positionKey();
       const entry = history.state?.kmgMenu;
-      const sameEntry = entry?.key === key;
-      let state = sameEntry ? entry : null;
+      // On reload Chrome may discard a history update made during pagehide.
+      const reload = performance.getEntriesByType("navigation")[0]?.type === "reload";
+      let state = !reload && entry?.key === key ? entry : null;
       if (!state) {
         try { state = JSON.parse(sessionStorage.getItem(key)); } catch (_) {}
       }
+      if (state?.key !== key || !Array.isArray(state?.opened)) state = null;
+      const sameEntry = !!state && (reload || state === entry);
       const active = sidebar.querySelector('nav a[aria-current="page"]');
       if (state) {
         for (const group of groups) group.open = state.opened.includes(group.dataset.menuSection);
