@@ -8,7 +8,7 @@
   const actor = layer.dataset.actor, home = trigger.pathname;
   const api = '/api/v1/messages/', key = 'kmg.chat.windows';
   const mobile = matchMedia('(max-width: 767px)');
-  const rooms = new Map(), windows = new Map(), lists = [];
+  const rooms = new Map(), windows = new Map(), drafts = new Map(), lists = [];
   let selection = Number(page?.dataset.active) || 0, readonly = true;
   let counts = {}, started = false, stopped = false, timer, polling = false, pending = false, errors = 0;
   const symbols = {
@@ -80,10 +80,13 @@
   function clearPrivate() {
     stopped = true; clearTimeout(timer);
     for (const w of windows.values()) dispose(w);
-    windows.clear(); rooms.clear(); counts = {};
-    popup.hidden = true; viewer.close();
-    for (const l of lists) l.body.replaceChildren();
-    $('#chat-count').hidden = true;
+    windows.clear(); rooms.clear(); drafts.clear(); counts = {}; saved = [];
+    popup.hidden = true; viewer.close(); closeActions();
+    $('.km-new')?.remove();
+    $('img',viewer).removeAttribute('src');
+    for (const l of lists) { l.input.value=''; l.signature=null; l.body.replaceChildren(); }
+    if(page)page.replaceChildren(el('p','km-state','Phiên đã thay đổi. Hãy tải lại trang.'));
+    updateBadges();
     try { sessionStorage.removeItem(key); } catch {}
   }
   document.querySelectorAll('form[action*="dangxuat"],form[action*="dang-xuat"]').forEach(f=>f.addEventListener('submit',()=>{signal?.postMessage(null);clearPrivate();}));
@@ -100,7 +103,7 @@
       body:file ? data : JSON.stringify(data),signal:AbortSignal.timeout(25000)});
     const json = await res.json().catch(()=>null);
     if (res.status === 401 || res.redirected || json?.error?.code === 'SESSION_CHANGED' ||
-        (res.status === 403 && !json)) clearPrivate();
+        (res.status === 403 && (!json || (url===layer.dataset.sync && json.error?.code==='PERMISSION_DENIED')))) clearPrivate();
     if (stopped) throw Error('Phiên đăng nhập đã thay đổi.');
     if (!res.ok || !json?.ok) {
       const error = Error(json?.error?.message || 'Không thể xử lý. Hãy thử lại.');
@@ -143,7 +146,7 @@
     const entries = [...rooms.values()].filter(r=>
       (!query || fold([r.title,...r.members].join(' ')).includes(query)) &&
       [true,counts[r.id],r.type!=='DIRECT_1ON1',r.type==='DEPARTMENT'][filter]);
-    const signature = JSON.stringify([entries,filter,selection,started,errors>0]);
+    const signature = JSON.stringify([entries.map(r=>[r,counts[r.id]]),filter,selection,started,errors>0]);
     if (signature===list.signature) return;
     list.signature=signature;
     const focus = document.activeElement?.dataset.room, scroll = body.scrollTop;
@@ -191,7 +194,7 @@
     if(viewer.open)return;
     if($('.km-actions'))closeActions();
     else if(!popup.hidden){togglePopup(false);trigger.focus();}
-    else for(const w of windows.values()) {w.info.hidden=true;w.search.hidden=true;if(w.query.value){w.query.value="";draw(w);}}
+    else for(const w of windows.values()) {w.info.hidden=true;cancelSearch(w);}
   });
   viewer.onclick=e=>{if(e.target.tagName!=='IMG') viewer.close();};
   viewer.onclose=()=>$('img',viewer).removeAttribute('src');
@@ -200,8 +203,9 @@
     for (const item of document.querySelectorAll('.km-actions')) item.remove();
   }
   function showActions(w,m,anchor) {
+    if(!anchor.isConnected || w.items.get(m.id)!==m)return;
     closeActions();
-    const actions=el('div','km-actions');
+    const actions=el('div','km-actions');actions.dataset.owner=w.id;actions.dataset.message=m.id;
     const choose=(label,fn)=>control('',label,async e=>{
       e.stopPropagation();closeActions();
       try{await fn();}catch(err){notice(w,err);}
@@ -257,9 +261,9 @@
         const link=el('a','km-file'); link.href=url; link.target='_blank';link.rel='noopener';
         if(file.is_image){
           const image=el('img');image.src=url; image.alt=file.original_filename;
-          image.onload=()=>{if(w.follow) w.log.scrollTop=w.log.scrollHeight;};
+          image.onload=()=>{if(w.follow&&!w.query.value) w.log.scrollTop=w.log.scrollHeight;};
           link.append(image);
-          link.onclick=e=>{e.preventDefault();$('img',viewer).src=url;viewer.showModal();};
+          link.onclick=e=>{e.preventDefault();viewer.dataset.owner=w.id;viewer.dataset.message=m.id;$('img',viewer).src=url;viewer.showModal();};
         } else link.textContent=file.original_filename+' · '+Math.ceil(file.file_size/1024)+' KB';
         bubble.append(link);
       }
@@ -281,12 +285,34 @@
     row.append(content);
     return row;
   }
+  function cancelSearch(w) {
+    if(w.search.hidden)return;
+    w.search.hidden=true;w.query.value='';w.before=null;w.match=null;
+    draw(w);
+  }
+  function selectMatch(w, step) {
+    const index=w.hits.indexOf(w.match);
+    const n=Math.min(w.hits.length-1,Math.max(0,index<0?w.hits.length-1:index+step));
+    w.match=w.hits[n];
+    w.previous.disabled=n<=0;
+    w.next.disabled=n<0||n===w.hits.length-1;
+    w.earlier.hidden=!w.more;
+    w.earlier.disabled=!!w.before;
+    w.progress.textContent=w.before?'Đang tìm…':w.hits.length?(n+1)+' / '+w.hits.length:'Không thấy';
+    $('.km-hit',w.log)?.classList.remove('km-hit');
+    const hit=$('[data-id="'+w.match+'"]',w.log);
+    if(hit){
+      hit.classList.add('km-hit');
+      w.log.scrollTop+=hit.getBoundingClientRect().top-w.log.getBoundingClientRect().top-
+        Math.max(0,(w.log.clientHeight-hit.offsetHeight)/2);
+    }
+  }
   function draw(w,older=false) {
     const h=w.log.scrollHeight,top=w.log.scrollTop;
     const follow=w.follow, filter=fold(w.query.value);
-    const entries=[...w.items.values()].sort((a,b)=>a.id-b.id).filter(m=>!filter||fold(m.text).includes(filter));
+    const entries=[...w.items.values()].sort((a,b)=>a.id-b.id).filter(m=>!filter||(!m.is_recalled&&fold(m.text).includes(filter)));
     const fragment=document.createDocumentFragment();
-    if(w.more){
+    if(w.more&&!filter){
       fragment.append(control('','Xem tin cũ hơn',()=>{w.before=w.first; requestPoll();}));
     }
     let prev;
@@ -301,6 +327,13 @@
     w.log.replaceChildren(fragment);
     w.log.scrollTop=filter?0:older?top+w.log.scrollHeight-h:follow?w.log.scrollHeight:top;
     w.jump.hidden=follow||!!filter;
+    w.tools.hidden=!filter;
+    if(filter){
+      const prior=older?new Set(w.hits):null;
+      w.hits=entries.map(m=>m.id);
+      if(older)w.match=w.hits.findLast(id=>!prior.has(id))??w.match;
+      selectMatch(w,0);
+    }
   }
   function draft(w) {
     w.tray.replaceChildren();
@@ -327,6 +360,7 @@
   }
   async function send(w){
     if(w.busy||w.composing||w.send.disabled)return;
+    const state=w.state;
     const payload={plaintext:w.input.value,client_nonce:w.nonce ||= crypto.randomUUID()};
     if(w.reply)payload.reply_to_id=w.reply.id;
     let body=payload;
@@ -335,17 +369,33 @@
       for(const [k,v] of Object.entries(payload))body.append(k,v);
       body.append('attachment',w.file);
     }
-    w.busy=true; w.input.readOnly=true;w.note.textContent='Đang gửi…';
-    w.composer.inert=true; updateSend(w);
+    state.sending=true;
+    setSending(w,true);
     try{
       await post(api+'conversations/'+w.id+'/messages/',body);
-      w.input.value='';w.file=null;w.reply=null;w.note.textContent='';
-      w.follow=true;w.query.value='';draft(w);requestPoll();
-    }catch(err){notice(w,err);}
-    finally{
-      w.busy=false;w.composer.inert=false;w.input.readOnly=false;updateSend(w);
+      if(drafts.get(w.id)!==state)return;
+      state.pending=null;
+      const current=windows.get(w.id);
+      if(current?.input){
+        current.input.value='';current.file=null;current.reply=null;current.note.textContent='';
+        current.follow=true;cancelSearch(current);draft(current);
+      }else drafts.delete(w.id);
+      requestPoll();
+    }catch(err){
+      const current=windows.get(w.id);
+      if(current?.state===state)notice(current,err);
+      requestPoll();
+    }finally{
+      state.sending=false;
+      const current=windows.get(w.id);
+      if(current?.state===state&&current.input)setSending(current,false);
       if(!mobile.matches&&w.node.isConnected&&!w.mini)w.input.focus({preventScroll:true});
     }
+  }
+  function setSending(w,busy){
+    w.busy=w.composer.inert=w.input.readOnly=busy;
+    if(busy)w.note.textContent='Đang gửi…';
+    updateSend(w);
   }
   function makeComposer(w){
     const bar=w.composer=el('div','km-composer');
@@ -380,7 +430,7 @@
         if(!confirm('Bạn muốn rời cuộc trò chuyện này?'))return;
         try{
           await post(api+'conversations/'+w.id+'/leave/',{});
-          rooms.delete(w.id);closeRoom(w);requestPoll();
+          revoke(w.id);requestPoll();
         }catch(e){info.hidden=true;notice(w,e);}
       });
       leave.classList.add('km-danger');info.append(leave);
@@ -401,28 +451,61 @@
     const profile=control('','Thông tin hội thoại',()=>{w.info.hidden=!w.info.hidden;});
     profile.classList.add('km-profile');profile.replaceChildren(portrait(room),label);bar.append(profile);
     w.search=searchBox('Tìm trong hội thoại');w.search.hidden=true;
-    w.query=$('input',w.search);w.query.oninput=()=>draw(w);
+    w.query=$('input',w.search);w.hits=[];
+    w.tools=el('div','km-results');w.tools.hidden=true;
+    w.progress=el('span');w.progress.setAttribute('role','status');
+    w.previous=control('','Trước',()=>selectMatch(w,-1));
+    w.next=control('','Sau',()=>selectMatch(w,1));
+    w.earlier=control('','Tìm tin cũ hơn',()=>{
+      w.before=w.first;selectMatch(w,0);requestPoll();
+    });
+    w.tools.append(w.progress,w.previous,w.next,w.earlier,control('close','Hủy tìm kiếm',()=>cancelSearch(w)));
+    w.query.oninput=()=>{w.before=null;w.match=null;draw(w);};
     const find=control('search','Tìm tin nhắn',()=>{
-      w.search.hidden=!w.search.hidden;
-      if(w.search.hidden){w.query.value='';draw(w);}else w.query.focus();
+      if(!w.search.hidden)cancelSearch(w);
+      else {w.search.hidden=false;w.query.focus();}
     });
     if(page)bar.append(find, control('info','Mở thông tin',profile.onclick));
     else bar.append(control('expand','Mở rộng',home+room.id+'/'),control('min','Thu nhỏ',()=>minimize(w)),control('close','Đóng hội thoại',()=>closeRoom(w)));
     w.log=el('div','km-log');w.log.setAttribute('role','log');
     w.log.append(el('p','km-state','Đang tải…'));
-    w.log.onscroll=()=>{w.follow=w.log.scrollHeight-w.log.scrollTop-w.log.clientHeight<40;if(w.follow)w.jump.hidden=true;};
+    w.log.onscroll=()=>{if(w.query.value)return;w.follow=w.log.scrollHeight-w.log.scrollTop-w.log.clientHeight<40;if(w.follow)w.jump.hidden=true;};
     w.jump=control('','Tin nhắn mới ↓',()=>{w.log.scrollTop=w.log.scrollHeight;w.follow=true;w.jump.hidden=true;requestPoll();});
     w.jump.classList.add('km-jump');w.jump.hidden=true;
     w.note=el('small','km-note');w.note.setAttribute('role','status');
-    main.append(bar,w.search,w.log,w.jump,w.note);
-    if(!readonly)main.append(...makeComposer(w));
+    main.append(bar,w.search,w.tools,w.log,w.jump,w.note);
+    if(!readonly){
+      main.append(...makeComposer(w));
+      // This closure belongs to a single actor. Keep drafts only until page exit or revocation.
+      w.state=drafts.get(w.id)||{};
+      drafts.set(w.id,w.state);
+      const savedDraft=w.state.pending;
+      if(savedDraft){
+        w.input.value=savedDraft.text;w.file=savedDraft.file;w.reply=savedDraft.reply;
+        draft(w);w.nonce=savedDraft.nonce;w.state.pending=null;
+        setSending(w,!!w.state.sending);
+      }
+    }
     else main.append(el('small','km-note','Bạn chỉ có quyền xem.'));
     node.append(main,makeInfo(w));
     node.addEventListener('pointerdown',()=>w.used=Date.now());
     node.addEventListener('focusin',()=>w.used=Date.now());
     return w;
   }
+  function revoke(id){
+    rooms.delete(id);drafts.delete(id);delete counts[id];
+    const w=windows.get(id);
+    if(w)closeRoom(w);
+  }
   function dispose(w){
+    if(w.input&&!stopped&&drafts.get(w.id)===w.state){
+      if(w.input.value||w.file||w.reply){
+        w.state.pending={text:w.input.value,file:w.file,nonce:w.nonce,
+          reply:w.reply?{id:w.reply.id,sender_name:w.reply.sender_name,text:'Tin nhắn'}:null};
+      }else drafts.delete(w.id);
+    }
+    if(viewer.dataset.owner===String(w.id))viewer.close();
+    if($('.km-actions')?.dataset.owner===String(w.id))closeActions();
     if(w.url)URL.revokeObjectURL(w.url);
     w.node.remove();w.chip?.remove();
     w.items.clear();windows.delete(w.id);
@@ -477,6 +560,7 @@
     if(mini) minimize(w);
     else {
       fit(w);
+      if(w.input)updateSend(w);
       if(!mobile.matches&&!restore)w.input?.focus({preventScroll:true});
       if(w.follow)w.log.scrollTop=w.log.scrollHeight;
     }
@@ -498,8 +582,11 @@
     else if(old?.actor!==actor)sessionStorage.removeItem(key);
   }catch{}
   const protectedPage=!!$('#music-coach,.ai-chat,form[action*="thanh-toan"]')||/\/(ve|troly)\//.test(location.pathname);
-  function accept(data){
+  function accept(data,active,requests){
     counts=data.counts;
+    for(const id of new Set([...rooms.keys(),...drafts.keys(),...windows.keys()])){
+      if(!(id in counts)||data.windows?.[id]?.code==='ROOM_CLOSED')revoke(id);
+    }
     if(data.rooms){
       readonly=data.readonly;rooms.clear();
       for(const room of data.rooms)rooms.set(room.id,room);
@@ -514,14 +601,23 @@
       }
     }
     for(const w of windows.values()){
-      if(!(w.id in counts)){closeRoom(w);continue;}
+      if(!(w.id in counts)){revoke(w.id);continue;}
       const room=rooms.get(w.id);
       if(room && JSON.stringify(room.members)!==JSON.stringify(w.room.members)){
         w.room=room;const old=w.info;old.replaceWith(makeInfo(w));
       }
       const batch=data.windows?.[w.id];
-      if(!batch)continue;
-      if(batch.error){w.note.textContent=batch.error;continue;}
+      const req=requests[active.indexOf(w)];
+      if(!batch||!req)continue;
+      if(req.before&&(w.before!==req.before||req.search!==w.query.value))continue;
+      w.seen=Math.max(w.seen,req.seen);
+      if(w.before===req.before)w.before=null;
+      if(w.note.dataset.connection){w.note.textContent='';delete w.note.dataset.connection;}
+      if(batch.error){
+        w.note.textContent=batch.error;w.note.dataset.connection='1';
+        if(w.query.value)selectMatch(w,0);
+        continue;
+      }
       const older=!!batch.history&&!!w.last;
       if(batch.history)w.more=batch.more;
       if(!older){w.since=batch.since;w.resume=batch.resume;}
@@ -530,25 +626,29 @@
       let changed=!w.ready;
       for(const msg of batch.items){
         const prev=w.items.get(msg.id);
-        if(msg.is_recalled && prev && !prev.is_recalled){
-          if(viewer.open)viewer.close();
+        if(prev?.is_recalled&&!msg.is_recalled)continue;
+        if(msg.is_recalled){
+          if(viewer.dataset.message===String(msg.id))viewer.close();
+          if($('.km-actions')?.dataset.message===String(msg.id))closeActions();
           for(const item of w.items.values())if(item.reply_to?.id===msg.id){
             item.reply_to.text='';item.reply_to.is_recalled=true;
           }
         }
         if(!prev||JSON.stringify(msg)!==JSON.stringify(prev))changed=true;
+        // Edits to unloaded history must not move the "before" cursor past unseen pages.
+        if(!batch.history && w.first && msg.id<w.first)continue;
         w.items.set(msg.id,msg);
         w.first=Math.min(w.first||msg.id,msg.id);w.last=Math.max(w.last,msg.id);
         if(msg.is_recalled&&w.reply?.id===msg.id){w.reply=null;draft(w);}
       }
       w.ready=true;
-      if(changed)draw(w,older);
+      if(changed||older)draw(w,older);
       if(w.follow&&counts[w.id]&&!w.mini&&w.last>w.seen&&canSee(w))pending=true;
     }
     updateBadges();lists.forEach(renderList);
   }
   function canSee(w){
-    if((mobile.matches&&!page)||document.hidden||!document.hasFocus()||!w.follow||w.mini||w.query.value||
+    if((mobile.matches&&!page)||document.hidden||!document.hasFocus()||!w.follow||w.mini||!w.search.hidden||w.before||
        $('dialog[open],.modal.show,.offcanvas-lg.show')||!popup.hidden||!w.info.hidden)return false;
     const r=w.log.getBoundingClientRect();
     return r.height>0&&r.bottom<=innerHeight+2&&r.top>=0&&w.log.scrollHeight-w.log.clientHeight-w.log.scrollTop<40;
@@ -568,22 +668,23 @@
     }));
     const list=!!page||!popup.hidden||(!started&&saved.length>0)||active.some(w=>!w.ready);
     try{
+      // Keep the query local. A cancelled page must not replace newer search results.
+      const terms=active.map(w=>w.query.value);
       const data=await post(layer.dataset.sync,{list,windows:requests});
+      requests.forEach((req,i)=>{req.search=terms[i];});
       errors=0;
-      for(const req of requests){
-        const w=windows.get(req.id);
-        if(!w)continue;
-        w.seen=Math.max(w.seen,req.seen);
-        if(w.before===req.before)w.before=null;
-        if(w.note.dataset.connection){w.note.textContent='';delete w.note.dataset.connection;}
-      }
-      accept(data);
+      accept(data,active,requests);
     }catch(error){
       if(stopped)return;
       if(error.code==='PERMISSION_DENIED'){clearPrivate();return;}
       if(error.code==='ROOM_CLOSED'){
-        for(const w of active)closeRoom(w);
-        pending=true;
+        // A legacy batch 403 does not identify the denied conversation.
+        if(active.length===1)revoke(active[0].id);
+        else {
+          try{accept(await post(layer.dataset.sync,{list:true,windows:[]}),[],[]);}
+          catch{errors++;}
+        }
+        updateBadges();lists.forEach(renderList);pending=true;
       }else{
         errors++;
         for(const w of active){w.note.dataset.connection='1';w.note.textContent='Đang kết nối lại…';}
@@ -617,9 +718,10 @@
     }
   });
   window.addEventListener('pagehide',()=>{
-    save();stopped=true;clearTimeout(timer);signal?.close();
+    save();signal?.close();
+    stopped=true;clearTimeout(timer);drafts.clear();rooms.clear();closeActions();
     for(const w of windows.values())dispose(w);
-    for(const l of lists)l.body.replaceChildren();
+    for(const l of lists){l.body.replaceChildren();l.signature=null;l.input.value='';}
     viewer.close();
   });
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
