@@ -80,6 +80,16 @@ class RegistrationsConcurrencyTests(TransactionTestCase):
         with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
             return list(pool.map(runner, tasks))
 
+    def test_four_buyers_compete_for_one_remaining_ticket(self):
+        tier = TicketType.objects.create(event=self.event, name="Last", price=50000, quota=1)
+        buyers = [_verified_user(f"last_{i}") for i in range(4)]
+        results = self._run_parallel([lambda u=u: book_tickets(u, tier.pk, 1) for u in buyers])
+        wins = [ticket for kind, batch in results if kind == "ok" for ticket in batch]
+        self.assertEqual(len(wins), 1)
+        tier.refresh_from_db()
+        self.assertEqual(tier.sold, 1)
+        self.assertEqual(Ticket.objects.get(ticket_type=tier).pk, wins[0].pk)
+
     def test_concurrent_bookings_never_oversell_or_exceed_cap(self):
         u1 = _verified_user("conc_u1")
         # 6 concurrent attempts across Free (tt_free) and VIP (tt_vip) -> max 4 total
