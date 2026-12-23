@@ -75,7 +75,7 @@ INTENTS = [
         "code": "seats_left",
         "keywords": [
             "con ve", "con cho", "het ve", "het cho", "bao nhieu ve",
-            "bao nhieu cho", "so luong ve", "con khong", "dat duoc",
+            "bao nhieu cho", "so luong ve", "ve con lai", "suc chua con lai", "con khong", "dat duoc",
             "sold out", "con slot", "het slot",
         ],
         "login_required": False,
@@ -150,7 +150,7 @@ INTENTS = [
     {
         "code": "my_practice",
         "keywords": [
-            "lich tap", "lich tap cua toi", "buoi tap", "rehearsal",
+            "lich tap", "lich tap cua toi", "lich luyen tap", "buoi tong duyet", "buoi tap", "rehearsal",
             "toi nay co lich tap", "hom nay co tap", "tap band khi nao",
         ],
         "login_required": True,
@@ -159,7 +159,7 @@ INTENTS = [
         "code": "my_recruitment_status",
         "keywords": [
             "trang thai ho so", "ho so cua toi", "don ung tuyen cua toi",
-            "ket qua casting", "dau casting chua", "ket qua phong van",
+            "tinh trang ho so", "ho so ung tuyen cua em", "ket qua casting", "dau casting chua", "ket qua phong van",
         ],
         "login_required": True,
     },
@@ -190,7 +190,7 @@ INTENTS = [
     {
         "code": "finance_summary",
         "keywords": [
-            "thu chi", "so quy", "ngan sach clb", "bao cao tai chinh",
+            "thu chi", "so quy", "so du quy", "du toan cua clb", "ngan sach clb", "bao cao tai chinh",
             "khoan chi cho duyet",
         ],
         "login_required": True,
@@ -277,8 +277,12 @@ def detect_intent(question):
             continue
         if code == "club_departments" and has_music_or_student and "ban" not in text.split():
             continue
-        score = sum(len(kw.strip()) for kw in intent["keywords"]
-                    if _has_phrase(text, kw))
+        keywords = intent["keywords"]
+        if code == "seats_left" and not re.search(r"\b(?:ve|cho|slot|suat)\b", text):
+            keywords = [word for word in keywords if word not in ("con khong", "dat duoc")]
+        if code == "how_to_register" and not re.search(r"\b(?:ve|dat cho|thanh toan|su kien|dang ky)\b", text):
+            keywords = [word for word in keywords if word != "huong dan"]
+        score = sum(len(kw.strip()) for kw in keywords if _has_phrase(text, kw))
         if score > best_score:
             best, best_score = intent, score
     return best
@@ -336,12 +340,15 @@ def _unanswered(question, user, history, *, music_only=False):
     if history:
         return fallback
     query = re.sub(r"\s+(?:a|nhe|nha|voi)$", "", prepare_query(question))
+    # Strip only complete request frames. Keep negation, ownership and extra topics.
+    query = re.sub(r"^(?:(?:(?:ban|_nguoi_) )?(?:giai thich|gioi thieu)(?: giup (?:toi|em|minh))?|(?:toi|em|minh) muon tim hieu) (?:ve )?", "", query)
     if len(query.split()) < 2:
         return fallback
     try:
         candidates = list(available_knowledge([KnowledgeVisibility.PUBLIC]).filter(
             category__in=(KnowledgeCategory.MUSIC,) if music_only else (KnowledgeCategory.GENERAL, KnowledgeCategory.MUSIC,
-                          KnowledgeCategory.STUDENT_LIFE, KnowledgeCategory.TECH),
+                          KnowledgeCategory.STUDENT_LIFE, KnowledgeCategory.TECH, KnowledgeCategory.EVENT,
+                          KnowledgeCategory.RULE, KnowledgeCategory.RECRUITMENT, KnowledgeCategory.TRAINING),
         ))
     except DatabaseError:
         return fallback
@@ -375,6 +382,15 @@ def _unanswered(question, user, history, *, music_only=False):
     }
 
 
+def _approved_guide(question, intent, user, history):
+    """Prefer a uniquely matched approved FAQ to generic public instructions."""
+    if intent and intent["code"] in {"how_to_register", "how_to_checkin"} and not intent["login_required"]:
+        result = _unanswered(question, user, history)
+        if result["intent"] == "knowledge":
+            return result
+    return None
+
+
 def answer(question, user=None, allow_ai=True, history=None):
     """
     Trả lời một câu hỏi.
@@ -393,6 +409,10 @@ def answer(question, user=None, allow_ai=True, history=None):
     intent = detect_intent(question)
     if intent and intent.get("payment_status") and user and user.is_authenticated:
         intent = next(item for item in INTENTS if item["code"] == "my_tickets")
+
+    guide = _approved_guide(question, intent, user, history)
+    if guide:
+        return guide
 
     if intent is None:
         # Only override generic coaching for an exact approved public music match.
@@ -453,6 +473,12 @@ def stream_answer(question, user=None, allow_ai=True, history=None):
     intent = detect_intent(question)
     if intent and intent.get("payment_status") and user and user.is_authenticated:
         intent = next(item for item in INTENTS if item["code"] == "my_tickets")
+
+    guide = _approved_guide(question, intent, user, history)
+    if guide:
+        yield {"token": guide["text"], "done": False}
+        yield {**guide, "done": True}
+        return
 
     if intent is None:
         # Only override generic coaching for an exact approved public music match.
