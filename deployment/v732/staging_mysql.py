@@ -50,15 +50,21 @@ def main():
     from waitress import serve
     from werkzeug.middleware.shared_data import SharedDataMiddleware
     call_command("collectstatic", interactive=False, verbosity=0, clear=False)
-    for name in ("js/kmg-chat.js", "css/kmg-chat.css", "js/experience.js"):
-        collected = (Path(settings.STATIC_ROOT) / name).read_bytes()
-        if collected != Path(finders.find(name)).read_bytes():
-            raise RuntimeError("Collected static file differs from the selected source")
+    checked = set()
+    for finder in finders.get_finders():
+        for path, storage in finder.list(["CVS", ".*", "*~"]):
+            name = Path(getattr(storage, "prefix", None) or "") / path
+            if name in checked:
+                continue
+            with storage.open(path) as original, (Path(settings.STATIC_ROOT) / name).open("rb") as collected:
+                if hashlib.file_digest(original, "sha256").digest() != hashlib.file_digest(collected, "sha256").digest():
+                    raise RuntimeError("Collected static file differs from the selected source")
+            checked.add(name)
     app = SharedDataMiddleware(get_wsgi_application(), {"/media": str(settings.MEDIA_ROOT)}, cache=False)
     info = dict(version="V7.3.2", branch=BRANCH, commit=args.sha, profile="MYSQL QA",
                 engine="MySQL", migrations="UP TO DATE", redis="19932/1", static="VERIFIED",
                 chat_sha256=hashlib.sha256((Path(settings.STATIC_ROOT) / "js/kmg-chat.js").read_bytes()).hexdigest(),
-                ai=settings.AI_PROVIDER, media="QA", pid=os.getpid(), port=PORT)
+                static_files=len(checked), ai=settings.AI_PROVIDER, media="QA", pid=os.getpid(), port=PORT)
     data = json.dumps(info).encode()
 
     def application(environ, start_response):
