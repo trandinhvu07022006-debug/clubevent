@@ -33,22 +33,29 @@ def isolated():
     return db, uuid
 
 
-def restore():
+def restore(snapshot=None):
     start = time.monotonic()
     root = home()
-    manifest = json.loads((root / "manifest.json").read_text())
+    archive = root if snapshot is None else Path(snapshot).resolve(strict=True)
+    if archive != root and (archive.parent != root.parent
+                            or not re.fullmatch(r"v733-\d{8}-\d{6}", archive.name)):
+        raise ValueError("Expected protected snapshot")
+    backup.require_efs(archive)
+    manifest = json.loads((archive / "manifest.json").read_text())
+    if manifest["source_uuid"] != json.loads((root / "manifest.json").read_text())["source_uuid"]:
+        raise ValueError("Different snapshot source")
     schema = "v732_restore_" + secrets.token_hex(6)
     dest = root / schema
     dest.mkdir()
     backup.require_efs(dest)
     for name in ("database.sql", "source.zip", "files.zip"):
-        with (root / name).open("rb") as f:
+        with (archive / name).open("rb") as f:
             if backup.digest(f) != manifest["sha256"][name]:
                 raise ValueError("Digest mismatch")
-    with zipfile.ZipFile(root / "source.zip") as source:
+    with zipfile.ZipFile(archive / "source.zip") as source:
         if source.testzip():
             raise ValueError("Source CRC failure")
-    with zipfile.ZipFile(root / "files.zip") as z:
+    with zipfile.ZipFile(archive / "files.zip") as z:
         if z.testzip():
             raise ValueError("CRC failure")
         for name in z.namelist():
@@ -64,7 +71,7 @@ def restore():
     db, uuid = isolated()
     with db, db.cursor() as q:
         q.execute("CREATE DATABASE " + schema + " CHARACTER SET utf8mb4")
-        with (root / "database.sql").open("rb") as f:
+        with (archive / "database.sql").open("rb") as f:
             backup.client("mysql", "root", (root / "admin").read_text(), 18932,
                           ["--binary-mode", schema], stdin=f)
         db.select_db(schema)
@@ -89,4 +96,7 @@ def restore():
 
 
 if __name__ == "__main__":
-    restore()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--snapshot", type=Path)
+    restore(parser.parse_args().snapshot)

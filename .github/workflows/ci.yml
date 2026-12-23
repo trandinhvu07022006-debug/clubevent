@@ -2,11 +2,27 @@ name: Clubevent CI
 
 on:
   push:
-    branches: [main, "feature/**", "fix/kmg-ai-mysql-data-recovery", "fix/kmg-security-hardening", "fix/kmg-v7.3.1-stability", "fix/kmg-v7.3.2-mysql-production-integration"]
+    branches: [main, "feature/**", "fix/kmg-ai-mysql-data-recovery", "fix/kmg-security-hardening", "fix/kmg-v7.3.1-stability", "fix/kmg-v7.3.2-mysql-production-integration", "fix/kmg-v7.3.3-final-production"]
   pull_request:
     branches: [main]
 
 jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install and check production dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-production.txt pip-audit
+          pip check
+      - name: Dependency vulnerability scan
+        run: pip-audit
+
   test-mysql-redis:
     runs-on: ubuntu-latest
     services:
@@ -41,14 +57,12 @@ jobs:
       - name: Install dependencies & security tools
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements-production.txt coverage ruff pip-audit
+          pip install -r requirements-production.txt coverage ruff
           pip check
       - name: Static syntax & lint checks
         run: |
           python -m compileall -q .
           ruff check --select E9,F63,F7,F82 .
-      - name: Dependency vulnerability scan
-        run: pip-audit
       - name: Django system & migration checks
         run: |
           python manage.py check --settings=config.settings_test

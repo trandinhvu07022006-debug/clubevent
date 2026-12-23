@@ -33,3 +33,7 @@
 - **Kiến trúc & phạm vi:** Duy trì Django modular monolith, MySQL, SOLID/DRY/KISS và tương thích ngược. Không đổi app label, schema bảng hoặc URL contract khi chưa có phân tích và kế hoạch migration được duyệt.
 - **Ranh giới tin cậy AI:** Mọi thông tin quyền (`user_id`, `club_id`, `permissions`) lấy từ backend đã xác thực; đầu ra của model là dữ liệu không đáng tin cậy. Tool ghi dữ liệu chỉ được mở khi có kiểm tra quyền theo đối tượng, xác nhận người dùng, validation, idempotency và audit log.
 - **Môi trường kiểm thử & ngôn ngữ:** Chỉ kiểm thử trên `config.settings_test`, DB/cache cách ly và provider mock; không tạo dữ liệu demo trên DB thật; báo cáo đầy đủ kết quả thực (gồm fail/skip/blocker). Mã nguồn và định danh dùng tiếng Anh; tài liệu, báo cáo dùng tiếng Việt. Không coi kế hoạch hoặc mục tiêu là kết quả đã đạt.
+
+## 7. Chọn release và môi trường vận hành
+
+Codex và Antigravity đối chiếu status, worktree, remote, SHA đã duyệt và quan hệ tổ tiên trước khi sửa. Chọn checkout theo SHA bàn giao. Giữ riêng DEV, QA tổng hợp, REHEARSAL phục hồi và PROD. Production dùng MySQL, Redis, kho dữ liệu, khóa hiện hữu và release đã duyệt. Cấm reset, seed hoặc fallback SQLite trên dữ liệu thật. Diễn tập restore, migration, quyền AI và tích hợp Cloudflare trước khi chuyển. Chạy regression cho thay đổi, ghi rõ phép thử mô phỏng và thiết bị thật. Chỉ push khi chủ dự án duyệt đúng nhánh, sau đó đối chiếu SHA bằng git ls-remote. Việc chuyển launcher hoặc production cần phê duyệt riêng.
