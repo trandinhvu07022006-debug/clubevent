@@ -253,14 +253,6 @@ def answer_music_or_companion(question: str, user=None) -> dict | None:
             return {"intent": "music_tutor", "source": "rules", "text": topic["answer"],
                     "links": [], "meta": {"classification": "PUBLIC"}}
 
-    if re.search(r"\b(?:viet|soan|lap|xay|tong ket)\b", norm) and re.search(
-            r"\b(?:ke hoach|bao cao|lo trinh|tong ket|kich ban|thong bao|bai viet)\b", norm):
-        return {"intent": "draft", "source": "rules", "links": [], "meta": {"classification": "PUBLIC"},
-                "text": "Khung bản nháp để bạn điền và kiểm tra trước khi gửi\n"
-                        "1. Mục tiêu, đối tượng và thời gian\n2. Hoạt động, người phụ trách, mốc thực hiện\n"
-                        "3. Kết quả hoặc tiêu chí đo lường và nguồn đối chiếu\n4. Khó khăn và việc tiếp theo. "
-                        "Bạn muốn soạn cho nhóm nào và trong khoảng thời gian nào?"}
-
     # 1. Personalized 7-day / 30-day learning plan request
     if any(k in norm for k in ("lo trinh 7 ngay", "lo trinh 30 ngay", "lo trinh hoc", "ke hoach luyen tap", "goi y bai tap")):
         days = 30 if "30" in norm else 7
@@ -269,6 +261,14 @@ def answer_music_or_companion(question: str, user=None) -> dict | None:
     # 2. Personal practice progress summary
     if any(k in norm for k in ("tien do hoc nhac", "nhat ky luyen tap", "ho so hoc nhac")):
         return get_music_progress_response(user)
+
+    if re.search(r"\b(?:viet|soan|lap|xay|tong ket)\b", norm) and re.search(
+            r"\b(?:ke hoach|bao cao|lo trinh|tong ket|kich ban|thong bao|bai viet)\b", norm):
+        return {"intent": "draft", "source": "rules", "links": [], "meta": {"classification": "PUBLIC"},
+                "text": "Khung bản nháp để bạn điền và kiểm tra trước khi gửi\n"
+                        "1. Mục tiêu, đối tượng và thời gian\n2. Hoạt động, người phụ trách, mốc thực hiện\n"
+                        "3. Kết quả hoặc tiêu chí đo lường và nguồn đối chiếu\n4. Khó khăn và việc tiếp theo. "
+                        "Bạn muốn soạn cho nhóm nào và trong khoảng thời gian nào?"}
 
     # 3. Student companion (check before general music so emotional/study-life issues get empathy)
     for cues, reply in _STUDENT_COMPANION_CASES:

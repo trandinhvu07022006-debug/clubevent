@@ -76,6 +76,7 @@ class PublicAnswerTests(TestCase):
         for question, expected in [
             ("Mình nhút nhát nên ngại làm quen ở lớp nhạc", "student_companion"),
             ("Soạn kế hoạch truyền thông tháng tới", "draft"),
+            ("Lập lộ trình học guitar trong 30 ngày", "music_tutor"),
             ("Vai trò của bass trong band nhỏ", "music_tutor"),
             ("Cần làm gì trước tổng duyệt tiết mục?", "music_tutor"),
         ]:
