@@ -691,7 +691,7 @@ def exercise():
             "auth_otp_send",
             "Gửi lại vào locmem và vô hiệu challenge trước của đúng tài khoản.",
         )
-        code = re.search(r"(?<![0-9])[0-9]{6}(?![0-9])", mail.outbox[-1].body).group()
+        code = re.search(r"(?<![0-9])[0-9]{6}$", mail.outbox[-1].subject).group()
         data(
             new_client,
             "auth_otp_verify",
