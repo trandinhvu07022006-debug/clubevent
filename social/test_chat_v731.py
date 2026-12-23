@@ -29,6 +29,22 @@ class ChatPatchTests(Phase4SocialBase):
             "list": True, "windows": [{"id": key, **state} for key in ids]
         }, content_type="application/json")
 
+    def test_restore_reply_is_permission_and_room_scoped(self):
+        def preview(message):
+            response = self.sync(self.ids[0], after=message.pk, reply=message.pk)
+            payload = response.json()["data"]["windows"][str(self.ids[0])]
+            self.assertEqual(payload["items"], [])
+            return payload["reply"]
+
+        msg = self.messages[0]
+        self.assertEqual(preview(msg)["text"], "Nhịp 0")
+        self.assertIsNone(preview(self.messages[1]))
+        msg.is_recalled = True
+        msg.save(update_fields=["is_recalled"])
+        self.assertIsNone(preview(msg))
+        ConversationMember.objects.filter(conversation=self.rooms[0], user=self.actor).update(left_at=timezone.now())
+        self.assertEqual(self.sync(self.ids[0], reply=msg.pk).status_code, 403)
+
     def check_closed(self):
         out = self.sync(*self.ids)
         self.assertEqual(out.status_code, 200)

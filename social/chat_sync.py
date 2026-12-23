@@ -98,7 +98,19 @@ def _page(actor, room, state, now):
     items = list_decrypted_messages(
         actor, room.conversation, message_ids=ids, mark_read=False
     ) if ids else []
-    return {"items": items, "history": older, "more": more, "resume": cursor, "since": now.isoformat()}
+    page = {"items": items, "history": older, "more": more, "resume": cursor, "since": now.isoformat()}
+    reply_id = _number(state.get("reply"))
+    if reply_id:
+        # A draft may point outside this page. Never advance the history cursor for it.
+        matches = [item for item in items if item["id"] == reply_id]
+        if not matches:
+            matches = list_decrypted_messages(
+                actor, room.conversation, message_ids=[reply_id], mark_read=False
+            )
+        page["reply"] = None
+        if matches and not matches[0]["is_recalled"]:
+            page["reply"] = {key: matches[0][key] for key in ("id", "sender_name", "text")}
+    return page
 
 
 @require_POST
