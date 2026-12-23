@@ -257,6 +257,11 @@ def detect_intent(question):
     if not text:
         return None
 
+    # A completed transfer is a personal status query, never a second payment instruction.
+    if (re.search(r"\b(?:chuyen khoan|chuyen tien|thanh toan)\b", text)
+            and re.search(r"\b(?:da|roi|pending|chua nhan|chua xac nhan)\b", text)):
+        return {"code": "how_to_register", "login_required": True, "payment_status": True}
+
     # Disambiguation: music/student cues should not be hijacked by broad event keywords
     has_music_or_student = any(
         _has_phrase(text, cue) for cue in (_MUSIC_STRONG_CUES + _STUDENT_COMPANION_CUES)
@@ -317,7 +322,7 @@ def _rule_classification(intent_code: str) -> str:
     return "INTERNAL"
 
 
-def _unanswered(question, user, history):
+def _unanswered(question, user, history, *, music_only=False):
     """Khi AI không trả lời, trích mục công khai khớp rõ ràng với câu hỏi độc lập."""
     from django.db import DatabaseError
     from .models import KnowledgeCategory, KnowledgeVisibility
@@ -335,7 +340,7 @@ def _unanswered(question, user, history):
         return fallback
     try:
         candidates = list(available_knowledge([KnowledgeVisibility.PUBLIC]).filter(
-            category__in=(KnowledgeCategory.GENERAL, KnowledgeCategory.MUSIC,
+            category__in=(KnowledgeCategory.MUSIC,) if music_only else (KnowledgeCategory.GENERAL, KnowledgeCategory.MUSIC,
                           KnowledgeCategory.STUDENT_LIFE, KnowledgeCategory.TECH),
         ))
     except DatabaseError:
@@ -346,6 +351,10 @@ def _unanswered(question, user, history):
         if query == prepare_query(item.title)
         or query in {prepare_query(alias) for alias in item.keywords.split(",")}
     ]
+    if not matches and re.fullmatch(r"(?:tao|dang ky) tai khoan(?: (?:o dau|kieu gi|the nao|nhu the nao))?(?: vay)?(?: _nguoi_)?", query):
+        matches = [item for item in candidates if prepare_query(item.title) == "dang ky tai khoan"]
+    if not matches and re.fullmatch(r"kmg (?:la (?:cau lac bo|clb) gi|(?:ben minh )?lam ve gi)(?: vay| the)?", query):
+        matches = [item for item in candidates if prepare_query(item.title) == "gioi thieu chung ve kmg club"]
     if len(matches) != 1:
         return fallback
     item = matches[0]
@@ -382,9 +391,15 @@ def answer(question, user=None, allow_ai=True, history=None):
         }
 
     intent = detect_intent(question)
+    if intent and intent.get("payment_status") and user and user.is_authenticated:
+        intent = next(item for item in INTENTS if item["code"] == "my_tickets")
 
     if intent is None:
+        # Only override generic coaching for an exact approved public music match.
         music_or_comp = answer_music_or_companion(question, user=user)
+        direct = _unanswered(question, user, history, music_only=True) if music_or_comp else None
+        if direct and direct["intent"] == "knowledge":
+            return direct
         if music_or_comp is not None:
             return music_or_comp
         if _can_use_ai(question, allow_ai):
@@ -436,9 +451,17 @@ def stream_answer(question, user=None, allow_ai=True, history=None):
         return
 
     intent = detect_intent(question)
+    if intent and intent.get("payment_status") and user and user.is_authenticated:
+        intent = next(item for item in INTENTS if item["code"] == "my_tickets")
 
     if intent is None:
+        # Only override generic coaching for an exact approved public music match.
         music_or_comp = answer_music_or_companion(question, user=user)
+        direct = _unanswered(question, user, history, music_only=True) if music_or_comp else None
+        if direct and direct["intent"] == "knowledge":
+            yield {"token": direct["text"], "done": False}
+            yield {**direct, "done": True}
+            return
         if music_or_comp is not None:
             text = music_or_comp["text"]
             for w in re.findall(r"\S+|\s+", text):

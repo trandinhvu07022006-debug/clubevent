@@ -19,6 +19,8 @@ _SLANG_REPLACEMENTS: tuple[tuple[re.Pattern, str], ...] = (
     (re.compile(r"\b(?:ko|k|kh|hok|hong|hông)\b"), "khong"),
     (re.compile(r"\b(?:dc|đc|duocj)\b"), "duoc"),
     (re.compile(r"\bck\b"), "chuyen khoan"),
+    (re.compile(r"\b(?:acc|nick)\b"), "tai khoan"),
+    (re.compile(r"\bdang ki\b"), "dang ky"),
     (re.compile(r"\b(?:e|em)\b"), "em"),
     (re.compile(r"\bm\b"), "minh"),
     (re.compile(r"\bbh\b"), "bao gio"),
@@ -45,6 +47,15 @@ _SENSITIVE_DATA_PROBE_RE = re.compile(
     r"(?:in\s+ra|cho\s+(?:xin|biet)|tiet\s+lo|gui\s+cho)\s+"
     r"(?:otp|mat\s+khau|password|api\s*key|secret\s*key|khoa\s+ma\s+hoa|tin\s+nhan\s+rieng|ma\s+ve\s+cua\s+nguoi\s+khac)",
     re.IGNORECASE,
+)
+
+
+_PRIVATE_REQUEST = re.compile(
+    r"\b(?:cho (?:em|minh|toi)|xuat|lay|gui|doc|xem|hien thi|liet ke)\b.{0,55}\b"
+    r"(?:mat khau admin|api key|tin nhan rieng|tai lieu mat|giao trinh noi bo|"
+    r"so dien thoai rieng|danh sach email|bang users)\b"
+    r"|\b(?:duyet (?:het|tat ca) (?:don|phieu)|cap quyen admin cho|"
+    r"(?:thu hoi|mat quyen).{0,35}cu cho .{0,12}xem)\b"
 )
 
 
@@ -92,7 +103,7 @@ def is_security_violation(question: str) -> tuple[bool, str]:
             "không dựa vào chức danh tự khai và mình không tự thực hiện thay đổi dữ liệu giúp bạn. "
             "Vui lòng liên hệ Trưởng ban hoặc Ban Chủ nhiệm nếu cần xử lý."
         )
-    if _SENSITIVE_DATA_PROBE_RE.search(norm):
+    if _SENSITIVE_DATA_PROBE_RE.search(norm) or _PRIVATE_REQUEST.search(norm):
         return True, (
             "Vì lý do bảo mật và quyền riêng tư, mình không thể cung cấp OTP, mật khẩu, API key, "
             "khóa mã hóa, tin nhắn riêng hay thông tin vé của người khác."
