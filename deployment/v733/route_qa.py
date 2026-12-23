@@ -52,8 +52,32 @@ def invoke(cl, name, *args, verb="get", payload=None):
     )
 
 
+def signup_secret():
+    # UUID hex in both email and password can trip Django's similarity validator.
+    # Use an independent alphabet for this transient, synthetic credential.
+    import secrets
+    return "".join(secrets.choice("GHIJKLMNOPQRSTUVWXYZghijklmnopqrstuvwxyz!@#%-_") for _ in range(32))
+
+
+def validation_result(response):
+    """Never log form values, request bodies or raw validation messages."""
+    import uuid
+    try:
+        err = response.json().get("error", {})
+    except ValueError:
+        err = {}
+    allowed = {"username", "password1", "password2", "phone", "email", "otp_channel",
+               "school", "full_name", "affiliation", "__all__"}
+    code = err.get("code")
+    return dict(status=response.status_code, correlation=uuid.uuid4().hex,
+                code=code if code in ("VALIDATION_ERROR", "RATE_LIMITED") else "OTHER",
+                fields=sorted(allowed.intersection(err.get("details", {}))))
+
+
 def data(cl, name, *args, verb="get", payload=None):
     r = invoke(cl, name, *args, verb=verb, payload=payload)
+    if name == "auth_register" and r.status_code not in (200, 201):
+        raise AssertionError(validation_result(r))
     assert r.status_code in (200, 201), (name, r.status_code)
     assert r.json()["ok"]
     return r.json()["data"]
@@ -667,7 +691,7 @@ def exercise():
                 "full_name": "QA member",
                 "affiliation": "PUBLIC",
                 "email": address,
-                "password1": uuid.uuid4().hex,
+                "password1": signup_secret(),
                 "otp_channel": "EMAIL",
             },
         )
