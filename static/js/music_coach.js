@@ -242,6 +242,9 @@
   });
   $('stop').addEventListener('click', stop);
   window.addEventListener('resize', redraw);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && (stream || !$('stop').hidden)) stop();
+  });
   window.addEventListener('pagehide', () => {
     loadId++;
     generation++;

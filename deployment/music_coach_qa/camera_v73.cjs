@@ -10,7 +10,7 @@ const mediaDevices={async getUserMedia({video,audio}){
  const t={stop(){stops++},addEventListener(){},getSettings:()=>({facingMode:video.facingMode.exact||video.facingMode.ideal})};
  return {getTracks:()=>[t],getVideoTracks:()=>[t]}
 }};
-vm.runInNewContext(fs.readFileSync('static/js/music_coach.js','utf8'),{document:{getElementById:node,createElement:()=>({getContext:()=>({drawImage(){}}),toDataURL:()=>',original'})},window,navigator:{mediaDevices},AbortController,setTimeout,clearTimeout,fetch:async(_,o)=>{payload=JSON.parse(o.body);return {ok:true,json:async()=>({missing:[],extra:[]})}}});
+vm.runInNewContext(fs.readFileSync('static/js/music_coach.js','utf8'),{document:{getElementById:node,addEventListener(k,fn){window[k]=()=>{this.hidden=true;fn()}},createElement:()=>({getContext:()=>({drawImage(){}}),toDataURL:()=>',original'})},window,navigator:{mediaDevices},AbortController,setTimeout,clearTimeout,fetch:async(_,o)=>{payload=JSON.parse(o.body);return {ok:true,json:async()=>({missing:[],extra:[]})}}});
 (async()=>{
  await el('camera').click();const v=el('video');
  assert.equal(v.style.transform,'scaleX(-1)');
@@ -56,5 +56,7 @@ vm.runInNewContext(fs.readFileSync('static/js/music_coach.js','utf8'),{document:
  await el('switch').click();await el('switch').click();assert.equal(v.style.transform,'scaleX(-1)');
  ended();assert.equal(active,0);assert.equal(v.srcObject,null);assert.match(status.textContent,/ngắt kết nối/);
  el('file').files=[{size:12000001}];await el('file').change();assert.match(status.textContent,/quá lớn/);
+ await el('camera').click();assert.equal(active,1);
+ window.visibilitychange();assert.equal(active,0);assert.equal(v.srcObject,null);
  console.log('camera mock PASS')
 })()

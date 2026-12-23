@@ -103,5 +103,11 @@
   });
   stop.addEventListener('click', finish);
   panel.addEventListener('toggle', () => { if (!panel.open) reset(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    if (recorder?.state === 'recording') finish();
+    else if (record.disabled && !recorder) reset(); // permission request still pending
+    if (playback) playback.stop();
+  });
   window.addEventListener('pagehide', reset);
 })();
