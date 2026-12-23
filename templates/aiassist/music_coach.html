@@ -41,9 +41,19 @@
         <hr><h2 class="h5">Kết quả</h2><p id="mc-message" role="status">Chưa phân tích.</p>
         <ul id="mc-result" class="small"></ul>
         <p class="small text-body-secondary mb-0">Âm thanh: chưa phân tích. Không dùng kết quả này để chấm điểm kỹ thuật toàn diện.</p>
+        <details class="mt-3" id="mc-audio">
+          <summary>Thử micro và nghe lại</summary>
+          <p class="small mt-2">Thu tối đa 20 giây trên thiết bị. Bản thu được xóa khi rời trang.</p>
+          <div class="mc-actions">
+            <button type="button" class="btn btn-outline-secondary" id="mc-record">Thu âm</button>
+            <button type="button" class="btn btn-outline-secondary" id="mc-end" disabled>Dừng</button>
+            <button type="button" class="btn btn-outline-secondary" id="mc-play" disabled>Nghe lại</button>
+          </div>
+          <p class="small mt-2 mb-0" id="mc-level" role="status"></p>
+        </details>
       </div>
     </div>
   </div>
 </section>
 {% endblock %}
-{% block scripts %}{{ block.super }}<script src="{% static 'js/music_coach.js' %}?v=731" defer></script>{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/music_coach.js' %}?v=731" defer></script><script src="{% static 'js/music_coach_audio.js' %}?v=732" defer></script>{% endblock %}
