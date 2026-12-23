@@ -77,6 +77,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
+| deployment/v732, config/settings_v732*, social, static/js, templates, aiassist, registrations, deployment/music_coach_qa, .github/workflows/ci.yml, docs/v732, docs/AI_DEVELOPMENT_STATE.md | Codex | fix/kmg-v7.3.2-mysql-production-integration | Kiểm thử clone và ổn định | 2026-12-23 |
 | — | codex | fix/kmg-v7.3.1-stability | Đã giải phóng khóa sau đối soát, kiểm thử và lập biên bản bàn giao. | 2026-12-23 |
 | — | codex | feature/kmg-v73-cloudflare-deployment | Đã giải phóng khóa. Staging HTTPS qua 4G/5G, phục hồi GET và backup đã thử. CI 08849da đạt 3/4, production chờ Pillow. Xem docs/deployment/11_FINAL_ACCEPTANCE.md. | 2026-12-22 |
 | — | — | — | Đã giải phóng khóa sau kiểm thử và đối soát khôi phục KMG AI | 2026-12-03 |
