@@ -17,22 +17,22 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-def verify_source(sha):
+def verify_source(sha, branch=BRANCH):
     python = ROOT.parent / "clubevent/venv/Scripts/python.exe"
     if (Path(sys.executable).resolve() != python.resolve() or Path.cwd().resolve() != ROOT
             or git("remote", "get-url", "origin").removesuffix(".git") !=
             "https://github.com/trandinhvu07022006-debug/clubevent"
-            or git("branch", "--show-current") != BRANCH or git("rev-parse", "HEAD") != sha
+            or git("branch", "--show-current") != branch or git("rev-parse", "HEAD") != sha
             or git("status", "--porcelain", "--untracked-files=all")):
         raise RuntimeError("Expected the selected clean checkout and project interpreter")
 
 
-def main():
+def main(*, version="V7.3.2", branch=BRANCH, port=PORT):
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["web", "database"])
     parser.add_argument("--sha", required=True)
     args = parser.parse_args()
-    verify_source(args.sha)
+    verify_source(args.sha, branch)
     from django.conf import settings
     import django
     from .check_runtime import verify
@@ -40,7 +40,7 @@ def main():
     verify()
     profile = os.environ["KMG_V732_PROFILE"]
     if args.action == "database":
-        print("V7.3.2", profile.upper(), args.sha, "MySQL CONNECTED / 82 migrations applied / Redis CONNECTED")
+        print(version, profile.upper(), args.sha, "MySQL CONNECTED / 82 migrations applied / Redis CONNECTED")
         return
     if profile != "qa":
         raise RuntimeError("The web server is reserved for synthetic QA")
@@ -61,10 +61,10 @@ def main():
                     raise RuntimeError("Collected static file differs from the selected source")
             checked.add(name)
     app = SharedDataMiddleware(get_wsgi_application(), {"/media": str(settings.MEDIA_ROOT)}, cache=False)
-    info = dict(version="V7.3.2", branch=BRANCH, commit=args.sha, profile="MYSQL QA",
+    info = dict(version=version, branch=branch, commit=args.sha, profile="MYSQL QA",
                 engine="MySQL", migrations="UP TO DATE", redis="19932/1", static="VERIFIED",
                 chat_sha256=hashlib.sha256((Path(settings.STATIC_ROOT) / "js/kmg-chat.js").read_bytes()).hexdigest(),
-                static_files=len(checked), ai=settings.AI_PROVIDER, media="QA", pid=os.getpid(), port=PORT)
+                static_files=len(checked), ai=settings.AI_PROVIDER, media="QA", pid=os.getpid(), port=port)
     data = json.dumps(info).encode()
 
     def application(environ, start_response):
@@ -76,7 +76,7 @@ def main():
             return [data]
         return app(environ, start_response)
 
-    serve(application, host="127.0.0.1", port=PORT, threads=6)
+    serve(application, host="127.0.0.1", port=port, threads=6)
 
 
 if __name__ == "__main__":
