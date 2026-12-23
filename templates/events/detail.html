@@ -12,7 +12,7 @@
         {% elif event.status == 'CANCELLED' %}bg-danger-subtle text-danger-emphasis
         {% elif event.status == 'DONE' %}bg-dark-subtle text-dark-emphasis
         {% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
-        {{ event.get_status_display }}
+        {% if event.is_past %}Đã kết thúc{% else %}{{ event.get_status_display }}{% endif %}
       </span>
       <span class="status-pill bg-light text-dark">{% nhip_icon "stage" "sm" %} {{ event.get_category_display }}</span>
       {% if event.is_happening %}
@@ -290,7 +290,7 @@
                 <div class="alert alert-secondary mb-0 small">
                   {% if event.status == 'CANCELLED' %}
                     Sự kiện đã bị huỷ.
-                  {% elif event.status == 'DONE' %}
+                  {% elif event.is_past %}
                     Sự kiện đã diễn ra.
                   {% elif event.status == 'DRAFT' %}
                     Sự kiện đang chuẩn bị, chưa mở đăng ký.

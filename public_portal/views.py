@@ -98,7 +98,7 @@ def home(request):
         Event.objects.filter(
             visibility=EventVisibility.PUBLIC,
             status__in=[EventStatus.OPEN, EventStatus.CLOSED],
-            starts_at__gte=now,
+            starts_at__gt=now,
         )
         .prefetch_related("ticket_types")
         .order_by("starts_at")[:6]
@@ -106,10 +106,7 @@ def home(request):
     public_past = []
     if len(public_upcoming) < 3:
         public_past = list(
-            Event.objects.filter(
-                visibility=EventVisibility.PUBLIC,
-                status=EventStatus.DONE,
-            )
+            Event.in_period(Event.objects.filter(visibility=EventVisibility.PUBLIC), "past", now)
             .order_by("-starts_at")[: 3 - len(public_upcoming)]
         )
 

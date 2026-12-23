@@ -113,7 +113,7 @@ def my_tickets(request):
     active, history = [], []
     for ticket in tickets:
         if ticket.is_active and ticket.status != TicketStatus.CHECKED_IN \
-                and not ticket.event.is_past:
+                and ticket.event.status in ("OPEN", "CLOSED") and not ticket.event.is_past:
             active.append(ticket)
         else:
             history.append(ticket)

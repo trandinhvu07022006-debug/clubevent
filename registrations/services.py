@@ -253,7 +253,7 @@ def book_tickets(user: User, ticket_type_id: int, quantity: int,
 
         if event.status != EventStatus.OPEN:
             raise BookingError("Sự kiện hiện không mở đăng ký.")
-        if timezone.now() > event.register_deadline:
+        if timezone.now() > event.register_deadline or event.is_past:
             raise BookingError("Đã quá hạn đăng ký sự kiện này.")
 
         limit = settings.MAX_TICKETS_PER_USER_PER_EVENT
@@ -836,7 +836,7 @@ def join_waitlist(user: User, ticket_type_id: int) -> WaitlistEntry:
         ev = tt.event
         if ev.visibility == EventVisibility.INTERNAL and not can_view_internal_events(user):
             raise BookingError("Sự kiện nội bộ chỉ dành cho thành viên CLB.")
-        if ev.status != EventStatus.OPEN or timezone.now() > ev.register_deadline:
+        if not ev.is_registerable:
             raise BookingError("Sự kiện không còn nhận đăng ký.")
         if tt.remaining > 0:
             raise BookingError("Loại vé này vẫn còn chỗ, bạn có thể đặt vé ngay.")
@@ -886,7 +886,7 @@ def promote_from_waitlist(ticket_type: TicketType) -> list[WaitlistEntry]:
     TODO: nếu sau này có chức năng tăng quota loại vé, gọi hàm này sau khi tăng.
     """
     ev = ticket_type.event
-    if ev.status != EventStatus.OPEN or timezone.now() > ev.register_deadline:
+    if not ev.is_registerable:
         return []                                   # hết hạn đăng ký: không cấp nữa
     promoted = []
     while ticket_type.remaining > 0:

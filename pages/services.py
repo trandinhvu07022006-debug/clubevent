@@ -29,7 +29,7 @@ def public_events(limit=3):
     now = timezone.now()
     return list(Event.objects.filter(
         visibility=EventVisibility.PUBLIC,
-        starts_at__gte=now,
+        starts_at__gt=now,
         status__in=[EventStatus.OPEN, EventStatus.CLOSED],
     ).prefetch_related("ticket_types").order_by("starts_at")[:limit])
 
@@ -132,7 +132,7 @@ def personal_space(user):
     mine = Ticket.objects.filter(user=user).exclude(
         status=TicketStatus.CANCELLED).values_list("event_id", flat=True)
     suggestions_qs = Event.objects.filter(
-        status=EventStatus.OPEN, starts_at__gte=now, register_deadline__gte=now,
+        status=EventStatus.OPEN, starts_at__gt=now, register_deadline__gte=now,
     ).exclude(pk__in=mine)
     if not can_view_internal_events(user):
         suggestions_qs = suggestions_qs.filter(visibility=EventVisibility.PUBLIC)

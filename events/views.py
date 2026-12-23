@@ -20,7 +20,7 @@ from feedback.services import event_statistics
 from registrations.models import TicketStatus, WaitlistEntry, WaitlistStatus
 
 from .forms import EventForm, TicketTypeForm
-from .models import (CATEGORY_ICONS, DEFAULT_EVENT_HOURS, Event, EventCategory, EventStatus,
+from .models import (CATEGORY_ICONS, Event, EventCategory, EventStatus,
                      EventVisibility, can_view_internal_events)
 from .services import (cancel_event, cert_token, certificate_ticket, event_ics,
                        events_for_calendar, mask_mssv, upcoming_for_user,
@@ -51,18 +51,8 @@ def event_list(request):
     if category:
         events = events.filter(category=category)
     now = timezone.now()
-    default_start = now - timezone.timedelta(hours=DEFAULT_EVENT_HOURS)
-    if when == "upcoming":
-        events = events.filter(starts_at__gt=now).order_by("starts_at")
-    elif when == "ongoing":
-        events = events.filter(starts_at__lte=now).filter(
-            Q(ends_at__gt=now) | Q(ends_at__isnull=True, starts_at__gt=default_start)
-        ).exclude(status__in=[EventStatus.CANCELLED, EventStatus.DRAFT])
-    elif when == "past":
-        events = events.filter(starts_at__lte=now).filter(
-            Q(ends_at__lte=now) | Q(ends_at__isnull=True, starts_at__lte=default_start)
-            | Q(status__in=[EventStatus.CANCELLED, EventStatus.DRAFT])
-        )
+    if when in ("upcoming", "ongoing", "past"):
+        events = Event.in_period(events, when, now)
     elif when == "attended" and request.user.is_authenticated:
         events = events.filter(tickets__user=request.user, tickets__status=TicketStatus.CHECKED_IN).distinct()
     else:
@@ -270,7 +260,7 @@ def dashboard(request):
         "checkin_chart": checkin_chart,
         "rating_chart": rating_chart,
         "upcoming": Event.objects.filter(
-            status=EventStatus.OPEN, starts_at__gte=timezone.now()).count(),
+            status=EventStatus.OPEN, starts_at__gt=timezone.now()).count(),
         "total_sold": total_sold,
         "total_revenue": total_revenue,
         "total_checked": total_checked,

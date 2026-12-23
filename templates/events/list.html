@@ -200,7 +200,7 @@
             {% elif event.status == 'CANCELLED' %}bg-danger-subtle text-danger-emphasis
             {% elif event.status == 'DONE' %}bg-dark-subtle text-dark-emphasis
             {% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
-            {{ event.get_status_display }}
+            {{ event.lifecycle_label }}
           </span>
 
           {% with tt=event.ticket_types.all %}

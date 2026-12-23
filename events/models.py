@@ -139,7 +139,7 @@ class Event(models.Model):
     def is_registerable(self):
         """F4.1 - chỉ đăng ký được khi đang Mở đăng ký và chưa quá hạn."""
         return (self.status == EventStatus.OPEN
-                and timezone.now() <= self.register_deadline)
+                and timezone.now() <= self.register_deadline and not self.is_past)
 
     @property
     def category_icon(self):
@@ -151,16 +151,39 @@ class Event(models.Model):
         return self.ends_at or (self.starts_at + timezone.timedelta(
             hours=DEFAULT_EVENT_HOURS))
 
+    @classmethod
+    def in_period(cls, events, period, now):
+        """Half-open event interval. Cancelled shows and drafts have no live interval."""
+        active = models.Q(status__in=[EventStatus.OPEN, EventStatus.CLOSED])
+        if period == "upcoming":
+            return events.filter(active, starts_at__gt=now).order_by("starts_at")
+        ended = (models.Q(ends_at__lte=now) | models.Q(
+            ends_at__isnull=True, starts_at__lte=now - timezone.timedelta(hours=DEFAULT_EVENT_HOURS)))
+        if period == "ongoing":
+            return events.filter(active, ~ended, starts_at__lte=now)
+        if period == "past":
+            return events.filter(models.Q(status=EventStatus.DONE) | (active & ended))
+        raise ValueError("Unknown event period")
+
     @property
     def is_happening(self):
-        """Đang diễn ra: đã tới giờ bắt đầu nhưng chưa tới giờ kết thúc."""
-        now = timezone.now()
-        return (self.status not in (EventStatus.CANCELLED, EventStatus.DRAFT)
-                and self.starts_at <= now < self.effective_ends_at)
+        return (self.status in (EventStatus.OPEN, EventStatus.CLOSED)
+                and self.starts_at <= timezone.now() < self.effective_ends_at)
 
     @property
     def is_past(self):
-        return self.starts_at < timezone.now()
+        return self.status == EventStatus.DONE or (
+            self.status in (EventStatus.OPEN, EventStatus.CLOSED)
+            and timezone.now() >= self.effective_ends_at
+        )
+
+    @property
+    def lifecycle_label(self):
+        if self.is_past:
+            return "Đã kết thúc"
+        if self.is_happening:
+            return "Đang diễn ra"
+        return self.get_status_display()
 
     @property
     def total_quota(self):

@@ -130,3 +130,48 @@ class TicketFlowTests(BookingTestBase):
         self.event.save(update_fields=["visibility"])
         self.client.logout()
         self.assertFalse(included("past"))
+
+    def test_period_boundaries_and_cancelled_booking(self):
+        from unittest.mock import patch
+        from django.utils import timezone
+        from events.models import DEFAULT_EVENT_HOURS, Event
+
+        now = timezone.now()
+        hour = timezone.timedelta(hours=1)
+        self.client.force_login(self.member)
+        with patch("django.utils.timezone.now", return_value=now):
+            for status, delta, end, expected in (
+                ("OPEN", 1, None, "upcoming"), ("CLOSED", 0, None, "ongoing"),
+                ("OPEN", -1, 0, "past"), ("OPEN", -1, 1, "ongoing"),
+                ("OPEN", -DEFAULT_EVENT_HOURS, None, "past"),
+                ("CANCELLED", 1, None, None), ("CANCELLED", -3, None, None),
+                ("DRAFT", 2, None, None), ("DONE", -1, None, "past"),
+            ):
+                with self.subTest(status=status, delta=delta, end=end):
+                    Event.objects.filter(pk=self.event.pk).update(
+                        status=status, starts_at=now + delta * hour,
+                        ends_at=None if end is None else now + end * hour)
+                    self.event.refresh_from_db()
+                    qs = Event.objects.filter(pk=self.event.pk)
+                    self.assertEqual([period for period in ("upcoming", "ongoing", "past")
+                                      if Event.in_period(qs, period, now).exists()],
+                                     [expected] if expected else [])
+                    self.assertEqual(self.event.is_past, expected == "past")
+                    self.assertEqual(self.event.is_happening, expected == "ongoing")
+                    if not expected or expected == "past":
+                        self.assertFalse(self.event.is_registerable)
+                        self.client.post(reverse("registrations:book", args=[self.event.pk]),
+                                         {"ticket_type": self.free.pk, "quantity": 1})
+                        self.assertFalse(Ticket.objects.filter(event=self.event).exists())
+                    if status == "CANCELLED":
+                        page = self.client.get(reverse("events:list"), {"when": "upcoming"})
+                        self.assertNotIn(self.event, page.context["events"])
+                    if status == "DRAFT":
+                        self.assertEqual(self.client.get(self.event.get_absolute_url()).status_code, 404)
+
+    def test_cancelled_ticket_is_not_attendance(self):
+        ticket = self.book_one(self.free)
+        ticket.status = TicketStatus.CANCELLED
+        ticket.save(update_fields=["status"])
+        page = self.client.get(reverse("events:list"), {"when": "attended"})
+        self.assertNotIn(self.event, page.context["events"])

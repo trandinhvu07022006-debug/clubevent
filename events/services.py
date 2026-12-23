@@ -297,10 +297,12 @@ def upcoming_for_user(user, limit=3):
     """Sự kiện sắp tới mà user đang giữ vé còn hiệu lực - cho khối 'Sắp tới'."""
     if not user.is_authenticated:
         return []
-    return list(Event.objects.filter(
-        starts_at__gte=timezone.now(),
+    events = Event.objects.all()
+    if not can_view_internal_events(user):
+        events = events.filter(visibility=EventVisibility.PUBLIC)
+    return list(Event.in_period(events, "upcoming", timezone.now()).filter(
         tickets__user=user,
         tickets__status__in=[TicketStatus.CONFIRMED, TicketStatus.PENDING],
-    ).exclude(status=EventStatus.CANCELLED).annotate(
+    ).annotate(
         my_count=Count("tickets", filter=Q(tickets__user=user))
     ).distinct().order_by("starts_at")[:limit])
