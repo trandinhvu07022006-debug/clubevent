@@ -1,0 +1,9 @@
+# Bảo mật và dependency
+
+Ngày 23/12/2026, PyPI vẫn trả Pillow 13.0.0. requirements.txt yêu cầu từ 13.0.0, lock ghim 13.0.0. pip check sạch. Cả audit môi trường và audit lock báo một lỗi CVE-2026-137940. Advisory Pillow nêu phiên bản vá 13.1.0. Tra cứu bản phát hành và OSV cùng ngày. Chưa có gói ổn định trên PyPI để nâng và kiểm lại. Giữ nguyên gate CI. [Pillow advisory](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9) · [PyPI](https://pypi.org/project/Pillow/) · [releases](https://github.com/python-pillow/Pillow/releases) · [OSV](https://osv.dev/vulnerability/GHSA-rr9w-vmjp-9cg9)
+
+Production DEBUG=False, ALLOWED_HOSTS chỉ localhost/127.0.0.1, CSRF trusted origins HTTP local:8080, session HttpOnly. Cookie secure và ép HTTPS tắt trên launcher loopback này, không phù hợp nếu chuyển nguyên trạng thành public origin. Ba cấu hình khóa giữ nguyên, có bằng chứng đọc tin cũ. Proxy headers tắt tại origin Windows. Redis production dùng 16379/0, rehearsal/QA dùng dịch vụ khác 19932.
+
+MySQL production @@bind_address=* và Windows có listener :: trên 3306/33060. Cả ba firewall profile bật. Không tìm thấy inbound allow có tên MySQL hoặc port filter đơn cổng 3306/33060 trong truy vấn cục bộ. Rule theo ứng dụng, khoảng cổng, nhóm và mạng bên ngoài chưa được chứng minh đầy đủ. Tài khoản ứng dụng có ALL trên 5 schema được cấp (gồm schema live, dev, staging và test). Cần xác nhận các client hợp lệ, thu hẹp quyền, listener và firewall trong cửa sổ bảo trì được duyệt. Không mở kết nối thử từ Internet.
+
+Kiểm quyền theo hội thoại, hạn chế nguồn tri thức theo approval/visibility, redaction và test quyền Django được giữ. Giữ giới hạn loại/size ảnh tại đầu vào, tránh đưa biểu thức tùy ý vào Pillow. Những lớp này không xóa cảnh báo dependency. CI đúng SHA của V7.3.2 còn chờ duyệt push. Check --deploy trên profile production tổng hợp có HTTPS đạt mức WARNING. Profile HTTP QA chỉ phục vụ loopback.
