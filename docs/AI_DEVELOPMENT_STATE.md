@@ -77,7 +77,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
-| CI, deployment, AI, nghiệp vụ vé, giao diện, tests, docs/v733, AGENTS.md | Codex | fix/kmg-v7.3.3-final-production | Nghiệm thu trước production | 2026-12-23 |
+| — | Codex | fix/kmg-v7.3.3-final-production | Đã giải phóng khóa sau diễn tập và bàn giao | 2026-12-24 |
 | — | Codex | fix/kmg-v7.3.2-mysql-production-integration | Đã giải phóng khóa sau khi hoàn tất diễn tập | 2026-12-23 |
 | — | codex | fix/kmg-v7.3.1-stability | Đã giải phóng khóa sau đối soát, kiểm thử và lập biên bản bàn giao. | 2026-12-23 |
 | — | codex | feature/kmg-v73-cloudflare-deployment | Đã giải phóng khóa. Staging HTTPS qua 4G/5G, phục hồi GET và backup đã thử. CI 08849da đạt 3/4, production chờ Pillow. Xem docs/deployment/11_FINAL_ACCEPTANCE.md. | 2026-12-22 |
@@ -259,3 +259,7 @@ Chủ dự án chọn KMG Nhịp V7.3 sau lần tinh gọn trang chủ và sửa
 ## Bàn giao V7.3.2 ngày 23/12/2026
 
 Đã commit bản vá và diễn tập MySQL trên máy nghiệm thu. Trạng thái phát hành BLOCKED. [Kết quả, bằng chứng và cách mở QA](v732/23_FINAL_ACCEPTANCE.md).
+
+## V7.3.3 • 24/12/2026
+
+[Hồ sơ kiểm thử và 20 mục nghiệm thu](v733/20_FINAL_ACCEPTANCE.md). Đã diễn tập 11 migration trên clone, không đổi hệ thống thật. Chưa push. Còn 37 route, AI, audit Pillow, CI và kiểm thử thiết bị thật.
