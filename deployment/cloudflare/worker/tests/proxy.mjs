@@ -119,3 +119,12 @@ test("deny another host and offsite redirect", async () => {
     assert.equal(response.status, 502);
   }
 });
+
+test("release diagnostics stay on the laptop", async () => {
+  const response = await worker.fetch(req("/__kmg_version__/"), {
+    PUBLIC_HOST: host,
+    VPC_SERVICE: {fetch() { throw new Error("origin must not be called"); }},
+  });
+  assert.equal(response.status, 404);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});

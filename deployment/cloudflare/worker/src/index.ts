@@ -12,6 +12,9 @@ export default {
     if (url.protocol !== "https:" || url.host !== env.PUBLIC_HOST) {
       return new Response(null, {status: 421});
     }
+    if (url.pathname === "/__kmg_version__/") {
+      return new Response(null, {status: 404, headers: {"Cache-Control": "no-store"}});
+    }
     if (env.MAINTENANCE === "1") return offline(request);
     const headers = new Headers(request.headers);
     const hopHeaders = (headers.get("connection") || "").toLowerCase().split(",").map(v => v.trim());

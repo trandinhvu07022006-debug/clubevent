@@ -42,7 +42,8 @@ def client(command, user, password, port, args, **io):
                    env=dict(os.environ, MYSQL_PWD=password), check=True,
                    stderr=subprocess.DEVNULL, timeout=600, **io)
 
-def capture(directory):
+def capture(directory, *, code=None):
+    code = release.CODE if code is None else code
     if any(directory.iterdir()): raise RuntimeError("Destination must be empty")
     require_efs(directory)
     dev, _ = release.sources()
@@ -79,9 +80,9 @@ def capture(directory):
         for name,p in sources.items():
             with archive.open(name) as a,p.open("rb") as b:
                 if digest(a)!=digest(b): raise ValueError("File changed during backup")
-    commit=subprocess.check_output(["git","-C",release.CODE,"rev-parse","HEAD"],text=True).strip()
-    if subprocess.check_output(["git","-C",release.CODE,"status","--porcelain","--untracked-files=no"]): raise RuntimeError("Runtime has modified tracked files")
-    subprocess.run(["git","-C",release.CODE,"archive","--format=zip","-o",directory/"source.zip",commit],check=True)
+    commit=subprocess.check_output(["git","-C",code,"rev-parse","HEAD"],text=True).strip()
+    if subprocess.check_output(["git","-C",code,"status","--porcelain","--untracked-files=no"]): raise RuntimeError("Runtime has modified tracked files")
+    subprocess.run(["git","-C",code,"archive","--format=zip","-o",directory/"source.zip",commit],check=True)
     manifest={"source_sha":commit,"source_uuid":uuid,"counts":baseline,"sha256":{}}
     for p in (sql,files,directory/"source.zip"):
         require_efs(p)

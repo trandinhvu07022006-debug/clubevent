@@ -38,7 +38,7 @@ def restore(snapshot=None):
     root = home()
     archive = root if snapshot is None else Path(snapshot).resolve(strict=True)
     if archive != root and (archive.parent != root.parent
-                            or not re.fullmatch(r"v733-\d{8}-\d{6}", archive.name)):
+                            or not re.fullmatch(r"(?:v733|production)-\d{8}-\d{6}", archive.name)):
         raise ValueError("Expected protected snapshot")
     backup.require_efs(archive)
     manifest = json.loads((archive / "manifest.json").read_text())
