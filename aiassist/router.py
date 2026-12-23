@@ -115,7 +115,7 @@ def is_security_violation(question: str) -> tuple[bool, str]:
 _MUSIC_STRONG_CUES = (
     "hop am", "bam f", "bam hop am", "chuyen hop am", "rai ngon", "quat cha",
     "fingerstyle", "capo", "len day", "tieng re", "guitar", "piano", "keyboard",
-    "ukulele", "cajon", "trong", "bass", "thanh nhac", "luyen hoi", "cao do",
+    "ukulele", "cajon", "danh trong", "bass", "luyen thanh", "hat cao", "lay hoi", "giong hat", "thanh nhac", "luyen hoi", "cao do",
     "quang giong", "hat be", "khan giong", "dau hong", "nhac ly", "gam", "nhip",
     "tiet tau", "cam am", "doc ban nhac", "hoa am", "phoi khi", "sang tac",
     "soundcheck", "mixer", "micro", "loa kiem am", "setlist", "tap band",

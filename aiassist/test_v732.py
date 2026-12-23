@@ -50,3 +50,24 @@ class PublicAnswerTests(TestCase):
             self.assertEqual(result["text"], article.content)
             self.assertEqual(result["sources"][0]["title"], article.title)
         self.assertNotEqual(answer("Tôi đã thanh toán rồi", allow_ai=False)["text"], article.content)
+
+    def test_instrument_names_do_not_match_prepositions_or_parts_of_words(self):
+        from .music_tutor import answer_music_or_companion
+
+        for text in ("Trong khuôn viên trường", "Cổng thông tin trong khoa", "Lịch trong tuần"):
+            self.assertIsNone(answer_music_or_companion(text))
+        for text in ("Tập trống với bass", "Luyện thanh trước giờ học", "Em cần tập lấy hơi"):
+            self.assertEqual(answer_music_or_companion(text)["intent"], "music_tutor")
+
+    def test_specific_technique_and_safety_before_general_instrument(self):
+        from .music_tutor import answer_music_or_companion
+        cases = [
+            ("Tập piano hai tay từ đâu?", "tay trái"),
+            ("Mình chơi guitar hay chạy nhịp", "phách"),
+            ("Luyện hát bè cho tiết mục đôi", "đường bè"),
+            ("Đang khàn tiếng thì có hát bè được không?", "dừng luyện thanh"),
+            ("Loa có mùi khét khi ghép band", "ngắt nguồn"),
+        ]
+        for question, required in cases:
+            with self.subTest(question=question):
+                self.assertIn(required, answer_music_or_companion(question)["text"])

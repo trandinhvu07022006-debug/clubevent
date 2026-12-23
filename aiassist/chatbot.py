@@ -93,7 +93,7 @@ INTENTS = [
     {
         "code": "my_tasks",
         "keywords": [
-            "viec cua toi", "viec cua minh", "viec cua em", "cong viec",
+            "bai nop cua em", "bai nop cua toi", "nhiem vu", "han nop", "viec cua toi", "viec cua minh", "viec cua em", "cong viec",
             "task", "task nao", "deadline", "han chot", "sap toi han",
             "han bao gio", "toi phai lam", "phai lam gi", "duoc giao",
             "duoc phan cong", "viec gi cho toi", "viec gi cho minh",
@@ -133,7 +133,7 @@ INTENTS = [
         # khi người dùng gõ không dấu.
         "keywords": [
             "ban chuyen mon", "nhung ban nao", "clb co ban nao",
-            "clb chia thanh may ban", "may ban", "cac ban trong clb",
+            "clb chia thanh may ban", "may ban", "cac ban trong clb", "co cau ban", "co cau clb", "ban nao trong kmg", "bao nhieu ban",
             "cac ban cua clb", "ban hau can", "ban truyen thong",
             "khac nhau cho nao",
         ],
@@ -143,7 +143,7 @@ INTENTS = [
         "code": "recruitment_info",
         "keywords": [
             "tuyen thanh vien", "tuyen quan", "tuyen ctv", "dot tuyen",
-            "ung tuyen", "tham gia clb", "vao clb", "casting", "phong van",
+            "ung tuyen", "dot dang ky", "gia nhap", "dang ky thanh vien", "vao kmg", "tham gia kmg", "tham gia clb", "vao clb", "casting", "phong van",
         ],
         "login_required": False,
     },
@@ -159,7 +159,7 @@ INTENTS = [
         "code": "my_recruitment_status",
         "keywords": [
             "trang thai ho so", "ho so cua toi", "don ung tuyen cua toi",
-            "tinh trang ho so", "ho so ung tuyen cua em", "ket qua casting", "dau casting chua", "ket qua phong van",
+            "ket qua ung tuyen", "don cua em", "don cua minh", "don cua toi", "don da duyet", "tinh trang ho so", "ho so ung tuyen cua em", "ket qua casting", "dau casting chua", "ket qua phong van",
         ],
         "login_required": True,
     },
@@ -190,7 +190,7 @@ INTENTS = [
     {
         "code": "finance_summary",
         "keywords": [
-            "thu chi", "so quy", "so du quy", "du toan cua clb", "ngan sach clb", "bao cao tai chinh",
+            "thu chi", "so quy", "so du quy", "quy con", "quy clb", "quy cua clb", "tai chinh clb", "bao cao quy", "du toan cua clb", "ngan sach clb", "bao cao tai chinh",
             "khoan chi cho duyet",
         ],
         "login_required": True,
@@ -273,7 +273,7 @@ def detect_intent(question):
         code = intent["code"]
         if code == "greeting" and not _is_pure_greeting(question, text):
             continue
-        if code == "upcoming_events" and (has_music_or_student or has_practice):
+        if code == "upcoming_events" and (has_music_or_student or has_practice) and not _has_phrase(text, "su kien"):
             continue
         if code == "club_departments" and has_music_or_student and "ban" not in text.split():
             continue
