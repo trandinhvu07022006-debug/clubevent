@@ -199,6 +199,36 @@ _STUDENT_COMPANION_CASES: list[tuple[tuple[str, ...], str]] = [
 ]
 
 
+_GUIDANCE = (
+    ("student_companion", ("nhut nhat", "khong quen ai", "gioi thieu ban than", "lam quen", "hoa nhap"),
+     "Bạn có thể bắt đầu với một người cùng sở thích. Hãy giới thiệu tên, dòng nhạc bạn thích và hỏi xem có phần việc nhỏ nào mình có thể làm cùng không."),
+    ("student_companion", ("lam phien", "quay roi", "bat nat", "bi xuc pham"),
+     "Ưu tiên an toàn của bạn. Dừng tương tác nếu cần, giữ bằng chứng riêng và dùng chức năng báo cáo tin nhắn. Chỉ chia sẻ với người có trách nhiệm xử lý."),
+    ("student_companion", ("gop y", "chia viec", "qua tai", "phan chia cong viec"),
+     "Chọn một tình huống cụ thể, nói rõ ảnh hưởng và đề xuất một thay đổi có thể thử. Nếu cần giữ kín danh tính, hãy xác minh ai đọc được phản hồi trước khi gửi."),
+    ("student_companion", ("lich hoc", "ket qua hoc", "bai tap nhom", "quan ly thoi gian", "can bang", "duy tri", "de nan"),
+     "Ghi các hạn học tập cố định trước, chọn một buổi tập ngắn phù hợp và báo sớm cho nhóm nếu cần điều chỉnh. Sau một tuần hãy xem lịch có vừa sức không."),
+    ("music_tutor", ("nhac cu cu", "dan cu", "mua dan", "chon dan", "ngan sach"),
+     "Chốt ngân sách cả phụ kiện. Hãy thử độ thoải mái, độ ổn định khi lên dây và nhờ người có kinh nghiệm kiểm tra trước khi mua."),
+    ("music_tutor", ("danh dan va hat", "vua dan vua hat", "dem hat", "hat voi dan"),
+     "Tập riêng nhịp đệm và giai điệu ở tốc độ chậm. Đọc lời trên một hợp âm, sau đó ghép từng câu và đánh dấu phách đổi hợp âm."),
+    ("music_tutor", ("ro chu", "nuot chu", "phat am", "hat nhanh"),
+     "Đọc lời chậm theo phách, đánh dấu phụ âm cuối rồi hát trên một nốt thoải mái. Tăng tốc khi lời đã rõ và hàm vẫn thả lỏng."),
+    ("music_tutor", ("giong tram", "giong minh", "giong em", "chon bai", "quang hat", "giong rung", "gong co", "not cao"),
+     "Thử một câu ở quãng nói thoải mái, hạ tông nếu phải gồng và dừng nếu có cảm giác đau. Chọn bài theo quãng hát dễ chịu của bạn."),
+    ("music_tutor", ("song ca", "chia phan", "chia cau", "ghep giong"),
+     "Mỗi người hát thử cả hai phần. Chia câu theo quãng giọng thoải mái và chốt chỗ lấy hơi, câu hát chung trước khi ghép nhạc."),
+    ("music_tutor", ("tong duyet", "rap band", "ghep band", "tap band", "tap nhom", "tap chung"),
+     "Chốt phiên bản bài, tông, tempo và người ra hiệu. Chạy thử phần mở đầu, chuyển đoạn rồi kết bài trước khi ghép trọn tiết mục."),
+    ("music_tutor", ("nhip", "phach", "dem nhip", "metronome"),
+     "Đếm phách đều ở tốc độ chậm. Với nhịp 4/4, mỗi ô có bốn phách đen. Vỗ tay theo máy đếm rồi thử chơi một ô nhịp và lặp lại."),
+    ("music_tutor", ("bass", "guitar", "piano", "ukulele", "keyboard", "cajon"),
+     "Chọn một đoạn ngắn, tập chậm với máy đếm và nghe lại từng nốt. Khi chơi trong nhóm, hãy nghe phần trống và bass để giữ nhịp cùng nhau."),
+    ("music_tutor", ("vocal", "giong hat", "micro", "mic", "hat", "am luong"),
+     "Thử một câu ngắn ở âm lượng thoải mái, nghe lại và chỉ thay đổi một yếu tố mỗi lần. Khi dùng micro, nhờ kỹ thuật viên kiểm tra mức nghe trước khi tăng lực hát."),
+)
+
+
 def answer_music_or_companion(question: str, user=None) -> dict | None:
     """
     Answer music knowledge, personalized tutor plan, or student companion queries.
@@ -222,6 +252,14 @@ def answer_music_or_companion(question: str, user=None) -> dict | None:
             topic = next(t for t in _MUSIC_TOPICS if key in t["keys"])
             return {"intent": "music_tutor", "source": "rules", "text": topic["answer"],
                     "links": [], "meta": {"classification": "PUBLIC"}}
+
+    if re.search(r"\b(?:viet|soan|lap|xay|tong ket)\b", norm) and re.search(
+            r"\b(?:ke hoach|bao cao|lo trinh|tong ket|kich ban|thong bao|bai viet)\b", norm):
+        return {"intent": "draft", "source": "rules", "links": [], "meta": {"classification": "PUBLIC"},
+                "text": "Khung bản nháp để bạn điền và kiểm tra trước khi gửi\n"
+                        "1. Mục tiêu, đối tượng và thời gian\n2. Hoạt động, người phụ trách, mốc thực hiện\n"
+                        "3. Kết quả hoặc tiêu chí đo lường và nguồn đối chiếu\n4. Khó khăn và việc tiếp theo. "
+                        "Bạn muốn soạn cho nhóm nào và trong khoảng thời gian nào?"}
 
     # 1. Personalized 7-day / 30-day learning plan request
     if any(k in norm for k in ("lo trinh 7 ngay", "lo trinh 30 ngay", "lo trinh hoc", "ke hoach luyen tap", "goi y bai tap")):
@@ -267,6 +305,10 @@ def answer_music_or_companion(question: str, user=None) -> dict | None:
                 "meta": {"classification": "PUBLIC"},
             }
 
+    for intent, cues, advice in _GUIDANCE:
+        if any(f" {cue} " in words for cue in cues):
+            return {"intent": intent, "source": "rules", "text": advice, "links": [],
+                    "meta": {"classification": "PUBLIC"}}
     return None
 
 

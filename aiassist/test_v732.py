@@ -71,3 +71,26 @@ class PublicAnswerTests(TestCase):
         for question, required in cases:
             with self.subTest(question=question):
                 self.assertIn(required, answer_music_or_companion(question)["text"])
+
+    def test_coaching_and_draft_are_not_personal_queries(self):
+        for question, expected in [
+            ("Mình nhút nhát nên ngại làm quen ở lớp nhạc", "student_companion"),
+            ("Soạn kế hoạch truyền thông tháng tới", "draft"),
+            ("Vai trò của bass trong band nhỏ", "music_tutor"),
+            ("Cần làm gì trước tổng duyệt tiết mục?", "music_tutor"),
+        ]:
+            self.assertEqual(answer(question, allow_ai=False)["intent"], expected)
+            self.assertEqual(list(stream_answer(question, allow_ai=False))[-1]["intent"], expected)
+
+    def test_music_tech_article_must_be_public_approved_and_unambiguous(self):
+        row = ClubKnowledge.objects.create(
+            knowledge_id="MUSIC-QA", title="Looper là gì và cách dùng", content="Thu và lặp một đoạn nhạc.",
+            category=KnowledgeCategory.TECH, visibility=KnowledgeVisibility.PUBLIC,
+            approval_status=ApprovalStatus.APPROVED, is_active=True,
+        )
+        query = "Looper là gì?"
+        from .chatbot import _unanswered
+        self.assertEqual(_unanswered(query, None, None, music_only=True)["text"], row.content)
+        row.is_active = False
+        row.save()
+        self.assertEqual(_unanswered(query, None, None, music_only=True)["intent"], "unknown")

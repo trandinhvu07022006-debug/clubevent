@@ -1,0 +1,72 @@
+{
+  "K02": {
+    "title": "Cơ cấu Ban hiện hành của KMG",
+    "content": "Danh sách Ban có thể thay đổi theo nhiệm kỳ. Hãy mở mục giới thiệu các Ban để xem các Ban đang hoạt động và đối chiếu với thông báo tuyển hiện hành. Không dùng số Ban từ tài liệu cũ để chọn nơi ứng tuyển.",
+    "keywords": "danh sách ban, cơ cấu ban, ban chuyên môn"
+  },
+  "K03": {
+    "title": "Chọn Ban theo sở thích",
+    "content": "Hãy chọn một hoạt động bạn muốn thử, chẳng hạn biểu diễn, chuẩn bị sân khấu hoặc giới thiệu sự kiện. Đối chiếu với mô tả nhiệm vụ và thời gian của từng Ban trong đợt tuyển hiện tại rồi hỏi người phụ trách nếu chưa rõ.",
+    "keywords": "chọn ban, sở thích, ban phù hợp"
+  },
+  "K05": {
+    "title": "Chưa nhận được mã xác minh",
+    "content": "Kiểm tra kênh đã chọn và địa chỉ nhận được che trên màn hình. Với email, xem thêm thư rác. Với SMS, kiểm tra sóng và số nhận. Khi được phép gửi lại, dùng mã mới nhất còn hạn. Không chia sẻ mã với người khác.",
+    "keywords": "mã xác minh, không nhận được OTP, gửi lại mã"
+  },
+  "K09": {
+    "title": "Chuẩn bị cho buổi phỏng vấn",
+    "content": "Đọc thông báo đợt tuyển để xác nhận thời gian, hình thức và nội dung cần mang theo. Bạn có thể chuẩn bị phần giới thiệu ngắn và một ví dụ về việc mình từng làm. Chỉ chuẩn bị tiết mục khi đợt tuyển có yêu cầu.",
+    "keywords": "chuẩn bị phỏng vấn, lịch casting, buổi tuyển"
+  },
+  "MUSIC-K01": {
+    "title": "Luyện nhạc khi ít thời gian",
+    "content": "Nếu có mười phút, bạn có thể dành hai phút làm quen, năm phút tập một đoạn ngắn và ba phút nghe lại. Đây chỉ là ví dụ. Điều chỉnh theo sức và dừng khi thấy khó chịu.",
+    "keywords": "luyện tập ngắn, mười phút, lịch tập cá nhân"
+  },
+  "MUSIC-K04": {
+    "title": "Bấm hợp âm bị rè hoặc tịt tiếng",
+    "content": "Thử từng dây ở tốc độ chậm. Đặt đầu ngón trong ô phím, sát thanh kim loại phía thân đàn nhưng không đè lên thanh. Kiểm tra ngón có chạm dây kế bên không. Nếu vẫn rè, nhờ người hướng dẫn xem tư thế và đàn.",
+    "keywords": "bấm hợp âm, dây rè, tịt tiếng"
+  },
+  "MUSIC-K07": {
+    "title": "Luyện cao độ khi hát",
+    "content": "Chọn một nốt dễ hát trong quãng thoải mái. Nghe nốt mẫu, ngân nhẹ rồi so lại bằng tai. Thử một câu ngắn với người hướng dẫn trước khi mở rộng quãng. Không cố nâng giọng khi thấy căng.",
+    "keywords": "cao độ, lệch tông, nốt mẫu"
+  },
+  "MUSIC-K08": {
+    "title": "Chia hơi khi hát",
+    "content": "Đọc lời chậm và đánh dấu điểm nghỉ tự nhiên. Thử hát từng cụm ngắn với âm lượng vừa phải. Không nín hoặc ép hơi để kéo dài câu. Dừng nếu chóng mặt hoặc khó chịu.",
+    "keywords": "hụt hơi, chia câu, điểm lấy hơi"
+  },
+  "MUSIC-K09": {
+    "title": "Khởi động giọng nhẹ nhàng",
+    "content": "Thả lỏng vai và hàm, ngân nhẹ trong vùng giọng nói thoải mái rồi thử một câu ngắn. Tránh ép lên cao hoặc xuống thấp. Dừng khi đau hay khàn và hỏi người hướng dẫn trước khi tiếp tục.",
+    "keywords": "khởi động giọng, warm up, luyện thanh"
+  },
+  "MUSIC-K10": {
+    "title": "Chọn piano hay keyboard",
+    "content": "Cả hai đều có thể dùng để học phím. Thử cảm giác bàn phím, số phím, âm thanh, khả năng di chuyển và chi phí. Nếu cần luyện kỹ thuật piano, hỏi giáo viên về độ nặng phím trước khi mua.",
+    "keywords": "chọn đàn phím, piano, keyboard"
+  },
+  "MUSIC-K13": {
+    "title": "Phân biệt tông và hợp âm",
+    "content": "Tông mô tả quan hệ của các âm quanh một chủ âm. Hợp âm là nhóm nốt vang cùng nhau. Một bài có thể dùng nhiều hợp âm và có nốt ngoài tông. Thử nghe các hợp âm khác nhau trở về chủ âm.",
+    "keywords": "chủ âm, tông, hợp âm"
+  },
+  "MUSIC-K16": {
+    "title": "Cân bằng giọng hát và nhạc cụ",
+    "content": "Chơi thử cùng một đoạn ở âm lượng biểu diễn. Nghe riêng giọng và từng nhóm nhạc cụ, giảm phần che lời trước khi tăng âm lượng. Nhờ kỹ thuật viên kiểm tra âm thanh sân khấu và khán phòng riêng.",
+    "keywords": "cân bằng band, nghe giọng hát, âm lượng"
+  },
+  "MUSIC-K19": {
+    "title": "Khi micro bị hú",
+    "content": "Dừng hát và báo kỹ thuật viên. Tránh hướng đầu micro vào loa hoặc che kín đầu thu. Chờ kiểm tra vị trí loa và mức tín hiệu trước khi thử lại. Không tự chỉnh thiết bị lạ.",
+    "keywords": "micro bị hú, feedback âm thanh, loa kiểm âm"
+  },
+  "MUSIC-K20": {
+    "title": "Gain đầu vào và fader kênh",
+    "content": "Gain điều chỉnh mức tín hiệu vào. Fader thường điều chỉnh mức kênh đưa vào bản phối. Đường tín hiệu đến loa kiểm âm có thể phụ thuộc cấu hình trước hoặc sau fader. Nhờ kỹ thuật viên xác nhận sơ đồ của bàn trộn.",
+    "keywords": "gain đầu vào, fader, mức kênh"
+  }
+}

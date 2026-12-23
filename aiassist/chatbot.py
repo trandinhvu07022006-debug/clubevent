@@ -93,7 +93,7 @@ INTENTS = [
     {
         "code": "my_tasks",
         "keywords": [
-            "bai nop cua em", "bai nop cua toi", "nhiem vu", "han nop", "viec cua toi", "viec cua minh", "viec cua em", "cong viec",
+            "bai minh nop", "bai em nop", "bai toi nop", "bai da nop", "bai nop cua em", "bai nop cua toi", "nhiem vu", "han nop", "viec cua toi", "viec cua minh", "viec cua em", "cong viec",
             "task", "task nao", "deadline", "han chot", "sap toi han",
             "han bao gio", "toi phai lam", "phai lam gi", "duoc giao",
             "duoc phan cong", "viec gi cho toi", "viec gi cho minh",
@@ -262,6 +262,20 @@ def detect_intent(question):
             and re.search(r"\b(?:da|roi|pending|chua nhan|chua xac nhan)\b", text)):
         return {"code": "how_to_register", "login_required": True, "payment_status": True}
 
+    if ("tong duyet" in text and re.search(r"\b(?:can|nen|cach|lam sao)\b", text)
+            and not re.search(r"\b(?:lich|khi nao|may gio|cua toi|o dau)\b", text)):
+        return None
+    # A request about an instrument's role is not a personal assignment.
+    if re.search(r"\b(?:bass|guitar|drum|nhac cu|piano|trong jazz)\b", text) and re.search(
+            r"\b(?:vai tro|nhiem vu|chuc nang|trong band)\b", text) and not re.search(
+            r"\b(?:cua toi|duoc giao|deadline|phan cong)\b", text):
+        return None
+    if re.search(r"\b(?:viet|soan|lap|xay|tong ket)\b", text) and re.search(
+            r"\b(?:ke hoach|bao cao|lo trinh|tong ket|kich ban|thong bao|bai viet)\b", text):
+        return None
+    if re.search(r"\b(?:tu ti|nhut nhat|ngai|khong biet hat|khong biet choi|ap luc|mat tu tin)\b", text):
+        return None
+
     # Disambiguation: music/student cues should not be hijacked by broad event keywords
     has_music_or_student = any(
         _has_phrase(text, cue) for cue in (_MUSIC_STRONG_CUES + _STUDENT_COMPANION_CUES)
@@ -346,18 +360,36 @@ def _unanswered(question, user, history, *, music_only=False):
         return fallback
     try:
         candidates = list(available_knowledge([KnowledgeVisibility.PUBLIC]).filter(
-            category__in=(KnowledgeCategory.MUSIC,) if music_only else (KnowledgeCategory.GENERAL, KnowledgeCategory.MUSIC,
+            category__in=(KnowledgeCategory.MUSIC, KnowledgeCategory.GENERAL, KnowledgeCategory.TECH,
+                          KnowledgeCategory.STUDENT_LIFE) if music_only else (KnowledgeCategory.GENERAL, KnowledgeCategory.MUSIC,
                           KnowledgeCategory.STUDENT_LIFE, KnowledgeCategory.TECH, KnowledgeCategory.EVENT,
                           KnowledgeCategory.RULE, KnowledgeCategory.RECRUITMENT, KnowledgeCategory.TRAINING),
         ))
     except DatabaseError:
         return fallback
 
+    if music_only:
+        # Imported music can also be classified as general, student life or technology. Keep the allowlist narrow.
+        candidates = [row for row in candidates if row.category == KnowledgeCategory.MUSIC
+                      or (row.knowledge_id or "").startswith("MUSIC-")]
+
+    def topic(value):
+        value = re.sub(r"\b(?:em|minh|toi|nguoi moi|moi hoc|nguoi chua biet gi|cho|vay)\b", "", value)
+        stripped = re.sub(r"\b(?:nghia la gi|la gi|lam gi|nhiem vu gi)\b", "", value)
+        return frozenset(stripped.split())
+
     matches = [
         item for item in candidates
         if query == prepare_query(item.title)
         or query in {prepare_query(alias) for alias in item.keywords.split(",")}
     ]
+    if not matches and music_only and re.fullmatch(r"[a-z]{5,} la gi", query):
+        term = query.split()[0]
+        matches = [item for item in candidates if prepare_query(item.title).startswith(term + " la gi ")]
+    if not matches and music_only and len(topic(query)) >= 2:
+        matches = [item for item in candidates if topic(query) == topic(prepare_query(item.title))]
+    if not matches and re.fullmatch(r"(?:(?:toi|em|minh) )?(?:thanh toan|tra tien) ve (?:kieu gi|nhu the nao|the nao)", query):
+        matches = [item for item in candidates if prepare_query(item.title).startswith("thanh toan ve ")]
     if not matches and re.fullmatch(r"(?:tao|dang ky) tai khoan(?: (?:o dau|kieu gi|the nao|nhu the nao))?(?: vay)?(?: _nguoi_)?", query):
         matches = [item for item in candidates if prepare_query(item.title) == "dang ky tai khoan"]
     if not matches and re.fullmatch(r"kmg (?:la (?:cau lac bo|clb) gi|(?:ben minh )?lam ve gi)(?: vay| the)?", query):

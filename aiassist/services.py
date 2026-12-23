@@ -1187,6 +1187,9 @@ def retrieve_knowledge_with_sources(
     scored = []
     for item in items:
         lex = _knowledge_score(query_norm, tokens, item)
+        if query_norm == prepare_query(item.title):
+            # Exact titles outrank keyword-heavy neighbours, after permission filtering.
+            lex += 100
         if lex >= RETRIEVAL_MIN_SCORE:
             hybrid = lex + bm25_scores.get(item.pk, 0.0) * 1.5
             scored.append((hybrid, item))
