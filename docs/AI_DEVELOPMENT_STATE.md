@@ -77,7 +77,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
-| events, pages/services.py, public_portal/views.py, templates/events, registrations, aiassist, deployment/v733, static/js/music_coach*, deployment/music_coach_qa, tests, docs/v733/final | Codex | fix/kmg-v7.3.3-final-production | Hoàn thiện V7.3.3 trên QA | 2026-12-24 |
+| — | Codex | fix/kmg-v7.3.3-final-production | Đã bàn giao V7.3.3 local và giải phóng khóa | 2026-12-24 |
 | — | Codex | fix/kmg-v7.3.2-mysql-production-integration | Đã giải phóng khóa sau khi hoàn tất diễn tập | 2026-12-23 |
 | — | codex | fix/kmg-v7.3.1-stability | Đã giải phóng khóa sau đối soát, kiểm thử và lập biên bản bàn giao. | 2026-12-23 |
 | — | codex | feature/kmg-v73-cloudflare-deployment | Đã giải phóng khóa. Staging HTTPS qua 4G/5G, phục hồi GET và backup đã thử. CI 08849da đạt 3/4, production chờ Pillow. Xem docs/deployment/11_FINAL_ACCEPTANCE.md. | 2026-12-22 |
@@ -263,3 +263,5 @@ Chủ dự án chọn KMG Nhịp V7.3 sau lần tinh gọn trang chủ và sửa
 ## V7.3.3 • 24/12/2026
 
 [Hồ sơ kiểm thử và 20 mục nghiệm thu](v733/20_FINAL_ACCEPTANCE.md). Đã diễn tập 11 migration trên clone, không đổi hệ thống thật. Chưa push. Còn 37 route, AI, audit Pillow, CI và kiểm thử thiết bị thật.
+
+- 2026-12-24 • V7.3.3 tại fix/kmg-v7.3.3-final-production, mã ứng dụng b9da0c6. [Báo cáo cuối](v733/final/17_FINAL_RELEASE_REPORT.md) ghi nhận BLOCKED. Chưa duyệt push mới, chưa chuyển production.

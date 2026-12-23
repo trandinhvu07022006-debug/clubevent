@@ -1,0 +1,142 @@
+# MySQL • đối chiếu 128 bảng
+
+Ngày 24/12 đọc nguồn trong consistent snapshot READ ONLY. So với clone trước theo các cột cũ không phát hiện phát sinh nghiệp vụ. Backup v733-20261224-010413 gồm 49 tệp trong vùng EFS có ACL riêng ngoài Git. Đã kiểm manifest, SHA-256 và CRC, phục hồi vào schema mới trên instance khác UUID và datadir, thời gian 6,88 giây. Đọc được ba tin mã hóa trên bản sao. So theo nội dung tệp với bản phục hồi trước có 6 media, 20 tệp vault và 2 tệp cấu hình khớp. Không lưu giá trị, khóa hoặc hash riêng trong báo cáo.
+
+Trước lấy từ clone vừa restore và kiểm nguồn. Sau lấy từ chính clone đã chạy 11 migration. deployment.v732.reconcile so lại từng hàng trên các cột chung, bao gồm số lần lặp, khóa và bản mã. Chỉ cho phép chênh tập lịch sử migration. Kết quả kiểm lại 128 bảng InnoDB, 128 khóa chính, 274 khóa ngoại, 0 orphan, 512 → 513 index, 1.363 → 1.374 hàng. Không có bảng mới. Không khẳng định dữ liệu phát sinh sau thời điểm đọc.
+
+Hai khoản thu xác nhận tổng 15.200.000 đồng, một chi xác nhận 2.400.000 đồng, một chi chờ 1.800.000 đồng. Bốn vé gồm 3 CANCELLED và 1 PENDING. Không coi vé chờ là tiền đã thu. Không thay đổi 6 show, 4 loại vé, 11 tư cách thành viên, 5 phòng, 3 tin, 55 mục tri thức, 17 log AI hay hồ sơ casting.
+
+[Đối chiếu SQLite lịch sử](../05_HISTORICAL_DATA.md) ghi nhận 102 mã vé riêng, 99 seed và 3 phát sinh sau seed demo. Cần chủ sở hữu xác nhận chứng từ 3 vé và 1 hồ sơ casting. Bốn tên show cũ khác tên hiện có chưa đủ căn cứ kết luận mất dữ liệu. Không nhập, đổi ngày hay tạo số liệu thay thế.
+
+| Bảng | Trước | Sau | Chênh lệch | Kết luận |
+| --- | --- | --- | --- | --- |
+| accounts_accountstatushistory | 0 | 0 | 0 | VERIFIED |
+| accounts_auditlog | 68 | 68 | 0 | VERIFIED |
+| accounts_emailotp | 0 | 0 | 0 | VERIFIED |
+| accounts_emailverificationtoken | 0 | 0 | 0 | VERIFIED |
+| accounts_otpverificationchallenge | 0 | 0 | 0 | VERIFIED |
+| accounts_user | 15 | 15 | 0 | VERIFIED |
+| accounts_user_groups | 0 | 0 | 0 | VERIFIED |
+| accounts_user_user_permissions | 0 | 0 | 0 | VERIFIED |
+| accounts_userprofile | 15 | 15 | 0 | VERIFIED |
+| accounts_usersession | 12 | 12 | 0 | VERIFIED |
+| aiassist_aiinteractionlog | 17 | 17 | 0 | VERIFIED |
+| aiassist_aipromptprofile | 8 | 8 | 0 | VERIFIED |
+| aiassist_clubknowledge | 55 | 55 | 0 | VERIFIED |
+| aiassist_musiclearningprofile | 0 | 0 | 0 | VERIFIED |
+| aiassist_musicpracticelog | 0 | 0 | 0 | VERIFIED |
+| auth_group | 0 | 0 | 0 | VERIFIED |
+| auth_group_permissions | 0 | 0 | 0 | VERIFIED |
+| auth_permission | 468 | 468 | 0 | VERIFIED |
+| django_admin_log | 0 | 0 | 0 | VERIFIED |
+| django_content_type | 117 | 117 | 0 | VERIFIED |
+| django_migrations | 71 | 82 | 11 | VERIFIED |
+| django_session | 4 | 4 | 0 | VERIFIED |
+| evaluations_evaluationcriterionscore | 14 | 14 | 0 | VERIFIED |
+| evaluations_evaluationcycle | 1 | 1 | 0 | VERIFIED |
+| evaluations_evaluationresponse | 1 | 1 | 0 | VERIFIED |
+| evaluations_memberevaluation | 2 | 2 | 0 | VERIFIED |
+| evaluations_memberrecognition | 2 | 2 | 0 | VERIFIED |
+| events_event | 6 | 6 | 0 | VERIFIED |
+| events_tickettype | 4 | 4 | 0 | VERIFIED |
+| feedback_feedback | 0 | 0 | 0 | VERIFIED |
+| feedback_feedbacksummary | 0 | 0 | 0 | VERIFIED |
+| finance_financialtransaction | 4 | 4 | 0 | VERIFIED |
+| finance_fundcategory | 8 | 8 | 0 | VERIFIED |
+| finance_membercontribution | 1 | 1 | 0 | VERIFIED |
+| music_analysis_error | 0 | 0 | 0 | VERIFIED |
+| music_analysis_result | 0 | 0 | 0 | VERIFIED |
+| music_chord | 0 | 0 | 0 | VERIFIED |
+| music_dataset | 0 | 0 | 0 | VERIFIED |
+| music_dataset_sample | 0 | 0 | 0 | VERIFIED |
+| music_dataset_subject | 0 | 0 | 0 | VERIFIED |
+| music_error_type | 0 | 0 | 0 | VERIFIED |
+| music_evaluation_run | 0 | 0 | 0 | VERIFIED |
+| music_exercise | 0 | 0 | 0 | VERIFIED |
+| music_finger_position | 0 | 0 | 0 | VERIFIED |
+| music_instrument | 0 | 0 | 0 | VERIFIED |
+| music_learning_profile | 0 | 0 | 0 | VERIFIED |
+| music_metric_definition | 0 | 0 | 0 | VERIFIED |
+| music_model_version | 0 | 0 | 0 | VERIFIED |
+| music_practice_session | 0 | 0 | 0 | VERIFIED |
+| music_voicing | 0 | 0 | 0 | VERIFIED |
+| notifications_notification | 79 | 79 | 0 | VERIFIED |
+| notifications_notificationpreference | 11 | 11 | 0 | VERIFIED |
+| notifications_pushsubscription | 0 | 0 | 0 | VERIFIED |
+| notifications_scheduledreminder | 14 | 14 | 0 | VERIFIED |
+| operations_appeal | 0 | 0 | 0 | VERIFIED |
+| operations_clubannouncement | 1 | 1 | 0 | VERIFIED |
+| operations_clubeventprofile | 3 | 3 | 0 | VERIFIED |
+| operations_clubtask | 3 | 3 | 0 | VERIFIED |
+| operations_clubtaskassignee | 4 | 4 | 0 | VERIFIED |
+| operations_disciplinecase | 1 | 1 | 0 | VERIFIED |
+| operations_eventattendance | 11 | 11 | 0 | VERIFIED |
+| operations_eventattendancehistory | 0 | 0 | 0 | VERIFIED |
+| operations_eventdepartmentrole | 7 | 7 | 0 | VERIFIED |
+| operations_taskextensionrequest | 0 | 0 | 0 | VERIFIED |
+| operations_taskreview | 1 | 1 | 0 | VERIFIED |
+| operations_tasksubmission | 1 | 1 | 0 | VERIFIED |
+| organization_appointment | 9 | 9 | 0 | VERIFIED |
+| organization_clubmembership | 11 | 11 | 0 | VERIFIED |
+| organization_department | 3 | 3 | 0 | VERIFIED |
+| organization_departmentmembership | 13 | 13 | 0 | VERIFIED |
+| organization_memberlifecycleevent | 38 | 38 | 0 | VERIFIED |
+| organization_membershipapplication | 1 | 1 | 0 | VERIFIED |
+| organization_permission | 47 | 47 | 0 | VERIFIED |
+| organization_permissiongrant | 5 | 5 | 0 | VERIFIED |
+| organization_permissiongrant_custom_permissions | 0 | 0 | 0 | VERIFIED |
+| organization_policyversion | 2 | 2 | 0 | VERIFIED |
+| organization_position | 6 | 6 | 0 | VERIFIED |
+| organization_positionpermission | 88 | 88 | 0 | VERIFIED |
+| organization_resourceaccessrule | 3 | 3 | 0 | VERIFIED |
+| organization_resourceaccessrule_allowed_positions | 0 | 0 | 0 | VERIFIED |
+| organization_resourceaccessrule_allowed_users | 1 | 1 | 0 | VERIFIED |
+| organization_skill | 16 | 16 | 0 | VERIFIED |
+| organization_skillcategory | 4 | 4 | 0 | VERIFIED |
+| organization_userskill | 3 | 3 | 0 | VERIFIED |
+| organizing_department | 0 | 0 | 0 | VERIFIED |
+| organizing_department_members | 0 | 0 | 0 | VERIFIED |
+| organizing_eventpostmortem | 0 | 0 | 0 | VERIFIED |
+| organizing_expense | 0 | 0 | 0 | VERIFIED |
+| organizing_task | 0 | 0 | 0 | VERIFIED |
+| pages_clubofficer | 0 | 0 | 0 | VERIFIED |
+| programs_confidentialdocument | 4 | 4 | 0 | VERIFIED |
+| programs_confidentialdocument_recommended_skills | 1 | 1 | 0 | VERIFIED |
+| programs_departmentproposal | 2 | 2 | 0 | VERIFIED |
+| programs_departmentshowcaseitem | 3 | 3 | 0 | VERIFIED |
+| programs_documentaccesslog | 5 | 5 | 0 | VERIFIED |
+| programs_documentaclentry | 1 | 1 | 0 | VERIFIED |
+| programs_documentcategory | 4 | 4 | 0 | VERIFIED |
+| programs_documentversion | 4 | 4 | 0 | VERIFIED |
+| programs_practiceparticipant | 3 | 3 | 0 | VERIFIED |
+| programs_practicesession | 1 | 1 | 0 | VERIFIED |
+| programs_proposalcomment | 0 | 0 | 0 | VERIFIED |
+| programs_proposalreview | 2 | 2 | 0 | VERIFIED |
+| programs_trainingcourse | 2 | 2 | 0 | VERIFIED |
+| programs_trainingenrollment | 2 | 2 | 0 | VERIFIED |
+| public_portal_contactsubmission | 0 | 0 | 0 | VERIFIED |
+| recruitment_application | 0 | 0 | 0 | VERIFIED |
+| recruitment_recruitmentround | 0 | 0 | 0 | VERIFIED |
+| recruitment_recruitmentround_departments | 0 | 0 | 0 | VERIFIED |
+| registrations_ticket | 4 | 4 | 0 | VERIFIED |
+| registrations_tickettransfer | 0 | 0 | 0 | VERIFIED |
+| registrations_waitlistentry | 0 | 0 | 0 | VERIFIED |
+| social_chatattachment | 0 | 0 | 0 | VERIFIED |
+| social_chatmessage | 3 | 3 | 0 | VERIFIED |
+| social_chatreaction | 0 | 0 | 0 | VERIFIED |
+| social_conversation | 5 | 5 | 0 | VERIFIED |
+| social_conversationmember | 26 | 26 | 0 | VERIFIED |
+| social_messageabusereport | 0 | 0 | 0 | VERIFIED |
+| social_musicplaylist | 2 | 2 | 0 | VERIFIED |
+| social_musicshare | 1 | 1 | 0 | VERIFIED |
+| social_playlistitem | 2 | 2 | 0 | VERIFIED |
+| social_socialcomment | 1 | 1 | 0 | VERIFIED |
+| social_socialcomment_mentioned_users | 1 | 1 | 0 | VERIFIED |
+| social_socialmoderationlog | 0 | 0 | 0 | VERIFIED |
+| social_socialpost | 4 | 4 | 0 | VERIFIED |
+| social_socialpostattachment | 0 | 0 | 0 | VERIFIED |
+| social_socialpostaudiencemember | 0 | 0 | 0 | VERIFIED |
+| social_socialreaction | 1 | 1 | 0 | VERIFIED |
+| social_socialreport | 0 | 0 | 0 | VERIFIED |
+
+[Trở về báo cáo tổng hợp](17_FINAL_RELEASE_REPORT.md)
