@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[2]
-RUNTIME = Path(os.environ["LOCALAPPDATA"]) / "KMG/production-windows"
+RUNTIME = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "KMG/production-windows"
 STATE = RUNTIME / "approved-release"
 REMOTE = "https://github.com/trandinhvu07022006-debug/clubevent"
 
@@ -22,6 +22,8 @@ def git(*args):
 
 
 def selection():
+    if os.name != "nt" or not os.environ.get("LOCALAPPDATA"):
+        raise RuntimeError("Windows release directory required")
     manifest = json.loads((STATE / "current.json").read_text(encoding="utf-8-sig"))
     sha = manifest["sha"]
     python = ROOT.parent / "clubevent/venv/Scripts/python.exe"
@@ -29,6 +31,7 @@ def selection():
             or Path(manifest["checkout"]).resolve(strict=True) != ROOT
             or Path(sys.executable).resolve() != python.resolve(strict=True)
             or git("remote", "get-url", "origin").removesuffix(".git") != REMOTE
+            or not manifest.get("branch") or git("branch", "--show-current") != manifest["branch"]
             or git("rev-parse", "HEAD") != sha or git("status", "--porcelain")):
         raise RuntimeError("Release identity mismatch")
     if not 1024 <= manifest["port"] <= 65535 or manifest["port"] in (19832, 19833, 19881):
@@ -107,6 +110,25 @@ def verify_static():
     return len(seen)
 
 
+def check_chat_schema(connection, applied):
+    """A MySQL DDL interruption must not trigger an automatic retry."""
+    with connection.cursor() as q:
+        q.execute("SELECT column_name, is_nullable FROM information_schema.columns "
+                  "WHERE table_schema=DATABASE() AND table_name='social_chatmessage' "
+                  "AND column_name IN ('client_nonce','edited_at')")
+        columns = dict(q.fetchall())
+        q.execute("SELECT column_name,non_unique FROM information_schema.statistics "
+                  "WHERE table_schema=DATABASE() AND table_name='social_chatmessage' "
+                  "AND index_name='chat_send_once' ORDER BY seq_in_index")
+        index = list(q.fetchall())
+    expected = [("sender_id", 0), ("conversation_id", 0), ("client_nonce", 0)]
+    if applied:
+        if columns != {"client_nonce": "YES", "edited_at": "YES"} or index != expected:
+            raise ValueError("Recorded chat migration does not match schema")
+    elif columns or index:
+        raise ValueError("Partial chat DDL detected. Stop and reconcile on an isolated clone.")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=("plan", "prepare", "migrate", "check", "web", "backup"))
@@ -131,6 +153,7 @@ def main():
         require_efs(dest)
         capture(dest, code=ROOT)
         return
+    check_chat_schema(connection, ("social", "0002_chat_delivery") in ex.loader.applied_migrations)
     if action == "migrate":
         approved = json.loads((STATE / "migration-approval.json").read_text(encoding="utf-8-sig"))
         if ((STATE / "maintenance").is_file() and approved["sha"] == m["sha"]
@@ -138,6 +161,7 @@ def main():
                 and approved["plan"] == [f"{step.app_label}/{step.name}" for step, back in pending if not back]
                 and not any(back for step, back in pending)):
             call_command("migrate", interactive=False)
+            check_chat_schema(connection, True)
             return
         raise ValueError("Migration approval does not match plan")
     if pending:
@@ -145,7 +169,7 @@ def main():
     if action == "prepare":
         call_command("collectstatic", interactive=False)
     count = verify_static()
-    info = dict(version="V7.3.3", commit=m["sha"], environment="PROD", database="MySQL",
+    info = dict(version="V7.3.3", branch=m["branch"], commit=m["sha"], environment="PROD", database="MySQL",
                 connection="verified", migrations="applied", redis="connected", ai=settings.AI_PROVIDER,
                 static=count, pid=os.getpid(), port=m["port"])
     if action != "web":

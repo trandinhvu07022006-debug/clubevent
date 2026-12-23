@@ -9,7 +9,8 @@ function Read-Selection($file) {
     $selection=Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
     $dir=(Resolve-Path -LiteralPath $selection.checkout).Path
     $repo=git -C $dir remote get-url origin
-    if ($selection.profile -ne 'PROD' -or $selection.sha -notmatch '^[0-9a-f]{40}$' -or
+    if (!$selection.branch -or (git -C $dir branch --show-current) -cne $selection.branch -or
+        $selection.profile -ne 'PROD' -or $selection.sha -notmatch '^[0-9a-f]{40}$' -or
         $repo -notin @('https://github.com/trandinhvu07022006-debug/clubevent.git','https://github.com/trandinhvu07022006-debug/clubevent') -or
         (git -C $dir rev-parse HEAD) -cne $selection.sha -or (git -C $dir status --porcelain) -or
         !(Test-Path "$dir\deployment\v733\release.py") -or $selection.port -lt 1024 -or
@@ -23,7 +24,7 @@ function Identity {
     $process=Get-CimInstance Win32_Process -Filter ("ProcessId="+$tcp.OwningProcess)
     $v=Invoke-RestMethod "$origin/__kmg_version__/" -TimeoutSec 3
     if ($process.Name -ne 'python.exe' -or $process.CommandLine -notmatch 'deployment\.v733\.release web' -or
-        $v.commit -cne $release.sha -or $v.environment -ne 'PROD' -or $v.pid -ne $tcp.OwningProcess){throw 'Listener identity mismatch'}
+        $v.branch -cne $release.branch -or $v.port -ne $release.port -or $v.commit -cne $release.sha -or $v.environment -ne 'PROD' -or $v.pid -ne $tcp.OwningProcess){throw 'Listener identity mismatch'}
     return $v
 }
 function Health {
