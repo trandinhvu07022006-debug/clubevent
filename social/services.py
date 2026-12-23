@@ -37,7 +37,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
 from django.core.validators import URLValidator
 from django.db import IntegrityError, transaction
-from django.db.models import Max, Q
+from django.db.models import Max, Prefetch, Q
 from django.utils import timezone
 from PIL import Image, UnidentifiedImageError
 
@@ -285,7 +285,7 @@ def _assert_not_advisor(actor: User, msg: str = "Cố vấn chỉ có quyền Xe
 # ---------------------------------------------------------------------------
 # 1. MẠNG XÃ HỘI NỘI BỘ (`WF19`, `PA-05`, `INV-04`)
 # ---------------------------------------------------------------------------
-def can_moderate_post(actor: User, post: SocialPost) -> bool:
+def can_moderate_post(actor: User, post: SocialPost, *, _preloaded=None) -> bool:
     """
     Phân quyền kiểm duyệt MXH theo đúng phạm vi (`WF19`):
     - Cố vấn (`INV-04`): False.
@@ -293,7 +293,7 @@ def can_moderate_post(actor: User, post: SocialPost) -> bool:
     - Bài `DEPARTMENT`: chỉ người có quyền `dept.post.moderate` tại ĐÚNG `post.department`.
     - Bài `CLUB`: chỉ người có quyền `club.social.moderate` (Chủ nhiệm, Admin Server, Phó CN mảng Sự kiện/Truyền thông).
     """
-    if not _is_active_club_actor(actor) or _is_pure_advisor(actor):
+    if not _is_active_club_actor(actor, _preloaded=_preloaded) or _is_pure_advisor(actor, _preloaded=_preloaded):
         return False
     if post.is_deleted:
         return False
@@ -303,14 +303,14 @@ def can_moderate_post(actor: User, post: SocialPost) -> bool:
         if post.department_id is None:
             return False
         return PermissionEngine.authorize(
-            actor, "dept.post.moderate", department=post.department
+            actor, "dept.post.moderate", department=post.department, _preloaded=_preloaded
         )
     if post.visibility == SocialPostVisibility.CLUB:
-        return PermissionEngine.authorize(actor, "club.social.moderate")
+        return PermissionEngine.authorize(actor, "club.social.moderate", _preloaded=_preloaded)
     return False
 
 
-def can_view_post(actor: User, post: SocialPost) -> bool:
+def can_view_post(actor: User, post: SocialPost, *, _preloaded=None) -> bool:
     """
     Kiểm tra quyền xem một bài viết MXH (`WF19`, `PA-05`):
     - Chỉ Thành viên chính thức `ACTIVE`, Ban Điều hành hoặc Cố vấn (`INV-04`) mới được truy cập.
@@ -321,7 +321,7 @@ def can_view_post(actor: User, post: SocialPost) -> bool:
     - Bài `CLUB`: toàn thể thành viên/cán bộ/cố vấn CLB đang hoạt động.
     - Nếu `moderation_status != PUBLISHED`: chỉ tác giả hoặc kiểm duyệt viên hợp lệ của phạm vi đó thấy được.
     """
-    if not _is_active_club_actor(actor):
+    if not _is_active_club_actor(actor, _preloaded=_preloaded):
         return False
     if post.is_deleted:
         return False
@@ -341,9 +341,9 @@ def can_view_post(actor: User, post: SocialPost) -> bool:
             scope_ok = False
         elif post.author_id == actor.id:
             scope_ok = True
-        elif post.department_id in PermissionEngine.get_active_department_ids(actor):
+        elif post.department_id in (_preloaded["active_dept_ids"] if _preloaded is not None else PermissionEngine.get_active_department_ids(actor)):
             scope_ok = True
-        elif can_moderate_post(actor, post):
+        elif can_moderate_post(actor, post, _preloaded=_preloaded):
             scope_ok = True
     elif post.visibility == SocialPostVisibility.CLUB:
         scope_ok = True
@@ -352,11 +352,11 @@ def can_view_post(actor: User, post: SocialPost) -> bool:
         return False
 
     if post.moderation_status != SocialModerationStatus.PUBLISHED:
-        return post.author_id == actor.id or can_moderate_post(actor, post)
+        return post.author_id == actor.id or can_moderate_post(actor, post, _preloaded=_preloaded)
     return True
 
 
-def serialize_post_for_viewer(actor: User, post: SocialPost) -> dict:
+def serialize_post_for_viewer(actor: User, post: SocialPost, *, _preloaded=None) -> dict:
     """
     Chuẩn hoá dữ liệu bài đăng cho UI / REST API, thực thi nghiêm ngặt `PA-05`:
     Khi bài viết có `shared_post`, đánh giá `can_view_post(actor, post.shared_post)` độc lập.
@@ -370,11 +370,12 @@ def serialize_post_for_viewer(actor: User, post: SocialPost) -> dict:
         if rx.user_id == actor.id:
             my_reaction = rx.reaction_type
 
-    comments = list(
-        post.comments.filter(is_deleted=False)
-        .select_related("author")
-        .prefetch_related("mentioned_users", "reactions")
-    )
+    comments = getattr(post, "visible_comments", None)
+    if comments is None:
+        comments = list(
+            post.comments.filter(is_deleted=False).select_related("author")
+            .prefetch_related("mentioned_users", "reactions")
+        )
     comment_map: dict[int, dict] = {}
     root_comments: list[dict] = []
     for c in comments:
@@ -423,7 +424,7 @@ def serialize_post_for_viewer(actor: User, post: SocialPost) -> dict:
     shared_post_placeholder = ""
     if post.shared_post_id is not None:
         orig = post.shared_post
-        if orig is not None and can_view_post(actor, orig):
+        if orig is not None and can_view_post(actor, orig, _preloaded=_preloaded):
             shared_post_data = {
                 "id": orig.id,
                 "author_id": orig.author_id,
@@ -448,8 +449,8 @@ def serialize_post_for_viewer(actor: User, post: SocialPost) -> dict:
             shared_post_restricted = True
             shared_post_placeholder = "Nội dung gốc thuộc phạm vi giới hạn hoặc không còn tồn tại."
 
-    is_adv = _is_pure_advisor(actor)
-    can_mod = can_moderate_post(actor, post)
+    is_adv = _is_pure_advisor(actor, _preloaded=_preloaded)
+    can_mod = can_moderate_post(actor, post, _preloaded=_preloaded)
     return {
         "post": post,
         "id": post.id,
@@ -500,9 +501,12 @@ def list_visible_posts(
     scope: str = "ALL",
     department: Department | None = None,
     limit: int = 50,
+    _preloaded=None,
 ) -> list[dict]:
     """Two-phase feed: truy vấn ứng viên thô rồi lọc tuyệt đối qua `can_view_post` tại Backend."""
-    if not _is_active_club_actor(actor):
+    if _preloaded is None:
+        _preloaded = PermissionEngine.preload_actor_permissions(actor)
+    if not _is_active_club_actor(actor, _preloaded=_preloaded):
         raise PermissionDenied("Bạn không có quyền truy cập Mạng xã hội nội bộ CLB.")
 
     qs = (
@@ -511,9 +515,12 @@ def list_visible_posts(
         .prefetch_related(
             "attachments",
             "reactions",
-            "comments__author",
-            "comments__mentioned_users",
-            "comments__reactions",
+            Prefetch(
+                "comments",
+                queryset=SocialComment.objects.filter(is_deleted=False).select_related("author")
+                .prefetch_related("mentioned_users", "reactions"),
+                to_attr="visible_comments",
+            ),
             "audience_members",
             "shared_post__attachments",
         )
@@ -527,13 +534,13 @@ def list_visible_posts(
     elif scope == "DEPARTMENT" and department is not None:
         qs = qs.filter(visibility=SocialPostVisibility.DEPARTMENT, department=department)
     elif scope == "MY_DEPTS":
-        my_ids = PermissionEngine.get_active_department_ids(actor)
+        my_ids = _preloaded["active_dept_ids"]
         qs = qs.filter(visibility=SocialPostVisibility.DEPARTMENT, department_id__in=my_ids)
 
     visible: list[dict] = []
     for p in qs.order_by("-created_at", "-id")[:200]:
-        if can_view_post(actor, p):
-            visible.append(serialize_post_for_viewer(actor, p))
+        if can_view_post(actor, p, _preloaded=_preloaded):
+            visible.append(serialize_post_for_viewer(actor, p, _preloaded=_preloaded))
             if len(visible) >= limit:
                 break
     return visible

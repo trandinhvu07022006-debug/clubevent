@@ -238,7 +238,7 @@ def workspace_home(request):
     from social.models import ConversationMember, MusicPlaylist, MusicShare
     from social.services import list_visible_posts
 
-    recent_social_posts = list_visible_posts(actor, scope="ALL", limit=3)
+    recent_social_posts = list_visible_posts(actor, scope="ALL", limit=3, _preloaded=permission_inputs)
     active_chat_count = ConversationMember.objects.filter(
         user=actor, left_at__isnull=True
     ).count()

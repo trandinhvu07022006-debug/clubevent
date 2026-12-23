@@ -162,8 +162,14 @@
        class="segmented-item {% if not current_when %}active{% endif %}">{% nhip_icon "clock" "sm" "me-1" %} Mọi lúc</a>
     <a href="?when=upcoming{% if current_status %}&status={{ current_status }}{% endif %}{% if keyword %}&q={{ keyword|urlencode }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}"
        class="segmented-item {% if current_when == 'upcoming' %}active{% endif %}">{% nhip_icon "calendar" "sm" "me-1" %} Sắp tới</a>
+    <a href="?when=ongoing{% if current_status %}&status={{ current_status }}{% endif %}{% if keyword %}&q={{ keyword|urlencode }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}"
+       class="segmented-item {% if current_when == 'ongoing' %}active{% endif %}">{% nhip_icon "clock" "sm" "me-1" %} Đang diễn ra</a>
     <a href="?when=past{% if current_status %}&status={{ current_status }}{% endif %}{% if keyword %}&q={{ keyword|urlencode }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}"
        class="segmented-item {% if current_when == 'past' %}active{% endif %}">{% nhip_icon "history" "sm" "me-1" %} Đã qua</a>
+    {% if user.is_authenticated %}
+    <a href="?when=attended{% if current_status %}&status={{ current_status }}{% endif %}{% if keyword %}&q={{ keyword|urlencode }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}"
+       class="segmented-item {% if current_when == 'attended' %}active{% endif %}">{% nhip_icon "history" "sm" "me-1" %} Đã tham gia</a>
+    {% endif %}
   </nav>
 </div>
 

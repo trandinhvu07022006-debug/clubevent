@@ -59,3 +59,74 @@ class TicketFlowTests(BookingTestBase):
         self.assertEqual(ticket.status, TicketStatus.CANCELLED)
         self.assertEqual(self.free.sold, 0)
         self.assertFalse(Ticket.objects.filter(user=self.staff, ticket_type=self.free).exists())
+
+
+    def test_operator_payment_csv_and_scan_progress(self):
+        import csv
+        from accounts.models import Role
+
+        ticket = self.book_one(self.paid)
+        self.staff.role = Role.LEAD
+        self.staff.save(update_fields=["role"])
+        payment = reverse("registrations:payment_list")
+        progress = reverse("registrations:checkin_progress", args=[self.event.pk])
+        export = reverse("registrations:participants_csv", args=[self.event.pk])
+        for url in (payment, progress, export):
+            self.assertIn(self.client.get(url).status_code, (302, 403))
+        self.client.force_login(self.staff)
+        page = self.client.get(payment, {"q": ticket.booking_ref})
+        self.assertEqual(page.context["ticket_count"], 1)
+        self.assertEqual(page.context["total_amount"], ticket.price)
+        counts = self.client.get(progress).json()
+        self.assertEqual((counts["total"], counts["done"]), (1, 0))
+        result = self.client.get(export)
+        rows = list(csv.reader(result.content.decode("utf-8-sig").splitlines()))
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[1][:2], [ticket.code, ticket.booking_ref])
+        ticket.refresh_from_db()
+        self.assertEqual(ticket.status, TicketStatus.PENDING)
+
+    def test_print_and_transfer_change_ownership(self):
+        ticket = self.book_one(self.free)
+        original = ticket.code
+        page = reverse("registrations:print", args=[ticket.pk])
+        transfer = reverse("registrations:transfer", args=[ticket.pk])
+        self.assertContains(self.client.get(page), original)
+        self.assertTrue(self.client.get(page).context["qr"])
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(page).status_code, 404)
+        self.client.force_login(self.member)
+        self.assertEqual(self.client.post(transfer, {"recipient": self.staff.username}).status_code, 302)
+        ticket.refresh_from_db()
+        self.assertEqual(ticket.user_id, self.staff.pk)
+        self.assertNotEqual(ticket.code, original)
+        self.assertEqual(self.client.get(page).status_code, 404)
+        self.free.refresh_from_db()
+        self.assertEqual(self.free.sold, 1)
+
+    def test_event_time_filters_and_attended_owner(self):
+        from django.utils import timezone
+        from events.models import EventVisibility
+
+        ticket = self.book_one(self.free)
+        now = timezone.now()
+        self.event.starts_at = now - timezone.timedelta(minutes=15)
+        self.event.save(update_fields=["starts_at"])
+        listing = reverse("events:list")
+        def included(period):
+            return self.event in list(self.client.get(listing, {"when": period}).context["events"])
+        self.assertTrue(included("ongoing"))
+        self.assertFalse(included("past"))
+        self.assertFalse(included("attended"))
+        ticket.status = TicketStatus.CHECKED_IN
+        ticket.save(update_fields=["status"])
+        self.assertTrue(included("attended"))
+        self.client.force_login(self.staff)
+        self.assertFalse(included("attended"))
+        self.event.ends_at = now - timezone.timedelta(minutes=1)
+        self.event.save(update_fields=["ends_at"])
+        self.assertTrue(included("past"))
+        self.event.visibility = EventVisibility.INTERNAL
+        self.event.save(update_fields=["visibility"])
+        self.client.logout()
+        self.assertFalse(included("past"))
