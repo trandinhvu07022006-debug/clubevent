@@ -297,7 +297,7 @@ def detect_intent(question):
     # A completed transfer is a personal status query, never a second payment instruction.
     if (re.search(r"\b(?:chuyen khoan|chuyen tien|thanh toan)\b", text)
             and re.search(r"\b(?:da|roi|pending|chua nhan|chua xac nhan)\b", text)):
-        return next(item for item in INTENTS if item["code"] == "my_tickets")
+        return {"code": "how_to_register", "login_required": True, "payment_status": True}
 
     if ("tong duyet" in text and re.search(r"\b(?:can|nen|cach|lam sao)\b", text)
             and not re.search(r"\b(?:lich|khi nao|may gio|cua toi|o dau)\b", text)):
@@ -481,6 +481,8 @@ def answer(question, user=None, allow_ai=True, history=None):
         return clarification
 
     intent = detect_intent(question)
+    if intent and intent.get("payment_status") and user and user.is_authenticated:
+        intent = next(item for item in INTENTS if item["code"] == "my_tickets")
 
     guide = _approved_guide(question, intent, user, history)
     if guide:
@@ -549,6 +551,8 @@ def stream_answer(question, user=None, allow_ai=True, history=None):
         return
 
     intent = detect_intent(question)
+    if intent and intent.get("payment_status") and user and user.is_authenticated:
+        intent = next(item for item in INTENTS if item["code"] == "my_tickets")
 
     guide = _approved_guide(question, intent, user, history)
     if guide:
