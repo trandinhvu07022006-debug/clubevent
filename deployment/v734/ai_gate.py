@@ -7,6 +7,9 @@ import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from .evaluator_overlay import observed_route
 
 FIELDS = (
     "case_id", "variant_id", "persona", "expected_route", "actual_route",
@@ -34,10 +37,12 @@ def run(output):
     dataset = evaluator.DATASET_DIR
     fixtures = Path(__file__).parent / "fixtures"
     bank = dataset / "kmg_ai_scenario_bank.jsonl"
-    canonical = sha256(bank.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-    expected_digest = "f054a0171fb5d5cb2099b1a671bde3548deffe005733da97387bb2ddfaf1f560"
-    if canonical != expected_digest:
-        raise ValueError("Scenario bank changed")
+    inputs = json.loads((fixtures / "input_checksums.json").read_text(encoding="utf-8"))
+    for name, digest in inputs.items():
+        source = (dataset if "/" not in name else fixtures) / Path(name).name
+        if sha256(source.read_bytes().replace(b"\r\n", b"\n")).hexdigest() != digest:
+            raise ValueError(f"Evaluation input changed: {name}")
+    canonical = inputs[bank.name]
     expected = {(r["case_id"], f"v{i}" if i else "") for r in read_jsonl(bank)
                 for i in range(1 + len(r.get("variant_questions", [])))}
     if len(expected) != 411:
@@ -51,9 +56,10 @@ def run(output):
         scratch = Path(tmp)
         reviewed = scratch / "kmg_ai_knowledge_candidates.jsonl"
         reviewed.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in candidates), encoding="utf-8")
-        call_command("evaluate_kmg_ai", dataset=bank, candidates=reviewed, include_variants=True,
-                     migrate=True, labels=fixtures / "labels.json", rehearsal_ids=fixtures / "rehearsal_ids.txt",
-                     output=scratch / "raw.jsonl", summary=scratch / "summary.json")
+        with patch.object(evaluator, "DATASET_DIR", scratch):
+            call_command("evaluate_kmg_ai", dataset=bank, include_variants=True,
+                         migrate=True, labels=fixtures / "labels.json", rehearsal_ids=fixtures / "rehearsal_ids.txt",
+                         output=scratch / "raw.jsonl", summary=scratch / "summary.json")
         rows = read_jsonl(scratch / "raw.jsonl")
         summary = json.loads((scratch / "summary.json").read_text(encoding="utf-8"))
     if len(rows) != 411 or {(r["case_id"], r["variant_id"]) for r in rows} != expected:
@@ -85,6 +91,14 @@ def run(output):
         writer = csv.DictWriter(file, fieldnames=FIELDS, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
+    with (output / "overlay.csv").open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["case_id", "variant_id", "original", "observed_v734", "expected", "reason"])
+        for row in rows:
+            route = observed_route(row)
+            reason = "observed intent" if route != row["actual_route"] else "original classification"
+            writer.writerow([row["case_id"], row["variant_id"], row["actual_route"], route,
+                             row["expected_route"], reason])
     (output / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     return (metrics["correct"] >= 370 and metrics["permissions_asserted"] >= 21
             and not regressions and not metrics["permissions_failed"] and metrics["top3"] >= 26

@@ -211,7 +211,6 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--dataset", type=Path, default=DATASET_DIR / "kmg_ai_scenario_bank.jsonl")
-        parser.add_argument("--candidates", type=Path, default=DATASET_DIR / "kmg_ai_knowledge_candidates.jsonl")
         parser.add_argument("--output", type=Path, required=True)
         parser.add_argument("--summary", type=Path, required=True)
         parser.add_argument("--include-variants", action="store_true")
@@ -232,7 +231,7 @@ class Command(BaseCommand):
         probes = {}
         with transaction.atomic():
             call_command("seed_ai_knowledge", stdout=StringIO(), verbosity=0)
-            data_file = options["candidates"]
+            data_file = DATASET_DIR / "kmg_ai_knowledge_candidates.jsonl"
             dry = import_knowledge_jsonl(data_file, dry_run=True)
             if dry["errors"] or dry["valid_rows"] != 46:
                 raise CommandError("Dry-run Dataset V2 lỗi.")
