@@ -1,6 +1,6 @@
 {
   "name": "kmg-presentation-v7351",
-  "main": "src/index.ts",
+  "main": "src/presentation.ts",
   "compatibility_date": "2026-12-22",
   "workers_dev": true,
   "preview_urls": false,

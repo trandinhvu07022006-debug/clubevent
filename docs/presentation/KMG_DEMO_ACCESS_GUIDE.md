@@ -1,0 +1,5 @@
+# KMG DEMO · ACCESS GUIDE
+
+Chỉ dùng tài khoản Workers Free và Zero Trust Free. Worker dự kiến kmg-presentation-v7351; Tunnel/VPC riêng chỉ tới 127.0.0.1:19851. Bắt đầu MAINTENANCE=1, preview_urls=false, không custom DNS và không routes thay thế. Access app self-hosted phải phủ mọi path tại hostname workers.dev dành riêng. Một policy Allow theo email chủ tài khoản đã xác minh; không Everyone, Bypass, wildcard hoặc service token. Hostname/phiên bản preview khác bị Worker chặn.
+
+Sau khi tạo Access, đưa team domain, application AUD và email mời vào cấu hình riêng (email dùng Worker secret INVITED_EMAIL). Worker kiểm chữ ký, issuer, audience, hạn JWT, chủ thể và email trước khi gọi VPC. Không chuyển cookie Access tới Django. Trước khi mở cần xác minh anonymous bị chặn từ mạng ngoài, đăng nhập thực tế của chủ sở hữu và truy vết request ID. Chỉ ghi phiếu access-verified.json sau phép thử thực tế cho đúng release. Không tạo phiếu giả để mở launcher. Nếu scope API thiếu, dùng dashboard chính thức, không gửi token/OTP cho Codex.

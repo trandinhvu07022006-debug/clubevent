@@ -1,4 +1,5 @@
 """Live browser smoke. Never prints account passwords, cookies, or response bodies."""
+import time
 import json
 import os
 from pathlib import Path
@@ -10,6 +11,9 @@ from deployment.presentation.present import HOME, ROLES, get
 BASE="https://localhost:18451"
 def main():
     out=[]
+    timings=[]
+    baseline=json.loads((Path(__file__).resolve().parents[2]/"docs/presentation/QA.json").read_text("utf8"))["browser_checks"]
+    expected={(r[0],r[2]):(r[3],r[4]) for r in baseline}
     users=get("accounts.json")
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=str(Path(os.environ["ProgramFiles"])/"Google/Chrome/Application/chrome.exe"),
@@ -28,11 +32,16 @@ def main():
             assert role in page.locator("body").inner_text()
             cookies=context.cookies()
             assert any(c["name"]=="kmgpresent_session" and c["secure"] and c["httpOnly"] for c in cookies)
-            for path in ["/tong-quan/","/workspace/","/sukien/","/ve/cua-toi/","/workspace/dao-tao/","/workspace/tin-nhan/","/tuyen-thanh-vien/","/workspace/tai-chinh/","/workspace/quan-tri/","/workspace/giam-sat/","/demo/knowledge/?q=KMG"]:
+            if role in ("chunhiem","thanhvien_daban"):
+                page.screenshot(path=str(HOME/("menu-"+role+".png")))
+            for path in ["/tong-quan/","/workspace/","/sukien/","/ve/cua-toi/","/workspace/dao-tao/","/workspace/tin-nhan/","/tuyen-thanh-vien/","/workspace/tai-chinh/","/workspace/quan-tri/","/workspace/giam-sat/","/demo/knowledge/?q=KMG","/workspace/cong-viec/","/thongbao/","/taikhoan/trang-thai/"]:
+                started=time.perf_counter()
                 resp=page.goto(BASE+path,wait_until="domcontentloaded")
                 status=resp.status
                 assert status in (200,403),(role,path,status)
                 final=urlsplit(page.url).path
+                timings.append([role,path,round((time.perf_counter()-started)*1000,2)])
+                if (role,path) in expected:assert (status,final)==expected[role,path],(role,path,status,final)
                 if path=="/workspace/quan-tri/":
                     if role=="chunhiem":assert status==200 and final==path
                     if role=="thanhvien_daban":assert status==403 or final!=path
@@ -44,8 +53,16 @@ def main():
                 out.append([role,"mobile viewport" if mobile else "desktop",path,status,final,overflow])
             assert page.evaluate("async () => (await fetch('/workspace/', {method: 'POST'})).status")==405
             assert page.evaluate("async () => (await fetch('/ve/thanhtoan/webhook/sepay/', {method: 'POST'})).status")==403
+            csrf=next(c["value"] for c in context.cookies() if c["name"]=="kmgpresent_csrf")
+            logout=page.evaluate("""async (token) => {
+
+              const resp=await fetch('/taikhoan/dangxuat/',{method:'POST',headers:{'X-CSRFToken':token},body:new URLSearchParams()});
+              return resp.status;
+            }""",csrf)
+            assert logout<500 and not any(c["name"]=="kmgpresent_session" and c["value"] for c in context.cookies())
             context.close()
         browser.close()
+    (HOME/"timings736.json").write_text(json.dumps(timings),encoding="utf8")
     (HOME/"browser-evidence.json").write_text(json.dumps(out,ensure_ascii=False),encoding="utf8")
     print("Browser checks:",len(out),"roles:",len(users))
 if __name__=="__main__":main()

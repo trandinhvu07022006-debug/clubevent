@@ -4,6 +4,7 @@ from django.shortcuts import redirect
 from django.utils.html import format_html, format_html_join
 
 PAGES = {
+    "/workspace/cong-viec/":"Công việc", "/thongbao/":"Thông báo", "/taikhoan/trang-thai/":"Trạng thái thành viên",
     "/tong-quan/":"Tổng quan", "/workspace/":"Workspace", "/sukien/":"Sự kiện",
     "/ve/cua-toi/":"Vé của tôi", "/workspace/tai-chinh/":"Tài chính",
     "/workspace/tin-nhan/":"Tin nhắn", "/workspace/dao-tao/":"Đào tạo",

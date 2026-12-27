@@ -9,7 +9,8 @@ const VPC_SERVICE={async fetch(req) {
   return fetch('http://127.0.0.1:19851'+url.pathname+url.search,
     {method:req.method,headers,redirect:'manual'});
 }};
-for(const [path,expected] of [['/demo/',200],['/demo/status/',200],['/admin/',403],['/ve/thanhtoan/webhook/sepay/',403],['/__kmg_version__/',404]]){
+const offline=process.argv.includes('--offline');
+for(const [path,expected] of offline ? [['/demo/',503]] : [['/demo/',200],['/demo/status/',200],['/admin/',403],['/ve/thanhtoan/webhook/sepay/',403],['/__kmg_version__/',404]]){
   const res=await worker.fetch(new Request('https://'+PUBLIC_HOST+path),{PUBLIC_HOST,VPC_SERVICE});
   assert.equal(res.status,expected,path);
   assert.ok(res.headers.get('X-Request-ID'));

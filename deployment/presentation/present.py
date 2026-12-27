@@ -225,7 +225,21 @@ def web():
     configure(schema)
     from django.core.wsgi import get_wsgi_application
     from waitress import serve
-    serve(get_wsgi_application(),host="127.0.0.1",port=19851,url_scheme="https",threads=6,
+    application = get_wsgi_application()
+    sha = subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+    put("origin-identity.json", {"sha":sha,"pid":os.getpid(),"schema":schema})
+    from logging.handlers import RotatingFileHandler
+    import logging
+    audit = logging.getLogger("kmg.presentation.trace")
+    audit.setLevel(logging.INFO)
+    audit.propagate = False
+    audit.addHandler(RotatingFileHandler(HOME/"trace.log",maxBytes=262144,backupCount=2))
+    def traced(environ,start_response):
+        trace = environ.get("HTTP_X_REQUEST_ID","")
+        if re.fullmatch(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}",trace):
+            audit.info("%s %s",sha,trace)
+        return application(environ,start_response)
+    serve(traced,host="127.0.0.1",port=19851,url_scheme="https",threads=6,
           max_request_body_size=32768)
 
 def start():
