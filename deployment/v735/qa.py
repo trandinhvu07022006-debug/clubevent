@@ -2,6 +2,11 @@
 import argparse
 import hashlib
 import json
+import logging
+from logging.handlers import RotatingFileHandler
+from datetime import datetime, timezone
+from time import monotonic
+from uuid import UUID, uuid4
 import os
 from pathlib import Path
 import sys
@@ -61,6 +66,33 @@ def collect_assets():
     if "js/kmg-chat.js" not in assets:
         raise ValueError("Missing chat bundle")
     return assets
+
+
+def request_id(value):
+    try:
+        return str(UUID(value)) if value else str(uuid4())
+    except (ValueError, AttributeError):
+        return str(uuid4())
+
+
+def access_log(web, sha, logger):
+    """Record response headers only. Paths, bodies, exceptions and actor data stay out."""
+    def handle(environ, start_response):
+        identifier = request_id(environ.get("HTTP_X_REQUEST_ID"))
+        started = monotonic()
+
+        def report(status, headers, exc_info=None):
+            code = int(status[:3])
+            event = dict(time=datetime.now(timezone.utc).isoformat(), component="waitress",
+                         environment="QA", sha=sha, request_id=identifier, status=code,
+                         event="response_headers", elapsed_ms=round((monotonic() - started) * 1000, 2))
+            logger.log(logging.ERROR if code >= 500 else logging.INFO, json.dumps(event))
+            clean = [(k, v) for k, v in headers if k.lower() != "x-request-id"]
+            return start_response(status, [*clean, ("X-Request-ID", identifier)], exc_info)
+
+        return web(environ, report)
+
+    return handle
 
 
 def application(web, manifest):
@@ -145,7 +177,12 @@ def main():
     from waitress import serve
     from werkzeug.middleware.shared_data import SharedDataMiddleware
     web = SharedDataMiddleware(get_wsgi_application(), {"/media": str(settings.MEDIA_ROOT)}, cache=False)
-    serve(application(web, recorded), host="127.0.0.1", port=PORT, threads=6,
+    logger = logging.getLogger("kmg.qa.access")
+    logger.propagate = False
+    logger.setLevel(logging.INFO)
+    logger.addHandler(RotatingFileHandler(directory / "access.log", encoding="utf-8",
+                                          maxBytes=2 * 1024 * 1024, backupCount=4))
+    serve(access_log(application(web, recorded), args.sha, logger), host="127.0.0.1", port=PORT, threads=6,
           connection_limit=100, channel_timeout=90, max_request_body_size=25 * 1024 * 1024,
           expose_tracebacks=False, ident="KMG-QA")
 

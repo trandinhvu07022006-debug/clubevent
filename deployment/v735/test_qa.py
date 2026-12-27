@@ -2,7 +2,7 @@ import json
 from unittest import TestCase
 from unittest.mock import Mock
 
-from .qa import application
+from .qa import access_log, application
 
 
 class HealthBoundaryTests(TestCase):
@@ -44,3 +44,14 @@ class HealthBoundaryTests(TestCase):
         self.request("/", HTTP_HOST="other.invalid")
         self.assertEqual(self.response.call_args.args[0], "400 Bad Request")
         self.web.assert_not_called()
+
+    def test_correlation_id_never_records_input(self):
+        logger = Mock()
+        self.handle = access_log(self.handle, "a" * 40, logger)
+        self.request("/health/live/", HTTP_X_REQUEST_ID="caller", QUERY_STRING="not-logged",
+                     HTTP_COOKIE="private")
+        record = json.loads(logger.log.call_args.args[1])
+        self.assertEqual(record["status"], 200)
+        self.assertEqual(dict(self.response.call_args.args[1])["X-Request-ID"], record["request_id"])
+        for value in ("caller", "private", "not-logged"):
+            self.assertNotIn(value, str(record))

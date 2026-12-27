@@ -171,3 +171,29 @@ test("application bad gateway is distinguishable from an interrupted transport",
   assert.equal(response.status, 502);
   assert.equal(await response.text(), "upstream");
 });
+
+test("a new opaque request ID correlates the response even on interruption", async () => {
+  const ids = new Set();
+  for (const down of [false, true]) {
+    let id;
+    const response = await run(req("/", {headers: {"X-Request-ID": "caller"}}), request => {
+      id = request.headers.get("X-Request-ID");
+      if (down) throw new Error("offline");
+      return new Response("ok");
+    });
+    assert.match(id, /^[a-f0-9-]{36}$/);
+    assert.equal(response.headers.get("X-Request-ID"), id);
+    ids.add(id);
+  }
+  assert.equal(ids.size, 2);
+});
+
+test("streaming responses remain readable after headers", async () => {
+  const {readable, writable} = new TransformStream();
+  const response = await run(req("/stream/"), () => new Response(readable));
+  const writer = writable.getWriter();
+  const text = response.text();
+  await writer.write(new TextEncoder().encode("KMG âm nhạc"));
+  await writer.close();
+  assert.equal(await text, "KMG âm nhạc");
+});
