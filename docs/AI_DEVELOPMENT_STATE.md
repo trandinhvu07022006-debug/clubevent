@@ -77,7 +77,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
-| — | Codex | demo/v7.3.5.1-presentation | Đã bàn giao mã bootstrap V7.3.6.1 | 2026-12-28 |
+| — | Codex | demo/v7.3.5.1-presentation | Đã bàn giao bootstrap và sửa giao diện chỉ đọc | 2026-12-28 |
 | — | Codex | demo/v7.3.5.1-presentation | V7.3.6 local, khóa đã giải phóng | 2026-12-28 |
 | — | Codex | demo/v7.3.5.1-presentation | Bàn giao demo local, giải phóng khóa | 2026-12-28 |
 | — | Codex | fix/kmg-v7.3.5-production-readiness | Đã bàn giao QA local và giải phóng khóa V7.3.5 | 2026-12-28 |

@@ -18,3 +18,6 @@ SESSION_COOKIE_NAME = "kmgpresent_session"
 CSRF_COOKIE_NAME = "kmgpresent_csrf"
 CACHES["default"]["KEY_PREFIX"] = os.environ["DB_NAME"]  # noqa: F405
 MIDDLEWARE.insert(1,"deployment.presentation.views.scope")  # noqa: F405
+
+# The presentation inbox is read-only. Its header link opens the normal inbox page.
+TEMPLATES[0]["DIRS"] = [Path(__file__).parent / "templates", *TEMPLATES[0]["DIRS"]]  # noqa: F405
