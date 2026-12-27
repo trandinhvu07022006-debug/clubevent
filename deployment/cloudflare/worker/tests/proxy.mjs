@@ -128,3 +128,46 @@ test("release diagnostics stay on the laptop", async () => {
   assert.equal(response.status, 404);
   assert.equal(response.headers.get("cache-control"), "no-store");
 });
+
+test("deadline interrupts a stalled origin exactly once and a new GET recovers", async () => {
+  for (const method of ["GET", "POST"]) {
+    let attempts = 0;
+    const result = await worker.fetch(req("/api/v1/status", {method}), {
+      PUBLIC_HOST: host, ORIGIN_TIMEOUT_MS: "100",
+      VPC_SERVICE: {fetch() { attempts++; return new Promise(() => {}); }},
+    });
+    assert.equal(attempts, 1);
+    assert.equal(result.status, 503);
+    assert.equal(result.headers.get("Retry-After"), "30");
+    assert.equal((await result.json()).error, method === "GET" ? "origin_unavailable" : "outcome_unknown");
+  }
+  assert.equal((await run(req("/"), () => new Response("ready"))).status, 200);
+});
+
+test("version metadata stays local and invalid paths fail closed", async () => {
+  for (const path of ["/health/version/", "/__kmg_version__", "/health/%76ersion/"]) {
+    const response = await run(req(path), () => assert.fail());
+    assert.equal(response.status, 404);
+  }
+  assert.equal((await run(req("/%zz"), () => assert.fail())).status, 400);
+});
+
+test("static, media and Unicode paths retain response metadata and session context", async () => {
+  for (const path of ["/static/app.css", "/media/thumb.png", "/sukien/?q=âm+nhạc"]) {
+    const request = req(path, {headers: {"X-CSRFToken": "synthetic", "User-Agent": "Mobile"}});
+    const result = await run(request, incoming => {
+      assert.equal(incoming.headers.get("X-CSRFToken"), "synthetic");
+      assert.equal(incoming.headers.get("User-Agent"), "Mobile");
+      assert.equal(new URL(incoming.url).search, new URL(request.url).search);
+      return new Response("data", {headers: {"Content-Type": "application/octet-stream"}});
+    });
+    assert.equal(result.headers.get("Cache-Control"), "private, no-store");
+    assert.equal(await result.text(), "data");
+  }
+});
+
+test("application bad gateway is distinguishable from an interrupted transport", async () => {
+  const response = await run(req("/"), () => new Response("upstream", {status: 502}));
+  assert.equal(response.status, 502);
+  assert.equal(await response.text(), "upstream");
+});

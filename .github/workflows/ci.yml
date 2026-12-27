@@ -2,7 +2,7 @@ name: Clubevent CI
 
 on:
   push:
-    branches: [main, "feature/**", "fix/kmg-ai-mysql-data-recovery", "fix/kmg-security-hardening", "fix/kmg-v7.3.1-stability", "fix/kmg-v7.3.2-mysql-production-integration", "fix/kmg-v7.3.3-final-production", "fix/kmg-v7.3.4-full-remediation"]
+    branches: [main, "feature/**", "fix/kmg-ai-mysql-data-recovery", "fix/kmg-security-hardening", "fix/kmg-v7.3.1-stability", "fix/kmg-v7.3.2-mysql-production-integration", "fix/kmg-v7.3.3-final-production", "fix/kmg-v7.3.4-full-remediation", "fix/kmg-v7.3.5-production-readiness"]
   pull_request:
     branches: [main]
 

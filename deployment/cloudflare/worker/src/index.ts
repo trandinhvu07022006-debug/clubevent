@@ -4,6 +4,7 @@ interface Environment {
   PUBLIC_HOST: string;
   VPC_SERVICE: { fetch(request: Request): Promise<Response> };
   MAINTENANCE?: string;
+  ORIGIN_TIMEOUT_MS?: string;
 }
 
 export default {
@@ -12,7 +13,13 @@ export default {
     if (url.protocol !== "https:" || url.host !== env.PUBLIC_HOST) {
       return new Response(null, {status: 421});
     }
-    if (url.pathname === "/__kmg_version__/") {
+    let path: string;
+    try {
+      path = decodeURIComponent(url.pathname).replace(/\/{2,}/g, "/");
+    } catch {
+      return new Response(null, {status: 400, headers: {"Cache-Control": "no-store"}});
+    }
+    if (/^\/(?:__kmg_version__|health\/version)\/?$/.test(path)) {
       return new Response(null, {status: 404, headers: {"Cache-Control": "no-store"}});
     }
     if (env.MAINTENANCE === "1") return offline(request);
@@ -30,10 +37,22 @@ export default {
     url.protocol = "http:";
     const options: RequestInit & {duplex: string} = {method: request.method, body: request.body, headers, redirect: "manual", duplex: "half"};
     let response: Response;
+    // Bound time to headers, leaving successful streaming responses intact.
+    const configured = Number(env.ORIGIN_TIMEOUT_MS);
+    const timeout = Number.isInteger(configured) && configured >= 100 && configured <= 120000
+      ? configured : 60000;
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), timeout);
     try {
-      response = await env.VPC_SERVICE.fetch(new Request(url, options));
+      const expired = new Promise<never>((_, reject) => {
+        controller.signal.addEventListener("abort", () => reject(new Error("Origin timeout")), {once: true});
+      });
+      const outbound = new Request(url, {...options, signal: controller.signal});
+      response = await Promise.race([env.VPC_SERVICE.fetch(outbound), expired]);
     } catch {
       return offline(request);
+    } finally {
+      clearTimeout(deadline);
     }
     // Keep application errors visible. Only classify verified transport failures here.
     const result = new Response(response.body, response);
