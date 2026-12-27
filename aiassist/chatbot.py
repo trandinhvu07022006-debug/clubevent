@@ -245,6 +245,36 @@ def _is_pure_greeting(raw_question: str, norm_text: str) -> bool:
     return len(norm_text.split()) <= 8
 
 
+_PERSONAL_OBJECTS = (
+    ("my_tickets", r"ve|giao dich mua ve|don ve"),
+    ("my_tasks", r"nhiem vu|dau viec|cong viec|task"),
+    ("my_practice", r"lich tap|lich tong duyet|buoi tap"),
+    ("my_recruitment_status", r"ho so ung tuyen|don ung tuyen|ket qua casting|lich phong van"),
+    ("my_training", r"khoa hoc|lop dao tao"),
+    ("my_evaluations", r"ket qua danh gia|xep loai"),
+)
+
+
+def _personal_intent(text):
+    # Explicit ownership scopes lookup to the authenticated viewer's existing handler.
+    for code, objects in _PERSONAL_OBJECTS:
+        if re.search(rf"\b(?:{objects}) (?:cua (?:toi|em|minh)|(?:toi|em|minh) duoc giao)\b", text):
+            return next(item for item in INTENTS if item["code"] == code)
+    return None
+
+
+def _clarification(question, history):
+    if history:
+        return None
+    text = prepare_query(question).strip(" .?!")
+    match = re.fullmatch(r"(?:con |the )?(su kien|chuong trinh|buoi tap|lop hoc) (?:do|nay|ay)(?: thi sao| the nao| la gi)?", text)
+    if match:
+        return {"intent": "clarify", "source": "rules", "links": [],
+                "text": "Bạn cho mình biết tên hoặc ngày diễn ra để mình xác định đúng mục bạn đang hỏi nhé.",
+                "meta": {"classification": "PUBLIC"}}
+    return None
+
+
 def detect_intent(question):
     """
     Tìm ý định khớp nhất với câu hỏi.
@@ -256,6 +286,13 @@ def detect_intent(question):
     text = prepare_query(question)
     if not text:
         return None
+
+    if re.match(r"^(?:(?:em|minh|toi) (?:can|muon) |cach |lam sao de )?(?:huy|tra lai) ve\b", text):
+        return next(item for item in INTENTS if item["code"] == "cancel_ticket")
+
+    personal = _personal_intent(text)
+    if personal and not re.search(r"\b(?:huy|tra lai|chuyen ve|chuyen nhuong|cach|huong dan)\b", text):
+        return personal
 
     # A completed transfer is a personal status query, never a second payment instruction.
     if (re.search(r"\b(?:chuyen khoan|chuyen tien|thanh toan)\b", text)
@@ -438,6 +475,10 @@ def answer(question, user=None, allow_ai=True, history=None):
             "meta": {"classification": "PUBLIC"},
         }
 
+    clarification = _clarification(question, history)
+    if clarification:
+        return clarification
+
     intent = detect_intent(question)
     if intent and intent.get("payment_status") and user and user.is_authenticated:
         intent = next(item for item in INTENTS if item["code"] == "my_tickets")
@@ -500,6 +541,12 @@ def stream_answer(question, user=None, allow_ai=True, history=None):
             "source": "rules",
             "meta": {"classification": "PUBLIC"},
         }
+        return
+
+    clarification = _clarification(question, history)
+    if clarification:
+        yield {"token": clarification["text"], "done": False}
+        yield {**clarification, "done": True}
         return
 
     intent = detect_intent(question)

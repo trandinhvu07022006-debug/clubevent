@@ -77,6 +77,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
+| Codex | fix/kmg-v7.3.4-full-remediation | docs/v734, deployment/v734, aiassist, config/test_v734*, .github/workflows/ci.yml, tài liệu trạng thái | Đang thực hiện trên worktree kmg-v734 | 2026-12-27 |
 | — | Codex | fix/kmg-v7.3.3-final-production | Đã bàn giao V7.3.3 local và giải phóng khóa | 2026-12-24 |
 | — | Codex | fix/kmg-v7.3.2-mysql-production-integration | Đã giải phóng khóa sau khi hoàn tất diễn tập | 2026-12-23 |
 | — | codex | fix/kmg-v7.3.1-stability | Đã giải phóng khóa sau đối soát, kiểm thử và lập biên bản bàn giao. | 2026-12-23 |
