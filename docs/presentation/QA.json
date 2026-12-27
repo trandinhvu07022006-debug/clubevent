@@ -1,0 +1,480 @@
+{
+  "timestamp": "2026-12-28T04:58:48.166101+07:00",
+  "baseline": "f5f3f230f381fb28df00932e6bab01c3f4400871",
+  "origin": "loopback 19851; TLS localhost 18451",
+  "database": "MySQL demo 18951",
+  "cache": "Redis demo 19951/1",
+  "tables_after_restore": 128,
+  "snapshot_tables": 128,
+  "snapshot_sha256": "510c696f15a52564b2acfbedc7bfb18e2468babdaf46404a46671d062d517703",
+  "role_count": 5,
+  "data_rows_by_module": {
+    "events": 24,
+    "finance": 40,
+    "social": 364,
+    "registrations": 225,
+    "organization": 287,
+    "recruitment": 16,
+    "aiassist": 167,
+    "operations": 174,
+    "programs": 50,
+    "notifications": 252
+  },
+  "knowledge_hits_for_KMG_member": 1,
+  "browser_checks": [
+    [
+      "chunhiem",
+      "desktop",
+      "/tong-quan/",
+      200,
+      "/tong-quan/",
+      0
+    ],
+    [
+      "chunhiem",
+      "desktop",
+      "/workspace/",
+      200,
+      "/workspace/",
+      0
+    ],
+    [
+      "chunhiem",
+      "desktop",
+      "/sukien/",
+      200,
+      "/sukien/",
+      0
+    ],
+    [
+      "chunhiem",
+      "desktop",
+      "/ve/cua-toi/",
+      200,
+      "/ve/cua-toi/",
+      0
+    ],
+    [
+      "chunhiem",
+      "desktop",
+      "/workspace/dao-tao/",
+      200,
+      "/workspace/dao-tao/",
+      0
+    ],
+    [
+      "chunhiem",
+      "desktop",
+      "/workspace/tin-nhan/",
+      200,
+      "/workspace/tin-nhan/",
+      0
+    ],
+    [
+      "chunhiem",
+      "desktop",
+      "/tuyen-thanh-vien/",
+      200,
+      "/tuyen-thanh-vien/",
+      0
+    ],
+    [
+      "chunhiem",
+      "desktop",
+      "/workspace/tai-chinh/",
+      200,
+      "/workspace/tai-chinh/",
+      0
+    ],
+    [
+      "chunhiem",
+      "desktop",
+      "/workspace/quan-tri/",
+      200,
+      "/workspace/quan-tri/",
+      0
+    ],
+    [
+      "chunhiem",
+      "desktop",
+      "/workspace/giam-sat/",
+      200,
+      "/workspace/giam-sat/",
+      0
+    ],
+    [
+      "chunhiem",
+      "desktop",
+      "/demo/knowledge/?q=KMG",
+      200,
+      "/demo/knowledge/",
+      0
+    ],
+    [
+      "covan",
+      "desktop",
+      "/tong-quan/",
+      200,
+      "/tong-quan/",
+      0
+    ],
+    [
+      "covan",
+      "desktop",
+      "/workspace/",
+      200,
+      "/workspace/giam-sat/",
+      0
+    ],
+    [
+      "covan",
+      "desktop",
+      "/sukien/",
+      200,
+      "/sukien/",
+      0
+    ],
+    [
+      "covan",
+      "desktop",
+      "/ve/cua-toi/",
+      200,
+      "/ve/cua-toi/",
+      0
+    ],
+    [
+      "covan",
+      "desktop",
+      "/workspace/dao-tao/",
+      200,
+      "/workspace/dao-tao/",
+      0
+    ],
+    [
+      "covan",
+      "desktop",
+      "/workspace/tin-nhan/",
+      200,
+      "/workspace/tin-nhan/",
+      0
+    ],
+    [
+      "covan",
+      "desktop",
+      "/tuyen-thanh-vien/",
+      200,
+      "/tuyen-thanh-vien/",
+      0
+    ],
+    [
+      "covan",
+      "desktop",
+      "/workspace/tai-chinh/",
+      200,
+      "/workspace/tai-chinh/",
+      0
+    ],
+    [
+      "covan",
+      "desktop",
+      "/workspace/quan-tri/",
+      403,
+      "/workspace/quan-tri/",
+      0
+    ],
+    [
+      "covan",
+      "desktop",
+      "/workspace/giam-sat/",
+      200,
+      "/workspace/giam-sat/",
+      0
+    ],
+    [
+      "covan",
+      "desktop",
+      "/demo/knowledge/?q=KMG",
+      200,
+      "/demo/knowledge/",
+      0
+    ],
+    [
+      "truongban_cm",
+      "desktop",
+      "/tong-quan/",
+      200,
+      "/tong-quan/",
+      0
+    ],
+    [
+      "truongban_cm",
+      "desktop",
+      "/workspace/",
+      200,
+      "/workspace/",
+      0
+    ],
+    [
+      "truongban_cm",
+      "desktop",
+      "/sukien/",
+      200,
+      "/sukien/",
+      0
+    ],
+    [
+      "truongban_cm",
+      "desktop",
+      "/ve/cua-toi/",
+      200,
+      "/ve/cua-toi/",
+      0
+    ],
+    [
+      "truongban_cm",
+      "desktop",
+      "/workspace/dao-tao/",
+      200,
+      "/workspace/dao-tao/",
+      0
+    ],
+    [
+      "truongban_cm",
+      "desktop",
+      "/workspace/tin-nhan/",
+      200,
+      "/workspace/tin-nhan/",
+      0
+    ],
+    [
+      "truongban_cm",
+      "desktop",
+      "/tuyen-thanh-vien/",
+      200,
+      "/tuyen-thanh-vien/",
+      0
+    ],
+    [
+      "truongban_cm",
+      "desktop",
+      "/workspace/tai-chinh/",
+      200,
+      "/workspace/tai-chinh/",
+      0
+    ],
+    [
+      "truongban_cm",
+      "desktop",
+      "/workspace/quan-tri/",
+      403,
+      "/workspace/quan-tri/",
+      0
+    ],
+    [
+      "truongban_cm",
+      "desktop",
+      "/workspace/giam-sat/",
+      403,
+      "/workspace/giam-sat/",
+      0
+    ],
+    [
+      "truongban_cm",
+      "desktop",
+      "/demo/knowledge/?q=KMG",
+      200,
+      "/demo/knowledge/",
+      0
+    ],
+    [
+      "thanhvien_daban",
+      "mobile viewport",
+      "/tong-quan/",
+      200,
+      "/tong-quan/",
+      0
+    ],
+    [
+      "thanhvien_daban",
+      "mobile viewport",
+      "/workspace/",
+      200,
+      "/workspace/",
+      0
+    ],
+    [
+      "thanhvien_daban",
+      "mobile viewport",
+      "/sukien/",
+      200,
+      "/sukien/",
+      0
+    ],
+    [
+      "thanhvien_daban",
+      "mobile viewport",
+      "/ve/cua-toi/",
+      200,
+      "/ve/cua-toi/",
+      0
+    ],
+    [
+      "thanhvien_daban",
+      "mobile viewport",
+      "/workspace/dao-tao/",
+      200,
+      "/workspace/dao-tao/",
+      0
+    ],
+    [
+      "thanhvien_daban",
+      "mobile viewport",
+      "/workspace/tin-nhan/",
+      200,
+      "/workspace/tin-nhan/",
+      0
+    ],
+    [
+      "thanhvien_daban",
+      "mobile viewport",
+      "/tuyen-thanh-vien/",
+      200,
+      "/tuyen-thanh-vien/",
+      0
+    ],
+    [
+      "thanhvien_daban",
+      "mobile viewport",
+      "/workspace/tai-chinh/",
+      200,
+      "/workspace/tai-chinh/",
+      0
+    ],
+    [
+      "thanhvien_daban",
+      "mobile viewport",
+      "/workspace/quan-tri/",
+      403,
+      "/workspace/quan-tri/",
+      0
+    ],
+    [
+      "thanhvien_daban",
+      "mobile viewport",
+      "/workspace/giam-sat/",
+      403,
+      "/workspace/giam-sat/",
+      0
+    ],
+    [
+      "thanhvien_daban",
+      "mobile viewport",
+      "/demo/knowledge/?q=KMG",
+      200,
+      "/demo/knowledge/",
+      0
+    ],
+    [
+      "ungvien_guest",
+      "mobile viewport",
+      "/tong-quan/",
+      200,
+      "/tong-quan/",
+      0
+    ],
+    [
+      "ungvien_guest",
+      "mobile viewport",
+      "/workspace/",
+      403,
+      "/workspace/",
+      0
+    ],
+    [
+      "ungvien_guest",
+      "mobile viewport",
+      "/sukien/",
+      200,
+      "/sukien/",
+      0
+    ],
+    [
+      "ungvien_guest",
+      "mobile viewport",
+      "/ve/cua-toi/",
+      200,
+      "/ve/cua-toi/",
+      0
+    ],
+    [
+      "ungvien_guest",
+      "mobile viewport",
+      "/workspace/dao-tao/",
+      403,
+      "/workspace/dao-tao/",
+      0
+    ],
+    [
+      "ungvien_guest",
+      "mobile viewport",
+      "/workspace/tin-nhan/",
+      403,
+      "/workspace/tin-nhan/",
+      0
+    ],
+    [
+      "ungvien_guest",
+      "mobile viewport",
+      "/tuyen-thanh-vien/",
+      200,
+      "/tuyen-thanh-vien/",
+      0
+    ],
+    [
+      "ungvien_guest",
+      "mobile viewport",
+      "/workspace/tai-chinh/",
+      403,
+      "/workspace/tai-chinh/",
+      0
+    ],
+    [
+      "ungvien_guest",
+      "mobile viewport",
+      "/workspace/quan-tri/",
+      403,
+      "/workspace/quan-tri/",
+      0
+    ],
+    [
+      "ungvien_guest",
+      "mobile viewport",
+      "/workspace/giam-sat/",
+      403,
+      "/workspace/giam-sat/",
+      0
+    ],
+    [
+      "ungvien_guest",
+      "mobile viewport",
+      "/demo/knowledge/?q=KMG",
+      200,
+      "/demo/knowledge/",
+      0
+    ]
+  ],
+  "browser_status_counts": {
+    "200": 44,
+    "403": 11
+  },
+  "worker_unit_tests": 14,
+  "edge_origin_local": {
+    "/demo/": 200,
+    "/demo/status/": 200,
+    "/admin/": 403,
+    "/ve/thanhtoan/webhook/sepay/": 403,
+    "/__kmg_version__/": 404
+  },
+  "live_cloudflare": "WAITING_FOR_APPROVAL",
+  "real_phone": "NOT_TESTED"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "kmg-presentation-v7351",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-22",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "PUBLIC_HOST": "kmg-presentation-v7351.vudz.workers.dev",
+    "MAINTENANCE": "1"
+  },
+  "vpc_services": [
+    {
+      "binding": "VPC_SERVICE",
+      "service_id": "REPLACE_WITH_DEMO_ONLY_SERVICE_ID"
+    }
+  ]
+}
