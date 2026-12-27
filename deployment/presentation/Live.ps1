@@ -1,4 +1,4 @@
-param([ValidateSet('open','check','restart','stop')][string]$Action='check')
+param([ValidateSet('open','check','restart','stop','bootstrap','stop-bootstrap')][string]$Action='check')
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path "$PSScriptRoot\..\..").Path
 $ws=Split-Path $repo

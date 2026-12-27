@@ -10,6 +10,7 @@ import time
 import urllib.request
 
 from .present import HOME, HOST, ROOT, database, get, open_port, spawn, start
+from .bootstrap import verify_bootstrap
 
 EXE = HOME.parent / "cloudflared-2026.12.2.exe"
 TOKEN = HOME / "tunnel.token"
@@ -25,7 +26,8 @@ $p=Get-CimInstance Win32_Process -Filter ("ProcessId="+$l[0].OwningProcess)
 if((Invoke-CimMethod -InputObject $p -MethodName GetOwnerSid).Sid -ne [Security.Principal.WindowsIdentity]::GetCurrent().User.Value){exit 2}
 @{pid=$p.ProcessId;exe=$p.ExecutablePath;cmd=$p.CommandLine}|ConvertTo-Json"""
     p=json.loads(subprocess.check_output(["powershell","-NoProfile","-Command",ps],text=True))
-    if Path(p["exe"])!=EXE or not p["cmd"].rstrip('" ').endswith(str(TOKEN)):
+    expected=subprocess.list2cmdline(list(map(str,[EXE,"tunnel","--metrics","127.0.0.1:19852","run","--token-file",TOKEN])))
+    if Path(p["exe"])!=EXE or p["cmd"].strip()!=expected:
         raise RuntimeError("Wrong connector")
     return int(p["pid"])
 
@@ -55,21 +57,25 @@ def check():
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument("action",choices=["open","stop","restart","check"])
+    parser.add_argument("action",choices=["open","stop","restart","check","bootstrap","stop-bootstrap"])
     action=parser.parse_args().action
-    if action in ("stop","restart"):
+    if action in ("stop","restart","stop-bootstrap"):
         pid=connector()
-        if pid:subprocess.run(["taskkill","/PID",str(pid)],check=True)
+        if pid:subprocess.run(["taskkill","/F","/PID",str(pid)],check=True)
+        if action=="stop-bootstrap":return 0
         subprocess.run(["powershell","-NoProfile","-ExecutionPolicy","Bypass","-File",str(ROOT/"deployment/presentation/Demo.ps1"),"stop"],check=True)
         if action=="stop":return 0
     if action!="check":start()
     check()
-    if not (HOME/"access-verified.json").is_file() or not TOKEN.is_file():
+    if action=="bootstrap":
+        verify_bootstrap()
+    elif not (HOME/"access-verified.json").is_file() or not TOKEN.is_file():
         print("ONLINE PENDING. Use OPEN_LOCAL_BACKUP.cmd.")
         return 2
-    receipt=get("access-verified.json")
-    if receipt.get("sha")!=get("origin-identity.json")["sha"] or receipt.get("url")!=URL or receipt.get("owner_verified") is not True:
-        raise RuntimeError("Access acceptance receipt mismatch")
+    else:
+        receipt=get("access-verified.json")
+        if receipt.get("sha")!=get("origin-identity.json")["sha"] or receipt.get("url")!=URL or receipt.get("owner_verified") is not True:
+            raise RuntimeError("Access acceptance receipt mismatch")
     if not connector() and action!="check":
         proc=spawn([EXE,"tunnel","--metrics","127.0.0.1:19852","run","--token-file",TOKEN],"connector")
         for _ in range(40):
@@ -77,9 +83,15 @@ def main():
             if open_port(19852):break
             time.sleep(.25)
     if not connector():raise RuntimeError("No demo connector")
-    with urllib.request.urlopen("http://127.0.0.1:19852/ready",timeout=5) as res:
-        if res.status!=200:raise RuntimeError("Tunnel unavailable")
-    if action!="check":os.startfile(URL)
+    for attempt in range(20):
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:19852/ready",timeout=5) as res:
+                if res.status==200:break
+        except OSError:
+            if attempt==19:raise
+        time.sleep(.5)
+    else:raise RuntimeError("Tunnel unavailable")
+    if action in ("open","restart"):os.startfile(URL)
     return 0
 
 if __name__=="__main__":
