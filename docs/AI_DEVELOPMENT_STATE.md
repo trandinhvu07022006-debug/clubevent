@@ -77,7 +77,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
-| Codex | fix/kmg-v7.3.5-production-readiness | deployment/v735/, deployment/cloudflare/worker/, docs/v735/, docs/AI_DEVELOPMENT_STATE.md, .github/workflows/ci.yml | Đang thực hiện, kmg-v735 | 2026-12-28 |
+| — | Codex | fix/kmg-v7.3.5-production-readiness | Đã bàn giao QA local và giải phóng khóa V7.3.5 | 2026-12-28 |
 | — | — | — | Đã giải phóng khóa V7.3.4 sau kiểm thử và lập hồ sơ cục bộ | 2026-12-27 |
 | — | Codex | fix/kmg-v7.3.3-final-production | Đã bàn giao V7.3.3 local và giải phóng khóa | 2026-12-24 |
 | — | Codex | fix/kmg-v7.3.2-mysql-production-integration | Đã giải phóng khóa sau khi hoàn tất diễn tập | 2026-12-23 |
@@ -271,3 +271,7 @@ Chủ dự án chọn KMG Nhịp V7.3 sau lần tinh gọn trang chủ và sửa
 ## V7.3.4 • 27/12/2026
 
 Ứng viên local `fix/kmg-v7.3.4-full-remediation`, mã ứng dụng `7c1e847389fd3f027d9ba9ea9395dd3841d18d37`. NO-GO, CI_REMOTE_PENDING. [Kết quả RC](v734/04_RC_ACCEPTANCE.md) · [Ma trận](v734/03_MASTER_BLOCKER_MATRIX.csv).
+
+## V7.3.5 · 28/12/2026
+
+[Ứng viên local và kết quả kiểm thử](v735/ACCEPTANCE.md). Production NO_GO. Chờ nghiệm thu độc lập.
