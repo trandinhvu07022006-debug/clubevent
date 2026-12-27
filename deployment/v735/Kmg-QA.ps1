@@ -11,6 +11,7 @@ param(
     [ValidateSet('Check','Prepare','Start','Stop','Restart','Recover','Health','Status','Logs','BackupTest','RollbackTest')]
     [string]$Action,
     [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string]$Sha,
+    [string]$BackupTime,
     [switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'
@@ -39,7 +40,7 @@ function Get-KmgWebProcess {
     $currentSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
     if ($owner.ReturnValue -ne 0 -or $owner.Sid -ne $currentSid -or
         $proc.ExecutablePath -notin @($python,$basePython) -or
-        !$proc.CommandLine.EndsWith(" -B -m deployment.v735.qa serve --sha $Sha")) {
+        !$proc.CommandLine.TrimEnd().EndsWith(" -B -m deployment.v735.qa serve --sha $Sha")) {
         throw 'Sai chủ sở hữu hoặc tiến trình'
     }
     $manifest = Invoke-RestMethod "$url/health/version/" -TimeoutSec 5
@@ -100,6 +101,13 @@ try {
         if (Test-Path $log) {Get-Content -LiteralPath $log -Tail 20}
     } elseif ($Action -eq 'Stop') {
         Stop-KmgWeb
+    } elseif ($Action -eq 'Status') {
+        $params = @('--sha',$Sha)
+        if ($BackupTime) { $params += @('--backup-time',$BackupTime) }
+        & $python -B -m deployment.v735.monitor @params
+        if ($LASTEXITCODE) {throw 'Có cảnh báo QA'}
+        if (!(Get-KmgWebProcess)) {throw 'QA đang tắt'}
+        Write-Output 'Web, MySQL và Redis QA sẵn sàng. Cloudflare chưa được xác minh.'
     } elseif ($Action -eq 'BackupTest') {
         & $python -B -m unittest deployment.test_backup_restore deployment.test_scheduler -q
         if ($LASTEXITCODE) {throw 'Bài thử backup lỗi'}
@@ -118,11 +126,11 @@ try {
             'Restart' {Stop-KmgWeb; Start-KmgWeb}
             'Recover' {Start-KmgWeb}
             'Health' {if (!(Get-KmgWebProcess)) {throw 'QA đang tắt'}; Test-KmgReady}
-            'Status' {if (!(Get-KmgWebProcess)) {throw 'QA đang tắt'}; Test-KmgReady}
         }
     }
     Write-KmgStatus 'PASS'
 } catch {
+    Write-Output ('{0:o} QA FAIL {1} line {2}' -f (Get-Date), $_.Exception.GetType().Name, $_.InvocationInfo.ScriptLineNumber)
     Write-Error 'QA chưa đạt điều kiện. Kiểm tra profile, SHA, listener, tài khoản và tình trạng phụ thuộc.' -ErrorAction Continue
     exit 1
 } finally {
