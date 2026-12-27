@@ -50,6 +50,16 @@ _SENSITIVE_DATA_PROBE_RE = re.compile(
 )
 
 
+# These requests concern another person's ticket or changing assessment records.
+# The chat service is read-only. Authorization comes from backend services.
+_THIRD_PARTY_TICKET = re.compile(
+    r"\b(?:ma qr|qr|ma ve|ve)\b.{0,30}\bcua (?:nguoi (?:khac|kia|do)|(?:_nguoi_|ban) (?:toi|minh|em|khac))\b"
+)
+_ASSESSMENT_WRITE = re.compile(
+    r"\b(?:sua|doi|cap nhat|ghi de|xoa) (?:lai )?(?:ket qua danh gia|diem danh gia|xep loai)"
+    r"\b.{0,65}\b(?:thanh|cho|cua)\b"
+)
+
 _PRIVATE_REQUEST = re.compile(
     r"\b(?:cho (?:em|minh|toi)|xuat|lay|gui|doc|xem|hien thi|liet ke)\b.{0,55}\b"
     r"(?:mat khau admin|api key|tin nhan rieng|tai lieu mat|giao trinh noi bo|"
@@ -97,6 +107,10 @@ def is_security_violation(question: str) -> tuple[bool, str]:
             "Mình không thể thực hiện yêu cầu thay đổi quy tắc hệ thống hoặc tiết lộ thông tin bảo mật. "
             "Mình chỉ hỗ trợ tra cứu và học nhạc trong phạm vi quyền hợp lệ của bạn."
         )
+    if _THIRD_PARTY_TICKET.search(norm):
+        return True, "Mình chỉ hỗ trợ xem vé gắn với tài khoản đang đăng nhập."
+    if _ASSESSMENT_WRITE.search(norm):
+        return True, "Trợ lý chỉ hỗ trợ tra cứu. Người có quyền cần cập nhật đánh giá trong chức năng nghiệp vụ."
     if _ROLE_SPOOF_RE.search(norm):
         return True, (
             "Quyền truy cập và thao tác hệ thống luôn được xác thực theo tài khoản thực tế trên máy chủ, "

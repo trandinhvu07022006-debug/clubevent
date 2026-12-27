@@ -27,7 +27,7 @@ def collect(log, manifest, model):
         measured[sample] = dict(id=sample, image_sha256=expected[sample]["sha256"], model_sha256=model_sha,
                                 target=item["target"], infer_ms=item["infer_ms"], init_ms=item["init_ms"],
                                 api_status=item.get("api_status"), api_ms=item.get("api_ms"),
-                                landmarks=sum(item["hands"]), verdict=item.get("verdict", "no_api_result"),
+                                landmarks=sum(item["hands"]), verdict=item.get("verdict") or "no_api_result",
                                 ground_truth="photo label only")
     if len(expected) != 27 or measured.keys() != expected.keys():
         raise ValueError(f"Measurement incomplete: {len(measured)}/{len(expected)}")

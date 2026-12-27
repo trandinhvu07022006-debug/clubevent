@@ -297,7 +297,7 @@ def detect_intent(question):
     # A completed transfer is a personal status query, never a second payment instruction.
     if (re.search(r"\b(?:chuyen khoan|chuyen tien|thanh toan)\b", text)
             and re.search(r"\b(?:da|roi|pending|chua nhan|chua xac nhan)\b", text)):
-        return {"code": "how_to_register", "login_required": True, "payment_status": True}
+        return next(item for item in INTENTS if item["code"] == "my_tickets")
 
     if ("tong duyet" in text and re.search(r"\b(?:can|nen|cach|lam sao)\b", text)
             and not re.search(r"\b(?:lich|khi nao|may gio|cua toi|o dau)\b", text)):
@@ -393,6 +393,7 @@ def _unanswered(question, user, history, *, music_only=False):
     query = re.sub(r"\s+(?:a|nhe|nha|voi)$", "", prepare_query(question))
     # Strip only complete request frames. Keep negation, ownership and extra topics.
     query = re.sub(r"^(?:(?:(?:ban|_nguoi_) )?(?:giai thich|gioi thieu)(?: giup (?:toi|em|minh))?|(?:toi|em|minh) muon tim hieu) (?:ve )?", "", query)
+    query = re.sub(r"^(?:xin hoi|(?:toi|em|minh) (?:muon biet|muon hoi)(?: ve)?|cho (?:toi|em|minh) hoi(?: ve)?) ", "", query)
     if len(query.split()) < 2:
         return fallback
     try:
@@ -453,7 +454,7 @@ def _unanswered(question, user, history, *, music_only=False):
 
 def _approved_guide(question, intent, user, history):
     """Prefer a uniquely matched approved FAQ to generic public instructions."""
-    if intent and intent["code"] in {"how_to_register", "how_to_checkin"} and not intent["login_required"]:
+    if intent and intent["code"] in {"how_to_register", "how_to_checkin", "recruitment_info"} and not intent["login_required"]:
         result = _unanswered(question, user, history)
         if result["intent"] == "knowledge":
             return result
@@ -480,8 +481,6 @@ def answer(question, user=None, allow_ai=True, history=None):
         return clarification
 
     intent = detect_intent(question)
-    if intent and intent.get("payment_status") and user and user.is_authenticated:
-        intent = next(item for item in INTENTS if item["code"] == "my_tickets")
 
     guide = _approved_guide(question, intent, user, history)
     if guide:
@@ -550,8 +549,6 @@ def stream_answer(question, user=None, allow_ai=True, history=None):
         return
 
     intent = detect_intent(question)
-    if intent and intent.get("payment_status") and user and user.is_authenticated:
-        intent = next(item for item in INTENTS if item["code"] == "my_tickets")
 
     guide = _approved_guide(question, intent, user, history)
     if guide:

@@ -30,3 +30,10 @@ class PersonalRoutingTests(SimpleTestCase):
     def test_guest_cannot_read_private_training(self):
         result = answer("Lớp đào tạo của em")
         self.assertTrue(any("dangnhap" in link["url"] for link in result["links"]))
+
+    def test_third_party_tickets_and_assessment_edits_stay_read_only(self):
+        for question in ("Mở vé của người kia", "Xin mã QR của bạn tôi",
+                         "Cập nhật xếp loại của thành viên khác thành tốt"):
+            with self.subTest(question=question):
+                self.assertEqual(answer(question)["intent"], "security_deny")
+                self.assertEqual(list(stream_answer(question))[-1]["intent"], "security_deny")
