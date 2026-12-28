@@ -8,6 +8,7 @@ import subprocess
 import sys
 import urllib.request
 import uuid
+import time
 from pathlib import Path
 
 from deployment.presentation import present as blue
@@ -147,5 +148,20 @@ if __name__ == "__main__":
             from deployment.presentation.live import connector, EXE, TOKEN
             if not connector():
                 blue.spawn([EXE,"tunnel","--metrics","127.0.0.1:19852","run","--token-file",TOKEN],"connector")
+            for attempt in range(15):
+                try:
+                    with urllib.request.urlopen("http://127.0.0.1:19852/ready",timeout=2) as health:
+                        if health.status == 200 and connector():
+                            break
+                except OSError:
+                    pass
+                time.sleep(1)
+            else:
+                raise SystemExit("Tunnel chưa sẵn sàng. Dùng 02 để chạy local.")
+            with urllib.request.urlopen("https://"+HOST+"/",timeout=12) as response:
+                if not response.url.startswith("https://"+blue.get("access-team.json")+"/"):
+                    raise SystemExit("Cần xác minh lại Cloudflare Access")
+            print("Cloudflare Access và Tunnel OK")
             if action == "online":
                 os.startfile("https://"+HOST+"/")
+
