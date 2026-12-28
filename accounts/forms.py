@@ -172,7 +172,7 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
         if not raw:
             return ""
         if User.objects.filter(username__iexact=raw).exists():
-            raise forms.ValidationError("Tên đăng nhập này đã tồn tại.")
+            raise forms.ValidationError("Không thể dùng thông tin này. Hãy kiểm tra lại hoặc dùng chức năng khôi phục tài khoản.")
         return raw
 
     def clean_email(self):
@@ -183,11 +183,11 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
             User.objects.filter(normalized_email=email).exists()
             or User.objects.filter(email__iexact=email).exists()
         ):
-            raise forms.ValidationError("Email này đã được đăng ký.")
+            raise forms.ValidationError("Không thể dùng thông tin này. Hãy kiểm tra lại hoặc dùng chức năng khôi phục tài khoản.")
         canon = canonical_email(email)
         if User.objects.filter(email_canonical=canon).exists():
             raise forms.ValidationError(
-                "Hộp thư này đã có tài khoản (cùng địa chỉ, chỉ khác dấu chấm hoặc phần sau dấu +). Hãy đăng nhập bằng tài khoản đó."
+                "Không thể dùng thông tin này. Hãy kiểm tra lại hoặc dùng chức năng khôi phục tài khoản."
             )
         return email
 
@@ -201,7 +201,7 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
             )
         norm = normalize_phone_number(raw_phone)
         if norm and User.objects.filter(normalized_phone=norm).exists():
-            raise forms.ValidationError("Số điện thoại này đã được đăng ký.")
+            raise forms.ValidationError("Không thể dùng thông tin này. Hãy kiểm tra lại hoặc dùng chức năng khôi phục tài khoản.")
         return norm or raw_phone
 
     def clean(self):
@@ -318,8 +318,8 @@ class OTPVerifyForm(forms.Form):
 
     def clean_code(self):
         raw = self.cleaned_data.get("code") or ""
-        digits = "".join(ch for ch in raw if ch.isdigit())
-        if len(digits) != 6:
+        digits = raw.strip().replace(" ", "")
+        if len(digits) != 6 or not digits.isascii() or not digits.isdecimal():
             raise forms.ValidationError("Vui lòng nhập đúng mã OTP gồm 6 chữ số.")
         return digits
 

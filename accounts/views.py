@@ -1,6 +1,10 @@
 """View cho M1 - Đăng ký Email/SĐT, Xác minh OTP 6 số, Quản trị Admin Server & Phiên Thiết bị."""
 from __future__ import annotations
 
+import math
+
+from django.utils import timezone
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
@@ -43,7 +47,6 @@ from .services import (
     OtpVerificationError,
     confirm_email_verification,
     ensure_user_profile,
-    issue_email_verification,
     issue_otp_challenge,
     mask_destination,
     record_login_session,
@@ -55,19 +58,6 @@ from .services import (
     verify_otp_challenge,
 )
 from .throttle import blocked_response, login_blocked
-
-
-def _store_dev_otp_hint(request, challenge: OTPVerificationChallenge, raw_code: str) -> None:
-    """
-    Chỉ khi chạy local DEBUG với console provider mới lưu gợi ý mã OTP vào session
-    của chính người dùng để Admin/Dev test giao diện SMS không cần cổng trả phí.
-    Tuyệt đối không bao giờ kích hoạt khi DEBUG=False.
-    """
-    request.session["last_otp_channel"] = challenge.channel
-    if settings.DEBUG and getattr(settings, "SMS_PROVIDER", "console") == "console":
-        request.session["dev_otp_hint"] = raw_code
-    else:
-        request.session.pop("dev_otp_hint", None)
 
 
 def _safe_next(request, default="pages:dashboard"):
@@ -136,8 +126,14 @@ def register(request):
         )
     form = RegisterForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        user = form.save()
-        ensure_user_profile(user)
+        from django.db import IntegrityError, transaction
+        try:
+            with transaction.atomic():
+                user = form.save()
+                ensure_user_profile(user)
+        except IntegrityError:
+            form.add_error(None, "Không thể hoàn tất đăng ký với thông tin này. Kiểm tra lại hoặc đăng nhập.")
+            return render(request, "accounts/register.html", {"form": form})
         chosen_channel = form.cleaned_data.get("resolved_otp_channel")
         try:
             from organization.models import LifecycleEventType
@@ -169,21 +165,21 @@ def register(request):
                 send_email_otp(user)
                 messages.info(
                     request,
-                    f"Đã gửi mã xác minh tới {user.email}. Nhập mã để hoàn tất đăng ký."
+                    f"Đã gửi mã xác minh tới {mask_destination(OtpChannel.EMAIL, user.email)}. Nhập mã để hoàn tất đăng ký."
                 )
             except OTPError as e:
                 messages.warning(request, str(e))
             return redirect("accounts:verify_email")
 
         try:
-            challenge, raw_code = issue_otp_challenge(
+            challenge, _ = issue_otp_challenge(
                 user=user, channel=chosen_channel, request=request,
             )
         except OtpVerificationError as exc:
             request.session["last_otp_channel"] = chosen_channel
             messages.warning(request, f"Tài khoản Khách đã được tạo. {exc}")
             return redirect("accounts:verify_otp")
-        _store_dev_otp_hint(request, challenge, raw_code)
+        request.session["last_otp_channel"] = challenge.channel
         masked = mask_destination(challenge.channel, challenge.destination)
         messages.success(
             request,
@@ -266,11 +262,7 @@ def verify_otp_view(request):
         if effective_channel == OtpChannel.EMAIL
         else user.normalized_phone
     )
-    dev_otp_hint = (
-        request.session.get("dev_otp_hint")
-        if (settings.DEBUG and getattr(settings, "SMS_PROVIDER", "console") == "console")
-        else None
-    )
+    from .services import resend_wait_seconds
     return render(
         request,
         "accounts/verify_otp.html",
@@ -282,8 +274,9 @@ def verify_otp_view(request):
             "active_challenge": active_challenge,
             "can_use_email": bool(user.normalized_email),
             "can_use_sms": bool(user.normalized_phone),
-            "dev_otp_hint": dev_otp_hint,
-            "otp_expiry_minutes": getattr(settings, "OTP_EXPIRY_MINUTES", 10),
+            "otp_ttl_seconds": settings.OTP_TTL_SECONDS,
+            "remaining": max(0, math.ceil((min(active_challenge.expires_at, active_challenge.created_at + timezone.timedelta(seconds=settings.OTP_TTL_SECONDS)) - timezone.now()).total_seconds())) if active_challenge else 0,
+            "wait": resend_wait_seconds(user),
         },
     )
 
@@ -307,12 +300,12 @@ def resend_otp_view(request):
 
     preferred_channel = (request.POST.get("channel") or "").strip().upper() or None
     try:
-        challenge, raw_code = issue_otp_challenge(
+        challenge, _ = issue_otp_challenge(
             user=request.user,
             channel=preferred_channel,
             request=request,
         )
-        _store_dev_otp_hint(request, challenge, raw_code)
+        request.session["last_otp_channel"] = challenge.channel
         masked = mask_destination(challenge.channel, challenge.destination)
         messages.success(
             request,
@@ -362,9 +355,13 @@ def resend_verification_email(request):
             "Bạn vừa yêu cầu gửi mã xác minh. Vui lòng chờ ít phút trước khi gửi lại.",
         )
         return redirect("accounts:profile")
-    issue_email_verification(request.user, request=request)
-    messages.success(request, "Đã gửi lại liên kết xác minh tới hộp thư của bạn.")
-    return redirect("accounts:profile")
+    from .services import OTPError, send_email_otp
+    try:
+        send_email_otp(request.user)
+        messages.success(request, "Đã gửi mã xác minh tới hộp thư của bạn.")
+    except OTPError as exc:
+        messages.warning(request, str(exc))
+    return redirect("accounts:verify_email")
 
 
 @login_required
@@ -792,6 +789,46 @@ def audit_log(request):
     )
 
 
+@require_POST
+@login_required
+def correct_pending_email(request):
+    """Correct the mailbox of a pending guest after confirming their password."""
+    from django import forms
+    from django.db import IntegrityError, transaction
+    from .models import AccountStatus, EmailOTP, EmailVerificationToken, Role, User, canonical_email
+    from .services import OTPError, send_email_otp
+
+    if is_rate_limited(request, "otp_correct_email", 5, 900, identifier=str(request.user.pk), per_ip=False):
+        return HttpResponse("Vui lòng thử lại sau.", status=429)
+    try:
+        email = forms.EmailField(max_length=254).clean(request.POST.get("email", "")).lower()
+        with transaction.atomic():
+            user = User.objects.select_for_update().get(pk=request.user.pk)
+            if (user.role != Role.GUEST or user.account_status != AccountStatus.UNVERIFIED
+                    or user.is_otp_verified or not user.check_password(request.POST.get("current_password", ""))):
+                raise forms.ValidationError("Không thể cập nhật địa chỉ. Hãy kiểm tra thông tin xác nhận.")
+            if User.objects.exclude(pk=user.pk).filter(email_canonical=canonical_email(email)).exists():
+                raise forms.ValidationError("Không thể dùng địa chỉ này.")
+            if email == user.normalized_email:
+                raise forms.ValidationError("Địa chỉ chưa thay đổi.")
+            now = timezone.now()
+            user.email = email
+            user.save(update_fields=["email"])
+            EmailOTP.objects.filter(user=user, used_at__isnull=True).update(used_at=now)
+            OTPVerificationChallenge.objects.filter(user=user, invalidated_at__isnull=True).update(invalidated_at=now)
+            EmailVerificationToken.objects.filter(user=user, used_at__isnull=True).update(used_at=now)
+        messages.info(request, "Đã cập nhật địa chỉ nhận mã.")
+        send_email_otp(user)
+        messages.success(request, "Đã gửi mã tới địa chỉ mới.")
+    except forms.ValidationError as exc:
+        messages.error(request, exc.messages[0])
+    except IntegrityError:
+        messages.error(request, "Không thể dùng địa chỉ này.")
+    except OTPError as exc:
+        messages.warning(request, str(exc))
+    return redirect("accounts:verify_email")
+
+
 @login_required
 def verify_email_view(request):
     """
@@ -809,7 +846,7 @@ def verify_email_view(request):
             from .services import OTPError, send_email_otp, verify_email_otp
             if request.POST.get("action") == "send":
                 send_email_otp(user)
-                messages.success(request, f"Đã gửi mã xác minh tới {user.email}.")
+                messages.success(request, f"Đã gửi mã xác minh tới {mask_destination(OtpChannel.EMAIL, user.email)}.")
             else:
                 verify_email_otp(user, request.POST.get("code", ""))
                 messages.success(request, "Xác minh email thành công. Bạn đã có thể đặt vé.")
@@ -823,10 +860,15 @@ def verify_email_view(request):
         return redirect(url)
 
     from .services import resend_wait_seconds
+    issued = user.email_otps.filter(used_at__isnull=True).values_list("created_at", flat=True).first()
+    expires = issued + timezone.timedelta(seconds=settings.OTP_TTL_SECONDS) if issued else None
+    remaining = max(0, math.ceil((expires - timezone.now()).total_seconds())) if expires else 0
     return render(request, "accounts/verify_email.html", {
         "user": user,
-        "next": request.GET.get("next", ""),
-        "has_code": user.email_otps.filter(used_at__isnull=True).exists(),
-        "ttl": getattr(settings, "OTP_TTL_MINUTES", 10),
+        "next": next_url,
+        "has_code": remaining > 0,
+        "remaining": remaining,
+        "ttl": settings.OTP_TTL_SECONDS,
+        "masked_email": mask_destination(OtpChannel.EMAIL, user.email),
         "wait": resend_wait_seconds(user),
     })

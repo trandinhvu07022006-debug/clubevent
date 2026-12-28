@@ -71,7 +71,7 @@ def send_templated_email(template, context, recipients):
         to=recipients,
     )
     msg.attach_alternative(html_body, "text/html")
-    msg.send(fail_silently=False)
+    return msg.send(fail_silently=False)
 
 
 def notify_many(users, kind, title, message, url="", email_template=None, context=None):

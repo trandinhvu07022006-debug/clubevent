@@ -8,6 +8,7 @@ urlpatterns = [
     path("dangnhap/", views.AppLoginView.as_view(), name="login"),
     path("dangxuat/", views.AppLogoutView.as_view(), name="logout"),
     path("dangky/", views.register, name="register"),
+    path("xacminh/sua-email/", views.correct_pending_email, name="correct_pending_email"),
     path("xacminh/", views.verify_email, name="verify_email"),
     path("xacminh-otp/", views.verify_otp_view, name="verify_otp"),
     path("xacminh-otp/gui-lai/", views.resend_otp_view, name="resend_otp"),

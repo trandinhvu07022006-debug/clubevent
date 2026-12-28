@@ -40,12 +40,12 @@ def send_sms_otp(phone: str, code: str, user=None) -> bool:
     if not norm_phone:
         return False
 
-    ttl_min = getattr(settings, "OTP_EXPIRY_MINUTES", 10)
+    ttl_seconds = settings.OTP_TTL_SECONDS
     sender_id = getattr(settings, "SMS_SENDER_ID", "KMG-CLUB")
     provider = getattr(settings, "SMS_PROVIDER", "console").lower()
     message = (
         f"[{sender_id}] Ma xac minh OTP tai khoan KMG cua ban la {code} "
-        f"(hieu luc {ttl_min} phut). Tuyet doi khong chia se ma nay cho bat ky ai."
+        f"(hieu luc {ttl_seconds} giay). Tuyet doi khong chia se ma nay cho bat ky ai."
     )
 
     record = {
@@ -98,5 +98,5 @@ def send_sms_otp(phone: str, code: str, user=None) -> bool:
     SMS_OUTBOX.append(record)
     if len(SMS_OUTBOX) > 200:
         del SMS_OUTBOX[:-200]
-    logger.info("[KMG SMS OTP -> %s] %s", norm_phone, message)
+    logger.info("Sandbox OTP accepted via SMS")
     return True

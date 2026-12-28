@@ -8,13 +8,14 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+import math
 import secrets
 
 from django.conf import settings
 from django.contrib.sessions.models import Session
 from django.core.mail import send_mail
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q, Sum
 from django.urls import reverse
 from django.utils import timezone
 
@@ -24,6 +25,7 @@ from .models import (
     AccountStatus,
     AccountStatusHistory,
     AuditLog,
+    EmailOTP,
     EmailVerificationToken,
     OTPVerificationChallenge,
     OtpChannel,
@@ -49,6 +51,8 @@ class OtpVerificationError(ValueError):
 
     @property
     def status_code(self) -> int:
+        if self.code in ("OTP_RATE_LIMIT", "OTP_COOLDOWN"):
+            return 429
         return 503 if self.code == "OTP_DELIVERY_FAILED" else 400
 
 
@@ -133,6 +137,57 @@ def select_default_otp_channel(
     )
 
 
+def _recent_otp_rows(user, seconds):
+    since = timezone.now() - timezone.timedelta(seconds=seconds)
+    return [model.objects.filter(user=user, created_at__gt=since)
+            for model in (EmailOTP, OTPVerificationChallenge)]
+
+
+def resend_wait_seconds(user: User) -> int:
+    cooldown = settings.OTP_RESEND_COOLDOWN_SECONDS
+    issued = [qs.order_by("-created_at").values_list("created_at", flat=True).first()
+              for qs in _recent_otp_rows(user, cooldown)]
+    last = max((stamp for stamp in issued if stamp is not None), default=None)
+    if last is None:
+        return 0
+    return max(0, math.ceil(cooldown - (timezone.now() - last).total_seconds()))
+
+
+def _failure_budget_spent(user, additional=0):
+    # Keep every failed attempt for at least the full window after verification.
+    rows = _recent_otp_rows(user, settings.OTP_FAILURE_WINDOW_SECONDS + settings.OTP_TTL_SECONDS)
+    return additional + sum(qs.aggregate(n=Sum("attempts"))["n"] or 0 for qs in rows) >= settings.OTP_FAILURE_LIMIT
+
+
+def _check_issue_limits(user):
+    wait = resend_wait_seconds(user)
+    if wait:
+        raise OtpVerificationError(f"Vui lòng chờ {wait} giây rồi gửi lại mã.", "OTP_COOLDOWN")
+    threshold = timezone.now() - timezone.timedelta(seconds=settings.OTP_RESEND_COOLDOWN_SECONDS)
+    if (EmailOTP.objects.filter(user=user, used_at__gt=threshold, attempts__gte=settings.OTP_MAX_ATTEMPTS).exists()
+            or OTPVerificationChallenge.objects.filter(user=user, invalidated_at__gt=threshold, attempts__gte=F("max_attempts")).exists()):
+        raise OtpVerificationError("Mã vừa bị khóa. Vui lòng chờ trước khi yêu cầu mã mới.", "OTP_COOLDOWN")
+    if sum(qs.count() for qs in _recent_otp_rows(user, 3600)) >= settings.OTP_MAX_PER_HOUR:
+        raise OtpVerificationError("Bạn đã yêu cầu quá nhiều mã. Vui lòng thử lại sau 1 giờ.", "OTP_RATE_LIMIT")
+    if _failure_budget_spent(user):
+        raise OtpVerificationError("Tạm dừng xác minh do nhập sai nhiều lần. Vui lòng thử lại sau.", "OTP_RATE_LIMIT")
+
+
+def _fresh_code(user):
+    # During their validity period different challenges must not share a numeric code.
+    recent_email, recent_multi = _recent_otp_rows(user, settings.OTP_TTL_SECONDS)
+    email_hashes = set(recent_email.values_list("code_hash", flat=True))
+    destinations = list(recent_multi.values_list("channel", "destination", "code_hash"))
+    for _ in range(12):
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        if _otp_hash(user, code) in email_hashes:
+            continue
+        if all(_hash_otp_code(user.pk, channel, dest, code) != digest
+               for channel, dest, digest in destinations):
+            return code
+    raise OtpVerificationError("Chưa thể cấp mã. Vui lòng thử lại.", "OTP_DELIVERY_FAILED")
+
+
 @transaction.atomic
 def issue_otp_challenge(
     user: User,
@@ -146,7 +201,8 @@ def issue_otp_challenge(
     - Gửi qua Email (`send_mail`) hoặc SMS Gateway (`send_sms_otp`).
     """
     # Tuần tự hóa các lần gửi lại trên cùng tài khoản (kể cả khi chưa có mã cũ).
-    User.objects.select_for_update().get(pk=user.pk)
+    user = User.objects.select_for_update().get(pk=user.pk)
+    _check_issue_limits(user)
     chosen_channel = select_default_otp_channel(user, channel)
     destination = (
         user.normalized_email
@@ -162,13 +218,13 @@ def issue_otp_challenge(
     now = timezone.now()
     OTPVerificationChallenge.objects.filter(
         user=user,
-        channel=chosen_channel,
         used_at__isnull=True,
         invalidated_at__isnull=True,
     ).update(invalidated_at=now)
 
-    raw_code = f"{secrets.randbelow(1_000_000):06d}"
-    ttl_minutes = int(getattr(settings, "OTP_EXPIRY_MINUTES", 10))
+    EmailOTP.objects.filter(user=user, used_at__isnull=True).update(used_at=now)
+    raw_code = _fresh_code(user)
+    ttl_seconds = settings.OTP_TTL_SECONDS
     max_attempts = int(getattr(settings, "OTP_MAX_ATTEMPTS", 5))
     code_hash = _hash_otp_code(user.pk, chosen_channel, destination, raw_code)
 
@@ -178,17 +234,17 @@ def issue_otp_challenge(
         destination=destination,
         code_hash=code_hash,
         max_attempts=max_attempts,
-        expires_at=now + timezone.timedelta(minutes=ttl_minutes),
+        expires_at=now + timezone.timedelta(seconds=ttl_seconds),
     )
 
     try:
         if chosen_channel == OtpChannel.EMAIL:
             delivered = send_mail(
-                subject=f"[KMG Club] Mã xác minh OTP của bạn: {raw_code}",
+                subject="[KMG Club] Mã xác minh tài khoản",
                 message=(
                     f"Xin chào {user.public_name},\n\n"
                     f"Mã xác minh OTP tài khoản KMG Club của bạn là: {raw_code}\n"
-                    f"Mã có hiệu lực trong {ttl_minutes} phút. Tuyệt đối không chia sẻ mã này.\n\n"
+                    f"Mã có hiệu lực trong {ttl_seconds} giây. Tuyệt đối không chia sẻ mã này.\n\n"
                     "Lưu ý: Sau khi xác minh OTP, tài khoản mặc định ở chế độ Khách (Guest). "
                     "Các chức năng Thành viên nội bộ sẽ mở khi được Chủ nhiệm / Phó chủ nhiệm nâng role và phân Ban."
                 ),
@@ -233,8 +289,8 @@ def verify_otp_challenge(
     - Xác minh thành công kích hoạt `AccountStatus.ACTIVE` và cập nhật `email_verified_at` /
       `phone_verified_at`, NHƯNG giữ nguyên `user.club_status == 'GUEST'` (mặc định là Khách).
     """
-    cleaned_code = "".join(ch for ch in (raw_code or "") if ch.isdigit())
-    if len(cleaned_code) != 6:
+    cleaned_code = (raw_code or "").strip().replace(" ", "")
+    if not cleaned_code.isascii() or not cleaned_code.isdecimal() or len(cleaned_code) != 6:
         raise OtpVerificationError(
             "Mã OTP phải gồm đúng 6 chữ số.",
             code="OTP_FORMAT_INVALID",
@@ -245,6 +301,7 @@ def verify_otp_challenge(
     verified_challenge: OTPVerificationChallenge | None = None
 
     with transaction.atomic():
+        user = User.objects.select_for_update().get(pk=user.pk)
         qs = OTPVerificationChallenge.objects.select_for_update().filter(
             user=user,
             used_at__isnull=True,
@@ -261,14 +318,16 @@ def verify_otp_challenge(
             )
         else:
             now = timezone.now()
-            if challenge.expires_at < now:
+            current_destination = user.normalized_email if challenge.channel == OtpChannel.EMAIL else user.normalized_phone
+            expiry = min(challenge.expires_at, challenge.created_at + timezone.timedelta(seconds=settings.OTP_TTL_SECONDS))
+            if challenge.destination != current_destination or expiry <= now:
                 challenge.invalidated_at = now
                 challenge.save(update_fields=["invalidated_at"])
                 error_to_raise = OtpVerificationError(
                     "Mã OTP đã hết hạn. Vui lòng yêu cầu gửi lại mã mới.",
                     code="OTP_EXPIRED",
                 )
-            elif challenge.attempts >= challenge.max_attempts:
+            elif challenge.attempts >= challenge.max_attempts or _failure_budget_spent(user):
                 challenge.invalidated_at = now
                 challenge.save(update_fields=["invalidated_at"])
                 error_to_raise = OtpVerificationError(
@@ -285,7 +344,7 @@ def verify_otp_challenge(
                 if not hmac.compare_digest(challenge.code_hash, expected_hash):
                     challenge.attempts += 1
                     update_cols = ["attempts"]
-                    if challenge.attempts >= challenge.max_attempts:
+                    if challenge.attempts >= challenge.max_attempts or _failure_budget_spent(user, additional=1):
                         challenge.invalidated_at = now
                         update_cols.append("invalidated_at")
                         challenge.save(update_fields=update_cols)
@@ -480,7 +539,8 @@ def confirm_email_verification(raw_token: str) -> User | None:
         .filter(token_hash=token_hash)
         .first()
     )
-    if token_obj is None or not token_obj.is_usable:
+    if (token_obj is None or not token_obj.is_usable
+            or token_obj.email.casefold() != token_obj.user.email.strip().casefold()):
         return None
     now = timezone.now()
     token_obj.used_at = now
@@ -605,54 +665,47 @@ class OTPError(Exception):
     """Lỗi nghiệp vụ khi gửi / kiểm tra mã. View hiện nguyên văn cho user."""
 
 
-def _otp_hash(user_id: int, code: str) -> str:
+def _otp_hash(user, code):
     from django.utils.crypto import salted_hmac
-    return salted_hmac("accounts.otp", f"{user_id}:{code}").hexdigest()
+    return salted_hmac("accounts.verify_email.v2", f"{user.pk}:{user.normalized_email}:{code}", algorithm="sha256").hexdigest()
 
 
-def resend_wait_seconds(user: User) -> int:
-    from .models import EmailOTP
-    last = EmailOTP.objects.filter(user=user).only("created_at").first()
-    if last is None:
-        return 0
-    passed = (timezone.now() - last.created_at).total_seconds()
-    resend_sec = getattr(settings, "OTP_RESEND_SECONDS", 60)
-    return max(int(resend_sec - passed), 0)
-
-
+@transaction.atomic
 def send_email_otp(user: User):
     from notifications.services import send_templated_email
-    from .models import EmailOTP
+    user = User.objects.select_for_update().get(pk=user.pk)
     if not user.email:
         raise OTPError("Tài khoản chưa có email để nhận mã.")
     if user.email_verified_at:
         raise OTPError("Email của bạn đã được xác minh.")
-    wait = resend_wait_seconds(user)
-    if wait:
-        raise OTPError(f"Vui lòng chờ {wait} giây rồi gửi lại mã.")
-    hour_ago = timezone.now() - timezone.timedelta(hours=1)
-    max_per_hour = getattr(settings, "OTP_MAX_PER_HOUR", 5)
-    if EmailOTP.objects.filter(user=user, created_at__gte=hour_ago).count() >= max_per_hour:
-        raise OTPError("Bạn đã yêu cầu quá nhiều mã. Vui lòng thử lại sau 1 giờ.")
+    try:
+        _check_issue_limits(user)
+    except OtpVerificationError as exc:
+        raise OTPError(str(exc)) from exc
 
-    code = f"{secrets.randbelow(10 ** 6):06d}"
-    with transaction.atomic():
-        EmailOTP.objects.filter(user=user, used_at__isnull=True).update(used_at=timezone.now())
-        otp = EmailOTP.objects.create(user=user, code_hash=_otp_hash(user.pk, code))
+    try:
+        code = _fresh_code(user)
+    except OtpVerificationError as exc:
+        raise OTPError(str(exc)) from exc
+    now = timezone.now()
+    OTPVerificationChallenge.objects.filter(user=user, used_at__isnull=True, invalidated_at__isnull=True).update(invalidated_at=now)
+    EmailOTP.objects.filter(user=user, used_at__isnull=True).update(used_at=now)
+    otp = EmailOTP.objects.create(user=user, code_hash=_otp_hash(user, code))
 
-    ttl = getattr(settings, "OTP_TTL_MINUTES", 10)
+    ttl = settings.OTP_TTL_SECONDS
     title = "Mã xác minh email"
     try:
-        send_templated_email("notice", {
+        accepted = send_templated_email("notice", {
             "user": user, "site_url": settings.SITE_URL, "title": title,
-            "message": f"Mã xác minh của bạn là {code}. Mã có hiệu lực trong {ttl} phút.",
+            "message": f"Mã xác minh của bạn là {code}. Mã có hiệu lực trong {ttl} giây.",
             "details": [("Mã xác minh", code)],
             "note": "Không chia sẻ mã này cho bất kỳ ai, kể cả người xưng là BTC. "
                     "Nếu bạn không tạo tài khoản KMG Club, hãy bỏ qua email này.",
         }, [user.email])
+        if accepted != 1:
+            raise OSError("provider did not accept the message")
     except Exception:
-        logger.exception("Gửi mã OTP cho user %s thất bại", user.pk)
-        otp.delete()
+        logger.warning("Gửi mã OTP cho user %s thất bại", user.pk)
         raise OTPError("Không gửi được email lúc này. Vui lòng thử lại sau ít phút.")
     return otp
 
@@ -661,7 +714,7 @@ def verify_email_otp(user: User, code: str) -> None:
     code = (code or "").strip().replace(" ", "")
     if not code:
         raise OTPError("Vui lòng nhập mã xác minh 6 số.")
-    if len(code) != 6 or not code.isdigit():
+    if len(code) != 6 or not code.isascii() or not code.isdecimal():
         raise OTPError("Mã xác minh phải gồm đúng 6 chữ số.")
     error = _check_legacy_email_otp(user, code)
     if error:
@@ -670,16 +723,20 @@ def verify_email_otp(user: User, code: str) -> None:
 
 @transaction.atomic
 def _check_legacy_email_otp(user: User, code: str) -> str:
-    from .models import EmailOTP
+    user = User.objects.select_for_update().get(pk=user.pk)
     otp = (EmailOTP.objects.select_for_update()
            .filter(user=user, used_at__isnull=True).first())
     if otp is None or otp.is_expired:
         return "Mã đã hết hạn hoặc chưa được gửi. Bấm \"Gửi mã\" để nhận mã mới."
+    if _failure_budget_spent(user):
+        return "Tạm dừng xác minh do nhập sai nhiều lần. Vui lòng thử lại sau."
     if not (len(code) == 6 and code.isdigit()
-            and hmac.compare_digest(otp.code_hash, _otp_hash(user.pk, code))):
+            and hmac.compare_digest(otp.code_hash, _otp_hash(user, code))):
         otp.attempts += 1
         max_att = getattr(settings, "OTP_MAX_ATTEMPTS", 5)
         left = max_att - otp.attempts
+        if _failure_budget_spent(user, additional=1):
+            left = 0
         if left <= 0:
             otp.used_at = timezone.now()
         otp.save(update_fields=["attempts", "used_at"])
@@ -691,6 +748,8 @@ def _check_legacy_email_otp(user: User, code: str) -> str:
     otp.used_at = now
     otp.save(update_fields=["used_at"])
     user.email_verified_at = now
-    user.save(update_fields=["email_verified_at"])
-    AuditLog.write(user, "Xác minh email", user.username, user.email)
+    if user.account_status == AccountStatus.UNVERIFIED and not user.is_locked:
+        user.account_status = AccountStatus.ACTIVE
+    user.save(update_fields=["email_verified_at", "account_status"])
+    AuditLog.write(user, "Xác minh email", mask_destination(OtpChannel.EMAIL, user.email))
     return ""

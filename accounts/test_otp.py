@@ -224,5 +224,5 @@ class CanonicalEmailTests(TestCase):
                 "affiliation": "PUBLIC", "full_name": "Phe vé", "username": "phe",
                 "email": alias, "password1": "MatKhau@2026x", "password2": "MatKhau@2026x"})
             self.assertEqual(r.status_code, 200, alias)
-            self.assertContains(r, "Hộp thư này đã có tài khoản")
+            self.assertContains(r, "Không thể dùng thông tin này")
         self.assertFalse(User.objects.filter(username="phe").exists())

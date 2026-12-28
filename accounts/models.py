@@ -433,7 +433,7 @@ class EmailVerificationToken(models.Model):
 
     @property
     def is_usable(self) -> bool:
-        return self.used_at is None and self.expires_at >= timezone.now()
+        return self.used_at is None and self.expires_at > timezone.now()
 
 
 class EmailOTP(models.Model):
@@ -461,8 +461,7 @@ class EmailOTP(models.Model):
     @property
     def is_expired(self):
         from django.conf import settings
-        ttl = getattr(settings, "OTP_TTL_MINUTES", 10)
-        return timezone.now() > self.created_at + timezone.timedelta(minutes=ttl)
+        return timezone.now() >= self.created_at + timezone.timedelta(seconds=settings.OTP_TTL_SECONDS)
 
 
 class OTPVerificationChallenge(models.Model):
@@ -506,11 +505,12 @@ class OTPVerificationChallenge(models.Model):
 
     @property
     def is_usable(self) -> bool:
+        from django.conf import settings
         return (
             self.used_at is None
             and self.invalidated_at is None
             and self.attempts < self.max_attempts
-            and self.expires_at >= timezone.now()
+            and min(self.expires_at, self.created_at + timezone.timedelta(seconds=settings.OTP_TTL_SECONDS)) > timezone.now()
         )
 
     def __str__(self) -> str:

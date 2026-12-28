@@ -7,15 +7,15 @@ import re
 import pymysql
 import redis
 
-QA = os.environ.get("KMG_V7363_QA") == "1"
-SCHEMA_PREFIX = "kmg_qa63_" if QA else "kmg_green_"
-MARKER = "KMG_QA_7363" if QA else "KMG_FULL_DEMO"
-HOME = Path(os.environ["LOCALAPPDATA"]) / "KMG" / ("full-demo-v7363-qa" if QA else "full-demo-v737")
+QA = os.environ.get("KMG_V7364_QA") == "1"
+SCHEMA_PREFIX = "kmg_qa64_" if QA else "kmg_green_"
+MARKER = "KMG_QA_7364" if QA else "KMG_FULL_DEMO"
+HOME = Path(os.environ["LOCALAPPDATA"]) / "KMG" / ("full-demo-v7364-qa" if QA else "full-demo-v737")
 BLUE_DATA = HOME.parent / "presentation-v7351/mysql"
 HOST = "kmg-presentation-v7351.vudz.workers.dev"
-REDIS_PORT = 19963 if QA else 19937
-ORIGIN_PORT = 19863 if QA else 19837
-HTTPS_PORT = 18463 if QA else 18437
+REDIS_PORT = 19968 if QA else 19937
+ORIGIN_PORT = 19864 if QA else 19837
+HTTPS_PORT = 18464 if QA else 18437
 
 
 def private():

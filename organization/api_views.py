@@ -164,8 +164,13 @@ def api_auth_register(request):
         first_msg = next(iter(flat_errors.values()))[0] if flat_errors else "Dữ liệu không hợp lệ."
         return api_error("VALIDATION_ERROR", first_msg, status=400, details=flat_errors)
 
-    user = form.save()
-    ensure_user_profile(user)
+    from django.db import IntegrityError, transaction
+    try:
+        with transaction.atomic():
+            user = form.save()
+            ensure_user_profile(user)
+    except IntegrityError:
+        return api_error("VALIDATION_ERROR", "Không thể hoàn tất đăng ký với thông tin này.", status=400)
     record_lifecycle_event(
         user=user,
         event_type=LifecycleEventType.REGISTERED,

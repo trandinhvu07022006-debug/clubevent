@@ -302,3 +302,9 @@ Bản ứng dụng e0c4acc. Cloudflare DEMO phục vụ GREEN qua 19837. Đã đ
 | Codex | demo/v7.3.6.3-presentation-stabilization | deployment/full_demo/, accounts/throttle.py, accounts/views.py, aiassist/router.py, aiassist/chatbot.py, docs/AI_DEVELOPMENT_STATE.md | Đã giải phóng khóa sửa source; hồi quy và hồ sơ nghiệm thu ghi ngoài cây Git |
 
 | Codex | demo/v7.3.6.3-presentation-stabilization | deployment/full_demo/middleware.py, deployment/full_demo/test_guard.py, templates/full_demo/restricted.html | Đã kiểm thử phản hồi 403 trước xác thực và giải phóng khóa |
+
+## V7.3.6.4 · Final presentation
+
+Codex · demo/v7.3.6.4-final-presentation · Khóa sửa accounts, organization/api_views.py, config/settings.py, templates/accounts, deployment/full_demo và kiểm thử liên quan.
+
+Codex · Đã giải phóng khóa sửa V7.3.6.4. Kết quả kiểm thử, backup và bằng chứng được ghi bên ngoài worktree.
