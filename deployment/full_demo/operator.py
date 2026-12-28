@@ -158,10 +158,13 @@ if __name__ == "__main__":
                 time.sleep(1)
             else:
                 raise SystemExit("Tunnel chưa sẵn sàng. Dùng 02 để chạy local.")
-            with urllib.request.urlopen("https://"+HOST+"/",timeout=12) as response:
-                if not response.url.startswith("https://"+blue.get("access-team.json")+"/"):
-                    raise SystemExit("Cần xác minh lại Cloudflare Access")
+            redirect = subprocess.check_output([
+                "curl.exe", "--silent", "--show-error", "--max-time", "12",
+                "--output", "NUL", "--write-out", "%{http_code} %{redirect_url}",
+                "https://"+HOST+"/"
+            ], text=True)
+            if not redirect.startswith("302 https://"+blue.get("access-team.json")+"/"):
+                raise SystemExit("Cần xác minh lại Cloudflare Access")
             print("Cloudflare Access và Tunnel OK")
             if action == "online":
                 os.startfile("https://"+HOST+"/")
-
