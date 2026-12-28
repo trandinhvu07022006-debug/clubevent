@@ -51,16 +51,20 @@ def login_blocked(request):
     """Ghi nhận một lượt thử đăng nhập; True nghĩa là phải từ chối lượt này."""
     # Kiểm tra IP trước: IP đã bị chặn thì không tiêu thêm hạn mức của tài khoản
     if is_rate_limited(request, IP_SCOPE, IP_LIMIT, IP_WINDOW):
+        request.login_retry_after = IP_WINDOW
         return True
     bucket = _bucket_for_name(request.POST.get("username", ""))
+    request.login_retry_after = ACCOUNT_WINDOW
     return bool(bucket) and is_rate_limited(
         request, ACCOUNT_SCOPE, ACCOUNT_LIMIT, ACCOUNT_WINDOW,
         identifier=bucket, per_ip=False)
 
 
-def blocked_response():
+def blocked_response(request):
+    seconds = request.login_retry_after
     return HttpResponse(
-        "Quá nhiều yêu cầu đăng nhập. Vui lòng thử lại sau.", status=429)
+        f"Quá nhiều yêu cầu đăng nhập. Vui lòng thử lại sau {seconds // 60} phút.",
+        status=429, headers={"Retry-After": str(seconds), "Cache-Control": "no-store"})
 
 
 def throttle_login(view):
@@ -68,7 +72,7 @@ def throttle_login(view):
     @wraps(view)
     def wrapper(request, *args, **kwargs):
         if request.method == "POST" and login_blocked(request):
-            return blocked_response()
+            return blocked_response(request)
         return view(request, *args, **kwargs)
     return wrapper
 

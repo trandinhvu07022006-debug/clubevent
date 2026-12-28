@@ -92,7 +92,7 @@ class AppLoginView(LoginView):
                 request,
                 "Bạn thử đăng nhập quá nhiều lần liên tiếp. Vui lòng chờ vài phút.",
             )
-            return blocked_response()
+            return blocked_response(request)
         return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
