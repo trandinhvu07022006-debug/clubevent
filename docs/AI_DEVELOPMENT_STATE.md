@@ -1,4 +1,4 @@
-# AI Development State — Clubevent & KMG AI
+﻿# AI Development State — Clubevent & KMG AI
 
 Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ dự án**. Các Agent phải đọc file này cùng `AGENTS.md` trước khi làm việc và cập nhật khi bàn giao.
 
@@ -286,3 +286,10 @@ Chủ dự án chọn KMG Nhịp V7.3 sau lần tinh gọn trang chủ và sửa
 ## V7.3.6 · 28/12/2026
 
 [Runbook](presentation/KMG_DEMO_RUNBOOK.md) và [Access](presentation/KMG_DEMO_ACCESS_GUIDE.md). Worker có lớp kiểm tra JWT và allowlist riêng. Trạng thái live cần xác minh gói cước và Access trên dashboard; chưa phát hành.
+
+## V7.3.6.2 · Single-Writer
+
+| AI | Branch | Tệp phụ trách | Trạng thái |
+|---|---|---|---|
+| Codex | demo/v7.3.6.2-full-application | deployment/full_demo/, deployment/cloudflare/worker/, docs/AI_DEVELOPMENT_STATE.md | Đang triển khai GREEN |
+
