@@ -1,4 +1,4 @@
-﻿# AI Development State — Clubevent & KMG AI
+# AI Development State — Clubevent & KMG AI
 
 Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ dự án**. Các Agent phải đọc file này cùng `AGENTS.md` trước khi làm việc và cập nhật khi bàn giao.
 
@@ -299,4 +299,4 @@ Bản ứng dụng e0c4acc. Cloudflare DEMO phục vụ GREEN qua 19837. Đã đ
 
 | AI | Nhánh | Tệp phụ trách | Trạng thái |
 |---|---|---|---|
-| Codex | demo/v7.3.6.3-presentation-stabilization | deployment/full_demo/, accounts/throttle.py, accounts/views.py, docs/AI_DEVELOPMENT_STATE.md | Đang kiểm thử |
+| Codex | demo/v7.3.6.3-presentation-stabilization | deployment/full_demo/, accounts/throttle.py, accounts/views.py, aiassist/router.py, aiassist/chatbot.py, docs/AI_DEVELOPMENT_STATE.md | Đã giải phóng khóa sửa source; hồi quy và hồ sơ nghiệm thu ghi ngoài cây Git |
