@@ -257,6 +257,13 @@ _PERSONAL_OBJECTS = (
 
 def _personal_intent(text):
     # Explicit ownership scopes lookup to the authenticated viewer's existing handler.
+    assignments = (
+        ("my_tasks", r"(?:duoc giao|dang phu trach) (?:nhung |cac )?(?:nhiem vu|dau viec|cong viec|task)"),
+        ("my_tickets", r"(?:da dat|da mua) (?:nhung |cac )?ve"),
+    )
+    for code, phrase in assignments:
+        if re.search(rf"\b(?:toi|em|minh) {phrase}\b", text):
+            return next(item for item in INTENTS if item["code"] == code)
     for code, objects in _PERSONAL_OBJECTS:
         if re.search(rf"\b(?:{objects}) (?:cua (?:toi|em|minh)|(?:toi|em|minh) duoc giao)\b", text):
             return next(item for item in INTENTS if item["code"] == code)

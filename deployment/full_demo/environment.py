@@ -7,17 +7,20 @@ import re
 import pymysql
 import redis
 
-HOME = Path(os.environ["LOCALAPPDATA"]) / "KMG/full-demo-v7363-qa"
+QA = os.environ.get("KMG_V7363_QA") == "1"
+SCHEMA_PREFIX = "kmg_qa63_" if QA else "kmg_green_"
+MARKER = "KMG_QA_7363" if QA else "KMG_FULL_DEMO"
+HOME = Path(os.environ["LOCALAPPDATA"]) / "KMG" / ("full-demo-v7363-qa" if QA else "full-demo-v737")
 BLUE_DATA = HOME.parent / "presentation-v7351/mysql"
 HOST = "kmg-presentation-v7351.vudz.workers.dev"
-REDIS_PORT = 19963
-ORIGIN_PORT = 19863
-HTTPS_PORT = 18463
+REDIS_PORT = 19963 if QA else 19937
+ORIGIN_PORT = 19863 if QA else 19837
+HTTPS_PORT = 18463 if QA else 18437
 
 
 def private():
     data = json.loads((HOME / "runtime.json").read_text(encoding="utf8"))
-    if data["marker"] != "KMG_QA_7363" or not re.fullmatch(r"kmg_qa63_[0-9a-f]{12}", data["schema"]):
+    if data["marker"] != MARKER or not re.fullmatch(SCHEMA_PREFIX + r"[0-9a-f]{12}", data["schema"]):
         raise RuntimeError("Invalid GREEN identity")
     return data
 
@@ -47,7 +50,7 @@ def configure():
                       CACHE_URL=f"redis://:{data['cache']}@127.0.0.1:{REDIS_PORT}/1",
                       SECRET_KEY=data["secret"], CERT_SIGNING_KEY=data["cert"], CHAT_MASTER_KEK=data["chat"],
                       MEDIA_ROOT=str(HOME/"media"), PRIVATE_VAULT_ROOT=str(HOME/"vault"), LOG_ROOT=str(HOME/"logs"),
-                      SITE_URL="https://"+HOST, ALLOWED_HOSTS="localhost,127.0.0.1,"+HOST,
+                      SITE_URL=f"https://localhost:{HTTPS_PORT}" if QA else "https://"+HOST, ALLOWED_HOSTS="localhost,127.0.0.1,"+HOST,
                       CSRF_TRUSTED_ORIGINS=f"https://localhost:{HTTPS_PORT},https://{HOST}",
                       TRUST_PROXY_HEADERS="0", AI_PROVIDER="mock", AI_API_KEY="", AI_FALLBACK_PROVIDER="",
                       BANK_BIN="", BANK_NAME="", BANK_ACCOUNT="", BANK_ACCOUNT_NAME="", SEPAY_API_KEY="")

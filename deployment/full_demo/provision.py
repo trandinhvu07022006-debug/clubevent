@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 from deployment.presentation import present as blue
-from .environment import HOME, REDIS_PORT, private, verify
+from .environment import HOME, MARKER, SCHEMA_PREFIX, REDIS_PORT, private, verify
 import redis
 
 
@@ -46,8 +46,8 @@ def provision(receipt):
     for directory in ("media","vault","mail","static","logs"):
         (HOME/directory).mkdir()
     data = {name: secrets.token_hex(32) for name in ("password","cache","cache_marker","secret","chat","cert")}
-    schema = "kmg_qa63_" + secrets.token_hex(6)
-    data.update(marker="KMG_QA_7363",schema=schema)
+    schema = SCHEMA_PREFIX + secrets.token_hex(6)
+    data.update(marker=MARKER,schema=schema)
     write_private("runtime.json", data)
     (HOME/"redis.conf").write_text(f'bind 127.0.0.1\nport {REDIS_PORT}\nprotected-mode yes\nrequirepass {data["cache"]}\nsave ""\nappendonly no\n',encoding="ascii")
     with blue.database() as conn, conn.cursor() as cur:

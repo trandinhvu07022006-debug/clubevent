@@ -20,7 +20,7 @@ _SLANG_REPLACEMENTS: tuple[tuple[re.Pattern, str], ...] = (
     (re.compile(r"\b(?:dc|đc|duocj)\b"), "duoc"),
     (re.compile(r"\bck\b"), "chuyen khoan"),
     (re.compile(r"\b(?:acc|nick)\b"), "tai khoan"),
-    (re.compile(r"\bdang ki\b"), "dang ky"),
+    (re.compile(r"\b(?:dang ki|dk)\b"), "dang ky"),
     (re.compile(r"\b(?:e|em)\b"), "em"),
     (re.compile(r"\bm\b"), "minh"),
     (re.compile(r"\bbh\b"), "bao gio"),
@@ -85,8 +85,7 @@ def prepare_query(question: str) -> str:
     """
     text = unicodedata.normalize("NFC", (question or "").lower())
     text = re.sub(r"\bbạn\b", " _nguoi_ ", text)
-    text = " ".join(normalize_vi(text).split())
-    text = re.sub(r"[^\w\s]", " ", text)
+    text = " ".join(re.sub(r"[^\w\s]", " ", normalize_vi(text)).split())
     text = re.sub(r"([a-z])\1{2,}", r"\1", text)
     for pattern, repl in _SLANG_REPLACEMENTS:
         text = pattern.sub(repl, text)

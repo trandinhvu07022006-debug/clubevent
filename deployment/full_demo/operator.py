@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from deployment.presentation import present as blue
-from .environment import HOME, HOST, HTTPS_PORT, ORIGIN_PORT, private, verify
+from .environment import QA, SCHEMA_PREFIX, HOME, HOST, HTTPS_PORT, ORIGIN_PORT, private, verify
 from .provision import start_cache
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,6 +37,8 @@ def probe():
 
 def start():
     if not blue.open_port(18951):
+        if QA:
+            raise RuntimeError("QA requires the existing isolated demo MySQL service")
         blue.services()
     start_cache(private())
     verify(private())
@@ -100,7 +102,7 @@ def reset():
         dump = HOME/baseline["file"]
         if dump.parent != HOME or hashlib.sha256(dump.read_bytes()).hexdigest() != baseline["sha256"]:
             raise RuntimeError("Backup không hợp lệ")
-        schema = "kmg_qa63_"+secrets.token_hex(6)
+        schema = SCHEMA_PREFIX+secrets.token_hex(6)
         candidate = dict(original,schema=schema,password=secrets.token_hex(32))
         with blue.database() as conn, conn.cursor() as cur:
             cur.execute("CREATE DATABASE "+schema+" CHARACTER SET utf8mb4")
@@ -127,6 +129,8 @@ def reset():
 
 if __name__ == "__main__":
     action = sys.argv[1]
+    if QA and action == "online":
+        raise SystemExit("QA is available on localhost only")
     if sha() != (HOME/"release.txt").read_text().strip() or subprocess.check_output(["git","status","--porcelain"],cwd=ROOT):
         raise SystemExit("Sai bản phát hành GREEN")
     if action == "stop":
@@ -144,7 +148,7 @@ if __name__ == "__main__":
         if action == "local":
             chrome = Path(os.environ["ProgramFiles"])/"Google/Chrome/Application/chrome.exe"
             subprocess.Popen([chrome,"--user-data-dir="+str(HOME/"browser"),"--ignore-certificate-errors-spki-list="+json.loads((HOME/"pin.json").read_text()),LOCAL])
-        if action in ("online","check","restart"):
+        if not QA and action in ("online","check","restart"):
             from deployment.presentation.live import connector, EXE, TOKEN
             if not connector():
                 blue.spawn([EXE,"tunnel","--metrics","127.0.0.1:19852","run","--token-file",TOKEN],"connector")
