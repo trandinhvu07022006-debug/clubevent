@@ -1,5 +1,5 @@
-﻿from django.http import HttpResponse
-from django.shortcuts import render
+from django.http import HttpResponse
+from django.template.loader import render_to_string
 from .environment import private, verify
 
 RESTRICTED = ("/admin/", "/dev/", "/media/", "/health/", "/troly/huan-luyen/",
@@ -19,7 +19,7 @@ def guard(get_response):
             except Exception:
                 return HttpResponse("Tạm dừng ghi dữ liệu demo.", status=503, headers={"Cache-Control":"no-store"})
         if request.path.startswith(RESTRICTED):
-            response = render(request, "403.html", status=403)
+            response = HttpResponse(render_to_string("full_demo/restricted.html"), status=403)
         elif request.method not in {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}:
             response = HttpResponse(status=405)
         elif request.content_type.startswith("multipart/") and (request.method != "POST" or request.FILES):
