@@ -1,4 +1,4 @@
-﻿"""Private Windows environment for GREEN. The demo MySQL instance also hosts BLUE."""
+"""Private Windows environment for GREEN. The demo MySQL instance also hosts BLUE."""
 import json
 import os
 from pathlib import Path
@@ -7,17 +7,17 @@ import re
 import pymysql
 import redis
 
-HOME = Path(os.environ["LOCALAPPDATA"]) / "KMG/full-demo-v737"
+HOME = Path(os.environ["LOCALAPPDATA"]) / "KMG/full-demo-v7363-qa"
 BLUE_DATA = HOME.parent / "presentation-v7351/mysql"
 HOST = "kmg-presentation-v7351.vudz.workers.dev"
-REDIS_PORT = 19937
-ORIGIN_PORT = 19837
-HTTPS_PORT = 18437
+REDIS_PORT = 19963
+ORIGIN_PORT = 19863
+HTTPS_PORT = 18463
 
 
 def private():
     data = json.loads((HOME / "runtime.json").read_text(encoding="utf8"))
-    if data["marker"] != "KMG_FULL_DEMO" or not re.fullmatch(r"kmg_green_[0-9a-f]{12}", data["schema"]):
+    if data["marker"] != "KMG_QA_7363" or not re.fullmatch(r"kmg_qa63_[0-9a-f]{12}", data["schema"]):
         raise RuntimeError("Invalid GREEN identity")
     return data
 

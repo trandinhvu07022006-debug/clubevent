@@ -1,4 +1,4 @@
-﻿"""Operator controls for the dedicated demo only."""
+"""Operator controls for the dedicated demo only."""
 import hashlib
 import json
 import os
@@ -100,7 +100,7 @@ def reset():
         dump = HOME/baseline["file"]
         if dump.parent != HOME or hashlib.sha256(dump.read_bytes()).hexdigest() != baseline["sha256"]:
             raise RuntimeError("Backup không hợp lệ")
-        schema = "kmg_green_"+secrets.token_hex(6)
+        schema = "kmg_qa63_"+secrets.token_hex(6)
         candidate = dict(original,schema=schema,password=secrets.token_hex(32))
         with blue.database() as conn, conn.cursor() as cur:
             cur.execute("CREATE DATABASE "+schema+" CHARACTER SET utf8mb4")

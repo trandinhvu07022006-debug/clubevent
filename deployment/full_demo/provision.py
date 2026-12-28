@@ -1,4 +1,4 @@
-﻿"""Provision a new GREEN schema from a verified private BLUE synthetic snapshot."""
+"""Provision a new GREEN schema from a verified private BLUE synthetic snapshot."""
 import argparse
 import hashlib
 import json
@@ -46,8 +46,8 @@ def provision(receipt):
     for directory in ("media","vault","mail","static","logs"):
         (HOME/directory).mkdir()
     data = {name: secrets.token_hex(32) for name in ("password","cache","cache_marker","secret","chat","cert")}
-    schema = "kmg_green_" + secrets.token_hex(6)
-    data.update(marker="KMG_FULL_DEMO",schema=schema)
+    schema = "kmg_qa63_" + secrets.token_hex(6)
+    data.update(marker="KMG_QA_7363",schema=schema)
     write_private("runtime.json", data)
     (HOME/"redis.conf").write_text(f'bind 127.0.0.1\nport {REDIS_PORT}\nprotected-mode yes\nrequirepass {data["cache"]}\nsave ""\nappendonly no\n',encoding="ascii")
     with blue.database() as conn, conn.cursor() as cur:
