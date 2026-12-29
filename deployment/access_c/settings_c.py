@@ -1,8 +1,8 @@
 """Django demo on a single canonical HTTPS hostname."""
-from runtime_c import HOST,HOME,PROFILE,env
+from runtime_c import HOST, HOME, PROFILE, env as runtime_env
 from deployment.full_demo.settings import *
 from pathlib import Path
-if not QA or HOME != env.HOME or not DATABASES["default"]["NAME"].startswith(env.SCHEMA_PREFIX):raise RuntimeError("Wrong demo DB")
+if not QA or HOME != runtime_env.HOME or not DATABASES["default"]["NAME"].startswith(runtime_env.SCHEMA_PREFIX):raise RuntimeError("Wrong demo DB")
 SITE_URL="https://"+HOST
 ALLOWED_HOSTS=[HOST]
 CSRF_TRUSTED_ORIGINS=[SITE_URL]
