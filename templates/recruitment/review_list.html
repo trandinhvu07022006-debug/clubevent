@@ -20,7 +20,7 @@
   <div class="page-header-row">
     <div>
       <h1 class="h3 fw-bold">Duyệt đơn ứng tuyển</h1>
-      <p class="text-body-secondary mb-0">{% if user.is_club_executive %}Đơn vào mọi Ban.{% else %}Đơn vào Ban bạn làm Trưởng ban.{% endif %} Mỗi quyết định đều được báo cho ứng viên qua thông báo và email.</p>
+      <p class="text-body-secondary mb-0">{% if user.manages_recruitment %}Đơn vào mọi Ban.{% else %}Đơn vào Ban bạn làm Trưởng ban.{% endif %} Mỗi quyết định đều được báo cho ứng viên qua thông báo và email.</p>
     </div>
     <div class="page-header-actions">
       {% if rounds %}
@@ -30,7 +30,7 @@
           </select>
         </form>
       {% endif %}
-      {% if user.is_club_executive %}
+      {% if user.manages_recruitment %}
         {% if round %}<a href="{% url 'recruitment:round_update' round.pk %}" class="btn btn-outline-secondary">{% kmg_icon "edit" "sm" %} Sửa đợt</a>{% endif %}
         <a href="{% url 'recruitment:round_create' %}" class="btn btn-primary">{% kmg_icon "plus" "sm" %} Mở đợt tuyển</a>
       {% endif %}

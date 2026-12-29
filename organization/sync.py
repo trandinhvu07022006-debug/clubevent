@@ -35,6 +35,18 @@ def _key(name: str) -> str:
     return " ".join(words[1:] if words[:1] == ["ban"] else words)
 
 
+def _unused(field: str, value: str, limit: int, joiner: str, *, own=None) -> str:
+    """Tên hoặc đường dẫn chưa dòng nào khác trong bảng cũ dùng, vì cả hai cột đều không cho trùng."""
+    from organizing.models import Department as Legacy
+
+    others = Legacy.objects.exclude(pk=own.pk) if own else Legacy.objects.all()
+    candidate, number = value[:limit], 2
+    while others.filter(**{field: candidate}).exists():
+        tail = f"{joiner}{number}"
+        candidate, number = value[:limit - len(tail)] + tail, number + 1
+    return candidate
+
+
 def legacy_department_for(department, *, create: bool = False):
     """Ban cũ tương ứng: theo liên kết, rồi slug, rồi tên; chỉ tạo mới khi được yêu cầu."""
     from organizing.models import Department as Legacy
@@ -53,13 +65,30 @@ def legacy_department_for(department, *, create: bool = False):
     if not create:
         return None
     return Legacy.objects.create(
-        name=department.name[:80],
-        slug=department.slug,
+        name=_unused("name", department.name, 80, " "),
+        slug=_unused("slug", department.slug, 80, "-"),
         description=department.short_description,
         icon=department.icon if len(department.icon) <= 40 else "bi-people",
         order=department.display_order,
         canonical=department,
     )
+
+
+def mirror_department(department):
+    """Cập nhật tên và thông tin hiển thị của Ban sang bảng cũ."""
+    from organizing.models import Department as Legacy
+
+    legacy = legacy_department_for(department, create=True)
+    # Ban khác từng mang tên này và đã đổi tên trước khi có đồng bộ: trả dòng đó về tên hiện tại của nó.
+    for row in Legacy.objects.exclude(pk=legacy.pk).filter(canonical__isnull=False).select_related("canonical"):
+        if _key(row.name) == _key(department.name) != _key(row.canonical.name):
+            row.name = _unused("name", row.canonical.name, 80, " ", own=row)
+            row.save(update_fields=["name"])
+    legacy.name = _unused("name", department.name, 80, " ", own=legacy)
+    legacy.order, legacy.description = department.display_order, department.short_description
+    legacy.icon = department.icon if len(department.icon) <= 40 else "bi-people"
+    legacy.save(update_fields=["name", "order", "description", "icon"])
+    return legacy
 
 
 def canonical_department_for(legacy):

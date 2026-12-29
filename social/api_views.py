@@ -239,7 +239,7 @@ def api_social_post_detail(request, pk: int):
         soft_delete_social_post(request.user, post)
         return api_ok({"id": post.id, "is_deleted": True})
     if not can_view_post(request.user, post):
-        raise PermissionDenied("Bạn không có quyền xem bài viết này (`PA-05`).")
+        raise PermissionDenied("Bạn không có quyền xem bài viết này.")
     return api_ok(_post_to_json(serialize_post_for_viewer(request.user, post)))
 
 
@@ -407,7 +407,7 @@ def api_conversations(request):
         )
     elif kind == "CLUB_WIDE":
         if _is_pure_advisor(request.user):
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem.")
         if not _is_active_club_actor(request.user):
             raise PermissionDenied("Chỉ thành viên CLB mới được vào phòng chat chung.")
         conv = ensure_club_conversation(created_by=request.user)
@@ -416,7 +416,7 @@ def api_conversations(request):
         )
     elif kind == "DEPARTMENT":
         if _is_pure_advisor(request.user):
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem.")
         dept = get_object_or_404(Department, pk=data.get("department_id"), is_active=True)
         if dept.id not in PermissionEngine.get_active_department_ids(request.user):
             raise PermissionDenied("Bạn không thuộc Ban này.")
@@ -588,7 +588,7 @@ def api_abuse_report_review(request, pk: int):
 def api_chat_attachment_download(request, pk: int):
     att = get_object_or_404(ChatAttachment.objects.select_related("message__conversation"), pk=pk)
     if not can_access_conversation(request.user, att.message.conversation):
-        raise PermissionDenied("Bạn không có quyền tải tệp đính kèm tin nhắn này (`INV-05`).")
+        raise PermissionDenied("Bạn không có quyền tải tệp đính kèm tin nhắn này.")
     if att.message.is_recalled or not att.file:
         raise Http404("Tệp không khả dụng.")
     resp = FileResponse(
@@ -643,7 +643,7 @@ def api_playlist_detail(request, pk: int):
     pl = get_object_or_404(MusicPlaylist.objects.select_related("owner").prefetch_related("items"), pk=pk)
     if request.method == "GET":
         if not can_view_playlist(request.user, pl):
-            raise PermissionDenied("Bạn không có quyền truy cập Playlist riêng tư này (`INV-05`).")
+            raise PermissionDenied("Bạn không có quyền truy cập Playlist riêng tư này.")
         return api_ok(_playlist_to_json(pl))
 
     data = _parse_json_body(request)

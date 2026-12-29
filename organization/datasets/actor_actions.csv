@@ -1,0 +1,46 @@
+﻿Nhóm,Thao tác,Địa chỉ,Khách chưa đăng nhập,Khách chưa xác minh,Khách,Ứng viên,Thành viên,Kiêm nhiệm ba Ban,Nòng cốt,Phó ban,Trưởng ban,Trưởng BTC đêm nhạc,Phó CN nhân sự,Phó CN sự kiện,Chủ nhiệm,Cố vấn,Thủ quỹ,Nhân sự check-in,Nhân sự thanh toán,Quản trị viên,Đang bị đình chỉ,Phó ban hết nhiệm kỳ,Tài khoản bị khoá
+Vé và tiền,Đặt một vé có phí,/ve/dangky/{show}/,LOGIN,BÁO LỖI,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LOGIN
+Vé và tiền,Hủy vé của người khác,/ve/{ticket}/huy/,LOGIN,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,LOGIN
+Vé và tiền,Xác nhận thanh toán đơn đêm nhạc,/ve/thanhtoan/nhom/{booking}/xacnhan/,LOGIN,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,LOGIN
+Vé và tiền,Nhập khoản tiền từ sao kê,/ve/thanhtoan/ghinhan/,LOGIN,403,403,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,LÀM ĐƯỢC,403,403,LÀM ĐƯỢC,403,403,LOGIN
+Vé và tiền,Kiểm tra yêu cầu hoàn tiền,/ve/hoantien/{refund}/,LOGIN,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,LÀM ĐƯỢC,LÀM ĐƯỢC,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,LÀM ĐƯỢC,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LOGIN
+Vé và tiền,Duyệt yêu cầu hoàn tiền,/ve/hoantien/{checked_refund}/,LOGIN,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LOGIN
+Vé và tiền,Lập phiếu chi của CLB,/workspace/tai-chinh/,LOGIN,403,403,403,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,403,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LOGIN
+Vé và tiền,Đề xuất chi cho Ban Kỹ thuật,/workspace/tai-chinh/,LOGIN,403,403,403,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,LÀM ĐƯỢC,403,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LOGIN
+Vé và tiền,Duyệt phiếu chi,/workspace/tai-chinh/phieu/{voucher}/,LOGIN,403,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,403,BÁO LỖI,403,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
+Sự kiện,Tạo sự kiện,/sukien/tao/,LOGIN,403,403,403,403,403,403,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,403,403,LOGIN
+Sự kiện,Gửi duyệt sự kiện Ban Kỹ thuật tự lập,/sukien/{draft}/gui-duyet/,LOGIN,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,403,403,LOGIN
+Sự kiện,Mở đăng ký sự kiện chưa được duyệt,/sukien/{draft}/trangthai/,LOGIN,403,403,403,403,403,403,403,BÁO LỖI,403,403,BÁO LỖI,BÁO LỖI,403,403,403,403,BÁO LỖI,403,403,LOGIN
+Sự kiện,Duyệt sự kiện Ban gửi lên,/workspace/su-kien/{plan_file}/,LOGIN,403,403,403,404,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,404,BÁO LỖI,LÀM ĐƯỢC,LÀM ĐƯỢC,BÁO LỖI,404,BÁO LỖI,404,LÀM ĐƯỢC,BÁO LỖI,404,LOGIN
+Sự kiện,Hủy đêm nhạc,/sukien/{show}/trangthai/,LOGIN,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,403,403,LOGIN
+Sự kiện,Sửa số lượng vé,/loaive/{standard}/sua/,LOGIN,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,403,403,LOGIN
+Sự kiện,Phân công nhân sự soát vé,/sukien/{show}/phancong/,LOGIN,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,403,403,LOGIN
+Sự kiện,Soát một vé tại cửa,/ve/checkin/{show}/,LOGIN,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,403,403,LOGIN
+Sự kiện,Gửi đánh giá đêm nhạc đã qua,/phanhoi/gui/{past}/,LOGIN,BÁO LỖI,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,LOGIN
+Công việc,Giao việc trong Ban Kỹ thuật,/workspace/cong-viec/,LOGIN,403,403,403,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,LÀM ĐƯỢC,403,BÁO LỖI,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LOGIN
+Công việc,Nộp bài cho việc của người khác,/workspace/cong-viec/{task}/,LOGIN,403,403,403,403,403,403,403,BÁO LỖI,BÁO LỖI,403,BÁO LỖI,BÁO LỖI,403,403,403,403,BÁO LỖI,BÁO LỖI,403,LOGIN
+Công việc,Nghiệm thu bài nộp Ban Kỹ thuật,/workspace/cong-viec/{submitted}/,LOGIN,403,403,403,403,403,BÁO LỖI,403,LÀM ĐƯỢC,BÁO LỖI,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
+Công việc,Gửi đề xuất tới Ban Kỹ thuật,/workspace/de-xuat/,LOGIN,403,403,403,403,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
+Nhân sự,Xếp lịch casting cho đơn Ban Kỹ thuật,/tuyen-thanh-vien/duyet/{technical_application}/,LOGIN,404,404,404,404,404,404,404,LÀM ĐƯỢC,404,LÀM ĐƯỢC,404,LÀM ĐƯỢC,404,404,404,404,LÀM ĐƯỢC,404,404,LOGIN
+Nhân sự,Tạo đợt tuyển,/tuyen-thanh-vien/dot/tao/,LOGIN,403,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,403,403,LOGIN
+Nhân sự,Bổ nhiệm Phó ban Kỹ thuật,/workspace/ban/ky-thuat/bo-nhiem-pho-ban/,LOGIN,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
+Nhân sự,Duyệt chuyển Ban,/workspace/chuyen-ban/,LOGIN,403,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
+Nhân sự,Đình chỉ một thành viên,/workspace/quan-tri/,LOGIN,403,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,BÁO LỖI,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
+Nhân sự,Giao gói quyền cho Phó chủ nhiệm,/workspace/quan-tri/,LOGIN,403,403,403,403,403,403,403,403,403,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
+Nhân sự,Xác minh kỹ năng trong Ban Kỹ thuật,/workspace/ban/ky-thuat/xac-minh-skill/{skill}/,LOGIN,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,403,403,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
+Nhân sự,Soạn phiếu đánh giá trong Ban Kỹ thuật,/workspace/danh-gia/soan-moi/,LOGIN,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
+Nhân sự,Duyệt đề cử vinh danh Ban Kỹ thuật,/workspace/danh-gia/,LOGIN,403,403,403,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,LÀM ĐƯỢC,403,BÁO LỖI,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LOGIN
+Nhân sự,Kết luận hồ sơ kỷ luật,/workspace/ky-luat/,LOGIN,403,403,403,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LOGIN
+Nhân sự,Phân xử giải trình,/workspace/ky-luat/,LOGIN,403,403,403,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LOGIN
+Nội dung,Đăng thông báo toàn CLB,/workspace/quan-tri/,LOGIN,403,403,403,403,403,403,403,403,403,BÁO LỖI,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
+Nội dung,Đăng bài lên bảng tin,/workspace/mang-xa-hoi/,LOGIN,403,403,403,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,403,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,BÁO LỖI,LÀM ĐƯỢC,LOGIN
+Nội dung,Ẩn bài của người khác,/workspace/mang-xa-hoi/,LOGIN,403,403,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
+Nội dung,Nhắn vào kênh Ban Kỹ thuật,/workspace/tin-nhan/{room}/,LOGIN,403,403,403,403,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,403,403,403,403,LÀM ĐƯỢC,403,403,BÁO LỖI,403,LOGIN
+Nội dung,Đưa tài liệu lên kho Ban Kỹ thuật,/workspace/tai-lieu/,LOGIN,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,403,403,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
+Nội dung,Mở buổi tập Ban Chuyên môn,/workspace/dao-tao/,LOGIN,403,403,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
+Nội dung,Ghi danh khóa học Ban Kỹ thuật,/workspace/dao-tao/,LOGIN,403,403,403,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,403,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,LÀM ĐƯỢC,BÁO LỖI,LÀM ĐƯỢC,LOGIN
+Quản trị,Đổi vai trò hệ thống,/taikhoan/quanly/{member}/role/,LOGIN,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,403,LOGIN
+Quản trị,Khoá tài khoản,/taikhoan/quanly/{member}/khoa/,LOGIN,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,403,LOGIN
+Quản trị,Thành lập Ban mới,/congviec/ban/tao/,LOGIN,403,403,403,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,403,403,LOGIN
+Quản trị,Đổi tên Ban Kỹ thuật,/congviec/ban/ky-thuat/sua/,LOGIN,403,403,403,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,403,403,LOGIN
+Quản trị,Thêm tri thức cho AI,/troly/huan-luyen/,LOGIN,403,403,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,403,403,LOGIN

@@ -21,9 +21,9 @@ class RecruitmentError(Exception):
 
 
 def reviewer_departments(user):
-    """Ban mà user duyệt được đơn: Ban chủ nhiệm -> None (= tất cả)."""
+    """Ban mà user duyệt được đơn: người phụ trách nhân sự -> None (= tất cả)."""
     from organizing.models import Department
-    if user.is_club_executive:
+    if user.manages_recruitment:
         return None
     return Department.objects.filter(lead=user)
 
@@ -124,7 +124,7 @@ def review_application(actor, app: Application, new_status: str,
     joining = list(departments or ([app.department] if app.department_id else []))
     if any(d not in app.choices_made for d in joining):
         raise RecruitmentError("Chỉ nhận vào Ban mà ứng viên đã đăng ký.")
-    if not actor.is_club_executive and any(d.lead_id != actor.pk for d in joining):
+    if not actor.manages_recruitment and any(d.lead_id != actor.pk for d in joining):
         raise RecruitmentError("Trưởng ban chỉ nhận ứng viên vào Ban mình.")
 
     app.status = new_status

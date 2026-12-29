@@ -33,6 +33,7 @@ from organization.models import (
     PositionCode,
 )
 from organization.services import (
+    GovernanceError,
     appoint_officer,
     approve_club_member,
     bootstrap_organization_catalog,
@@ -256,6 +257,43 @@ class Phase5EvaluationsTests(TestCase):
         c.force_login(self.multi_dept_member)
         resp = c.get(reverse("evaluations:detail", kwargs={"pk": ev.pk}))
         self.assertEqual(resp.status_code, 403)
+
+    def test_a_nomination_needs_a_second_person(self):
+        rec = nominate_recognition(self.head_cm, recipient=self.single_member, title="Tay đàn chăm chỉ",
+                                   citation="Tập đều mỗi tuần", scope=RecognitionScope.DEPARTMENT, department=self.dept_cm)
+        with self.assertRaisesMessage(GovernanceError, "một người khác xác nhận"):
+            verify_recognition(self.head_cm, rec, approve=True)
+        rec.refresh_from_db()
+        self.assertEqual(rec.status, RecognitionStatus.PROPOSED)
+
+        url, confirm = reverse("evaluations:hub"), 'value="approve"'
+        pages = {}
+        for user in (self.head_cm, self.chairman, self.head_tt, self.single_member):
+            self.client.force_login(user)
+            pages[user] = self.client.get(url)
+        self.assertContains(pages[self.head_cm], "Rút đề cử")
+        self.assertNotContains(pages[self.head_cm], confirm)
+        self.assertContains(pages[self.chairman], confirm)
+        for user in (self.head_tt, self.single_member):
+            self.assertNotContains(pages[user], "Tay đàn chăm chỉ", msg_prefix=user.username)
+
+        from operations.approvals import queues
+        waiting = {user: sum(q.count for q in queues(user) if q.key == "recognitions")
+                   for user in (self.head_cm, self.chairman)}
+        self.assertEqual(waiting, {self.head_cm: 0, self.chairman: 1})
+        verify_recognition(self.chairman, rec, approve=True)
+        self.client.force_login(self.single_member)
+        self.assertContains(self.client.get(url), "Tay đàn chăm chỉ")
+
+    def test_department_head_confirms_what_a_deputy_nominated(self):
+        rec = nominate_recognition(self.deputy_cm, recipient=self.single_member, title="Người hỗ trợ",
+                                   citation="Giúp bạn mới", scope=RecognitionScope.DEPARTMENT, department=self.dept_cm)
+        self.client.force_login(self.head_cm)
+        self.assertContains(self.client.get(reverse("evaluations:hub")), 'value="approve"')
+        self.client.post(reverse("evaluations:hub"), {
+            "action": "verify_recognition", "recognition_id": rec.pk, "decision": "approve"})
+        rec.refresh_from_db()
+        self.assertEqual((rec.status, rec.verified_by), (RecognitionStatus.VERIFIED, self.head_cm))
 
     def test_member_recognition_workflow_and_public_spotlight(self):
         """Vinh danh thành viên tách biệt khỏi điểm số, phê duyệt bởi BCN/Trưởng ban và xuất hiện trang chủ."""

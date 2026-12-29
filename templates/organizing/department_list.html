@@ -13,8 +13,8 @@
       {% if user.has_active_club_access %}
         <a href="{% url 'organization:workspace_home' %}" class="btn btn-outline-secondary">{% nhip_icon "layers" "sm" %} Không gian CLB</a>
       {% endif %}
-      {% if user.is_club_executive %}
-        <a href="{% url 'organizing:department_create' %}" class="btn btn-primary">{% kmg_icon "plus" "sm" %} Tạo Ban</a>
+      {% if user.manages_departments %}
+        <a href="{% url 'organizing:department_create' %}" class="btn btn-primary">{% kmg_icon "plus" "sm" %} Thành lập Ban</a>
       {% endif %}
     </div>
   </div>
@@ -50,14 +50,31 @@
   {% empty %}
     <div class="col-12">
       <div class="card shadow-sm">
-        {% if user.is_club_executive %}
+        {% if user.manages_departments %}
           {% url 'organizing:department_create' as create_url %}
-          {% include "partials/empty_state.html" with icon="bi-diagram-3" title="CLB chưa có Ban nào" desc="Tạo các Ban như Truyền thông, Hậu cần, Đối ngoại… rồi thêm thành viên BTC vào từng Ban để giao việc theo Ban." action_url=create_url action_label="Tạo Ban đầu tiên" %}
+          {% include "partials/empty_state.html" with icon="bi-diagram-3" title="CLB chưa có Ban nào" desc="Thành lập Ban rồi thêm thành viên và bổ nhiệm Trưởng ban." action_url=create_url action_label="Thành lập Ban đầu tiên" %}
         {% else %}
-          {% include "partials/empty_state.html" with icon="bi-diagram-3" title="CLB chưa có Ban nào" desc="Trưởng BTC sẽ tạo các Ban và thêm bạn vào." %}
+          {% include "partials/empty_state.html" with icon="bi-diagram-3" title="CLB chưa có Ban nào" desc="Ban Chủ nhiệm sẽ thành lập các Ban và thêm bạn vào." %}
         {% endif %}
       </div>
     </div>
   {% endfor %}
 </div>
+
+{% if closed %}
+<section class="card shadow-sm mt-4" aria-labelledby="closed-title">
+  <div class="card-body">
+    <h2 class="h6 fw-bold" id="closed-title">Đã ngừng hoạt động</h2>
+    <ul class="list-unstyled mb-0">
+      {% for d in closed %}
+      <li class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
+        <span>{{ d.name }}</span>
+        <form method="post" action="{% url 'organizing:department_reopen' d.slug %}">{% csrf_token %}
+          <button class="btn btn-sm btn-outline-secondary">Mở lại</button></form>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
 {% endblock %}

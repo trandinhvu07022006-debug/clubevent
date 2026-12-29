@@ -72,7 +72,7 @@ class ReviewForm(forms.Form):
         chosen = [d.pk for d in app.choices_made]
         if not app.interview_at or app.current_scores.exists():
             del self.fields["special_reason"]
-        if len(chosen) < 2 or not reviewer.is_club_executive:
+        if len(chosen) < 2 or not reviewer.manages_recruitment:
             del self.fields["departments"]
         else:
             self.fields["departments"].queryset = Department.objects.filter(pk__in=chosen)
@@ -99,6 +99,10 @@ class RoundForm(forms.ModelForm):
             "departments": forms.CheckboxSelectMultiple,
             "description": forms.Textarea(attrs={**CTRL, "rows": 5}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["departments"].queryset = Department.objects.active()
 
     def clean(self):
         data = super().clean()

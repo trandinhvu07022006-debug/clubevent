@@ -669,7 +669,7 @@ def create_confidential_document(
 ) -> tuple[ConfidentialDocument, DocumentVersion]:
     """Khởi tạo tài liệu mật mới kèm phiên bản v1 trong `PrivateVaultStorage`."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only, không được tạo tài liệu.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem, không được tạo tài liệu.")
     if department is not None:
         if not (
             PermissionEngine.authorize(actor, "dept.document.manage", department=department)
@@ -1104,7 +1104,7 @@ def create_proposal(
     submit_immediately: bool = False,
 ) -> DepartmentProposal:
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only, không được tạo đề xuất.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem, không được tạo đề xuất.")
     if not (
         PermissionEngine.authorize(actor, "dept.proposal.create_member", department=department)
         or PermissionEngine.authorize(actor, "dept.proposal.submit_to_bcn", department=department)
@@ -1169,7 +1169,7 @@ def _notify_dept_leads_new_proposal(proposal: DepartmentProposal) -> None:
 @transaction.atomic
 def submit_proposal(*, actor: User, proposal: DepartmentProposal) -> DepartmentProposal:
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only, không được gửi đề xuất.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem, không được gửi đề xuất.")
     is_proposer = proposal.proposer_id == actor.id
     can_manage = PermissionEngine.authorize(
         actor, "dept.proposal.submit_to_bcn", department=proposal.department
@@ -1191,7 +1191,7 @@ def submit_proposal(*, actor: User, proposal: DepartmentProposal) -> DepartmentP
 @transaction.atomic
 def add_proposal_comment(*, actor: User, proposal: DepartmentProposal, body: str) -> ProposalComment:
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được gửi bình luận ghi dữ liệu.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem, không được gửi bình luận ghi dữ liệu.")
     if not can_view_proposal(actor, proposal):
         raise PermissionDenied("Bạn không có quyền truy cập đề xuất này.")
     clean_body = (body or "").strip()
@@ -1226,7 +1226,7 @@ def review_proposal(
     - Chặn cứng `INV-03`: Tác giả đề xuất không được tự phê duyệt (`APPROVE`) đề xuất của chính mình.
     """
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được thẩm định đề xuất.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem, không được thẩm định đề xuất.")
     if decision not in ProposalReviewDecision.values:
         raise GovernanceError("Quyết định thẩm định không hợp lệ.")
     if proposal.status in (ProposalStatus.APPROVED, ProposalStatus.IN_PROGRESS, ProposalStatus.COMPLETED):
@@ -1265,7 +1265,7 @@ def review_proposal(
         if proposal.scope == ProposalScope.CLUB or proposal.status == ProposalStatus.UNDER_REVIEW:
             if not is_bcn_approver:
                 raise PermissionDenied(
-                    "Đề xuất phạm vi Toàn CLB hoặc đã trình BCN chỉ Chủ nhiệm / Phó chủ nhiệm có thẩm quyền mới được phê duyệt."
+                    "Đề xuất phạm vi Toàn CLB hoặc đã trình Ban Chủ nhiệm chỉ Chủ nhiệm hoặc Phó chủ nhiệm có thẩm quyền mới được duyệt."
                 )
         else:
             if not (is_dept_reviewer or is_bcn_approver):
@@ -1276,7 +1276,7 @@ def review_proposal(
         proposal.decision_note = (clean_feedback or "Đã phê duyệt thực hiện")[:255]
     elif decision in (ProposalReviewDecision.REJECT, ProposalReviewDecision.REQUEST_REVISION):
         if stage == "BCN" and not is_bcn_approver:
-            raise PermissionDenied("Đề xuất đang ở cấp BCN thẩm định.")
+            raise PermissionDenied("Đề xuất đang chờ Ban Chủ nhiệm duyệt.")
         if not (is_dept_reviewer or is_bcn_approver):
             PermissionEngine.require(actor, "dept.proposal.submit_to_bcn", department=proposal.department)
         proposal.status = ProposalStatus.REJECTED
@@ -1310,7 +1310,7 @@ def review_proposal(
                 send_operational_alert(
                     user=bcn_appt.user,
                     kind=NotificationKind.PROPOSAL_UPDATE,
-                    title=f"Đề xuất chờ BCN duyệt: {proposal.code}",
+                    title=f"Đề xuất chờ Ban Chủ nhiệm duyệt: {proposal.code}",
                     message=f"{proposal.department.name} trình đề xuất '{proposal.title}'.",
                     url=f"/workspace/de-xuat/{proposal.pk}/",
                     email_category="important",
@@ -1345,7 +1345,7 @@ def convert_proposal_to_event(
 ):
     """Chuyển đề xuất `APPROVED` thành Dự thảo Sự kiện Kép (`ClubEventProfile`)."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if proposal.status != ProposalStatus.APPROVED:
         raise GovernanceError("Chỉ có thể khởi tạo Sự kiện từ Đề xuất đã được Phê duyệt.")
     if proposal.linked_event_id is not None:
@@ -1394,7 +1394,7 @@ def convert_proposal_to_course(
 ) -> TrainingCourse:
     """Chuyển đề xuất `APPROVED` thành Khóa Đào tạo (`TrainingCourse`)."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if proposal.status != ProposalStatus.APPROVED:
         raise GovernanceError("Chỉ có thể khởi tạo Khóa đào tạo từ Đề xuất đã được Phê duyệt.")
     if proposal.linked_course_id is not None:
@@ -1444,7 +1444,7 @@ def create_training_course(
     status: str = TrainingCourseStatus.OPEN,
 ) -> TrainingCourse:
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if not (
         PermissionEngine.authorize(actor, "dept.training.manage", department=department)
         or PermissionEngine.authorize(actor, "club.dept.supervise_ops")
@@ -1541,7 +1541,7 @@ def update_training_enrollment_status(
     is_self_drop = actor.id == enrollment.user_id and new_status == TrainingEnrollmentStatus.DROPPED
     if not is_self_drop:
         if _is_pure_advisor(actor):
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only.")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem.")
         if not (
             PermissionEngine.authorize(actor, "dept.training.manage", department=enrollment.course.department)
             or PermissionEngine.authorize(actor, "club.dept.supervise_ops")
@@ -1575,7 +1575,7 @@ def create_practice_session(
 ) -> PracticeSession:
     """Lên lịch tập Band / Rehearsal (`BE-04`) gắn vai trò nhạc cụ & gửi thông báo thành viên."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if not (
         PermissionEngine.authorize(actor, "dept.training.manage", department=department)
         or PermissionEngine.authorize(actor, "dept.event.manage_internal", department=department)
@@ -1641,7 +1641,7 @@ def update_practice_participant_status(
     if new_status not in PracticeResponseStatus.values:
         raise GovernanceError("Trạng thái phản hồi buổi tập không hợp lệ.")
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
 
     is_self_rsvp = actor.id == participant.user_id and new_status in (
         PracticeResponseStatus.CONFIRMED,
@@ -1775,7 +1775,7 @@ def create_department_showcase_item(
 ) -> DepartmentShowcaseItem:
     """Thêm nội dung chuyên môn / Portfolio / Danh mục thiết bị vào Cổng Ban chuyên biệt."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if not (
         PermissionEngine.authorize(actor, "dept.event.manage_internal", department=department)
         or PermissionEngine.authorize(actor, "dept.training.manage", department=department)

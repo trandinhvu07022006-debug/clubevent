@@ -19,7 +19,7 @@ MEMBERS = [
     ("nc.truyenthong", "Đinh Ngọc Hân", "Nòng cốt Ban Truyền thông", [MEDIA], 260),
     ("nc.chuyenmon", "Dương Nhật Minh", "Nòng cốt Ban Chuyên môn", [SPECIALTY], 255),
     ("nc.kythuat", "Trịnh Công Thành", "Nòng cốt Ban Kỹ thuật", [TECHNICAL], 250),
-    ("thuquy", "Mai Thu Trang", "Thủ quỹ, lập phiếu thu chi", [MEDIA], 340),
+    ("thuquy", "Mai Thu Trang", "Thủ quỹ, lập phiếu và đối soát", [MEDIA], 340),
     ("btc.checkin", "Lý Hải Đăng", "Nhân sự soát vé", [TECHNICAL], 210),
     ("btc.thanhtoan", "Tạ Phương Uyên", "Nhân sự đối chiếu thanh toán", [MEDIA], 205),
     ("daban", "Cao Hoài An", "Thành viên một Ban chính, hai Ban kiêm nhiệm", [SPECIALTY, MEDIA, TECHNICAL], 230),

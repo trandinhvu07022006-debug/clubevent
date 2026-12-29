@@ -42,7 +42,9 @@ def fresh(user):
     return User.objects.get(pk=user.pk)
 
 
-class GovernanceV8Tests(TestCase):
+class ClubCase(TestCase):
+    """CLB tối thiểu cho các bài kiểm thử quản trị: ba Ban, một Admin và một Chủ nhiệm."""
+
     @classmethod
     def setUpTestData(cls):
         catalog = bootstrap_organization_catalog()
@@ -65,6 +67,8 @@ class GovernanceV8Tests(TestCase):
         appt = appoint_officer(self.chair, user, self.pos[PositionCode.DEPT_HEAD], department=dept)
         return fresh(user), appt
 
+
+class GovernanceV8Tests(ClubCase):
     # --- Quyền theo nhiệm kỳ -------------------------------------------------
     def test_guest_promoted_to_leadership_gets_rights_without_lead_role(self):
         self.assertEqual(self.chair.role, Role.MEMBER)
@@ -193,6 +197,22 @@ class GovernanceV8Tests(TestCase):
             grant_delegated_permissions(self.chair, appt, GrantBundleCode.FINANCE_CHECKER, "x")
         with self.assertRaises(GovernanceError):
             grant_delegated_permissions(self.chair, appt, GrantBundleCode.PORTFOLIO_FINANCE_DOC, "x")
+
+    def test_only_the_export_duty_exports_the_ledger(self):
+        """Xem, lập, duyệt và đối soát đều không kéo theo quyền xuất sổ; quyền xuất sổ không mở báo cáo khác của CLB."""
+        from evaluations.analytics import can_view_club_analytics
+        from finance.services import can_export_ledger, can_view_club_finance
+
+        for bundle in (GrantBundleCode.FINANCE_VIEW, GrantBundleCode.FINANCE_MAKER, GrantBundleCode.FINANCE_CHECKER,
+                       GrantBundleCode.FINANCE_RECONCILE, GrantBundleCode.FINANCE_EXPORT):
+            user = self.user(f"v8_{bundle.lower()}")
+            approve_club_member(self.chair, user, [self.media])
+            appt = appoint_officer(self.chair, user, self.pos[PositionCode.CORE_MEMBER], department=self.media)
+            grant_delegated_permissions(self.chair, appt, bundle, "Phân công")
+            user = fresh(user)
+            self.assertTrue(can_view_club_finance(user), bundle)
+            self.assertEqual(can_export_ledger(user), bundle == GrantBundleCode.FINANCE_EXPORT, bundle)
+            self.assertFalse(can_view_club_analytics(user), bundle)
 
     def test_duty_does_not_open_department_management(self):
         user = self.user("v8_core")

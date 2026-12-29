@@ -33,6 +33,7 @@ from .models import (
 )
 from .services import (
     bootstrap_finance_categories,
+    can_export_ledger,
     can_propose_dept_expense,
     can_view_club_finance,
     can_view_transaction,
@@ -64,7 +65,7 @@ def finance_hub(request):
 
     if request.method == "POST":
         if is_advisor:
-            raise PermissionDenied("Cố vấn ở chế độ chỉ đọc (INV-04).")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem.")
         action = request.POST.get("action", "")
         try:
             if action == "create_transaction":
@@ -121,7 +122,7 @@ def finance_hub(request):
         "can_view_club": can_view_club,
         "can_make": can_make and not is_advisor,
         "can_approve": can_approve and not is_advisor,
-        "can_export": can_view_club or PermissionEngine.authorize(actor, "club.report.export"),
+        "can_export": can_export_ledger(actor),
         "proposable_depts": proposable_depts,
         "dept_txs": [],
         "club_events": [],
@@ -174,7 +175,7 @@ def transaction_detail(request, pk: int):
 
     if request.method == "POST":
         if is_advisor:
-            raise PermissionDenied("Cố vấn ở chế độ chỉ đọc (INV-04).")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem.")
         action = request.POST.get("action", "")
         try:
             if action in ("approve", "reject"):
@@ -235,7 +236,7 @@ def transaction_detail(request, pk: int):
 def transaction_receipt(request, pk: int):
     tx = get_object_or_404(FinancialTransaction, pk=pk)
     if not can_view_transaction(request.user, tx):
-        raise PermissionDenied("Bạn không có quyền xem chứng từ này (SEC-01).")
+        raise PermissionDenied("Bạn không có quyền xem chứng từ này.")
     if not tx.receipt:
         raise Http404("Phiếu này không có chứng từ đính kèm.")
     try:

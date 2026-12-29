@@ -6,7 +6,7 @@ Mọi hàm nghiệp vụ bắt buộc tuân thủ:
 2. Thực thi phân tách nhiệm vụ:
    - Cấm tự nghiệm thu nhiệm vụ bản thân được giao (`PA-04` / `INV-03`).
    - Cấm người ra quyết định ban đầu tự bác bỏ/phán quyết đơn khiếu nại về quyết định đó (`WF24`).
-   - Cố vấn ở chế độ Hard Read-Only (`INV-04`), xem Audit Log đã tự động che PII (`PA-07`).
+   - Cố vấn chỉ có quyền xem, xem Audit Log đã tự động che PII (`PA-07`).
 3. Tự động gắn cờ `reassignment_needed` cho công việc đang dở dang khi thành viên chuyển Ban,
    bị tạm khoá hoặc rời CLB (`BE-02`).
 4. Vượt ngưỡng `> 3` lần vi phạm chỉ tạo `DisciplineCase(status=FLAGGED)` để BCN xem xét,
@@ -20,7 +20,6 @@ import re
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.validators import URLValidator
 from django.db import transaction
-from django.db.models import Q
 from django.utils import timezone
 
 from accounts.models import AccountStatus, AuditLog, User
@@ -33,10 +32,10 @@ from notifications.models import (
 from notifications.services import (
     dispatch_idempotent_reminder,
     notify_many,
+    notify_on_commit,
     send_operational_alert,
 )
 from organization.models import (
-    Appointment,
     ClubMembership,
     ClubMembershipStatus,
     Department,
@@ -45,13 +44,12 @@ from organization.models import (
     LifecycleEventType,
     MemberLifecycleEvent,
     PolicyVersion,
-    PositionCode,
     Skill,
     SkillVerificationStatus,
     UserSkill,
 )
 from organization.permissions import PermissionEngine
-from organization.services import GovernanceError, restore_club_member, suspend_club_member
+from organization.services import GovernanceError, holders, restore_club_member, suspend_club_member
 
 from .models import (
     Appeal,
@@ -110,29 +108,6 @@ def redact_pii_for_advisor(text: str) -> str:
     masked = _EMAIL_RE.sub(r"\1***@\2", str(text))
     masked = _PHONE_RE.sub(r"\1\2*****\3", masked)
     return masked
-
-
-def _get_executive_reviewers() -> list[User]:
-    """Lấy danh sách Chủ nhiệm và Phó CN phụ trách Nhân sự đang đương nhiệm để nhận cảnh báo."""
-    now = timezone.now()
-    appts = (
-        Appointment.objects.select_related("user", "position")
-        .filter(
-            position__code__in=[PositionCode.CHAIRMAN, PositionCode.VICE_CHAIRMAN],
-            is_active=True,
-            ended_at__isnull=True,
-        )
-        .filter(Q(ends_at__isnull=True) | Q(ends_at__gt=now))
-    )
-    users = []
-    seen = set()
-    for a in appts:
-        if a.user_id not in seen and PermissionEngine.authorize(
-            a.user, "club.member.suspend_temporary"
-        ):
-            seen.add(a.user_id)
-            users.append(a.user)
-    return users
 
 
 # ---------------------------------------------------------------------------
@@ -275,7 +250,7 @@ def _validate_assignee_eligible_for_task(
     cm = user.club_membership_record
     if not cm or cm.status != ClubMembershipStatus.ACTIVE:
         raise GovernanceError(
-            f"Chỉ có thể giao nhiệm vụ cho thành viên CLB đang ACTIVE ({user.public_name} không đủ điều kiện)."
+            f"Chỉ có thể giao nhiệm vụ cho thành viên đang sinh hoạt ({user.public_name} không đủ điều kiện)."
         )
     in_dept = DepartmentMembership.objects.filter(
         user=user,
@@ -925,6 +900,37 @@ def create_club_event(
     return profile
 
 
+def open_event_file(actor: User, event: Event, department: Department) -> ClubEventProfile:
+    """Lập hồ sơ duyệt cho sự kiện công khai do một Ban tạo ở trang Sự kiện."""
+    PermissionEngine.require(actor, "dept.event.manage_internal", department=department)
+    profile = ClubEventProfile.objects.create(
+        event=event, event_scope=ClubEventScope.PUBLIC_SHOW, lead_department=department,
+        proposal_note=event.description, proposed_by=actor)
+    EventDepartmentRole.objects.create(
+        club_event=profile, department=department, role_type=EventDeptRoleType.LEAD)
+    AuditLog.write(actor, "Lập hồ sơ duyệt sự kiện", event.name, department.name)
+    return profile
+
+
+@transaction.atomic
+def propose_event(actor: User, event: Event) -> ClubEventProfile:
+    """Gửi sự kiện đang chuẩn bị cho Ban Chủ nhiệm duyệt, lập hồ sơ nếu sự kiện chưa có."""
+    from events.access import planning_departments
+
+    event = Event.objects.select_for_update().get(pk=event.pk)
+    if event.status != EventStatus.DRAFT:
+        raise GovernanceError("Chỉ sự kiện đang chuẩn bị mới cần gửi duyệt.")
+    if not event.ticket_types.filter(quota__gt=0).exists():
+        raise GovernanceError("Hãy thêm ít nhất một loại vé có số lượng trước khi gửi duyệt.")
+    profile = ClubEventProfile.objects.filter(event=event).first()
+    if profile is None:
+        departments = planning_departments(actor)
+        if not departments:
+            raise GovernanceError("Cần người lập kế hoạch sự kiện của một Ban gửi duyệt.")
+        profile = open_event_file(actor, event, departments[0])
+    return submit_club_event_for_approval(actor, profile)
+
+
 @transaction.atomic
 def submit_club_event_for_approval(
     actor: User,
@@ -950,6 +956,13 @@ def submit_club_event_for_approval(
     club_event.proposed_by = actor
     club_event.save(update_fields=["approval_status", "proposed_by", "updated_at"])
     AuditLog.write(actor, "Trình duyệt sự kiện CLB", club_event.event.name)
+    for reviewer in holders("club.event.approve"):
+        if reviewer.pk != actor.pk:
+            notify_on_commit(
+                reviewer, NotificationKind.GOVERNANCE, f"Sự kiện chờ duyệt: {club_event.event.name}",
+                f"{club_event.lead_department.name} gửi duyệt. Diễn ra "
+                f"{timezone.localtime(club_event.event.starts_at):%H:%M %d/%m/%Y}.",
+                url=f"/workspace/su-kien/{club_event.pk}/")
     return club_event
 
 
@@ -1011,7 +1024,14 @@ def review_club_event(
         note=club_event.review_note,
     )
     if approved and auto_publish:
-        return publish_club_event(actor=actor, club_event=club_event)
+        club_event = publish_club_event(actor=actor, club_event=club_event)
+    if club_event.proposed_by_id and club_event.proposed_by_id != actor.pk:
+        notify_on_commit(
+            club_event.proposed_by, NotificationKind.GOVERNANCE,
+            f"{'Đã duyệt' if approved else 'Chưa duyệt'}: {club_event.event.name}",
+            club_event.review_note or (f"Trạng thái: {club_event.get_approval_status_display()}."
+                                       if approved else "Hãy chỉnh lại kế hoạch rồi gửi duyệt lần nữa."),
+            url=f"/workspace/su-kien/{club_event.pk}/")
     return club_event
 
 
@@ -1043,7 +1063,7 @@ def publish_club_event(
             )
 
     if club_event.approval_status != ClubEventApprovalStatus.APPROVED:
-        raise GovernanceError("Sự kiện bắt buộc phải được phê duyệt (APPROVED) trước khi ban hành.")
+        raise GovernanceError("Sự kiện bắt buộc phải được phê duyệt trước khi ban hành.")
 
     rsvp_policy = PolicyVersion.objects.filter(
         policy_key="CLUB_EVENT_DEFAULT_RSVP", is_current=True
@@ -1212,7 +1232,7 @@ def review_rsvp_exemption(
         PermissionEngine.require(actor, "club.event.configure_rsvp")
 
     if actor.id == attendance.user_id:
-        raise PermissionDenied("Không được tự phê duyệt đơn xin vắng sự kiện của chính mình (INV-03).")
+        raise PermissionDenied("Không được tự phê duyệt đơn xin vắng sự kiện của chính mình.")
 
     prev = attendance.rsvp_status
     attendance.rsvp_status = (
@@ -1442,12 +1462,12 @@ def evaluate_member_discipline_thresholds(target_user: User) -> list[DisciplineC
                 url="/workspace/ky-luat/",
                 email_category="important",
             )
-            for reviewer in _get_executive_reviewers():
+            for reviewer in holders("club.member.suspend_temporary"):
                 if reviewer.id != target_user.id:
                     send_operational_alert(
                         user=reviewer,
                         kind=NotificationKind.DISCIPLINE_ALERT,
-                        title=f"Hồ sơ cần BCN xem xét: {target_user.public_name}",
+                        title=f"Hồ sơ cần Ban Chủ nhiệm xem xét: {target_user.public_name}",
                         message=case.summary,
                         url="/workspace/ky-luat/",
                     )
@@ -1737,7 +1757,7 @@ def submit_appeal(
         evidence_url=safe_url,
     )
 
-    for reviewer in _get_executive_reviewers():
+    for reviewer in holders("club.member.suspend_temporary"):
         if reviewer.id != appellant.id:
             send_operational_alert(
                 user=reviewer,

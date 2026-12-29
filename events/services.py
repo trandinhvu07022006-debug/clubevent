@@ -16,6 +16,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import AuditLog, User
+from events.access import needs_approval
 from events.models import (Event, EventStaff, EventStatus, EventVisibility,
                            TicketType, can_view_internal_events)
 from notifications.models import NotificationKind
@@ -34,6 +35,8 @@ def change_event_status(user: User, event: Event, new_status: str) -> Event:
     """Cửa duy nhất để đổi trạng thái sự kiện: kiểm tra điều kiện, ghi nhật ký."""
     event = Event.objects.select_for_update().get(pk=event.pk)
     reason = event.status_block_reason(new_status)
+    if not reason and new_status == EventStatus.OPEN and needs_approval(user, event):
+        reason = "Hãy gửi Ban Chủ nhiệm duyệt sự kiện trước khi mở đăng ký."
     if reason:
         raise EventError(reason)
     if new_status == EventStatus.CANCELLED:

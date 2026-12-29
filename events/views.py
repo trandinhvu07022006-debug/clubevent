@@ -5,6 +5,8 @@ from datetime import date, datetime
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -17,10 +19,13 @@ from core import once
 from core.pagination import paginate
 from core.qr import qr_data_uri
 from feedback.services import event_statistics
+from operations.services import open_event_file, propose_event
+from organization.services import GovernanceError
 from registrations.models import TicketStatus, WaitlistEntry, WaitlistStatus
 
 from .agenda import KINDS, Entry, agenda
-from .access import can_do, event_duty_required, events_for_duty, require_duty
+from .access import (can_create_events, can_do, event_duty_required, events_for_duty, has_club_wide_duty,
+                     needs_approval, planning_departments, require_duty)
 from .forms import EventForm, EventStaffForm, TicketTypeForm
 from .models import (CATEGORY_ICONS, Event, EventCategory, EventDuty, EventStaff,
                      EventStatus, EventVisibility, TicketType,
@@ -77,6 +82,7 @@ def event_list(request):
         "current_when": when,
         "keyword": keyword,
         "upcoming_mine": upcoming_for_user(request.user),
+        "can_create": can_create_events(request.user),
     })
 
 
@@ -113,7 +119,14 @@ def event_detail(request, pk):
     my_ticket_count = len(my_tickets)
     limit = event.ticket_limit
     can_manage = can_do(user, event, EventDuty.MANAGER)
+    approval = getattr(event, "club_profile", None) if can_manage and event.status == EventStatus.DRAFT else None
+    unapproved = can_manage and (approval is not None or needs_approval(user, event))
     return render(request, "events/detail.html", {
+        "approval": approval,
+        "unapproved": unapproved,
+        "can_submit": unapproved and (approval is None or approval.approval_status in ("DRAFT", "REJECTED")),
+        "next_statuses": [(s, label) for s, label in event.next_statuses()
+                          if s != EventStatus.OPEN or not unapproved] if can_manage else [],
         "event": event,
         "ticket_types": ticket_types,
         "has_available": any(not tt.is_sold_out for tt in ticket_types),
@@ -129,21 +142,27 @@ def event_detail(request, pk):
     })
 
 
-@lead_required
+@login_required
 def event_create(request):
-    """F2.1 - Tạo sự kiện mới, trạng thái ban đầu là Đang chuẩn bị."""
-    form = EventForm(request.POST or None, request.FILES or None)
+    """F2.1 - Tạo sự kiện mới, trạng thái ban đầu là Đang chuẩn bị. Sự kiện của Ban kèm hồ sơ chờ duyệt."""
+    if not can_create_events(request.user):
+        raise PermissionDenied("Bạn chưa được giao lập kế hoạch sự kiện.")
+    departments = [] if has_club_wide_duty(request.user, EventDuty.MANAGER) else planning_departments(request.user)
+    form = EventForm(request.POST or None, request.FILES or None, departments=departments)
     if request.method == "POST" and not once.consume(request):
         messages.info(request, "Yêu cầu này đã được gửi rồi - bỏ qua lần bấm trùng.")
         return redirect("events:list")
     if request.method == "POST" and form.is_valid():
         event = form.save(commit=False)
         event.created_by = request.user
-        event.save()
-        messages.success(request,
-                         "Đã tạo sự kiện. Bước tiếp theo: thêm loại vé rồi mở đăng ký.")
+        with transaction.atomic():
+            event.save()
+            if departments:
+                open_event_file(request.user, event, form.cleaned_data.get("lead_department") or departments[0])
+        messages.success(request, "Đã tạo sự kiện. Bước tiếp theo: thêm loại vé rồi "
+                                  + ("gửi Ban Chủ nhiệm duyệt." if departments else "mở đăng ký."))
         return redirect("events:detail", pk=event.pk)
-    return render(request, "events/form.html", {"form": form, "is_new": True})
+    return render(request, "events/form.html", {"form": form, "is_new": True, "needs_review": bool(departments)})
 
 
 @event_duty_required(EventDuty.MANAGER)
@@ -161,6 +180,20 @@ def event_update(request, pk):
         return redirect("events:detail", pk=pk)
     return render(request, "events/form.html",
                   {"form": form, "event": event, "is_new": False})
+
+
+@require_POST
+@event_duty_required(EventDuty.MANAGER)
+def event_submit(request, pk):
+    """Gửi sự kiện của Ban cho Ban Chủ nhiệm duyệt."""
+    event = get_object_or_404(Event, pk=pk)
+    try:
+        propose_event(request.user, event)
+    except GovernanceError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, "Đã gửi Ban Chủ nhiệm duyệt. Bạn sẽ nhận thông báo khi có kết quả.")
+    return redirect("events:detail", pk=pk)
 
 
 @require_POST

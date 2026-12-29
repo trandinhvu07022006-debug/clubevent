@@ -80,34 +80,23 @@ class DepartmentPermissionTests(Base):
         r = self.client.get(self.dept.get_absolute_url())
         self.assertEqual(r.status_code, 200)
 
-    def test_only_lead_can_create_department(self):
-        self.client.force_login(self.head)   # Trưởng ban, không phải Trưởng BTC
-        r = self.client.get(reverse("organizing:department_create"))
-        self.assertEqual(r.status_code, 403)
+    def test_event_leads_do_not_change_the_structure(self):
+        # Quyết định 07 (V8): cơ cấu Ban do Chủ nhiệm quản lý. Các bài đầy đủ ở organization/test_v8_departments.py.
+        for user in (self.head, self.lead):
+            self.client.force_login(user)
+            r = self.client.get(reverse("organizing:department_create"))
+            self.assertEqual(r.status_code, 403, user.username)
 
-    def test_create_department_autoslug_keeps_d(self):
-        self.client.force_login(self.lead)
-        r = self.client.post(reverse("organizing:department_create"), {
-            "name": "Ban Đối ngoại", "slug": "", "icon": "bi-briefcase",
-            "description": "", "lead": self.s1.pk, "members": [self.s1.pk],
-            "order": 1})
-        dept = Department.objects.get(name="Ban Đối ngoại")
-        self.assertEqual(dept.slug, "ban-doi-ngoai")
-        self.assertRedirects(r, dept.get_absolute_url())
-
-    def test_icon_rejects_injection(self):
-        self.client.force_login(self.lead)
-        r = self.client.post(reverse("organizing:department_create"), {
-            "name": "Ban X", "icon": 'bi-x" onmouseover="alert(1)', "order": 0})
-        self.assertEqual(r.status_code, 200)
-        self.assertFalse(Department.objects.filter(name="Ban X").exists())
-
-    def test_delete_keeps_tasks(self):
+    def test_closing_keeps_the_department_and_its_tasks(self):
+        # Trước V8 nút này xoá hẳn Ban và bỏ Ban khỏi công việc. Nay còn việc mở thì không ngừng được.
+        admin = User.objects.create_user(username="root", password="x", role=Role.ADMIN)
         t = self.dept_task()
-        self.client.force_login(self.lead)
-        self.client.post(reverse("organizing:department_delete", args=[self.dept.slug]))
+        self.client.force_login(admin)
+        self.client.post(reverse("organizing:department_delete", args=[self.dept.slug]),
+                         {"reason": "Giải thể sau học kỳ"})
         t.refresh_from_db()
-        self.assertIsNone(t.department_id)
+        self.assertEqual(t.department, self.dept)
+        self.assertTrue(Department.objects.active().filter(pk=self.dept.pk).exists())
 
 
 class ClaimTests(Base):

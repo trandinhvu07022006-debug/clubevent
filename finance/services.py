@@ -81,7 +81,7 @@ def bootstrap_finance_categories() -> list[FundCategory]:
 
 
 def _generate_tx_code() -> str:
-    return f"TX-{timezone.now():%Y%m%d}-{uuid.uuid4().hex[:6].upper()}"
+    return f"TX-{timezone.localdate():%Y%m%d}-{uuid.uuid4().hex[:6].upper()}"
 
 
 def validate_receipt_file(uploaded_file) -> dict:
@@ -167,8 +167,13 @@ def can_view_club_finance(actor: User) -> bool:
     )
 
 
+def can_export_ledger(actor: User) -> bool:
+    """Xem quỹ chưa đủ để xuất sổ. Quyền báo cáo chung cũ vẫn dùng được cho người đã được cấp."""
+    return any(PermissionEngine.authorize(actor, code) for code in ("club.finance.export", "club.report.export"))
+
+
 def can_propose_dept_expense(actor: User, department: Department | None) -> bool:
-    """Kiểm tra Trưởng/Phó ban có quyền đề xuất khoản chi cho đúng Ban của mình (`PA-06`)."""
+    """Kiểm tra Trưởng/Phó ban có quyền đề xuất khoản chi cho đúng Ban của mình."""
     if department is None or _is_pure_advisor(actor) or not _is_active_club_actor(actor):
         return False
     return PermissionEngine.authorize(
@@ -236,12 +241,12 @@ def create_financial_transaction(
     - Trưởng/Phó ban không có quyền tài chính toàn CLB chỉ được đề xuất phiếu CHI cho đúng Ban mình (`PA-06`).
     """
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ chỉ đọc (INV-04), không thể lập phiếu tài chính.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem, không thể lập phiếu tài chính.")
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Tài khoản không có quyền hoạt động trong Không gian CLB.")
 
     if tx_type not in (TransactionType.INCOME, TransactionType.EXPENSE):
-        raise GovernanceError("Chỉ hỗ trợ lập mới phiếu THU (INCOME) hoặc CHI (EXPENSE).")
+        raise GovernanceError("Hãy chọn lập phiếu thu hoặc phiếu chi.")
 
     has_club_maker = PermissionEngine.authorize(actor, "club.finance.create_transaction")
     if not has_club_maker:
@@ -251,7 +256,7 @@ def create_financial_transaction(
             )
         if not can_propose_dept_expense(actor, department):
             raise PermissionDenied(
-                f"Bạn không có quyền đề xuất chi tiêu cho {department.name} (PA-06)."
+                f"Bạn không có quyền đề xuất chi tiêu cho {department.name}."
             )
 
     if club_event is not None and department is not None:
@@ -261,7 +266,7 @@ def create_financial_transaction(
             and not has_club_maker
         ):
             raise PermissionDenied(
-                "Sự kiện được chọn không thuộc phạm vi Ban của bạn (PA-06)."
+                "Sự kiện được chọn không thuộc phạm vi Ban của bạn."
             )
 
     clean_title = (title or "").strip()
@@ -336,7 +341,7 @@ def review_financial_transaction(
     ).get(pk=tx.pk)
 
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ chỉ đọc (INV-04), không thể phê duyệt giao dịch tài chính.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem, không thể phê duyệt giao dịch tài chính.")
     PermissionEngine.require(
         actor,
         "club.finance.approve_transaction",
@@ -430,7 +435,7 @@ def create_adjustment_transaction(
     Bút toán điều chỉnh cũng đi qua quy trình Maker-Checker `PENDING_APPROVAL -> CONFIRMED`.
     """
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ chỉ đọc (INV-04).")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     PermissionEngine.require(actor, "club.finance.create_transaction")
 
     if original_tx.status != TransactionStatus.CONFIRMED:
@@ -500,7 +505,7 @@ def record_member_contribution(
 ) -> MemberContribution:
     """Ghi nhận đóng góp quỹ thành viên và đồng bộ tạo phiếu thu `PENDING_APPROVAL` trên sổ cái."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ chỉ đọc (INV-04).")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     PermissionEngine.require(actor, "club.finance.create_transaction")
 
     bootstrap_finance_categories()
@@ -552,7 +557,7 @@ def sync_legacy_expense_to_ledger(
     Sau khi phiếu này được Checker duyệt (`CONFIRMED`), khoản chi legacy bị khoá sửa/xoá hoàn toàn.
     """
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ chỉ đọc (INV-04).")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
 
     has_club_maker = PermissionEngine.authorize(actor, "club.finance.create_transaction")
     if not has_club_maker:
@@ -673,11 +678,8 @@ def compute_club_fund_summary() -> dict:
 
 
 def export_ledger_csv(actor: User) -> str:
-    """Xuất Sổ cái Tài chính CLB ra chuỗi CSV chuẩn UTF-8 BOM + chống CSV Injection (`SEC-02`)."""
-    if not (
-        can_view_club_finance(actor)
-        or PermissionEngine.authorize(actor, "club.report.export")
-    ):
+    """Xuất Sổ cái Tài chính CLB ra chuỗi CSV chuẩn UTF-8 BOM + chống CSV Injection."""
+    if not can_export_ledger(actor):
         raise PermissionDenied("Bạn không có quyền xuất báo cáo tài chính CLB.")
 
     buf = io.StringIO()

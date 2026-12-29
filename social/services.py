@@ -277,7 +277,7 @@ def build_safe_embed_info(provider: str, external_track_id: str) -> dict:
     return {"can_embed": False, "kind": provider, "embed_url": ""}
 
 
-def _assert_not_advisor(actor: User, msg: str = "Cố vấn chỉ có quyền Xem giám sát (`INV-04`)."):
+def _assert_not_advisor(actor: User, msg: str = "Cố vấn chỉ có quyền Xem giám sát."):
     if _is_pure_advisor(actor):
         raise PermissionDenied(msg)
 
@@ -560,7 +560,7 @@ def create_social_post(
 ) -> SocialPost:
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Chỉ thành viên chính thức CLB KMG mới được đăng bài.")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`), không thể đăng bài.")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể đăng bài.")
 
     valid_vis = {c[0] for c in SocialPostVisibility.choices}
     if visibility not in valid_vis:
@@ -640,7 +640,7 @@ def create_social_post(
 def soft_delete_social_post(actor: User, post: SocialPost) -> SocialPost:
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Bạn không có quyền truy cập Mạng xã hội.")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
     if post.is_deleted:
         raise GovernanceError("Bài viết này đã bị xoá trước đó.")
     if post.author_id != actor.id and not can_moderate_post(actor, post):
@@ -663,7 +663,7 @@ def add_social_comment(
 ) -> SocialComment:
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Chỉ thành viên CLB đang hoạt động mới được bình luận.")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`), không thể bình luận.")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể bình luận.")
     if not can_view_post(actor, post):
         raise PermissionDenied("Bạn không có quyền xem hoặc bình luận bài viết này.")
 
@@ -727,7 +727,7 @@ def toggle_social_reaction(
 ) -> dict:
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Chỉ thành viên CLB đang hoạt động mới được thả cảm xúc.")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`), không thể thả cảm xúc.")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể thả cảm xúc.")
     if (post is None) == (comment is None):
         raise GovernanceError("Cần chỉ định đúng 1 bài viết HOẶC 1 bình luận.")
     if reaction_type not in {c[0] for c in SocialReactionType.choices}:
@@ -760,7 +760,7 @@ def toggle_social_reaction(
 def report_social_post(actor: User, post: SocialPost, reason: str) -> SocialReport:
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Chỉ thành viên CLB mới có quyền gửi báo cáo.")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`), không thể báo cáo.")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể báo cáo.")
     if not can_view_post(actor, post):
         raise PermissionDenied("Bạn không có quyền xem bài viết này.")
     if post.visibility not in (SocialPostVisibility.CLUB, SocialPostVisibility.DEPARTMENT):
@@ -793,7 +793,7 @@ def get_moderation_queue(actor: User) -> list[SocialReport]:
     - Chỉ trả về các báo cáo mà `can_moderate_post(actor, report.post)` là `True`.
     - Bài `PERSONAL`, `CUSTOM_GROUP`, hoặc của Ban khác TUYỆT ĐỐI KHÔNG bao giờ xuất hiện!
     """
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Bạn không có quyền truy cập hàng đợi kiểm duyệt.")
 
@@ -830,7 +830,7 @@ def moderate_social_post(
         SocialModerationAction.DISMISS,
         SocialModerationAction.RESTORE,
     ):
-        raise PermissionDenied("Không thể tự bác bỏ báo cáo hoặc tự khôi phục bài viết của chính mình (`INV-03`).")
+        raise PermissionDenied("Không thể tự bác bỏ báo cáo hoặc tự khôi phục bài viết của chính mình.")
 
     clean_note = (note or "").strip()[:255]
     now = timezone.now()
@@ -985,7 +985,7 @@ def ensure_department_conversation(
 def get_or_create_direct_conversation(actor: User, other_user: User) -> Conversation:
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Bạn không có quyền sử dụng Nhắn tin nội bộ.")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`), không thể nhắn tin.")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể nhắn tin.")
     if actor.id == other_user.id:
         raise GovernanceError("Không thể tạo hội thoại 1-1 với chính bản thân mình.")
     if not _is_active_club_actor(other_user) or _is_pure_advisor(other_user):
@@ -1016,7 +1016,7 @@ def get_or_create_direct_conversation(actor: User, other_user: User) -> Conversa
 def ensure_event_conversation(actor: User, club_event: ClubEventProfile) -> Conversation:
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Bạn không có quyền truy cập phòng chat Sự kiện.")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
 
     is_participant = EventAttendance.objects.filter(
         club_event=club_event, user=actor
@@ -1053,7 +1053,7 @@ def ensure_event_conversation(actor: User, club_event: ClubEventProfile) -> Conv
 def ensure_task_conversation(actor: User, task: ClubTask) -> Conversation:
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Bạn không có quyền truy cập phòng chat Công việc.")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
 
     is_assignee = ClubTaskAssignee.objects.filter(
         task=task, user=actor, is_active=True
@@ -1094,7 +1094,7 @@ def create_custom_conversation(
 ) -> Conversation:
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Chỉ thành viên CLB đang hoạt động mới được tạo nhóm chat.")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`), không thể tạo nhóm chat.")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể tạo nhóm chat.")
 
     clean_title = (title or "").strip()
     if not clean_title:
@@ -1118,7 +1118,7 @@ def create_custom_conversation(
 def leave_conversation(actor: User, conversation: Conversation) -> ConversationMember:
     if not can_access_conversation(actor, conversation):
         raise PermissionDenied("Bạn hiện không phải thành viên của hội thoại này.")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
     cm = ConversationMember.objects.select_for_update().get(
         conversation=conversation, user=actor, left_at__isnull=True
     )
@@ -1190,8 +1190,8 @@ def send_chat_message(
     client_nonce=None,
 ) -> ChatMessage:
     if not can_access_conversation(actor, conversation):
-        raise PermissionDenied("Bạn không phải thành viên hoạt động của hội thoại này (`INV-05`).")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`), không thể gửi tin nhắn.")
+        raise PermissionDenied("Bạn không phải thành viên hoạt động của hội thoại này.")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể gửi tin nhắn.")
 
     if client_nonce:
         # Serialize concurrent retries before storing attachments or notifying peers.
@@ -1346,9 +1346,9 @@ def list_decrypted_messages(
     mark_read: bool = True,
     message_ids: list[int] | None = None,
 ) -> list[dict]:
-    """Giải mã tin nhắn AES-256-GCM trong RAM CHỈ khi `can_access_conversation` == True (`INV-05`)."""
+    """Giải mã tin nhắn AES-256-GCM trong RAM CHỈ khi `can_access_conversation` == True."""
     if not can_access_conversation(actor, conversation):
-        raise PermissionDenied("Bạn không có quyền đọc hội thoại này (`INV-05`).")
+        raise PermissionDenied("Bạn không có quyền đọc hội thoại này.")
 
     dek = unwrap_dek(conversation.encrypted_dek)
     qs = (
@@ -1460,7 +1460,7 @@ def list_decrypted_messages(
 def recall_chat_message(actor: User, message: ChatMessage) -> ChatMessage:
     if not can_access_conversation(actor, message.conversation):
         raise PermissionDenied("Bạn không có quyền truy cập hội thoại này.")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
     if message.sender_id != actor.id:
         raise PermissionDenied("Chỉ người gửi ban đầu mới được thu hồi tin nhắn của chính mình.")
     if message.is_recalled:
@@ -1497,7 +1497,7 @@ def toggle_chat_reaction(
 ) -> dict:
     if not can_access_conversation(actor, message.conversation):
         raise PermissionDenied("Bạn không phải thành viên hội thoại này.")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
     if emoji not in {c[0] for c in ChatReactionEmoji.choices}:
         raise GovernanceError("Biểu tượng cảm xúc không hợp lệ.")
     if message.is_recalled:
@@ -1531,7 +1531,7 @@ def report_message_abuse(
     """
     if not can_access_conversation(actor, message.conversation):
         raise PermissionDenied("Bạn không có quyền truy cập tin nhắn này.")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
     if message.sender_id == actor.id:
         raise GovernanceError("Không thể tự tố cáo tin nhắn của chính mình.")
     if message.is_recalled:
@@ -1643,7 +1643,7 @@ def review_message_abuse_report(
     if not can_review_abuse_reports(actor):
         raise PermissionDenied("Bạn không có quyền xử lý báo cáo vi phạm tin nhắn.")
     if actor.id in (report.reporter_id, report.reported_user_id):
-        raise PermissionDenied("Không thể tự xử lý báo cáo mà bản thân là bên liên quan (`INV-03`).")
+        raise PermissionDenied("Không thể tự xử lý báo cáo mà bản thân là bên liên quan.")
     if status not in {c[0] for c in AbuseReportStatus.choices}:
         raise GovernanceError("Trạng thái xử lý tố cáo không hợp lệ.")
 
@@ -1698,7 +1698,7 @@ def create_playlist(
 ) -> MusicPlaylist:
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Chỉ thành viên CLB đang hoạt động mới được tạo playlist.")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`), không thể tạo playlist.")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể tạo playlist.")
     clean_title = (title or "").strip()
     if not clean_title:
         raise GovernanceError("Vui lòng nhập tên playlist.")
@@ -1721,9 +1721,9 @@ def update_playlist(
     description: str | None = None,
     visibility: str | None = None,
 ) -> MusicPlaylist:
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
     if playlist.owner_id != actor.id:
-        raise PermissionDenied("Chỉ chủ sở hữu mới có quyền chỉnh sửa playlist này (`INV-05`).")
+        raise PermissionDenied("Chỉ chủ sở hữu mới có quyền chỉnh sửa playlist này.")
     update_fields = ["updated_at"]
     if title is not None and title.strip():
         playlist.title = title.strip()[:120]
@@ -1750,9 +1750,9 @@ def add_track_to_playlist(
     artist_name: str = "",
     duration_seconds: int | None = None,
 ) -> PlaylistItem:
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
     if playlist.owner_id != actor.id:
-        raise PermissionDenied("Chỉ chủ sở hữu mới được thêm bài hát vào playlist (`INV-05`).")
+        raise PermissionDenied("Chỉ chủ sở hữu mới được thêm bài hát vào playlist.")
     clean_title = (title or "").strip()
     if not clean_title:
         raise GovernanceError("Vui lòng nhập tên bài hát.")
@@ -1773,9 +1773,9 @@ def add_track_to_playlist(
 
 @transaction.atomic
 def remove_track_from_playlist(actor: User, item: PlaylistItem) -> None:
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
     if item.playlist.owner_id != actor.id:
-        raise PermissionDenied("Chỉ chủ sở hữu mới được xoá bài hát khỏi playlist (`INV-05`).")
+        raise PermissionDenied("Chỉ chủ sở hữu mới được xoá bài hát khỏi playlist.")
     playlist = item.playlist
     item.delete()
     playlist.save(update_fields=["updated_at"])
@@ -1792,7 +1792,7 @@ def search_recipients_for_share(request, actor: User, query: str) -> list[dict]:
     """
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Bạn không có quyền tìm kiếm thành viên nội bộ.")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
 
     if request is not None and is_rate_limited(
         request,
@@ -1860,7 +1860,7 @@ def send_music_share(
 ) -> MusicShare:
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Chỉ thành viên CLB mới có quyền tặng nhạc.")
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`), không thể tặng nhạc.")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể tặng nhạc.")
     if actor.id == recipient.id:
         raise GovernanceError("Không thể tự gửi tặng bài hát cho chính mình.")
     if not _is_active_club_actor(recipient) or _is_pure_advisor(recipient):
@@ -1908,13 +1908,13 @@ def save_shared_track_to_playlist(
     music_share: MusicShare,
     target_playlist: MusicPlaylist | None = None,
 ) -> PlaylistItem:
-    _assert_not_advisor(actor, "Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+    _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
     if music_share.recipient_id != actor.id:
         raise PermissionDenied("Chỉ người nhận mới được lưu bài hát được tặng này.")
 
     if target_playlist is not None:
         if target_playlist.owner_id != actor.id:
-            raise PermissionDenied("Bạn chỉ có thể lưu bài hát vào playlist của chính mình (`INV-05`).")
+            raise PermissionDenied("Bạn chỉ có thể lưu bài hát vào playlist của chính mình.")
         playlist = target_playlist
     else:
         playlist = MusicPlaylist.objects.filter(owner=actor).order_by("-updated_at").first()

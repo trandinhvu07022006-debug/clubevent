@@ -13,7 +13,7 @@ from django.shortcuts import get_object_or_404
 
 from accounts.models import CLOSED_CLUB_STATUSES, Role
 
-from .models import Event, EventDuty
+from .models import Event, EventDuty, EventStatus
 
 
 def _usable(user) -> bool:
@@ -34,6 +34,34 @@ def has_club_wide_duty(user, duty: str) -> bool:
     if PermissionEngine.authorize(user, "club.event.approve"):
         return True
     return duty == EventDuty.PAYMENT and PermissionEngine.authorize(user, "club.finance.reconcile")
+
+
+def planning_departments(user) -> list:
+    """Các Ban mà người này được lập kế hoạch sự kiện."""
+    from organization.models import Department
+    from organization.permissions import PermissionEngine
+
+    if not _usable(user):
+        return []
+    preloaded = PermissionEngine.preload_actor_permissions(user)
+    return [d for d in Department.objects.filter(is_active=True)
+            if PermissionEngine.authorize(user, "dept.event.manage_internal", department=d, _preloaded=preloaded)]
+
+
+def can_create_events(user) -> bool:
+    return has_club_wide_duty(user, EventDuty.MANAGER) or bool(planning_departments(user))
+
+
+def needs_approval(user, event) -> bool:
+    """Sự kiện do Ban tự lập phải qua Ban Chủ nhiệm trước khi mở đăng ký.
+
+    Sự kiện do người có quyền duyệt tạo ra, hoặc đang được người đó thao tác, không cần duyệt lại.
+    Sự kiện đã có hồ sơ duyệt thì theo trạng thái của hồ sơ.
+    """
+    if event.status != EventStatus.DRAFT or getattr(event, "club_profile", None) is not None:
+        return False
+    return not any(person is not None and has_club_wide_duty(person, EventDuty.MANAGER)
+                   for person in (user, event.created_by))
 
 
 def events_for_duty(user, duty: str):

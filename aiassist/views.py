@@ -206,7 +206,7 @@ def music_profile_api(request):
 
 
 def _is_rate_limited(request):
-    """Kiểm tra rate limit dựa trên Cache + IP (SEC-06)."""
+    """Kiểm tra rate limit dựa trên Cache + IP."""
     return is_rate_limited(
         request,
         scope="aiassist_chat",

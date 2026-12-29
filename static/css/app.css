@@ -297,6 +297,7 @@ html:not([data-bs-theme="dark"]) .theme-icon-dark { display: none; }
 .task-done .task-title { text-decoration: line-through; opacity: .6; }
 
 /* ---- 9. CHECK-IN (màn BTC dùng ở cửa, trên điện thoại) ------------------ */
+#scan-result { scroll-margin-top: 84px; }
 .checkin-result { font-size: 1.25rem; padding: 1.25rem; border-radius: var(--bs-border-radius-lg); }
 .checkin-verdict { font-size: 2rem; }
 .checkin-code {

@@ -408,7 +408,7 @@ class CanonicalPermissionMatrixV11Tests(TestCase):
     # 4. Phó Chủ nhiệm 3 Tầng + Trần Cứng Độc quyền Chủ nhiệm / Admin Server
     # ------------------------------------------------------------------
     def test_vice_chairman_portfolios_isolation_and_hard_ceiling(self):
-        """Phó CN mặc định được nâng role & phân ban thành viên; Mảng HR/Sự kiện tách biệt; cấm bổ nhiệm Trưởng ban."""
+        """Phó CN mặc định chỉ giám sát; quyền thay đổi đến từ từng mảng được giao; cấm bổ nhiệm Trưởng ban."""
         vc_hr = self._make_active_member("vc_hr", "Phó CN Nhân sự", [self.dept_tt])
         vc_ev = self._make_active_member("vc_ev", "Phó CN Sự kiện", [self.dept_tt])
         candidate_1 = self._make_user("vc_candidate_1", "Khách 1")
@@ -425,15 +425,15 @@ class CanonicalPermissionMatrixV11Tests(TestCase):
             self.server_admin, vc_ev, self.positions[PositionCode.VICE_CHAIRMAN]
         )
 
-        # Theo chính sách v1.2: Cả Chủ nhiệm và Phó CN (kể cả chưa giao mảng riêng) đều được nâng role & phân ban cho Khách!
-        self.assertTrue(PermissionEngine.authorize(vc_hr, "club.member.approve"))
-        self.assertTrue(PermissionEngine.authorize(vc_ev, "club.member.approve"))
-        approve_club_member(vc_ev, candidate_1, [self.dept_cm])
-        approve_club_member(vc_hr, candidate_2, [self.dept_cm])
-
-        # Nhưng trước khi giao Mảng Nhân sự (`PORTFOLIO_HR`), Phó CN chưa được tạm khoá thành viên hay bổ nhiệm Phó ban!
-        self.assertFalse(PermissionEngine.authorize(vc_hr, "club.member.suspend_temporary"))
-        self.assertFalse(PermissionEngine.authorize(vc_ev, "club.event.approve"))
+        # Quyết định 08 (V8) thay chính sách v1.2: "Phó chủ nhiệm mặc định giám sát, quyền thay đổi nghiệp vụ
+        # thông qua các gói được giao". Trước đây mọi Phó CN đều duyệt được thành viên.
+        for vice in (vc_hr, vc_ev):
+            self.assertTrue(PermissionEngine.authorize(vice, "club.overview.supervise"))
+            for code in ("club.member.approve", "club.member.transfer_dept", "club.member.suspend_temporary",
+                         "club.event.approve"):
+                self.assertFalse(PermissionEngine.authorize(vice, code), code)
+        with self.assertRaises(PermissionDenied):
+            approve_club_member(vc_ev, candidate_1, [self.dept_cm])
 
         grant_delegated_permissions(
             self.chairman,
@@ -447,6 +447,9 @@ class CanonicalPermissionMatrixV11Tests(TestCase):
             GrantBundleCode.PORTFOLIO_EVENT,
             reason="Phụ trách Sự kiện",
         )
+        self.assertFalse(PermissionEngine.authorize(vc_ev, "club.member.approve"))
+        approve_club_member(vc_hr, candidate_1, [self.dept_cm])
+        approve_club_member(vc_hr, candidate_2, [self.dept_cm])
 
         # Phó CN Sự kiện cố tạm khoá thành viên / bổ nhiệm Phó ban -> bị chặn 403; nhưng duyệt sự kiện CLB thì được phép
         with self.assertRaises(PermissionDenied):

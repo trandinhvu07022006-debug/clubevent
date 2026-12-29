@@ -20,6 +20,7 @@ from core.showcase import data
 from core.showcase.clock import at
 from events.models import Event, EventStatus
 from finance.models import FinancialTransaction
+from operations.approvals import queues
 from operations.models import ClubEventProfile, ClubTask
 from organization.models import (
     Appointment,
@@ -31,7 +32,8 @@ from organization.models import (
 )
 from programs.models import DepartmentProposal
 from recruitment.models import Application
-from registrations.models import Ticket, TicketTransfer, WaitlistEntry
+from registrations.models import RefundRequest, Ticket, TicketTransfer, WaitlistEntry
+from registrations.payments import refund_actions
 
 SKIP = re.compile(r"logout|dang-xuat|/static/|/media/|^/admin|\.ics|export|csv|qr")
 # Xem trang chỉ được ghi nhật ký truy cập và tùy chọn thông báo mặc định, không đổi dữ liệu nghiệp vụ.
@@ -71,7 +73,7 @@ class ShowcaseTests(TestCase):
         self.assertTrue(self.show.cover)
         self.assertEqual(set(self.show.staff.values_list("duty", flat=True)), {"MANAGER", "CHECKIN", "PAYMENT"})
         tickets = Ticket.objects.filter(event=self.show)
-        self.assertEqual(set(tickets.values_list("status", flat=True)), {"PENDING", "CONFIRMED", "CHECKED_IN"})
+        self.assertEqual(set(tickets.values_list("status", flat=True)), {"PENDING", "CONFIRMED", "CHECKED_IN", "CANCELLED"})
         self.assertTrue(TicketTransfer.objects.filter(ticket__event=self.show, status="ACCEPTED").exists())
         for ticket in tickets.filter(status="PENDING"):
             self.assertGreater(ticket.payment_deadline, timezone.now() + timezone.timedelta(hours=12))
@@ -89,9 +91,30 @@ class ShowcaseTests(TestCase):
         self.assertEqual(set(Application.objects.values_list("status", flat=True)),
                          {"PENDING", "NEED_INFO", "INTERVIEW", "RESERVE", "ACCEPTED", "REJECTED", "WITHDRAWN"})
 
+    def test_refund_and_conduct_screens_have_work_waiting(self):
+        done, waiting = RefundRequest.objects.order_by("pk")
+        self.assertEqual((done.status, waiting.status), ("DONE", "REQUESTED"))
+        self.assertEqual(len({done.checked_by_id, done.approved_by_id, done.executed_by_id}), 3)
+        treasurer, chair = (User.objects.get(username=name) for name in ("thuquy", "chunhiem"))
+        self.assertIn("check", refund_actions(treasurer, waiting))
+        waiting_for_chair = {queue.key for queue in queues(chair) if queue.count}
+        self.assertLessEqual({"discipline", "appeals"}, waiting_for_chair)
+
     def test_ticket_counters_match_the_tickets(self):
         for kind in self.show.ticket_types.all():
             self.assertEqual(kind.sold, kind.tickets.exclude(status="CANCELLED").count(), kind.name)
+
+    def test_new_bookings_use_the_normal_hold_while_seeded_ones_last_longer(self):
+        self.assertEqual(self.show.hold_minutes, settings.PAYMENT_HOLD_MINUTES)
+        waiting = Ticket.objects.filter(event=self.show, status="PENDING").order_by("hold_until").first()
+        self.assertGreater(waiting.hold_until, timezone.now() + timezone.timedelta(hours=12))
+
+    def test_practice_diary_covers_five_days_in_a_row(self):
+        from aiassist.models import MusicPracticeLog
+
+        today = timezone.localdate()
+        self.assertEqual(set(MusicPracticeLog.objects.values_list("practiced_at", flat=True)),
+                         {today - timezone.timedelta(days=n) for n in range(1, 6)})
 
     def test_password_is_private_and_kept_between_resets(self):
         text = self.accounts.read_text(encoding="utf-8")

@@ -36,8 +36,13 @@ class EventForm(forms.ModelForm):
             "require_id_check": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, departments=(), **kwargs):
+        """`departments`: các Ban người tạo được lập sự kiện; chỉ hỏi khi có từ hai Ban."""
         super().__init__(*args, **kwargs)
+        if len(departments) > 1:
+            self.fields["lead_department"] = forms.ModelChoiceField(
+                label="Ban chủ trì", empty_label=None, widget=forms.Select(attrs={"class": "form-select"}),
+                queryset=type(departments[0]).objects.filter(pk__in=[d.pk for d in departments]))
         for name, default in (("max_tickets_per_user", settings.MAX_TICKETS_PER_USER_PER_EVENT),
                               ("payment_hold_minutes", settings.PAYMENT_HOLD_MINUTES)):
             self.fields[name].widget.attrs["placeholder"] = f"Mặc định {default}"

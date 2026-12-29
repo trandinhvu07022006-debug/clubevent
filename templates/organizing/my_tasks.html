@@ -108,7 +108,7 @@
                 <option value="DONE" {% if task.status == 'DONE' %}selected{% endif %}>Hoàn thành</option>
               </select>
             </form>
-            {% if user.is_club_executive %}
+            {% if user.manages_club_work %}
               <a href="{% url 'organizing:update' task.pk %}" class="btn btn-sm btn-outline-secondary border-0" title="Sửa / giao lại" aria-label="Sửa">{% kmg_icon "edit" "sm" %}</a>
               {% if task.status != 'DONE' and view == 'assigned' %}
                 <form method="post" action="{% url 'organizing:delete' task.pk %}" onsubmit="return confirm('Xoá việc này?')">

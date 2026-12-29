@@ -110,7 +110,7 @@ def _active_non_advisor_peers(actor: User) -> list[User]:
 
 def _handle_social_post_action(request, actor: User, redirect_to: str):
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được tương tác hoặc chỉnh sửa.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem, không được tương tác hoặc chỉnh sửa.")
     action = request.POST.get("action", "")
     if action == "create_post":
         vis = request.POST.get("visibility", SocialPostVisibility.CLUB)
@@ -313,7 +313,7 @@ def social_post_detail(request, pk: int):
         pk=pk,
     )
     if not can_view_post(actor, post):
-        raise PermissionDenied("Bạn không có quyền xem bài viết này (`PA-05`).")
+        raise PermissionDenied("Bạn không có quyền xem bài viết này.")
 
     if request.method == "POST":
         try:
@@ -390,7 +390,7 @@ def social_attachment_download(request, pk: int):
 # ---------------------------------------------------------------------------
 def _handle_messaging_action(request, actor: User, active_conv: Conversation | None):
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không thể nhắn tin hoặc tạo hội thoại.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem, không thể nhắn tin hoặc tạo hội thoại.")
     action = request.POST.get("action", "")
     if action == "start_direct":
         peer = get_object_or_404(User, pk=request.POST.get("peer_user_id"))
@@ -410,7 +410,7 @@ def _handle_messaging_action(request, actor: User, active_conv: Conversation | N
 
     if action == "open_club_room":
         if _is_pure_advisor(actor):
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem.")
         if not _is_active_club_actor(actor):
             raise PermissionDenied("Chỉ thành viên CLB mới được vào phòng chat chung.")
         conv = ensure_club_conversation(created_by=actor)
@@ -421,7 +421,7 @@ def _handle_messaging_action(request, actor: User, active_conv: Conversation | N
 
     if action == "open_dept_room":
         if _is_pure_advisor(actor):
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem.")
         dept = get_object_or_404(
             Department, pk=request.POST.get("department_id"), is_active=True
         )
@@ -558,7 +558,7 @@ def conversation_detail(request, pk: int):
     actor = request.user
     conv = get_object_or_404(Conversation, pk=pk)
     if not can_access_conversation(actor, conv):
-        raise PermissionDenied("Bạn không phải thành viên hoạt động của hội thoại này (`INV-05`).")
+        raise PermissionDenied("Bạn không phải thành viên hoạt động của hội thoại này.")
 
     if request.method == "POST":
         try:
@@ -586,7 +586,7 @@ def chat_attachment_download(request, pk: int):
         ChatAttachment.objects.select_related("message__conversation"), pk=pk
     )
     if not can_access_conversation(request.user, att.message.conversation):
-        raise PermissionDenied("Bạn không có quyền tải tệp đính kèm tin nhắn này (`INV-05`).")
+        raise PermissionDenied("Bạn không có quyền tải tệp đính kèm tin nhắn này.")
     if att.message.is_recalled or not att.file:
         raise Http404("Tệp không còn khả dụng.")
 
@@ -644,7 +644,7 @@ def music_hub(request):
 
     if request.method == "POST":
         if is_advisor:
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được tạo playlist hoặc tặng nhạc.")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem, không được tạo playlist hoặc tặng nhạc.")
         action = request.POST.get("action", "")
         try:
             if action == "create_playlist":
@@ -732,13 +732,13 @@ def playlist_detail(request, pk: int):
         MusicPlaylist.objects.select_related("owner").prefetch_related("items"), pk=pk
     )
     if not can_view_playlist(actor, playlist):
-        raise PermissionDenied("Bạn không có quyền xem Playlist riêng tư này (`INV-05`).")
+        raise PermissionDenied("Bạn không có quyền xem Playlist riêng tư này.")
 
     is_advisor = _is_pure_advisor(actor)
     is_owner = (playlist.owner_id == actor.id) and (not is_advisor)
     if request.method == "POST":
         if is_advisor:
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được tạo playlist hoặc tặng nhạc.")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem, không được tạo playlist hoặc tặng nhạc.")
         action = request.POST.get("action", "")
         try:
             if action == "add_track":

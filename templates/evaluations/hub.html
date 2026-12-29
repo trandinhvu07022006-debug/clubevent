@@ -162,13 +162,18 @@
             <div class="text-primary small fw-semibold">{{ r.recipient.public_name }}</div>
             <div class="small text-body-secondary fst-italic mt-2 mb-2">"{{ r.citation }}"</div>
           </div>
-          {% if r.status == 'PROPOSED' and can_finalize_club %}
-          <form method="post" class="mt-2 d-flex gap-2">
+          {% if r.can_verify %}
+          <form method="post" class="mt-2 d-flex flex-wrap align-items-center gap-2">
             {% csrf_token %}
             <input type="hidden" name="action" value="verify_recognition">
             <input type="hidden" name="recognition_id" value="{{ r.id }}">
-            <button name="decision" value="approve" class="btn btn-sm btn-success py-0">{% nhip_icon "check" "sm" %} Xác nhận</button>
-            <button name="decision" value="reject" class="btn btn-sm btn-outline-danger py-0">{% nhip_icon "reject" "sm" %} Từ chối</button>
+            {% if r.is_mine %}
+            <span class="small text-body-secondary">Chờ người khác xác nhận.</span>
+            <button name="decision" value="reject" class="btn btn-sm btn-outline-danger">Rút đề cử</button>
+            {% else %}
+            <button name="decision" value="approve" class="btn btn-sm btn-success">{% nhip_icon "check" "sm" %} Xác nhận</button>
+            <button name="decision" value="reject" class="btn btn-sm btn-outline-danger">{% nhip_icon "reject" "sm" %} Từ chối</button>
+            {% endif %}
           </form>
           {% endif %}
         </div>

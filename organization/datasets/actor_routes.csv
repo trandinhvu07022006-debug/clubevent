@@ -1,0 +1,52 @@
+﻿Nhóm,Chức năng,Địa chỉ,Khách chưa đăng nhập,Khách chưa xác minh,Khách,Ứng viên,Thành viên,Kiêm nhiệm ba Ban,Nòng cốt,Phó ban,Trưởng ban,Trưởng BTC đêm nhạc,Phó CN nhân sự,Phó CN sự kiện,Chủ nhiệm,Cố vấn,Thủ quỹ,Nhân sự check-in,Nhân sự thanh toán,Quản trị viên,Đang bị đình chỉ,Phó ban hết nhiệm kỳ,Tài khoản bị khoá
+Công khai,Trang chủ,/,OK,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,LOGIN
+Công khai,Danh sách sự kiện,/sukien/,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,LOGIN
+Công khai,Chi tiết đêm nhạc,/sukien/{show}/,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,LOGIN
+Công khai,Tuyển thành viên,/tuyen-thanh-vien/,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,LOGIN
+Công khai,KMG AI,/troly/,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,LOGIN
+Công khai,Phòng luyện đàn,/troly/luyen-dan/,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,LOGIN
+Cá nhân,Tổng quan,/tong-quan/,LOGIN,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,CHUYỂN,OK,OK,OK,OK,OK,OK,LOGIN
+Cá nhân,Vé của tôi,/ve/cua-toi/,LOGIN,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,LOGIN
+Cá nhân,Hồ sơ,/taikhoan/hoso/,LOGIN,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,LOGIN
+Cá nhân,Thiết bị đăng nhập,/taikhoan/thietbi/,LOGIN,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,LOGIN
+Cá nhân,Thông báo,/thongbao/,LOGIN,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,LOGIN
+Cá nhân,Đơn ứng tuyển của tôi,/tuyen-thanh-vien/don-cua-toi/,LOGIN,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,LOGIN
+Nội bộ CLB,Câu lạc bộ của tôi,/workspace/,LOGIN,403,403,403,OK,OK,OK,OK,OK,OK,OK,OK,OK,CHUYỂN,OK,OK,OK,OK,CHUYỂN,OK,LOGIN
+Nội bộ CLB,Trang Ban Kỹ thuật,/workspace/ban/ky-thuat/,LOGIN,403,403,403,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,CHUYỂN,OK,LOGIN
+Nội bộ CLB,Việc của tôi,/congviec/viec-cua-toi/,LOGIN,403,403,403,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,403,OK,LOGIN
+Nội bộ CLB,Việc của Ban,/workspace/cong-viec/,LOGIN,403,403,403,OK,OK,OK,OK,OK,OK,OK,OK,OK,403,OK,OK,OK,OK,CHUYỂN,OK,LOGIN
+Nội bộ CLB,Một việc của Ban Kỹ thuật,/workspace/cong-viec/{task}/,LOGIN,403,403,403,403,403,403,403,OK,OK,403,OK,OK,403,403,403,403,OK,CHUYỂN,403,LOGIN
+Nội bộ CLB,Lịch tập và đào tạo,/workspace/dao-tao/,LOGIN,403,403,403,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,CHUYỂN,OK,LOGIN
+Nội bộ CLB,Kho tài liệu,/workspace/tai-lieu/,LOGIN,403,403,403,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,CHUYỂN,OK,LOGIN
+Nội bộ CLB,Tài liệu hạn chế,/workspace/tai-lieu/{secret}/,LOGIN,403,403,403,403,403,403,403,403,403,403,OK,OK,403,403,403,403,OK,CHUYỂN,403,LOGIN
+Nội bộ CLB,Bảng tin,/workspace/mang-xa-hoi/,LOGIN,403,403,403,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,CHUYỂN,OK,LOGIN
+Nội bộ CLB,Tin nhắn,/workspace/tin-nhan/,LOGIN,403,403,403,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,CHUYỂN,OK,LOGIN
+Nội bộ CLB,Đánh giá và vinh danh,/workspace/danh-gia/,LOGIN,403,403,403,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,CHUYỂN,OK,LOGIN
+Nội bộ CLB,Kỷ luật và giải trình,/workspace/ky-luat/,LOGIN,403,403,403,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,CHUYỂN,OK,LOGIN
+Nội bộ CLB,Đề nghị chuyển Ban,/workspace/chuyen-ban/,LOGIN,403,403,403,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,CHUYỂN,OK,LOGIN
+Nội bộ CLB,Đề xuất,/workspace/de-xuat/,LOGIN,403,403,403,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,CHUYỂN,OK,LOGIN
+Sự kiện,Tạo sự kiện,/sukien/tao/,LOGIN,403,403,403,403,403,403,403,OK,OK,403,OK,OK,403,403,403,403,OK,403,403,LOGIN
+Sự kiện,Sửa đêm nhạc,/sukien/{show}/sua/,LOGIN,403,403,403,403,403,403,403,403,OK,403,OK,OK,403,403,403,403,OK,403,403,LOGIN
+Sự kiện,Check-in đêm nhạc,/ve/checkin/{show}/,LOGIN,403,403,403,403,403,403,403,403,OK,403,OK,OK,403,403,OK,403,OK,403,403,LOGIN
+Sự kiện,Danh sách khách mua vé,/ve/thamgia/{show}/,LOGIN,403,403,403,403,403,403,403,403,OK,403,OK,OK,403,403,403,403,OK,403,403,LOGIN
+Sự kiện,Ngân sách đêm nhạc,/congviec/sukien/{show}/ngansach/,LOGIN,403,403,403,403,403,403,403,403,OK,403,OK,OK,403,403,403,403,OK,403,403,LOGIN
+Sự kiện,Thống kê sự kiện,/thongke/,LOGIN,403,403,403,403,403,403,403,OK,OK,OK,OK,OK,403,403,403,403,OK,403,403,LOGIN
+Vé và tiền,Đối soát thanh toán,/ve/thanhtoan/,LOGIN,403,403,403,403,403,403,403,OK,OK,403,OK,OK,403,OK,403,OK,OK,403,403,LOGIN
+Vé và tiền,Hoàn tiền,/ve/hoantien/,LOGIN,403,403,403,403,403,403,403,OK,OK,OK,OK,OK,403,OK,403,OK,OK,403,403,LOGIN
+Vé và tiền,In vé của người khác,/ve/{ticket}/in/,LOGIN,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,LOGIN
+Vé và tiền,Quỹ CLB,/workspace/tai-chinh/,LOGIN,403,403,403,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,CHUYỂN,OK,LOGIN
+Vé và tiền,Một phiếu chờ duyệt,/workspace/tai-chinh/phieu/{voucher}/,LOGIN,403,403,403,403,403,403,403,403,403,OK,403,OK,OK,OK,403,403,OK,CHUYỂN,403,LOGIN
+Vé và tiền,Xuất sổ cái,/workspace/tai-chinh/so-cai.csv,LOGIN,403,403,403,403,403,403,403,403,403,403,403,OK,OK,OK,403,403,OK,CHUYỂN,403,LOGIN
+Điều hành,Trung tâm phê duyệt,/workspace/cho-duyet/,LOGIN,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,CHUYỂN,OK,LOGIN
+Điều hành,Danh sách đơn ứng tuyển,/tuyen-thanh-vien/duyet/,LOGIN,403,403,403,403,403,403,403,OK,OK,OK,403,OK,403,403,403,403,OK,403,403,LOGIN
+Điều hành,Một đơn ứng tuyển,/tuyen-thanh-vien/duyet/{application}/,LOGIN,404,404,404,404,404,404,404,404,404,OK,404,OK,404,404,404,404,OK,404,404,LOGIN
+Điều hành,Tạo đợt tuyển,/tuyen-thanh-vien/dot/tao/,LOGIN,403,403,403,403,403,403,403,403,403,OK,403,OK,403,403,403,403,OK,403,403,LOGIN
+Điều hành,Lịch sử của một thành viên,/workspace/thanh-vien/{member}/lich-su/,LOGIN,403,403,403,403,403,403,403,OK,403,OK,OK,OK,OK,403,403,403,OK,CHUYỂN,403,LOGIN
+Điều hành,Quản trị tổ chức,/workspace/quan-tri/,LOGIN,403,403,403,403,403,403,403,403,403,OK,OK,OK,403,403,403,403,OK,CHUYỂN,403,LOGIN
+Điều hành,Giám sát CLB,/workspace/giam-sat/,LOGIN,403,403,403,403,403,403,403,403,403,OK,OK,OK,OK,403,403,403,OK,CHUYỂN,403,LOGIN
+Điều hành,Phân tích vận hành,/workspace/phan-tich/,LOGIN,403,403,403,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,CHUYỂN,OK,LOGIN
+Quản trị,Tài khoản và vai trò,/taikhoan/quanly/,LOGIN,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,OK,403,403,LOGIN
+Quản trị,Nhật ký thao tác,/taikhoan/nhatky/,LOGIN,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,OK,403,403,LOGIN
+Quản trị,AI Studio,/troly/huan-luyen/,LOGIN,403,403,403,403,403,403,403,403,403,403,OK,OK,403,403,403,403,OK,403,403,LOGIN
+Quản trị,Nghiên cứu Music Coach,/troly/huan-luyen/music-coach/demo/,LOGIN,403,403,403,403,403,403,403,403,403,403,404,404,403,403,403,403,404,403,403,LOGIN
+Quản trị,Django Admin,/admin/,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,CHUYỂN,OK,CHUYỂN,CHUYỂN,LOGIN

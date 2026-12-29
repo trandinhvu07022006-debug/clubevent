@@ -161,7 +161,8 @@ class Event(models.Model):
                 return "Hạn đăng ký đã qua. Hãy sửa hạn đăng ký trước khi mở."
             profile = getattr(self, "club_profile", None)
             if profile and profile.approval_status not in ("PUBLISHED", "ONGOING"):
-                return "Sự kiện cần được phê duyệt và ban hành trước khi mở đăng ký."
+                return ("Ban Chủ nhiệm cần duyệt sự kiện này trước khi mở đăng ký. "
+                        f"Hiện tại: {profile.get_approval_status_display()}.")
         if new_status == EventStatus.DONE and self.starts_at > now:
             return "Sự kiện chưa diễn ra nên chưa thể đánh dấu là đã diễn ra."
         return ""

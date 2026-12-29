@@ -16,7 +16,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from accounts.permissions import executive_required, staff_required
+from accounts.permissions import recruitment_manager_required, staff_required
 from core import once
 from core.pagination import paginate
 from organizing.models import Department
@@ -45,7 +45,7 @@ def recruit_home(request):
         "my_app": my_app,
         "profile": CLUB_PROFILE,
         "profile_highlights": HIGHLIGHTS,
-        "all_departments": Department.objects.all(),
+        "all_departments": Department.objects.active(),
     })
 
 
@@ -208,7 +208,7 @@ def supplement(request, pk):
     return redirect("recruitment:my_application")
 
 
-@executive_required
+@recruitment_manager_required
 def round_form(request, pk=None):
     rnd = get_object_or_404(RecruitmentRound, pk=pk) if pk else None
     form = RoundForm(request.POST or None, instance=rnd)

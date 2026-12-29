@@ -216,7 +216,7 @@
 
     {% if user.is_club_executive %}
     <section class="panel" aria-labelledby="ev-title">
-      <div class="panel-head"><h2 id="ev-title">Sự kiện đang chuẩn bị &amp; mở bán</h2><a href="{% url 'events:create' %}">Tạo sự kiện</a></div>
+      <div class="panel-head"><h2 id="ev-title">Sự kiện đang chuẩn bị &amp; mở bán</h2>{% if can_create_events %}<a href="{% url 'events:create' %}">Tạo sự kiện</a>{% endif %}</div>
       {% if active_events %}
       <div class="table-responsive home-event-table" role="region" aria-labelledby="ev-title" tabindex="0">
         <table class="table table-hover align-middle mb-0 small">
@@ -278,8 +278,8 @@
       {% empty %}
         <p class="panel-empty text-body-secondary">
           Bạn chưa trực thuộc Ban nào.
-          {% if user.is_lead %}
-            <a class="home-action" href="{% url 'organizing:department_create' %}">{% if all_departments %}Tạo Ban mới{% else %}Tạo Ban đầu tiên{% endif %}</a>
+          {% if user.manages_departments and not all_departments %}
+            <a class="home-action" href="{% url 'organizing:department_create' %}">Thành lập Ban đầu tiên</a>
           {% endif %}
         </p>
       {% endfor %}

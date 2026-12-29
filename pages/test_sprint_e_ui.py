@@ -168,8 +168,7 @@ class SprintEProductUITests(TestCase):
         self.client.force_login(self.admin)
         dashboard = self.client.get(reverse("pages:dashboard"))
         self.assertContains(dashboard, "Bạn chưa trực thuộc Ban nào.")
-        self.assertContains(dashboard, "Tạo Ban mới")
-        self.assertNotContains(dashboard, "Tạo Ban đầu tiên")
+        self.assertNotContains(dashboard, "Thành lập Ban đầu tiên")
         self.assertContains(dashboard, department.name)
         self.assertContains(dashboard, 'class="home-role-stats mb-2"')
 

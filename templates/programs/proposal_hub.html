@@ -43,7 +43,7 @@
                 <span class="badge text-bg-light border">{{ p.get_proposal_type_display }}</span>
                 <span class="badge {% if p.scope == 'CLUB' %}text-bg-primary{% else %}text-bg-secondary{% endif %}">{{ p.get_scope_display }}</span>
                 {% if p.is_escalated_to_bcn %}
-                  <span class="badge text-bg-info">Đã trình BCN</span>
+                  <span class="badge text-bg-info">Đã trình Ban Chủ nhiệm</span>
                 {% endif %}
               </div>
               <h3 class="h6 fw-bold mb-1">

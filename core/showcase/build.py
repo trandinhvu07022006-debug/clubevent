@@ -18,6 +18,7 @@ from finance import services as finance
 from finance.models import FundCategory
 from operations import services as operations
 from operations.models import (
+    AppealTargetType,
     CheckinStatus,
     ClubEventScope,
     EventAttendance,
@@ -51,8 +52,9 @@ from programs.models import (
 from recruitment import casting
 from recruitment import services as recruitment
 from recruitment.models import SECOND_CHOICE, Application, ApplicationStatus, RecruitmentRound
+from registrations import payments
 from registrations import services as tickets
-from registrations.models import Ticket, TicketStatus
+from registrations.models import RefundRequest, Ticket, TicketStatus
 from social import services as social
 from social.models import SocialPostVisibility, SocialReactionType
 
@@ -125,8 +127,8 @@ class Showcase:
             for step in (
                 self.catalog, self.people, self.officers, self.member_changes, self.skills, self.documents,
                 self.past_show, self.main_show, self.other_events, self.work, self.practice, self.main_tickets,
-                self.recruitment_round, self.finance_ledger, self.proposals, self.community, self.evaluation_cycle,
-                self.knowledge,
+                self.recruitment_round, self.finance_ledger, self.proposals, self.community, self.conduct,
+                self.evaluation_cycle, self.knowledge,
             ):
                 step()
         return self.summary()
@@ -184,8 +186,8 @@ class Showcase:
                     organization.grant_delegated_permissions(
                         self.u(f"tb.{name}"), deputy, bundle, "Hỗ trợ Trưởng ban trong nhiệm kỳ")
             treasurer = appoint("tb.truyenthong", "thuquy", PositionCode.CORE_MEMBER, self.media, title_note="Thủ quỹ CLB")
-            organization.grant_delegated_permissions(
-                self.u("chunhiem"), treasurer, GrantBundleCode.FINANCE_MAKER, "Thủ quỹ nhiệm kỳ này")
+            for bundle in (GrantBundleCode.FINANCE_MAKER, GrantBundleCode.FINANCE_RECONCILE, GrantBundleCode.FINANCE_EXPORT):
+                organization.grant_delegated_permissions(self.u("chunhiem"), treasurer, bundle, "Thủ quỹ nhiệm kỳ này")
         titles = {PositionCode.DEPT_HEAD: "Trưởng", PositionCode.VICE_CHAIRMAN: "Phó Chủ nhiệm",
                   PositionCode.CHAIRMAN: "Chủ nhiệm", PositionCode.ADVISOR: "Cố vấn"}
         for order, row in enumerate(
@@ -352,7 +354,7 @@ class Showcase:
             ticket_types=[("Vé phổ thông", 50_000, 80), ("Vé hàng đầu", 90_000, 20), ("Khách mời", 0, 10)],
             description="Đêm nhạc acoustic của ba Ban: hòa tấu guitar, song ca, fingerstyle và phần hát cùng khán giả. "
                         "Cửa mở trước giờ diễn 30 phút.")
-        # Buổi trình diễn kéo dài nhiều giờ, nên chỗ chờ thanh toán được giữ lâu hơn mức mặc định.
+        # Các đơn chờ thanh toán dựng sẵn được giữ 24 giờ để còn nguyên trong lúc trình diễn; `main_tickets` trả về mức 15 phút.
         self.show.payment_hold_minutes = 24 * 60
         self.show.save(update_fields=["payment_hold_minutes"])
 
@@ -370,6 +372,16 @@ class Showcase:
             offer = tickets.transfer_ticket(self.u("thanhvien"), first[0].pk, "khach12")
         with at(self.ago(1.1)):
             tickets.accept_transfer(self.u("khach12"), offer.pk)
+        # Hai khách trả vé đã thanh toán: một lượt đã hoàn xong qua ba người, một lượt đang chờ kiểm tra
+        for username, days in (("khach08", 4), ("khach06", 1.5)):
+            with at(self.ago(days)):
+                paid = Ticket.objects.filter(event=self.show, user__username=username, status=TicketStatus.CONFIRMED).first()
+                tickets.cancel_ticket(self.u(username), paid.pk)
+        returned = RefundRequest.objects.get(user__username="khach08")
+        for days, actor, action, reference in ((3.8, "btc.thanhtoan", "check", ""), (3.5, "phocn.nhansu", "approve", ""),
+                                               (3.2, "thuquy", "execute", "DEMO-HOAN-VE")):
+            with at(self.ago(days)):
+                payments.advance_refund(self.u(actor), returned.pk, action, reference=reference)
         # Ba khách mời thử cổng soát vé trong buổi chạy thử
         with at(self.now - timedelta(minutes=20)):
             for ticket in Ticket.objects.filter(event=self.show, ticket_type=invited):
@@ -383,6 +395,8 @@ class Showcase:
         with at(self.now - timedelta(minutes=5)):
             waiting = self._buy("tv13", front, 1, self.now - timedelta(minutes=5), paid=False)
             tickets.claim_payment(self.u("tv13"), waiting)
+        self.show.payment_hold_minutes = None
+        self.show.save(update_fields=["payment_hold_minutes"])
 
     def other_events(self):
         # Workshop công khai đã hết chỗ, có danh sách chờ
@@ -714,8 +728,22 @@ class Showcase:
             current_challenges="Chuyển F sang C còn chậm")
         for index, (minutes, topic) in enumerate(((25, "Chuyển C sang G"), (30, "Chuyển F sang C"), (20, "Quạt chả nhịp 4/4"),
                                                   (35, "Đoạn mở màn"), (30, "Chuyển F sang C"))):
-            with at(self.ago(6 - index, 21)):
-                MusicPracticeLog.objects.create(profile=profile, duration_minutes=minutes, focus_topic=topic, self_rating=3 + index % 2)
+            with at(self.ago(5 - index, 21)):
+                log = MusicPracticeLog.objects.create(profile=profile, duration_minutes=minutes, focus_topic=topic, self_rating=3 + index % 2)
+                # DateField(auto_now_add) lấy ngày của hệ điều hành nên không theo đồng hồ mô phỏng.
+                MusicPracticeLog.objects.filter(pk=log.pk).update(practiced_at=timezone.localdate())
+
+    def conduct(self):
+        """Một hồ sơ chuyên cần kèm giải trình của thành viên, chờ Ban Chủ nhiệm xem xét."""
+        with at(self.ago(3)):
+            case = operations.propose_manual_discipline_case(
+                actor=self.u("tb.truyenthong"), target_user=self.u("tv07"), department=self.media,
+                summary="Vắng hai buổi họp Ban trong tháng, chưa báo lý do",
+                evidence_note="Theo danh sách điểm danh hai buổi họp Ban gần nhất.")
+        with at(self.ago(2)):
+            operations.submit_appeal(
+                appellant=self.u("tv07"), target_type=AppealTargetType.DISCIPLINE_CASE, discipline_case=case,
+                reason="Hai buổi đó trùng lịch học bù. Em đã nhắn trong nhóm chat nhưng quên gửi đơn xin vắng.")
 
     def evaluation_cycle(self):
         today = timezone.localdate(self.now)

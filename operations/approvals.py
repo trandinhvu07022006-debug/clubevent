@@ -252,7 +252,7 @@ def _people(r):
         rows = MemberEvaluation.objects.filter(status=EvaluationStatus.DRAFT).exclude(member=r.user).select_related(
             "member", "department", "cycle").order_by("pk")
         medals = MemberRecognition.objects.filter(status=RecognitionStatus.PROPOSED).exclude(
-            recipient=r.user).select_related("recipient").order_by("pk")
+            recipient=r.user).exclude(proposed_by=r.user).select_related("recipient").order_by("pk")
         if not club:
             rows = rows.filter(department__in=departments)
             medals = medals.filter(scope=RecognitionScope.DEPARTMENT, department__in=departments)

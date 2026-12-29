@@ -1,79 +1,83 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}{% if dept %}Sửa {{ dept.name }}{% else %}Tạo Ban{% endif %}{% endblock %}
+{% block title %}{% if dept %}Sửa {{ dept.name }}{% else %}Thành lập Ban{% endif %}{% endblock %}
 
 {% block content %}
 <nav aria-label="breadcrumb" class="small mb-2">
   <ol class="breadcrumb mb-0">
     <li class="breadcrumb-item"><a href="{% url 'organizing:department_list' %}">Các Ban</a></li>
-    <li class="breadcrumb-item active" aria-current="page">{% if dept %}Sửa {{ dept.name }}{% else %}Tạo Ban mới{% endif %}</li>
+    <li class="breadcrumb-item active" aria-current="page">{% if dept %}Sửa {{ dept.name }}{% else %}Thành lập Ban{% endif %}</li>
   </ol>
 </nav>
 
 <div class="row justify-content-center">
   <div class="col-lg-8">
     <header class="page-header">
-      <h1 class="h3 fw-bold mb-1">{% if dept %}Sửa {{ dept.name }}{% else %}Tạo Ban mới{% endif %}</h1>
-      <p class="text-body-secondary mb-0">Trưởng ban được giao việc cho người trong Ban mình. Thành viên Ban nhận được thông báo khi có việc giao cho cả Ban.</p>
+      <h1 class="h3 fw-bold mb-1">{% if dept %}Sửa {{ dept.name }}{% else %}Thành lập Ban{% endif %}</h1>
+      <p class="text-body-secondary mb-0">Thành viên và Trưởng ban được quyết định ở trang
+        <a href="{% url 'organization:governance_center' %}">Tổ chức và phân quyền</a>.</p>
     </header>
 
-    <div class="card shadow-sm">
+    <section class="card shadow-sm mb-4" aria-label="Thông tin Ban">
+      <form method="post" class="card-body p-4">
+        {% csrf_token %}{% once_token %}
+        <div class="row g-3">
+          {% for field in form %}
+          <div class="{% if field.name == 'short_description' %}col-12{% elif field.name == 'name' %}col-md-12{% else %}col-md-6{% endif %}">
+            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="text-danger" aria-hidden="true">*</span>{% endif %}</label>
+            {{ field }}
+            {% if field.errors %}<div class="text-danger small" role="alert">{{ field.errors|first }}</div>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <button class="btn btn-primary px-4">{% if dept %}Lưu{% else %}Thành lập Ban{% endif %}</button>
+          <a href="{% if dept %}{{ dept.get_absolute_url }}{% else %}{% url 'organizing:department_list' %}{% endif %}" class="btn btn-link">Huỷ</a>
+        </div>
+      </form>
+    </section>
+
+    {% if dept and active %}
+    <section class="card shadow-sm" aria-labelledby="close-title">
       <div class="card-body p-4">
-        <form method="post">
-          {% csrf_token %}{% once_token %}
-          {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors|first }}</div>{% endif %}
-          <div class="row g-3">
-            <div class="col-md-8">
-              <label class="form-label fw-semibold" for="{{ form.name.id_for_label }}">{{ form.name.label }} <span class="text-danger">*</span></label>
-              {{ form.name }}
-              {% if form.name.errors %}<div class="text-danger small">{{ form.name.errors|first }}</div>{% endif %}
-            </div>
-            <div class="col-md-4">
-              <label class="form-label fw-semibold" for="{{ form.icon.id_for_label }}">{{ form.icon.label }}</label>
-              {{ form.icon }}
-              <div class="form-text">Tra tên tại icons.getbootstrap.com</div>
-              {% if form.icon.errors %}<div class="text-danger small">{{ form.icon.errors|first }}</div>{% endif %}
-            </div>
-            <div class="col-md-8">
-              <label class="form-label fw-semibold" for="{{ form.slug.id_for_label }}">{{ form.slug.label }}</label>
-              {{ form.slug }}
-              <div class="form-text">{{ form.slug.help_text }}</div>
-              {% if form.slug.errors %}<div class="text-danger small">{{ form.slug.errors|first }}</div>{% endif %}
-            </div>
-            <div class="col-md-4">
-              <label class="form-label fw-semibold" for="{{ form.order.id_for_label }}">{{ form.order.label }}</label>
-              {{ form.order }}
-            </div>
-            <div class="col-12">
-              <label class="form-label fw-semibold" for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
-              {{ form.description }}
-            </div>
-            <div class="col-md-8">
-              <label class="form-label fw-semibold" for="{{ form.lead.id_for_label }}">{{ form.lead.label }}</label>
-              {{ form.lead }}
-            </div>
-            <div class="col-12">
-              <fieldset>
-                <legend class="form-label fw-semibold fs-6">{{ form.members.label }}</legend>
-                <div class="member-picker border rounded-3 p-3">{{ form.members }}</div>
-                <div class="form-text">{{ form.members.help_text }}</div>
-              </fieldset>
-            </div>
-          </div>
-          <div class="d-flex flex-wrap gap-2 mt-4">
-            <button class="btn btn-primary px-4">{% nhip_icon "save" "sm" %} Lưu</button>
-            <a href="{% if dept %}{{ dept.get_absolute_url }}{% else %}{% url 'organizing:department_list' %}{% endif %}" class="btn btn-link">{% nhip_icon "x" "sm" %} Huỷ</a>
-          </div>
-        </form>
-        {% if dept %}
-          <hr class="my-4">
-          <form method="post" action="{% url 'organizing:department_delete' dept.slug %}" onsubmit="return confirm('Xoá {{ dept.name|escapejs }}? Công việc của Ban vẫn được giữ lại.');">
+        <h2 class="h5 fw-bold" id="close-title">Hợp nhất hoặc ngừng hoạt động</h2>
+        {% if open_items %}
+          <p class="mb-2">{{ dept.name }} đang có:</p>
+          <ul class="mb-3">{% for item in open_items %}<li>{{ item.count }} {{ item.label }}</li>{% endfor %}</ul>
+          {% if targets %}
+          <p class="text-body-secondary">Khi hợp nhất, thành viên, công việc còn mở và tài liệu chuyển sang Ban nhận.
+            Chức vụ ở {{ dept.name }} kết thúc. Hồ sơ đã khép lại giữ nguyên tên Ban cũ.</p>
+          <form method="post" action="{% url 'organizing:department_merge' dept.slug %}" class="row g-3"
+                onsubmit="return confirm('Hợp nhất {{ dept.name|escapejs }} vào Ban đã chọn?');">
             {% csrf_token %}
-            <button class="btn btn-outline-danger btn-sm">{% kmg_icon "trash" "sm" %} Xoá Ban này</button>
+            <div class="col-md-5">
+              <label class="form-label fw-semibold" for="merge-target">Ban nhận</label>
+              <select class="form-select" id="merge-target" name="target" required>
+                <option value="">Chọn Ban</option>
+                {% for t in targets %}<option value="{{ t.pk }}">{{ t.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-7">
+              <label class="form-label fw-semibold" for="merge-reason">Lý do</label>
+              <input class="form-control" id="merge-reason" name="reason" minlength="10" maxlength="200" required>
+            </div>
+            <div class="col-12"><button class="btn btn-outline-danger">Hợp nhất Ban</button></div>
+          </form>
+          {% endif %}
+        {% else %}
+          <p class="text-body-secondary">{{ dept.name }} không còn thành viên hay công việc mở. Khi ngừng hoạt động, Ban rời khỏi các danh sách, hồ sơ cũ vẫn được giữ.</p>
+          <form method="post" action="{% url 'organizing:department_delete' dept.slug %}" class="row g-3">
+            {% csrf_token %}
+            <div class="col-12">
+              <label class="form-label fw-semibold" for="close-reason">Lý do</label>
+              <input class="form-control" id="close-reason" name="reason" minlength="10" maxlength="200" required>
+            </div>
+            <div class="col-12"><button class="btn btn-outline-danger">Ngừng hoạt động</button></div>
           </form>
         {% endif %}
       </div>
-    </div>
+    </section>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

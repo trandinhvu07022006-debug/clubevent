@@ -119,6 +119,8 @@
     }
     card.appendChild(body);
     resultBox.replaceChildren(card);
+    // Người soát vé phải thấy ngay chữ HỢP LỆ / ĐÃ SỬ DỤNG, dù trang đang cuộn ở đâu.
+    resultBox.scrollIntoView({ block: "start" });
   }
 
   // --------------------------------------------------------- gửi mã lên server
@@ -147,7 +149,7 @@
       // Không bao giờ kẹt ở BUSY, kể cả khi lỗi mạng
       setTimeout(function () {
         state = stream ? "SCANNING" : "IDLE";
-        if (!fromCamera && input) input.focus();
+        if (!fromCamera && input) input.focus({ preventScroll: true });
       }, fromCamera ? RESULT_HOLD_MS : 0);
     });
   }

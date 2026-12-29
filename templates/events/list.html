@@ -103,7 +103,7 @@
     <a href="{% url 'events:calendar' %}" class="btn btn-outline-light fw-semibold px-3" data-on-dark-image>
       {% kmg_icon "calendar" "sm" %} Xem lịch
     </a>
-    {% if user.is_lead %}
+    {% if can_create %}
       <a href="{% url 'events:create' %}" class="btn btn-light fw-semibold px-4" data-on-dark-image>
         {% kmg_icon "plus" "sm" %} Tạo sự kiện
       </a>

@@ -28,6 +28,12 @@ class TaskPriority(models.TextChoices):
     URGENT = "URGENT", "Gấp"
 
 
+class DepartmentQuerySet(models.QuerySet):
+    def active(self):
+        """Bỏ Ban mà cơ cấu chính thức đã cho ngừng hoạt động."""
+        return self.exclude(canonical__is_active=False)
+
+
 class Department(models.Model):
     """
     Một BAN trong CLB (Truyền thông, Hậu cần, Đối ngoại...).
@@ -59,6 +65,8 @@ class Department(models.Model):
     order = models.PositiveSmallIntegerField("Thứ tự hiển thị", default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    objects = DepartmentQuerySet.as_manager()
+
     class Meta:
         verbose_name = "Ban"
         verbose_name_plural = "Các ban"
@@ -72,8 +80,8 @@ class Department(models.Model):
         return reverse("organizing:department_detail", args=[self.slug])
 
     def is_managed_by(self, user):
-        """Trưởng BTC/Admin quản mọi Ban; Trưởng ban quản Ban của mình."""
-        return user.is_authenticated and (user.is_club_executive or self.lead_id == user.pk)
+        """Người điều phối toàn CLB giao việc cho mọi Ban; Trưởng ban giao trong Ban mình."""
+        return user.is_authenticated and (self.lead_id == user.pk or user.manages_club_work)
 
     def has_member(self, user):
         return (self.lead_id == user.pk
@@ -150,9 +158,9 @@ class Task(models.Model):
 
     def can_be_edited_by(self, user):
         """F3.4 - người phụ trách, Trưởng ban của Ban phụ trách, hoặc Trưởng BTC."""
-        if user.is_club_executive or self.assignee_id == user.id:
+        if self.assignee_id == user.id or (self.department_id and self.department.lead_id == user.id):
             return True
-        return bool(self.department_id and self.department.lead_id == user.id)
+        return user.manages_club_work
 
     def can_be_claimed_by(self, user):
         """Việc giao cho Ban mà chưa có người nhận: thành viên Ban được tự nhận."""

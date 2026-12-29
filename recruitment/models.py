@@ -48,7 +48,7 @@ class RecruitmentRound(models.Model):
     def open_departments(self):
         """Ban nhận đơn trong đợt này (để trống = tất cả)."""
         chosen = self.departments.all()
-        return chosen if chosen.exists() else Department.objects.all()
+        return chosen if chosen.exists() else Department.objects.active()
 
     @classmethod
     def current(cls):
@@ -161,11 +161,10 @@ class Application(models.Model):
         return self.scores.filter(department_id=self.department_id)
 
     def can_be_reviewed_by(self, user):
-        """Ban chủ nhiệm duyệt mọi đơn; Trưởng ban duyệt đơn vào Ban mình."""
+        """Người phụ trách nhân sự duyệt mọi đơn; Trưởng ban duyệt đơn vào Ban mình."""
         if not user.is_authenticated:
             return False
-        return user.is_club_executive or bool(self.department_id
-                                              and self.department.lead_id == user.pk)
+        return bool(self.department_id and self.department.lead_id == user.pk) or user.manages_recruitment
 
 
 class CastingScore(models.Model):

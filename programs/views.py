@@ -116,7 +116,7 @@ def document_vault(request):
 
     if request.method == "POST":
         if is_advisor:
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được tạo tài liệu.")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem, không được tạo tài liệu.")
         action = request.POST.get("action", "")
         if action == "create_document":
             dept_id = (request.POST.get("department_id") or "").strip()
@@ -139,7 +139,7 @@ def document_vault(request):
                     change_note=request.POST.get("change_note", "Phiên bản đầu tiên"),
                     request=request,
                 )
-                messages.success(request, f"Đã lưu tài liệu '{doc.title}' ({doc.code} v{ver.version_number}) vào Kho Mật.")
+                messages.success(request, f"Đã lưu tài liệu '{doc.title}' ({doc.code} v{ver.version_number}) vào Kho tài liệu.")
                 return redirect("programs:document_detail", pk=doc.pk)
             except GovernanceError as exc:
                 messages.error(request, str(exc))
@@ -196,7 +196,7 @@ def document_detail(request, pk: int):
 
     if request.method == "POST":
         if _is_pure_advisor(actor):
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được thao tác.")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem, không được thao tác.")
         action = request.POST.get("action", "")
         if action == "break_glass":
             try:
@@ -362,7 +362,7 @@ def document_detail(request, pk: int):
 
 @club_member_required
 def document_download(request, pk: int):
-    """Tải tệp từ `PrivateVaultStorage` có kiểm tra quyền & ghi sổ cái `DocumentAccessLog` (`SEC-01`)."""
+    """Tải tệp từ `PrivateVaultStorage` có kiểm tra quyền & ghi sổ cái `DocumentAccessLog`."""
     actor = request.user
     doc = get_object_or_404(ConfidentialDocument, pk=pk)
     ver_id = request.GET.get("version")
@@ -429,7 +429,7 @@ def proposal_hub(request):
 
     if request.method == "POST":
         if is_advisor:
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được tạo đề xuất.")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem, không được tạo đề xuất.")
         if request.POST.get("action") == "create_proposal":
             dept = get_object_or_404(Department, pk=request.POST.get("department_id"), is_active=True)
             try:
@@ -534,7 +534,7 @@ def proposal_detail(request, pk: int):
 
     if request.method == "POST":
         if is_advisor:
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được thao tác.")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem, không được thao tác.")
         action = request.POST.get("action", "")
         try:
             if action == "submit":
@@ -623,7 +623,7 @@ def training_practice_hub(request):
 
     if request.method == "POST":
         if is_advisor:
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được thao tác.")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem, không được thao tác.")
         action = request.POST.get("action", "")
         try:
             if action == "create_course":

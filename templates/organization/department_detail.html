@@ -31,13 +31,6 @@
           {% if dept.is_demo %}
             <span class="badge text-bg-warning">Ban thử nghiệm</span>
           {% endif %}
-          {% if dept.code == 'MEDIA_EVENT' %}
-            <span class="badge kmg-badge-gold">Truyền thông · Ấn phẩm · Kịch bản Show</span>
-          {% elif dept.code == 'SPECIALTY' %}
-            <span class="badge kmg-badge-gold">Chuyên môn Âm nhạc · Đào tạo · Rehearsal</span>
-          {% elif dept.code == 'TECHNICAL' %}
-            <span class="badge kmg-badge-gold">Kỹ thuật Âm thanh FOH · Ánh sáng · Stage Spec</span>
-          {% endif %}
         </div>
         <p class="text-body-secondary mb-2">{{ dept.description|default:dept.short_description }}</p>
         {% if dept.custom_categories %}
@@ -605,7 +598,7 @@
       <div class="col-lg-7">
         <div class="kmg-card p-4 h-100">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <h2 class="h5 fw-bold mb-0">Tài liệu Kho Mật bạn được phép xem ({{ dept_vault_docs|length }})</h2>
+            <h2 class="h5 fw-bold mb-0">Tài liệu bạn được xem ({{ dept_vault_docs|length }})</h2>
             <a href="{% url 'programs:document_vault' %}?dept={{ dept.slug }}" class="btn btn-sm btn-primary">{% nhip_icon "folder" "sm" %} Mở Kho Tài liệu Đầy đủ</a>
           </div>
           {% for item in dept_vault_docs %}

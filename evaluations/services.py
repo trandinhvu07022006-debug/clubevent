@@ -243,9 +243,9 @@ def create_or_update_evaluation_draft(
     development_plan: str = "",
 ) -> MemberEvaluation:
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ chỉ đọc (INV-04).")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if member.pk == actor.pk:
-        raise PermissionDenied("Không được tự lập phiếu đánh giá cho chính mình (INV-03).")
+        raise PermissionDenied("Không được tự lập phiếu đánh giá cho chính mình.")
     if not can_draft_in_department(actor, department):
         raise PermissionDenied(f"Bạn không có quyền lập đánh giá trong {department.name}.")
     if not cycle.is_open:
@@ -295,9 +295,9 @@ def create_or_update_evaluation_draft(
 def finalize_evaluation(actor: User, ev: MemberEvaluation) -> MemberEvaluation:
     ev = MemberEvaluation.objects.select_for_update().select_related("cycle", "member", "department").get(pk=ev.pk)
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ chỉ đọc (INV-04).")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if ev.member_id == actor.pk:
-        raise PermissionDenied("Không được tự chốt đánh giá của chính mình (INV-03).")
+        raise PermissionDenied("Không được tự chốt đánh giá của chính mình.")
     if not can_finalize_in_department(actor, ev.department, target_user=ev.member):
         raise PermissionDenied(
             f"Chỉ Trưởng ban {ev.department.name} hoặc Ban Chủ nhiệm phụ trách nhân sự mới được chốt đánh giá."
@@ -330,7 +330,7 @@ def finalize_evaluation(actor: User, ev: MemberEvaluation) -> MemberEvaluation:
 def submit_evaluation_response(actor: User, ev: MemberEvaluation, message: str) -> EvaluationResponse:
     """`BE-06`: Phản hồi nhẹ nhàng hai chiều (không phải Khiếu nại)."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ chỉ đọc (INV-04).")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if ev.status != EvaluationStatus.CONFIRMED:
         raise GovernanceError("Chỉ phản hồi trên phiếu đánh giá đã chốt.")
     if not ev.cycle.is_open:
@@ -385,9 +385,9 @@ def nominate_recognition(
     is_public: bool = False,
 ) -> MemberRecognition:
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ chỉ đọc (INV-04).")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if recipient.pk == actor.pk:
-        raise PermissionDenied("Không được tự đề cử vinh danh cho chính mình (INV-03).")
+        raise PermissionDenied("Không được tự đề cử vinh danh cho chính mình.")
     if scope not in RecognitionScope.values:
         raise GovernanceError("Phạm vi vinh danh không hợp lệ.")
     if scope == RecognitionScope.DEPARTMENT:
@@ -414,22 +414,42 @@ def nominate_recognition(
     return rec
 
 
+def can_verify_recognition(actor: User, rec: MemberRecognition, *, _preloaded=None) -> bool:
+    """Có thẩm quyền xử lý đề cử này. Người được đề cử không bao giờ tự xử lý."""
+    if rec.recipient_id == actor.pk or _is_pure_advisor(actor):
+        return False
+    if PermissionEngine.authorize(actor, "club.evaluation.finalize", target_user=rec.recipient, _preloaded=_preloaded):
+        return True
+    return (rec.scope == RecognitionScope.DEPARTMENT and rec.department_id is not None
+            and PermissionEngine.authorize(actor, "dept.evaluation.finalize", department=rec.department,
+                                           target_user=rec.recipient, _preloaded=_preloaded))
+
+
+def recognitions_for(actor: User, limit: int = 20) -> list[MemberRecognition]:
+    """Vinh danh đã xác nhận cho mọi người; đề cử đang chờ chỉ người gửi và người có quyền xác nhận thấy."""
+    rows = MemberRecognition.objects.select_related("recipient", "department", "proposed_by").order_by("-created_at")
+    preloaded = PermissionEngine.preload_actor_permissions(actor)
+    waiting = [r for r in rows.filter(status=RecognitionStatus.PROPOSED)
+               if r.proposed_by_id == actor.pk or can_verify_recognition(actor, r, _preloaded=preloaded)]
+    for r in waiting:
+        r.can_verify = can_verify_recognition(actor, r, _preloaded=preloaded)
+        r.is_mine = r.proposed_by_id == actor.pk
+    return waiting + list(rows.filter(status=RecognitionStatus.VERIFIED)[:limit])
+
+
 @transaction.atomic
 def verify_recognition(actor: User, rec: MemberRecognition, *, approve: bool, is_public: bool | None = None) -> MemberRecognition:
     rec = MemberRecognition.objects.select_for_update().select_related("recipient", "department").get(pk=rec.pk)
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ chỉ đọc (INV-04).")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if rec.recipient_id == actor.pk:
-        raise PermissionDenied("Không được tự xác nhận vinh danh của chính mình (INV-03).")
-    allowed = PermissionEngine.authorize(actor, "club.evaluation.finalize", target_user=rec.recipient)
-    if not allowed and rec.scope == RecognitionScope.DEPARTMENT and rec.department_id:
-        allowed = PermissionEngine.authorize(
-            actor, "dept.evaluation.finalize", department=rec.department, target_user=rec.recipient
-        )
-    if not allowed:
+        raise PermissionDenied("Không được tự xác nhận vinh danh của chính mình.")
+    if not can_verify_recognition(actor, rec):
         raise PermissionDenied("Bạn không có quyền xác nhận vinh danh này.")
     if rec.status != RecognitionStatus.PROPOSED:
         raise GovernanceError("Đề cử này đã được xử lý.")
+    if approve and rec.proposed_by_id == actor.pk:
+        raise GovernanceError("Đề cử do bạn gửi cần một người khác xác nhận.")
     rec.status = RecognitionStatus.VERIFIED if approve else RecognitionStatus.REJECTED
     rec.verified_by = actor
     rec.verified_at = timezone.now()

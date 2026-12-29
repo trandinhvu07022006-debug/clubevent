@@ -1,7 +1,6 @@
 """View cho M3 - Phân công công việc BTC, kèm nút AI gợi ý."""
 import csv
 import mimetypes
-import re
 
 from django import forms
 from django.contrib import messages
@@ -16,9 +15,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
-from accounts.models import AuditLog
-from accounts.selectors import btc_members, club_members
-from accounts.permissions import executive_required, member_required, staff_required
+from accounts.selectors import btc_members
+from accounts.permissions import department_manager_required, member_required, staff_required
 from aiassist.services import generate_event_postmortem, suggest_tasks
 from core import once
 from core.images import shrink_image
@@ -30,7 +28,11 @@ from events.services import budget_summary
 
 from operations.worklist import (assigned_work, event_progress, event_work, events_work,
                                  legacy_tasks, my_work, review_work)
+from organization import departments as structure
+from organization.models import Department as OfficialDepartment
 from organization.permissions import PermissionEngine
+from organization.services import GovernanceError
+from organization.sync import canonical_department_for
 
 from programs.services import _is_pure_advisor
 
@@ -67,6 +69,7 @@ class TaskForm(forms.ModelForm):
         self.fields["assignee"].label_from_instance = (
             lambda u: f"{u.full_name or u.username} - {u.get_role_display()}")
         self.fields["assignee"].required = False
+        self.fields["department"].queryset = Department.objects.active()
         self.fields["department"].required = False
         self.fields["department"].empty_label = "- Không thuộc Ban nào -"
 
@@ -98,7 +101,7 @@ class AssignForm(TaskForm):
         self.fields["event"].required = False
         self.fields["assignee"].empty_label = "- Để Ban tự nhận -"
 
-        if actor is not None and not actor.is_club_executive:
+        if actor is not None and not actor.manages_club_work:
             led = Department.objects.filter(lead=actor)
             self.fields["department"].queryset = led
             self.fields["department"].required = True
@@ -113,77 +116,47 @@ class AssignForm(TaskForm):
         if not assignee and not dept:
             raise forms.ValidationError(
                 "Chọn người nhận, hoặc chọn Ban để thành viên Ban tự nhận việc.")
-        restricted = self.actor is not None and not self.actor.is_club_executive
+        restricted = self.actor is not None and not self.actor.manages_club_work
         if restricted and assignee and dept and not dept.has_member(assignee):
             self.add_error("assignee", f"{assignee.full_name or assignee.username} "
                                        f"không thuộc {dept.name}.")
         return data
 
 
-class DepartmentForm(forms.ModelForm):
-    """Tạo / sửa một Ban. Đường dẫn để trống thì tự sinh từ tên."""
+DEPARTMENT_ICONS = [
+    ("bi-people", "Nhóm người"), ("bi-megaphone", "Truyền thông"), ("bi-music-note-beamed", "Âm nhạc"),
+    ("bi-mic", "Thanh nhạc"), ("bi-sliders", "Âm thanh và ánh sáng"), ("bi-camera", "Hình ảnh"),
+    ("bi-palette", "Thiết kế"), ("bi-calendar-event", "Sự kiện"), ("bi-briefcase", "Đối ngoại"),
+    ("bi-box-seam", "Hậu cần"), ("bi-lightbulb", "Ý tưởng"),
+]
 
-    class Meta:
-        model = Department
-        fields = ("name", "slug", "icon", "description", "lead", "members", "order")
-        widgets = {
-            "name": forms.TextInput(attrs={**CTRL, "placeholder": "Vd: Ban Truyền thông"}),
-            "slug": forms.TextInput(attrs={**CTRL, "placeholder": "tự sinh nếu để trống"}),
-            "icon": forms.TextInput(attrs={**CTRL, "placeholder": "bi-megaphone"}),
-            "description": forms.TextInput(attrs=CTRL),
-            "lead": forms.Select(attrs={"class": "form-select"}),
-            "members": forms.CheckboxSelectMultiple,
-            "order": forms.NumberInput(attrs={**CTRL, "min": 0}),
-        }
+
+class DepartmentForm(forms.Form):
+    """Thông tin hiển thị của một Ban. Người và chức vụ đi qua duyệt thành viên và bổ nhiệm."""
+
+    name = forms.CharField(label="Tên Ban", max_length=80, widget=forms.TextInput(
+        attrs={**CTRL, "placeholder": "Ví dụ: Ban Đối ngoại"}))
+    short_description = forms.CharField(label="Giới thiệu ngắn", max_length=255, required=False, widget=forms.Textarea(
+        attrs={**CTRL, "rows": 2}))
+    icon = forms.ChoiceField(label="Biểu tượng", choices=DEPARTMENT_ICONS, widget=forms.Select(attrs={"class": "form-select"}))
+    display_order = forms.IntegerField(label="Thứ tự hiển thị", min_value=0, max_value=99, required=False,
+                                       widget=forms.NumberInput(attrs=CTRL))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        btc = btc_members().order_by("full_name")
-        official = club_members().order_by("role", "full_name")
-        self.fields["lead"].queryset = btc
-        self.fields["members"].queryset = official
-        label = lambda u: f"{u.full_name or u.username} - {u.get_role_display()}"  # noqa: E731
-        self.fields["lead"].label_from_instance = label
-        self.fields["members"].label_from_instance = label
-        self.fields["slug"].required = False
-        self.fields["members"].help_text = (
-            "Thành viên chính thức trở lên (Khách phải qua đợt tuyển). Chỉ người "
-            "trong Ban tổ chức mới nhận được việc của Ban.")
-
-    def clean_icon(self):
-        icon = (self.cleaned_data.get("icon") or "bi-people").strip()
-        # Chỉ nhận tên class icon hợp lệ, chặn chèn class/thuộc tính lạ vào HTML
-        if not re.fullmatch(r"bi-[a-z0-9-]{1,36}", icon):
-            raise forms.ValidationError("Icon có dạng bi-ten-icon, vd bi-megaphone.")
-        return icon
-
-    def clean(self):
-        data = super().clean()
-        if not data.get("slug") and data.get("name"):
-            slug = vn_slugify(data["name"])
-            exists = Department.objects.filter(slug=slug)
-            if self.instance.pk:
-                exists = exists.exclude(pk=self.instance.pk)
-            if exists.exists():
-                self.add_error("slug", "Đường dẫn này đã có Ban khác dùng, hãy nhập tay.")
-            data["slug"] = slug
-            self.instance.slug = slug
-        return data
-
-
-def vn_slugify(text: str) -> str:
-    """slugify của Django bỏ mất chữ 'đ' (không tách dấu được) -> thay trước."""
-    return slugify(text.replace("đ", "d").replace("Đ", "D"))[:80] or "ban"
+        current = self.initial.get("icon")
+        if current and current not in dict(DEPARTMENT_ICONS):
+            self.fields["icon"].choices = [(current, "Giữ biểu tượng hiện tại"), *DEPARTMENT_ICONS]
 
 
 def _can_assign(user) -> bool:
-    """Ban chủ nhiệm, hoặc Trưởng của ít nhất một Ban."""
-    return user.is_club_executive or Department.objects.filter(lead=user).exists()
+    """Người điều phối công việc toàn CLB, hoặc Trưởng của ít nhất một Ban."""
+    return user.manages_club_work or Department.objects.filter(lead=user).exists()
 
 
 def _require_task_manager(user, task) -> None:
-    """Sửa / xoá việc: Ban chủ nhiệm, Trưởng ban phụ trách, hoặc người quản lý sự kiện."""
-    if user.is_club_executive or (task.department_id and task.department.lead_id == user.pk):
+    """Sửa / xoá việc: người điều phối toàn CLB, Trưởng ban phụ trách, hoặc người quản lý sự kiện."""
+    if (task.department_id and task.department.lead_id == user.pk) or user.manages_club_work:
         return
     if task.event_id:
         require_duty(user, task.event, EventDuty.MANAGER)
@@ -439,6 +412,7 @@ def department_list(request):
     return render(request, "organizing/department_list.html", {
         "departments": rows,
         "mine_count": len(mine_ids),
+        "closed": Department.objects.filter(canonical__is_active=False) if request.user.manages_departments else [],
     })
 
 
@@ -489,42 +463,88 @@ def department_detail(request, slug):
     })
 
 
-@executive_required
+@department_manager_required
 def department_create(request):
     form = DepartmentForm(request.POST or None)
     if request.method == "POST" and not once.consume(request):
         messages.info(request, "Yêu cầu này đã được gửi rồi - bỏ qua lần bấm trùng.")
         return redirect("organizing:department_list")
     if request.method == "POST" and form.is_valid():
-        dept = form.save()
-        AuditLog.write(request.user, "Tạo Ban", dept.name)
-        messages.success(request, f"Đã tạo {dept.name}.")
-        return redirect(dept)
+        try:
+            department = structure.create_department(request.user, **form.cleaned_data)
+        except GovernanceError as exc:
+            form.add_error("name", str(exc))
+        else:
+            messages.success(request, f"Đã thành lập {department.name}. Tiếp theo hãy thêm thành viên và "
+                                      "bổ nhiệm Trưởng ban ở trang Tổ chức và phân quyền.")
+            return redirect(department.legacy_department)
     return render(request, "organizing/department_form.html", {"form": form})
 
 
-@executive_required
+@department_manager_required
 def department_update(request, slug):
-    dept = get_object_or_404(Department, slug=slug)
-    form = DepartmentForm(request.POST or None, instance=dept)
+    dept = get_object_or_404(Department.objects.select_related("canonical"), slug=slug)
+    current = canonical_department_for(dept)
+    form = DepartmentForm(request.POST or None, initial={
+        "name": current.name, "short_description": current.short_description,
+        "icon": current.icon, "display_order": current.display_order,
+    } if current else {
+        "name": dept.name, "short_description": dept.description, "icon": dept.icon, "display_order": dept.order})
     if request.method == "POST" and form.is_valid():
-        dept = form.save()
-        AuditLog.write(request.user, "Sửa Ban", dept.name)
-        messages.success(request, f"Đã cập nhật {dept.name}.")
-        return redirect(dept)
-    return render(request, "organizing/department_form.html",
-                  {"form": form, "dept": dept})
+        try:
+            department = structure.update_department(request.user, structure.official(dept), **form.cleaned_data)
+        except GovernanceError as exc:
+            form.add_error("name", str(exc))
+        else:
+            messages.success(request, f"Đã cập nhật {department.name}.")
+            return redirect(department.legacy_department)
+    others = OfficialDepartment.objects.filter(is_active=True)
+    return render(request, "organizing/department_form.html", {
+        "form": form, "dept": dept, "active": current is None or current.is_active,
+        "open_items": structure.open_items(current) if current else [],
+        "targets": others.exclude(pk=current.pk) if current else [],
+    })
+
+
+def _change_structure(request, slug, action, success):
+    """Chạy một quyết định về cơ cấu Ban rồi quay lại danh sách; bị từ chối thì ở lại trang sửa."""
+    department = structure.official(get_object_or_404(Department, slug=slug))
+    try:
+        action(department)
+    except GovernanceError as exc:
+        messages.error(request, str(exc))
+        return redirect("organizing:department_update", slug=slug)
+    messages.success(request, success(department))
+    return redirect("organizing:department_list")
 
 
 @require_POST
-@executive_required
+@department_manager_required
+def department_merge(request, slug):
+    target = get_object_or_404(OfficialDepartment, pk=request.POST.get("target") or 0)
+    return _change_structure(
+        request, slug,
+        lambda d: structure.merge_department(request.user, d, target, reason=request.POST.get("reason", "")),
+        lambda d: f"Đã hợp nhất {d.name} vào {target.name}. Chức vụ ở Ban cũ đã kết thúc, "
+                  "hãy bổ nhiệm lại nếu cần.")
+
+
+@require_POST
+@department_manager_required
 def department_delete(request, slug):
-    """Xoá Ban. Công việc của Ban VẪN GIỮ (chỉ bỏ gắn Ban), không mất dữ liệu."""
-    dept = get_object_or_404(Department, slug=slug)
-    AuditLog.write(request.user, "Xoá Ban", dept.name)
-    dept.delete()
-    messages.success(request, f"Đã xoá {dept.name}. Công việc của Ban vẫn được giữ lại.")
-    return redirect("organizing:department_list")
+    """Ngừng hoạt động Ban. Đường dẫn cũ giữ tên `xoa`, nhưng không còn thao tác nào xoá dữ liệu của Ban."""
+    return _change_structure(
+        request, slug,
+        lambda d: structure.deactivate_department(request.user, d, reason=request.POST.get("reason", "")),
+        lambda d: f"{d.name} đã ngừng hoạt động. Hồ sơ cũ vẫn được giữ và có thể mở lại Ban bất cứ lúc nào.")
+
+
+@require_POST
+@department_manager_required
+def department_reopen(request, slug):
+    return _change_structure(
+        request, slug, lambda d: structure.reactivate_department(request.user, d),
+        lambda d: f"{d.name} đã hoạt động trở lại.")
 
 
 @require_POST
@@ -629,7 +649,7 @@ def ai_suggest(request, event_id):
     if is_rate_limited(request, scope="kmg_ai_lead", limit=20, window_seconds=300):
         from aiassist.services import FALLBACK_TASKS, _clean_tasks
         days_left = max((event.starts_at - timezone.now()).days, 0)
-        dept_map = {d.name: d.pk for d in Department.objects.all()}
+        dept_map = {d.name: d.pk for d in Department.objects.active()}
         tasks = _clean_tasks(FALLBACK_TASKS[:8], days_left, valid_departments=dept_map)
         used_ai, error = False, "Bạn gọi AI quá nhanh, vui lòng chờ ít phút."
     else:
@@ -646,7 +666,7 @@ def ai_suggest(request, event_id):
     for t in tasks:
         t["deadline"] = event.starts_at - timezone.timedelta(days=t["days_before"])
 
-    departments = Department.objects.all()
+    departments = Department.objects.active()
     return render(request, "organizing/ai_suggest.html", {
         "event": event, "tasks": tasks, "used_ai": used_ai,
         "departments": departments,

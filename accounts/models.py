@@ -289,14 +289,9 @@ class User(AbstractUser):
         cached = self.__dict__.get("_position_codes")
         if cached is not None and cached[0] == self.authz_version:
             return cached[1]
-        now = timezone.now()
-        codes = frozenset(
-            self.appointments.filter(
-                started_at__lte=now, is_active=True, ended_at__isnull=True
-            )
-            .filter(models.Q(ends_at__isnull=True) | models.Q(ends_at__gt=now))
-            .values_list("position__code", flat=True)
-        )
+        from organization.permissions import PermissionEngine
+
+        codes = frozenset(a.position.code for a in PermissionEngine.get_active_appointments(self))
         self.__dict__["_position_codes"] = (self.authz_version, codes)
         return codes
 
@@ -334,9 +329,34 @@ class User(AbstractUser):
             self.effective_position_codes & LEAD_POSITION_CODES
         )
 
+    def leads_club_area(self, code: str) -> bool:
+        """Quản một mảng của toàn CLB: Admin, Trưởng BTC do Admin gán, Chủ nhiệm, hoặc Phó chủ nhiệm được giao mảng đó."""
+        from organization.permissions import PermissionEngine
+
+        if self.is_admin_role:
+            return True
+        if self.club_status in CLOSED_CLUB_STATUSES:
+            return False
+        return self.role == Role.LEAD or PermissionEngine.authorize(self, code)
+
+    @property
+    def manages_club_work(self) -> bool:
+        return self.leads_club_area("club.dept.supervise_ops")
+
+    @property
+    def manages_recruitment(self) -> bool:
+        return self.leads_club_area("club.member.approve")
+
+    @property
+    def manages_departments(self) -> bool:
+        """Lập, sửa, ngừng Ban: chỉ Admin và Chủ nhiệm (quyết định 07)."""
+        from organization.permissions import PermissionEngine
+
+        return self.is_admin_role or PermissionEngine.authorize(self, "club.governance.manage_departments")
+
     @property
     def is_club_executive(self):
-        """Ban chủ nhiệm: phạm vi toàn CLB. Trưởng ban có `is_lead` nhưng chỉ quản Ban mình."""
+        """Ban chủ nhiệm: xem được toàn CLB. Quyền thay đổi đi theo từng mảng, xem `leads_club_area`."""
         return self.is_lead and (
             self.is_admin_role
             or self.role == Role.LEAD
@@ -393,25 +413,11 @@ class User(AbstractUser):
         cm = self.club_membership_record
         if cm and cm.status == "SUSPENDED":
             return False
-        if cm and cm.status == "ACTIVE":
-            if hasattr(self, "department_memberships"):
-                if self.department_memberships.filter(
-                    status="ACTIVE",
-                    department__is_active=True,
-                ).exists():
-                    return True
-            else:
-                return True
-        if hasattr(self, "appointments"):
-            now = timezone.now()
-            return self.appointments.filter(
-                started_at__lte=now,
-                is_active=True,
-                ended_at__isnull=True,
-            ).filter(
-                models.Q(ends_at__isnull=True) | models.Q(ends_at__gt=now)
-            ).exists()
-        return False
+        from organization.permissions import PermissionEngine
+
+        if cm and cm.status == "ACTIVE" and PermissionEngine.get_active_department_ids(self):
+            return True
+        return bool(PermissionEngine.get_active_appointments(self))
 
 
 class UserProfile(models.Model):

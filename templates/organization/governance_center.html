@@ -72,7 +72,7 @@
 
   <div class="p-3 rounded-3 bg-body-tertiary border mb-4">
     <h3 class="h6 fw-bold mb-1">
-      Nâng cấp Tài khoản Khách mới đăng ký (`Guest`) &amp; Phân vào Ban ({{ guest_users|length }} tài khoản Khách)
+      Nhận tài khoản Khách vào CLB và phân Ban ({{ guest_users|length }} tài khoản Khách)
     </h3>
     <p class="small text-body-secondary mb-3">
       Chủ nhiệm hoặc Phó chủ nhiệm cấp quyền thành viên và chọn ít nhất một Ban.
@@ -176,7 +176,7 @@
 
   <div class="row g-3 border-top pt-3">
     <div class="col-lg-6">
-      <h3 class="h6 fw-bold mb-2">Thêm thành viên vào Ban thứ 2 / Đa Ban (M-N)</h3>
+      <h3 class="h6 fw-bold mb-2">Thêm Ban kiêm nhiệm</h3>
       <form method="post" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="add_dept_member">

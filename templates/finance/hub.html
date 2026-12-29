@@ -28,8 +28,8 @@
   <div class="col-6 col-xl-3 min-w-0"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Phiếu chờ duyệt</div><div class="h5 fw-bold text-warning mb-0">{{ summary.pending_count }}</div></div></div>
 </div>
 <div class="alert bg-body-secondary text-body border small mb-4">
-  {% kmg_icon "arrow-right" "sm" "me-1" %}Đối chiếu hệ thống cũ (chỉ đọc): doanh thu vé đã xác nhận <strong>{{ summary.legacy_ticket_revenue|vnd }}đ</strong> ·
-  tổng khoản chi sự kiện <strong>{{ summary.legacy_expense_total|vnd }}đ</strong> · đã khoá sổ cái <strong>{{ summary.legacy_expense_locked_count }}</strong> khoản.
+  {% kmg_icon "arrow-right" "sm" "me-1" %}Theo trang sự kiện: tiền vé đã xác nhận <strong>{{ summary.legacy_ticket_revenue|vnd }}đ</strong> ·
+  khoản chi ban tổ chức nhập <strong>{{ summary.legacy_expense_total|vnd }}đ</strong>, trong đó <strong>{{ summary.legacy_expense_locked_count }}</strong> khoản đã ghi vào sổ quỹ.
 </div>
 
 <div class="row g-4 mb-4">

@@ -34,7 +34,7 @@
       {% if can_manage %}
         <a href="{% url 'organizing:assign' %}?department={{ dept.pk }}" class="btn btn-primary">{% kmg_icon "send" "sm" %} Giao việc cho Ban</a>
       {% endif %}
-      {% if user.is_club_executive %}
+      {% if user.manages_departments %}
         <a href="{% url 'organizing:department_update' dept.slug %}" class="btn btn-outline-secondary">{% kmg_icon "edit" "sm" %} Sửa Ban</a>
       {% endif %}
     </div>
@@ -75,7 +75,7 @@
                 <button class="btn btn-sm btn-primary">{% nhip_icon "chat" "md" %} Nhận việc</button>
               </form>
             {% endif %}
-            {% if user.is_club_executive %}
+            {% if can_manage %}
               <a href="{% url 'organizing:update' task.pk %}" class="btn btn-sm btn-outline-secondary border-0" title="Sửa / giao lại" aria-label="Sửa">{% kmg_icon "edit" "sm" %}</a>
             {% endif %}
           </div>
@@ -102,11 +102,11 @@
             <span class="load-pill {% if p.open_load >= 3 %}busy{% endif %}" title="Số việc đang mở trong Ban">{{ p.open_load }} việc</span>
           </div>
         {% empty %}
-          <p class="small text-body-secondary mb-0">Ban chưa có thành viên.{% if user.is_club_executive %} <a href="{% url 'organizing:department_update' dept.slug %}">Thêm thành viên</a>{% endif %}</p>
+          <p class="small text-body-secondary mb-0">Ban chưa có thành viên.{% if user.manages_departments %} <a href="{% url 'organizing:department_update' dept.slug %}">Thêm thành viên</a>{% endif %}</p>
         {% endfor %}
       </div>
     </section>
-    {% if not is_member and not user.is_club_executive %}
+    {% if not is_member and not can_manage %}
       <p class="small text-body-secondary mt-3">{% kmg_icon "info" "sm" %} Bạn không thuộc Ban này nên chỉ xem được, không nhận việc được.</p>
     {% elif is_member and not user.is_staff_btc %}
       <p class="small text-body-secondary mt-3">{% kmg_icon "info" "sm" %} Bạn là thành viên Ban. Việc của Ban do Ban tổ chức nhận; hãy liên hệ Trưởng ban nếu muốn góp sức.</p>

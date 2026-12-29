@@ -5,7 +5,6 @@ quyền, tài liệu, nhóm chat và chức vụ cũ được thu hồi theo m�
 """
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
@@ -27,6 +26,7 @@ from .permissions import PermissionEngine
 from .services import (
     GovernanceError,
     add_member_to_department,
+    in_office,
     set_primary_department,
     transfer_member_department,
 )
@@ -81,14 +81,8 @@ def handover(request) -> dict:
 
 
 def _notify_reviewers(request):
-    from accounts.models import User
-
     url = reverse("organization:transfer_requests")
-    now = timezone.now()
-    leaders = User.objects.filter(
-        pk__in=Appointment.objects.filter(is_active=True, ended_at__isnull=True, started_at__lte=now).filter(
-            Q(ends_at__isnull=True) | Q(ends_at__gt=now)).values("user_id"), is_locked=False)
-    for user in leaders:
+    for user in in_office():
         if can_act(user, request):
             notify_on_commit(user, NotificationKind.GOVERNANCE, "Yêu cầu chuyển Ban cần xử lý",
                              f"{request.member.public_name}: {request.from_department.name} sang "

@@ -10,6 +10,7 @@ Mọi thao tác thay đổi trạng thái tổ chức đều:
 from __future__ import annotations
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
@@ -85,6 +86,19 @@ def record_lifecycle_event(
         note=(note or "")[:255],
         metadata=metadata or {},
     )
+
+
+def holders(code: str) -> list[User]:
+    """Những người đang giữ một quyền cấp CLB qua nhiệm kỳ còn hiệu lực, dùng để báo việc chờ duyệt."""
+    return [user for user in in_office() if PermissionEngine.authorize(user, code)]
+
+
+def in_office():
+    """Tài khoản đang giữ ít nhất một chức vụ còn hiệu lực."""
+    now = timezone.now()
+    return User.objects.filter(is_locked=False, pk__in=Appointment.objects.filter(
+        is_active=True, ended_at__isnull=True, started_at__lte=now).filter(
+        Q(ends_at__isnull=True) | Q(ends_at__gt=now)).values("user_id"))
 
 
 def _generate_next_member_code(year: int | None = None) -> str:
@@ -539,7 +553,7 @@ def add_member_to_department(
         )
     cm = target_user.club_membership_record
     if not cm or cm.status != ClubMembershipStatus.ACTIVE:
-        raise GovernanceError("Chỉ có thể thêm thành viên CLB đang ACTIVE vào Ban.")
+        raise GovernanceError("Chỉ có thể thêm thành viên đang sinh hoạt vào Ban.")
 
     dm, _ = DepartmentMembership.objects.update_or_create(
         user=target_user,
@@ -577,28 +591,37 @@ def transfer_member_department(
     if from_department.id == to_department.id:
         raise GovernanceError("Ban chuyển đến phải khác Ban hiện tại.")
 
-    old_dm = DepartmentMembership.objects.filter(
-        user=target_user,
-        department=from_department,
-        status=DeptMembershipStatus.ACTIVE,
-    ).first()
-    if old_dm is None:
+    if not DepartmentMembership.objects.filter(
+        user=target_user, department=from_department, status=DeptMembershipStatus.ACTIVE
+    ).exists():
         raise GovernanceError(f"Thành viên hiện không sinh hoạt tại {from_department.name}.")
-
-    # Tự động kết thúc mọi chức vụ đang giữ tại Ban cũ khi chuyển Ban!
-    active_dept_appts = Appointment.objects.select_for_update().filter(
-        user=target_user,
-        department=from_department,
-        is_active=True,
-        ended_at__isnull=True,
-    )
-    for appt in active_dept_appts:
+    # Chức vụ ở Ban cũ kết thúc khi chuyển Ban. Người duyệt phải đủ quyền miễn nhiệm từng chức vụ.
+    for appt in _positions_in(target_user, from_department):
         end_appointment(
             actor=actor,
             appointment=appt,
             reason=f"Tự động kết thúc chức vụ do chuyển sang {to_department.name}",
         )
+    return move_member(actor, target_user, from_department, to_department, note)
 
+
+def _positions_in(user: User, department: Department) -> list[Appointment]:
+    return list(Appointment.objects.select_for_update().filter(
+        user=user, department=department, is_active=True, ended_at__isnull=True))
+
+
+def move_member(
+    actor: User,
+    target_user: User,
+    from_department: Department,
+    to_department: Department,
+    note: str = "",
+) -> DepartmentMembership:
+    """Phần thực thi chung của chuyển Ban và hợp nhất Ban. Nơi gọi đã kiểm tra quyền và mở giao dịch."""
+    for appt in _positions_in(target_user, from_department):
+        _close_appointment(appt, actor, f"Kết thúc chức vụ do chuyển sang {to_department.name}")
+
+    old_dm = DepartmentMembership.objects.get(user=target_user, department=from_department)
     old_dm.status = DeptMembershipStatus.TRANSFERRED
     old_dm.left_at = timezone.localdate()
     old_dm.note = f"Chuyển sang {to_department.name}. {note}"[:255]
@@ -700,9 +723,14 @@ def _after_membership_change(target_user: User, departments: list[Department]) -
         target_user.save(update_fields=["role"])
     target_user._state.fields_cache.pop("club_membership", None)
     target_user.bump_authz_version()
-    best_effort("vào nhóm chat CLB", sync_user_club_wide_membership, target_user, active=True)
     for dept in departments:
         mirror_membership(target_user, dept)
+    # Người đang bảo lưu hoặc đình chỉ vẫn đổi Ban được trên hồ sơ, nhưng chưa vào lại nhóm chat nào.
+    cm = target_user.club_membership_record
+    if cm is None or cm.status != ClubMembershipStatus.ACTIVE:
+        return
+    best_effort("vào nhóm chat CLB", sync_user_club_wide_membership, target_user, active=True)
+    for dept in departments:
         best_effort(
             "vào nhóm chat Ban", sync_user_department_chat_membership, target_user, dept, joined=True
         )
@@ -1401,7 +1429,7 @@ def revoke_permission_grant(
     grant: PermissionGrant,
     reason: str = "Thu hồi ủy quyền",
 ) -> PermissionGrant:
-    """Thu hồi gói quyền ủy quyền ngay lập tức (`INV-06`)."""
+    """Thu hồi gói quyền ủy quyền ngay lập tức."""
     if (
         grant.bound_appointment.position.code == PositionCode.DEPUTY_HEAD
         and grant.bundle_code not in CLUB_DUTY_PERMISSIONS

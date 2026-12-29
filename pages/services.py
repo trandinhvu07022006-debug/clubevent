@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import AuditLog, Role, User
-from events.access import events_for_duty
+from events.access import can_create_events, events_for_duty
 from events.agenda import agenda
 from events.models import (Event, EventDuty, EventStatus, EventVisibility,
                            can_view_internal_events)
@@ -62,7 +62,7 @@ def club_numbers():
             status=TicketStatus.CHECKED_IN,
             event__visibility=EventVisibility.PUBLIC,
         ).count(),
-        "departments": Department.objects.count(),
+        "departments": Department.objects.active().count(),
     }
 
 
@@ -265,6 +265,7 @@ def org_space(user, preloaded=None):
         data["managed_event_ids"] = set(events_for_duty(user, EventDuty.MANAGER).filter(
             pk__in=[e.pk for e in active]).values_list("pk", flat=True))
         data["all_departments"] = departments_with_stats()
+        data["can_create_events"] = can_create_events(user)
         data["assigned_open"] = (Task.objects.filter(live, created_by=user)
                                  .exclude(status=TaskStatus.DONE).count())
 

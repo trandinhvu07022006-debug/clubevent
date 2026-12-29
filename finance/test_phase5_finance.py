@@ -337,3 +337,15 @@ class Phase5FinanceTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(resp_api.status_code, 403)
+
+
+class VoucherCodeTests(TestCase):
+    def test_code_uses_the_local_date_just_after_midnight(self):
+        """Phiếu lập lúc 03:28 ngày 30/12 ở Việt Nam vẫn là ngày 29/12 theo giờ quốc tế."""
+        from datetime import datetime, timezone as utc
+        from unittest.mock import patch
+
+        from finance.services import _generate_tx_code
+
+        with patch("django.utils.timezone.now", return_value=datetime(2026, 12, 29, 20, 28, tzinfo=utc.utc)):
+            self.assertTrue(_generate_tx_code().startswith("TX-20261230-"))

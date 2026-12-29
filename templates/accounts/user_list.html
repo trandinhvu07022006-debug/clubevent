@@ -23,7 +23,7 @@
     <table class="table table-hover mb-0 align-middle">
       <thead class="table-light">
         <tr>
-          <th class="text-truncate" style="max-width: 150px;">Họ tên</th>
+          <th>Họ tên</th>
           <th>MSSV</th>
           <th class="text-truncate" style="max-width: 120px;">Tên đăng nhập</th>
           <th>Vai trò</th>
@@ -35,9 +35,9 @@
         {% for u in users %}
           <tr>
             <td>
-              <span class="d-flex align-items-center gap-2 text-truncate" style="max-width: 150px;" title="{{ u.full_name|default:'-' }}">
+              <span class="d-flex align-items-center gap-2 text-truncate" style="max-width: clamp(150px, 20vw, 260px);" title="{{ u.full_name|default:'-' }}">
                 {% include "partials/avatar.html" with person=u size="avatar-sm" %}
-                {{ u.full_name|default:"-" }}
+                <span class="text-truncate">{{ u.full_name|default:"-" }}</span>
               </span>
             </td>
             <td>{{ u.mssv|default:"-" }}</td>
@@ -54,7 +54,7 @@
               <a href="{% url 'accounts:user_role' u.pk %}"
                  class="btn btn-sm btn-outline-primary">{% nhip_icon "security" "sm" %} Đổi vai trò</a>
               <form method="post" action="{% url 'accounts:user_lock' u.pk %}"
-                    class="d-inline">
+                    class="d-inline" onsubmit="return confirm('{% if u.is_locked %}Mở khoá{% else %}Khoá{% endif %} tài khoản {{ u.username|escapejs }}?{% if not u.is_locked %} Người này sẽ bị đăng xuất khỏi mọi thiết bị.{% endif %}')">
                 {% csrf_token %}
                 <button class="btn btn-sm btn-outline-danger">{% nhip_icon "key" "sm" %}
                   {% if u.is_locked %}Mở khoá{% else %}Khoá{% endif %}

@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 
 from django.urls import reverse
 
+from accounts.models import Role
 from evaluations.analytics import can_view_club_analytics
 from organization.permissions import PermissionEngine
 
@@ -55,6 +56,13 @@ class Access:
                    for code in codes for d in self.departments)
 
     @property
+    def creates_events(self) -> bool:
+        """Cùng điều kiện với `events.access.can_create_events`, đọc trên quyền đã nạp sẵn."""
+        return (self.user.is_admin_role or self.can("club.event.approve")
+                or (self.user.role == Role.LEAD and self.user.is_lead)
+                or self.in_department("dept.event.manage_internal"))
+
+    @property
     def only_advises(self) -> bool:
         return (self.actor["is_advisor"] and not self.actor["departments"]
                 and not self.actor["can_access_club_governance"])
@@ -77,7 +85,7 @@ def sections(access: Access, view_name: str = "") -> list[Section]:
             (True, "Vé của tôi", "registrations:my_tickets", "ticket, đơn vé, mã QR"),
             (club and access.can("club.event.view_internal"), "Sự kiện nội bộ", "operations:event_hub",
              "xác nhận tham gia, xin vắng"),
-            (user.is_lead, "Tạo sự kiện", "events:create", "show mới"),
+            (access.creates_events, "Tạo sự kiện", "events:create", "show mới"),
             (user.is_lead, "Thống kê sự kiện", "events:dashboard", "doanh thu, bán vé, check-in"),
             (access.payments, "Thanh toán vé", "registrations:payment_list", "đối soát, xác nhận thanh toán, đơn vé"),
             (access.payments, "Hoàn tiền vé", "registrations:refund_list", "hoàn vé, trả tiền"),
@@ -85,7 +93,7 @@ def sections(access: Access, view_name: str = "") -> list[Section]:
         ("club", "Câu lạc bộ", "users", [
             (club and not access.only_advises, "Câu lạc bộ của tôi", "organization:workspace_home",
              "không gian CLB, Ban, kỹ năng, chuyển Ban, thẻ thành viên"),
-            (user.is_club_member and (not club or user.is_club_executive), "Danh sách Ban", "organizing:department_list", "ban, đội nhóm"),
+            (user.is_club_member and (not club or user.manages_departments), "Danh sách Ban", "organizing:department_list", "ban, đội nhóm, thành lập, hợp nhất"),
             (club, "Đánh giá và vinh danh", "evaluations:hub", "nhận xét, khen thưởng"),
             (club, "Chuyên cần và giải trình", "operations:discipline_center", "kỷ luật, khiếu nại, cảnh báo"),
             (True, "Tuyển thành viên" if user.is_club_member else "Ứng tuyển thành viên", "recruitment:home", "ứng tuyển, casting, gia nhập"),
@@ -146,7 +154,7 @@ def quick_create(access: Access) -> list[Link]:
     user, club = access.user, access.club and not access.only_advises
     supervises = access.can("club.dept.supervise_ops")
     rows = [
-        (user.is_lead, "Sự kiện", "events:create", ""),
+        (access.creates_events, "Sự kiện", "events:create", ""),
         (club and (access.can("club.event.approve") or access.in_department("dept.event.manage_internal")),
          "Sự kiện nội bộ", "operations:event_hub", "#club-event-form"),
         (club and (supervises or access.in_department("dept.task.assign")),

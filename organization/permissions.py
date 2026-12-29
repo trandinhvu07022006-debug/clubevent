@@ -93,6 +93,7 @@ PERMISSIONS_CATALOG: list[tuple[str, str, str, str, bool]] = [
     ("club.finance.create_transaction", "Lập phiếu thu / chi / ghi nhận đóng góp quỹ CLB", "finance", ScopeType.CLUB, True),
     ("club.finance.approve_transaction", "Phê duyệt độc lập phiếu thu / chi quỹ CLB", "finance", ScopeType.CLUB, True),
     ("club.finance.reconcile", "Đối soát giao dịch chuyển khoản với đơn đặt vé", "finance", ScopeType.CLUB, True),
+    ("club.finance.export", "Xuất sổ quỹ và báo cáo thu chi", "finance", ScopeType.CLUB, False),
     ("club.document.manage_confidential", "Quản lý kho tài liệu điều hành Ban Chủ nhiệm", "document", ScopeType.CLUB, True),
     ("ai.studio.view", "Mở AI Studio và xem chất lượng trả lời", "ai", ScopeType.CLUB, False),
     ("ai.studio.evaluate", "Chạy đánh giá và gắn nhãn câu trả lời AI", "ai", ScopeType.CLUB, True),
@@ -155,6 +156,7 @@ ADVISOR_ALLOWED_READ_PERMISSIONS: frozenset[str] = frozenset({
     "club.member.view_lifecycle",
     "club.proposal.review_comment",
     "club.finance.view_summary",
+    "club.finance.export",
     "club.report.export",
 })
 
@@ -221,8 +223,7 @@ DEPT_HEAD_OWN_DEPT_PERMISSIONS: frozenset[str] = (
     })
 )
 
-# Quyền mặc định của Phó chủ nhiệm ngay sau khi được Admin Server nâng cấp:
-# Cả Chủ nhiệm VÀ Phó chủ nhiệm đều có quyền nâng role Khách -> Thành viên & Phân Ban!
+# Phó chủ nhiệm mặc định chỉ giám sát. Quyền thay đổi nghiệp vụ đến từ mảng được giao (chỉ thị V8, mục VII).
 VICE_CHAIRMAN_BASELINE_PERMISSIONS: frozenset[str] = frozenset({
     "club.overview.supervise",
     "dept.page.view",
@@ -231,10 +232,6 @@ VICE_CHAIRMAN_BASELINE_PERMISSIONS: frozenset[str] = frozenset({
     "club.event.view_internal",
     "club.member.view_lifecycle",
     "club.proposal.review_comment",
-    "club.member.approve",
-    "club.member.transfer_dept",
-    "dept.member.screen",
-    "dept.member.manage",
 })
 
 AI_STUDIO_PERMISSIONS: frozenset[str] = frozenset({
@@ -272,6 +269,7 @@ VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS: dict[str, frozenset[str]] = {
         "club.finance.view_summary",
         "club.finance.create_transaction",
         "club.finance.approve_transaction",
+        "club.finance.export",
         "club.document.manage_confidential",
         "club.report.export",
     }),
@@ -299,7 +297,7 @@ CLUB_DUTY_PERMISSIONS: dict[str, frozenset[str]] = {
         "club.finance.view_summary", "club.finance.reconcile",
     }),
     GrantBundleCode.FINANCE_EXPORT: frozenset({
-        "club.finance.view_summary", "club.report.export",
+        "club.finance.view_summary", "club.finance.export",
     }),
     GrantBundleCode.CONFIDENTIAL_DOCUMENT: frozenset({"club.document.manage_confidential"}),
     GrantBundleCode.AI_EVALUATOR: frozenset({"ai.studio.view", "ai.studio.evaluate"}),
@@ -399,12 +397,14 @@ class PermissionEngine:
     def get_active_department_ids(user) -> set[int]:
         if not user or not getattr(user, "is_authenticated", False) or not user.pk:
             return set()
-        return _read_once("departments", user, lambda: set(
-            DepartmentMembership.objects.filter(
-                user=user,
-                status=DeptMembershipStatus.ACTIVE,
-                department__is_active=True,
-            ).values_list("department_id", flat=True)
+        return {m.department_id for m in PermissionEngine.get_active_memberships(user)}
+
+    @staticmethod
+    def get_active_memberships(user) -> list[DepartmentMembership]:
+        """Các Ban đang hoạt động mà người này đang sinh hoạt."""
+        return _read_once("memberships", user, lambda: list(
+            DepartmentMembership.objects.select_related("department").filter(
+                user=user, status=DeptMembershipStatus.ACTIVE, department__is_active=True)
         ))
 
     @classmethod
@@ -777,7 +777,7 @@ class PermissionEngine:
         ):
             if permission_code in SERVER_ADMIN_EXCLUSIVE_PERMISSIONS:
                 raise PermissionDenied(
-                    "Chỉ Admin Server mới có quyền bổ nhiệm hoặc miễn nhiệm "
+                    "Chỉ Quản trị viên được bổ nhiệm hoặc miễn nhiệm "
                     "Chủ nhiệm và Cố vấn."
                 )
             scope_txt = f" trong phạm vi {department.name}" if department else ""
@@ -789,16 +789,7 @@ class PermissionEngine:
     def preload_actor_permissions(cls, user) -> dict:
         """Load the same effective permissions once for several checks in one request."""
         authenticated = getattr(user, "is_authenticated", False) and user.pk
-        dept_memberships = (
-            list(
-                DepartmentMembership.objects.select_related("department").filter(
-                    user=user,
-                    status=DeptMembershipStatus.ACTIVE,
-                    department__is_active=True,
-                )
-            )
-            if authenticated else []
-        )
+        dept_memberships = cls.get_active_memberships(user) if authenticated else []
         return {
             "cm": user.club_membership_record if authenticated else None,
             "appointments": cls.get_active_appointments(user),

@@ -6,10 +6,10 @@
 <div class="row justify-content-center">
   <div class="col-lg-7">
     <header class="page-header">
-      <span class="kicker">{% if user.is_club_executive %}Ban chủ nhiệm{% else %}Trưởng ban{% endif %}</span>
+      <span class="kicker">{% if user.manages_club_work %}Toàn CLB{% else %}Trưởng ban{% endif %}</span>
       <h1 class="h3 fw-bold mb-1">Giao việc</h1>
       <p class="text-muted mb-0">
-        {% if user.is_club_executive %}Giao cho một người, hoặc cho <strong>cả một Ban</strong> để thành viên tự nhận.{% else %}Giao việc trong Ban bạn quản lý - cho một người, hoặc để cả Ban tự nhận.{% endif %}
+        {% if user.manages_club_work %}Giao cho một người, hoặc cho <strong>cả một Ban</strong> để thành viên tự nhận.{% else %}Giao việc trong Ban bạn quản lý - cho một người, hoặc để cả Ban tự nhận.{% endif %}
         Để trống <strong>Sự kiện</strong> nếu là việc chung của CLB. Người nhận có thông báo và email; hệ thống tự nhắc trước hạn 24 giờ.
       </p>
     </header>

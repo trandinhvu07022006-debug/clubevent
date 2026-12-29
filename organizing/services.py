@@ -117,7 +117,7 @@ def departments_with_stats(qs=None):
     now = timezone.now()
     live = Q(tasks__event__isnull=True) | ~Q(tasks__event__status="CANCELLED")
     not_done = ~Q(tasks__status=TaskStatus.DONE)
-    qs = qs if qs is not None else Department.objects.all()
+    qs = qs if qs is not None else Department.objects.active()
     rows = list(qs.select_related("lead").annotate(
         task_total=Count("tasks", filter=live, distinct=True),
         task_done=Count("tasks", filter=live & Q(tasks__status=TaskStatus.DONE),

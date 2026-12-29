@@ -246,8 +246,7 @@ def verify_otp_view(request):
                 messages.success(
                     request,
                     f"Xác minh OTP qua {verified.get_channel_display()} thành công! "
-                    f"Tài khoản của bạn hiện ở chế độ Khách (Guest). Các chức năng Thành viên nội bộ CLB "
-                    f"sẽ mở sau khi được Chủ nhiệm hoặc Phó chủ nhiệm nâng role và phân Ban.",
+                    "Bạn đặt được vé và dùng KMG AI ngay. Muốn vào câu lạc bộ, hãy mở mục Ứng tuyển thành viên.",
                 )
             else:
                 messages.success(
@@ -734,7 +733,7 @@ def user_assign_leadership(request, pk):
         scope_txt = f" ({appt.department.name})" if appt.department_id else " (Toàn CLB)"
         messages.success(
             request,
-            f"Admin Server đã nâng cấp {target.public_name} lên chức vụ {appt.position.name}{scope_txt}!",
+            f"Đã bổ nhiệm {target.public_name} làm {appt.position.name}{scope_txt}.",
         )
     except (GovernanceError, PermissionDenied) as exc:
         messages.error(request, str(exc))

@@ -442,6 +442,10 @@ def download_task_submission_file(request, submission_id: int):
 # ---------------------------------------------------------------------------
 # 2. TRUNG TÂM SỰ KIỆN KÉP, PHỐI HỢP LIÊN BAN & RSVP (`WF09–WF12`)
 # ---------------------------------------------------------------------------
+PUBLISHED_EVENTS = (ClubEventApprovalStatus.PUBLISHED, ClubEventApprovalStatus.ONGOING,
+                    ClubEventApprovalStatus.COMPLETED)
+
+
 @club_member_required
 def event_hub(request):
     """Không gian Sự kiện Nội bộ Ban, Sự kiện Toàn CLB (RSVP) & Đề xuất Show Công khai."""
@@ -512,7 +516,7 @@ def event_hub(request):
     )
     if not can_supervise_all:
         qs = qs.filter(
-            Q(approval_status__in=[ClubEventApprovalStatus.PUBLISHED, ClubEventApprovalStatus.ONGOING, ClubEventApprovalStatus.COMPLETED])
+            Q(approval_status__in=PUBLISHED_EVENTS)
             | Q(lead_department_id__in=active_dept_ids)
             | Q(department_roles__department_id__in=active_dept_ids)
         ).distinct()
@@ -571,6 +575,11 @@ def event_detail(request, pk: int):
         actor, "dept.event.manage_internal", department=club_event.lead_department
     )
     can_approve_bcn = PermissionEngine.authorize(actor, "club.event.approve")
+    if club_event.approval_status not in PUBLISHED_EVENTS and not (
+            can_manage_lead or can_approve_bcn or PermissionEngine.authorize(actor, "club.overview.supervise")
+            or PermissionEngine.get_active_department_ids(actor) & {
+                club_event.lead_department_id, *club_event.department_roles.values_list("department_id", flat=True)}):
+        raise Http404
     can_approve_this = (
         can_approve_bcn
         if club_event.event_scope in (ClubEventScope.CLUB_WIDE, ClubEventScope.PUBLIC_SHOW)

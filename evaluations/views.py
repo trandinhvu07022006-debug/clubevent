@@ -51,6 +51,7 @@ from .services import (
     nominate_recognition,
     reviewable_departments,
     submit_evaluation_response,
+    recognitions_for,
     verify_recognition,
 )
 
@@ -73,7 +74,7 @@ def evaluation_hub(request):
 
     if request.method == "POST":
         if is_advisor:
-            raise PermissionDenied("Cố vấn ở chế độ chỉ đọc (INV-04).")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem.")
         action = request.POST.get("action", "")
         try:
             if action == "open_cycle":
@@ -136,10 +137,7 @@ def evaluation_hub(request):
         ).exclude(user=actor)
         managed_members = [dm for dm in active_dms]
 
-    recognitions = list(
-        MemberRecognition.objects.select_related("recipient", "department", "proposed_by")
-        .order_by("-created_at")[:20]
-    )
+    recognitions = recognitions_for(actor)
 
     return render(
         request,
@@ -178,7 +176,7 @@ def evaluation_detail(request, pk: int):
 
     if request.method == "POST":
         if is_advisor:
-            raise PermissionDenied("Cố vấn ở chế độ chỉ đọc (INV-04).")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem.")
         action = request.POST.get("action", "")
         try:
             if action == "save_draft" and can_draft and ev.status == EvaluationStatus.DRAFT:
@@ -247,7 +245,7 @@ def evaluation_draft_new(request):
     """Bắt đầu soạn phiếu đánh giá mới cho một thành viên trong Ban."""
     actor = request.user
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ chỉ đọc (INV-04).")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
 
     cycle = get_current_cycle()
     if not cycle:

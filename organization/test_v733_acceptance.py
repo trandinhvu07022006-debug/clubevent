@@ -247,14 +247,23 @@ class OrganizerContracts(Contract, TestCase):
         dep = Department.objects.create(name="QA", slug="qa")
         task = Task.objects.create(event=self.event, title="QA", department=dep,
                                    deadline=timezone.now()+timedelta(hours=1))
-        self.form(self.lead, "organizing:department_update", [dep.slug], name="QA updated", slug=dep.slug,
-                  order=1, icon="bi-music-note", description="QA department", lead=self.lead.pk)
+        # V8, quyết định 07: Admin hoặc Chủ nhiệm sửa cơ cấu; ngừng hoạt động không xoá Ban và việc của Ban.
+        from accounts.models import Role, User
+        from organization.models import Department as Official
+        root = User.objects.create_user("qa_root", password="x", role=Role.ADMIN)
+        self.form(root, "organizing:department_update", [dep.slug], name="QA updated",
+                  display_order=1, icon="bi-people", short_description="QA department")
         dep.refresh_from_db()
-        self.assertEqual(dep.name, "QA updated")
-        self.form(self.lead, "organizing:department_delete", [dep.slug])
-        self.assertFalse(Department.objects.filter(pk=dep.pk).exists())
+        self.assertEqual((dep.name, dep.canonical.name), ("QA updated", "QA updated"))
+        Official.objects.create(code="QA_OTHER", name="QA khác", slug="qa-khac")
+        self.form(root, "organizing:department_delete", [dep.slug], reason="Kết thúc thử nghiệm")
+        self.assertTrue(Department.objects.active().filter(pk=dep.pk).exists())
+        task.status = "DONE"
+        task.save()
+        self.form(root, "organizing:department_delete", [dep.slug], reason="Kết thúc thử nghiệm")
+        self.assertFalse(Department.objects.active().filter(pk=dep.pk).exists())
         task.refresh_from_db()
-        self.assertIsNone(task.department_id)
+        self.assertEqual(task.department_id, dep.pk)
 
     def test_F0901_F0903_receipt(self):
         from organizing.models import Expense

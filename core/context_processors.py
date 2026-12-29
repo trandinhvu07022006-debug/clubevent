@@ -71,7 +71,8 @@ def user_badges(request):
         led = Department.objects.filter(lead=user)
         is_dept_lead = led.exists()
         apps = Application.objects.filter(status=ApplicationStatus.PENDING)
-        if not user.is_club_executive:
+        recruits, coordinates = user.manages_recruitment, user.manages_club_work
+        if not recruits:
             apps = apps.filter(department__in=led)
         badges = {
             'my_tasks_count': len(my_work(user)),
@@ -85,9 +86,9 @@ def user_badges(request):
                 status__in=[TaskStatus.TODO, TaskStatus.DOING]
             ).count(),
             # Trưởng ban (không phải Trưởng BTC) cũng giao việc + duyệt đơn Ban mình
-            'can_assign': user.is_club_executive or is_dept_lead,
-            'can_review': user.is_club_executive or is_dept_lead,
-            'pending_applications_count': apps.count() if (user.is_club_executive or is_dept_lead) else 0,
+            'can_assign': coordinates or is_dept_lead,
+            'can_review': recruits or is_dept_lead,
+            'pending_applications_count': apps.count() if (recruits or is_dept_lead) else 0,
         }
         cache.set(cache_key, badges, 60)
 

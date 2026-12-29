@@ -78,12 +78,30 @@
                 <a href="{% url 'organizing:budget' event.pk %}" class="btn btn-sm btn-outline-secondary">{% nhip_icon "finance" "md" %} Ngân sách</a>
               </div>
 
-              {% if event.next_statuses %}
+              {% if unapproved %}
+              <div class="alert alert-info mt-3 mb-0" role="status">
+                <p class="mb-2"><strong>{% if approval %}{{ approval.get_approval_status_display }}{% else %}Chưa gửi duyệt{% endif %}.</strong>
+                  {% if approval.approval_status == "SUBMITTED" or approval.approval_status == "UNDER_REVIEW" %}Ban Chủ nhiệm đang xem xét sự kiện này.
+                  {% elif approval.approval_status == "APPROVED" %}Ban Chủ nhiệm sẽ ban hành để mở đăng ký.
+                  {% elif not ticket_types %}Thêm loại vé rồi gửi Ban Chủ nhiệm duyệt để mở đăng ký.
+                  {% else %}Ban Chủ nhiệm duyệt xong thì sự kiện mở đăng ký.{% endif %}
+                  {% if approval.review_note %}<br>Ý kiến: {{ approval.review_note }}{% endif %}</p>
+                <div class="d-flex flex-wrap gap-2">
+                  {% if can_submit and ticket_types %}
+                  <form method="post" action="{% url 'events:submit' event.pk %}">{% csrf_token %}
+                    <button class="btn btn-sm btn-primary">Gửi Ban Chủ nhiệm duyệt</button></form>
+                  {% endif %}
+                  {% if approval and user.has_active_club_access %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'operations:event_detail' approval.pk %}">Xem hồ sơ duyệt</a>{% endif %}
+                </div>
+              </div>
+              {% endif %}
+
+              {% if next_statuses %}
                 <form method="post" action="{% url 'events:set_status' event.pk %}" class="mt-3" id="status-form">
                   {% csrf_token %}
                   <div class="input-group input-group-sm" style="max-width: 400px;">
                     <select name="status" class="form-select" aria-label="Trạng thái mới">
-                      {% for value, label in event.next_statuses %}
+                      {% for value, label in next_statuses %}
                         <option value="{{ value }}">{{ label }}</option>
                       {% endfor %}
                     </select>

@@ -44,9 +44,8 @@
     </div>
     {% if is_new %}
       <div class="alert alert-info mt-3 small mb-0">
-        Sự kiện mới ở trạng thái <strong>Đang chuẩn bị</strong>. Sau khi tạo,
-        hãy thêm loại vé rồi chuyển sang <strong>Mở đăng ký</strong> để
-        thành viên đăng ký được.
+        Sự kiện mới ở trạng thái <strong>Đang chuẩn bị</strong>. Sau khi tạo, hãy thêm loại vé rồi
+        {% if needs_review %}<strong>gửi Ban Chủ nhiệm duyệt</strong>. Duyệt xong thì sự kiện mở đăng ký.{% else %}chuyển sang <strong>Mở đăng ký</strong>.{% endif %}
       </div>
     {% endif %}
   </div>
