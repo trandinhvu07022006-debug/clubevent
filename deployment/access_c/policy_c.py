@@ -37,12 +37,6 @@ class Policy(MiddlewareMixin):
             if p not in VERIFY:return redirect("accounts:verify_otp")
         r.kmg_filter=guest.set(not verified)
         if r.method not in ('GET','HEAD','OPTIONS'):
-            # Only synthetic addresses may reach the isolated mail provider.
-            if p in {'/taikhoan/dangky/','/taikhoan/quenmatkhau/','/taikhoan/xacminh/sua-email/'}:
-                addr=r.POST.get('email','').strip().lower()
-                synthetic = re.fullmatch(r"[a-z0-9._+-]{1,64}@example\.invalid", addr)
-                if (not synthetic and addr not in settings.KMG_APPROVED_RECIPIENTS) or r.POST.get("phone", "").strip():
-                    return HttpResponse("Vui lòng dùng địa chỉ email thử nghiệm đã được cho phép và bỏ trống số điện thoại.",status=400,content_type='text/plain; charset=utf-8')
             if p.startswith('/taikhoan/') or p.startswith('/api/v1/auth/'):
                 from django.utils.timezone import now
                 key='account-write-budget:'+str(int(now().timestamp())//60)

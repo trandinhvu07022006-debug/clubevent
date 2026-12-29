@@ -5,6 +5,7 @@ import re
 import secrets
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import (
     AuthenticationForm,
     PasswordResetForm,
@@ -87,6 +88,18 @@ class AffiliationMixin:
         return data
 
 
+def validate_demo_email(email):
+    if not getattr(settings, "KMG_DEMO_EMAIL_ONLY", False):
+        return
+    address = email.strip().casefold()
+    if re.fullmatch(r"[a-z0-9._+-]{1,64}@example\.invalid", address):
+        return
+    approved = getattr(settings, "KMG_APPROVED_RECIPIENTS", ())
+    if address not in approved:
+        hint = " hoặc email đã được duyệt" if approved else ""
+        raise forms.ValidationError(f"Vui lòng dùng địa chỉ dạng ten@example.invalid{hint}.")
+
+
 class RegisterForm(AffiliationMixin, UserCreationForm):
     """
     F1.1 - Đăng ký tài khoản qua Email HOẶC Số điện thoại (SĐT):
@@ -164,6 +177,15 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if getattr(settings, "KMG_DEMO_EMAIL_ONLY", False):
+            self.fields.pop("phone")
+            self.fields.pop("otp_channel")
+            self.fields["email"].required = True
+            self.fields["email"].widget.attrs["placeholder"] = "ten@example.invalid"
+            self.fields["username"].widget.attrs.pop("autofocus", None)
+            if self.is_bound:
+                self.fields["email"].widget.attrs["autofocus"] = True
+            self.fields["username"].help_text = "Có thể bỏ trống và đăng nhập bằng email."
         for name in ("password1", "password2"):
             self.fields[name].widget.attrs.update(CTRL)
 
@@ -179,6 +201,7 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
         email = (self.cleaned_data.get("email") or "").strip().lower()
         if not email:
             return ""
+        validate_demo_email(email)
         if (
             User.objects.filter(normalized_email=email).exists()
             or User.objects.filter(email__iexact=email).exists()
@@ -427,6 +450,11 @@ class RoleForm(forms.ModelForm):
 
 
 class AppPasswordResetForm(PasswordResetForm):
+    def clean_email(self):
+        email = self.cleaned_data["email"]
+        validate_demo_email(email)
+        return email
+
     def get_users(self, email):
         return (
             u

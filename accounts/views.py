@@ -34,6 +34,7 @@ from registrations.services import attended_events, user_stats
 
 from .forms import (
     AppPasswordResetForm,
+    validate_demo_email,
     ExtendedProfileForm,
     LoginForm,
     OTPVerifyForm,
@@ -120,10 +121,9 @@ def register(request):
         limit=10,
         window_seconds=600,
     ):
-        return HttpResponse(
-            "Bạn gửi yêu cầu đăng ký quá nhanh. Vui lòng thử lại sau.",
-            status=429,
-        )
+        form = RegisterForm()
+        messages.error(request, "Bạn gửi yêu cầu đăng ký quá nhanh. Vui lòng thử lại sau.")
+        return render(request, "accounts/register.html", {"form": form}, status=429)
     form = RegisterForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         from django.db import IntegrityError, transaction
@@ -802,6 +802,7 @@ def correct_pending_email(request):
         return HttpResponse("Vui lòng thử lại sau.", status=429)
     try:
         email = forms.EmailField(max_length=254).clean(request.POST.get("email", "")).lower()
+        validate_demo_email(email)
         with transaction.atomic():
             user = User.objects.select_for_update().get(pk=request.user.pk)
             if (user.role != Role.GUEST or user.account_status != AccountStatus.UNVERIFIED

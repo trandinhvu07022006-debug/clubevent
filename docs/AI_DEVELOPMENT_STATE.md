@@ -77,6 +77,7 @@ Tài liệu trạng thái dùng chung cho **Codex**, **ChatGPT** và **Chủ d�
 
 | File / Thư mục | Chủ sở hữu | Nhánh | Mục đích | Thời điểm khóa |
 |---|---|---|---|---|
+| accounts, aiassist, deployment/access_c, docs | Codex | fix/kmg-v7366 | QA Windows. Đăng ký demo, OTP, định tuyến AI, cookie Worker và xử lý mất kết nối. QA cục bộ, chưa triển khai. | 2026-12-29 |
 | — | Codex | demo/v7.3.5.1-presentation | Đã bàn giao bootstrap và sửa giao diện chỉ đọc | 2026-12-28 |
 | — | Codex | demo/v7.3.5.1-presentation | V7.3.6 local, khóa đã giải phóng | 2026-12-28 |
 | — | Codex | demo/v7.3.5.1-presentation | Bàn giao demo local, giải phóng khóa | 2026-12-28 |

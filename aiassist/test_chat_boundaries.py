@@ -24,6 +24,14 @@ class ChatBudgetConcurrencyTests(SimpleTestCase):
 
 
 class ChatBoundaryTests(TransactionTestCase):
+    def setUp(self):
+        # One source address per scenario, shared by its JSON and SSE calls.
+        from ipaddress import IPv6Address
+        from uuid import uuid4
+        self.client.defaults["REMOTE_ADDR"] = str(
+            IPv6Address(int(IPv6Address("2001:db8::")) | (uuid4().int >> 64))
+        )
+
     def post_question(self, question, endpoint="chat_api"):
         return self.client.post(
             reverse("aiassist:" + endpoint),

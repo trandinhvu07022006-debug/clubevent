@@ -105,7 +105,7 @@ def query_my_recruitment_status(user) -> dict:
 
     if not canon_apps and not legacy_apps:
         return {
-            "text": "Bạn chưa nộp đơn ứng tuyển thành viên nào trên hệ thống.",
+            "text": "Bạn chưa nộp đơn ứng tuyển. Khi nộp xong, bạn có thể tra cứu trạng thái hồ sơ tại đây.",
             "links": [{"label": "Xem trang Tuyển thành viên", "url": reverse("recruitment:home")}],
         }
 
@@ -254,7 +254,7 @@ def query_department_ops(user) -> dict:
         "text": (
             f"Tổng quan công việc vận hành ({scope_label}) hiện tại: {total_open} đầu việc đang mở "
             f"({in_review} chờ duyệt nộp, {overdue} quá hạn). "
-            "Bạn vào Không gian Điều phối để xem chi tiết và phân công nhân sự."
+            "Vào Không gian Điều phối để xem chi tiết công việc theo ban và phân công nhân sự."
         ),
         "links": [{"label": "Mở Không gian Công việc", "url": reverse("operations:task_list")}],
     }

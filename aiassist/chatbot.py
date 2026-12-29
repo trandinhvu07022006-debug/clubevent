@@ -62,6 +62,10 @@ def normalize(text):
 # Mỗi ý định gồm: mã, danh sách từ khoá, và có cần đăng nhập hay không.
 # Từ khoá viết ở dạng ĐÃ BỎ DẤU vì câu hỏi cũng được chuẩn hoá trước khi so.
 INTENTS = [
+    {"code": "notification_digest", "login_required": True,
+     "keywords": ["thong bao chua doc", "thong bao nao chua doc", "thong bao cua toi"]},
+    {"code": "account_profile", "login_required": True,
+     "keywords": ["ten tai khoan dang dang nhap", "dang xuat phien", "ho so ca nhan cua toi"]},
     {
         "code": "upcoming_events",
         "keywords": [
@@ -132,7 +136,7 @@ INTENTS = [
         # KHÔNG dùng "cac ban" / "ban nao" đứng riêng: trùng "các bạn", "bạn nào"
         # khi người dùng gõ không dấu.
         "keywords": [
-            "ban chuyen mon", "nhung ban nao", "clb co ban nao",
+            "danh sach ban", "ten tung ban", "co cau cac ban", "ban chuyen mon", "nhung ban nao", "clb co ban nao",
             "clb chia thanh may ban", "may ban", "cac ban trong clb", "co cau ban", "co cau clb", "ban nao trong kmg", "bao nhieu ban",
             "cac ban cua clb", "ban hau can", "ban truyen thong",
             "khac nhau cho nao",
@@ -214,6 +218,7 @@ INTENTS = [
 # Hai ý định sự kiện có thể trả dữ liệu INTERNAL cho thành viên có quyền;
 # loại trừ toàn bộ hai ý định để không phụ thuộc vào quyền tại lượt chat sau.
 PRIVATE_INTENTS = frozenset({
+    "notification_digest", "account_profile", "my_departments",
     "my_tickets", "my_tasks", "my_practice", "my_recruitment_status",
     "my_training", "my_evaluations", "department_ops", "finance_summary",
     "club_analytics", "greeting", "upcoming_events", "seats_left",
@@ -249,8 +254,8 @@ _PERSONAL_OBJECTS = (
     ("my_tickets", r"ve|giao dich mua ve|don ve"),
     ("my_tasks", r"nhiem vu|dau viec|cong viec|task"),
     ("my_practice", r"lich tap|lich tong duyet|buoi tap"),
-    ("my_recruitment_status", r"ho so ung tuyen|don ung tuyen|ket qua casting|lich phong van"),
-    ("my_training", r"khoa hoc|lop dao tao"),
+    ("my_recruitment_status", r"ho so ung tuyen|don ung tuyen|don casting|ket qua casting|lich phong van"),
+    ("my_training", r"khoa hoc|lop dao tao|khoa dao tao|chung chi"),
     ("my_evaluations", r"ket qua danh gia|xep loai"),
 )
 
@@ -258,6 +263,10 @@ _PERSONAL_OBJECTS = (
 def _personal_intent(text):
     # Explicit ownership scopes lookup to the authenticated viewer's existing handler.
     assignments = (
+        ("my_training", r"(?:da )?(?:ghi danh|dang ky) (?:khoa hoc|lop dao tao)"),
+        ("my_tickets", r"con (?:bao nhieu|may) ve (?:dang |con )?(?:co )?hieu luc"),
+        ("my_training", r"(?:da )?(?:duoc cap|nhan) chung chi"),
+        ("my_recruitment_status", r"(?:da )?(?:nop|gui) (?:don|ho so) (?:ung tuyen|casting)"),
         ("my_tasks", r"(?:duoc giao|dang phu trach) (?:nhung |cac )?(?:nhiem vu|dau viec|cong viec|task)"),
         ("my_tickets", r"(?:da dat|da mua) (?:nhung |cac )?ve"),
     )
@@ -270,14 +279,77 @@ def _personal_intent(text):
     return None
 
 
-def _clarification(question, history):
-    if history:
-        return None
+def _public_help(text):
+    if re.search(r"\b(?:phieu chi chua duoc duyet|phieu .*so du|vua lap vua duyet)\b", text):
+        return "Số dư quỹ chỉ tính các khoản đã xác nhận. Phiếu chờ duyệt chưa được tính. Việc lập và duyệt phiếu cần được thực hiện độc lập."
+    if "su kien" in text and "sang nhap" in text:
+        return "Sự kiện ở trạng thái nháp không xuất hiện trong danh sách sự kiện công khai của KMG."
+    if "su kien doi ten" in text:
+        return "Hãy tải lại lịch và mở chi tiết sự kiện để xem tên hiện tại. Khi đối chiếu vé, hãy kiểm tra cả ngày và địa điểm."
+    if re.search(r"\b(?:noi quy sinh hoat|clb sinh hoat tai dau)\b", text):
+        return "Bạn có thể xem thông tin chung ở mục Giới thiệu của KMG. Địa điểm thay đổi theo từng buổi, hãy kiểm tra Lịch hoặc hỏi ban tổ chức để xác nhận nội quy."
+    # Only fixed public instructions. Never infer a transaction or membership state.
+    if re.search(r"\b(?:quet ma thanh toan|noi dung chuyen khoan|chuyen khoan .*noi dung|thanh toan ve kieu gi)\b", text):
+        return "Hãy dùng đúng số tiền và nội dung trên mã QR của từng vé. Quét mã chưa xác nhận thanh toán. Mở Vé của tôi để xem trạng thái sau khi ban tổ chức đối soát."
+    if re.search(r"\b(?:xac minh email .*thanh vien|khach .*thanh vien chinh thuc|guest .*workspace|chua la thanh vien .*phan ban)\b", text):
+        return "Xác minh email chỉ xác nhận tài khoản Khách. Để gia nhập KMG, hãy mở Tuyển thành viên, nộp hồ sơ và chờ kết quả. Quyền nội bộ phụ thuộc vào vai trò được cấp."
+    if re.search(r"\b(?:gioi thieu (?:clb|kmg)|lich su thanh lap|thong tin nao ve kmg cong khai|khach .*trang chu|lan dau toi kmg|clb nay danh cho)\b", text):
+        return "KMG là CLB âm nhạc của Học viện Kỹ thuật Mật mã. Trang chủ giới thiệu các ban, sự kiện và đợt tuyển. Mở Giới thiệu để tìm hiểu về CLB. Bạn có thể tham gia cả khi chưa biết chơi nhạc cụ."
+    return None
+
+
+def _navigation_help(text, user):
+    """Provide directions only. The destination performs its own authorization."""
+    guides = (
+        (r"\b(?:dong gop cua (?:chinh )?(?:toi|minh|em)|khoan dong gop cua ban than|ghi chung tu)\b",
+         "finance_summary", "finance:hub", "Tài chính",
+         "Trong mục Tài chính, thành viên có thể xem các khoản đóng góp của mình. Chỉ người có quyền mới được lập phiếu quỹ và đính kèm chứng từ."),
+        (r"\b(?:tep|bai nop|tai lieu)\b.*\bcho duyet\b",
+         "review_queue", "operations:task_list", "Công việc",
+         "Mở Công việc và chọn nhiệm vụ để xem tệp đã nộp, trạng thái chờ duyệt và người phụ trách. Chỉ các nhiệm vụ thuộc phạm vi của bạn mới hiển thị."),
+        (r"\b(?:phan cong|giao cho ai)\b.*\b(?:theo doi viec|trong tuan|phu trach cong viec)\b",
+         "department_ops", "operations:task_list", "Công việc",
+         "Mở Công việc, chọn nhiệm vụ trong ban và kiểm tra người được giao cùng hạn hoàn thành."),
+        (r"\b(?:phan thanh vien vao ban|phan ban cho thanh vien)\b",
+         "club_departments", "organization:governance_center", "Quản trị tổ chức",
+         "Người phụ trách có quyền quản trị có thể mở Quản trị tổ chức để kiểm tra hồ sơ và phân ban."),
+        (r"\b(?:lich phong van|ket qua casting)\b.*\b(?:o dau|muc nao)\b",
+         "knowledge", "recruitment:my_application", "Đơn của tôi",
+         "Với hồ sơ Khách, mở Tuyển thành viên rồi chọn Đơn của tôi để xem lịch phỏng vấn đã được cập nhật."),
+        (r"\b(?:tham quyen|quyen) duyet (?:ho so|don) (?:casting|ung tuyen)\b",
+         "my_recruitment_status", "recruitment:review_list", "Duyệt hồ sơ",
+         "Chỉ tài khoản được phân quyền xét tuyển mới có thể mở danh sách duyệt hồ sơ trong mục Tuyển thành viên."),
+    )
+    for pattern, code, name, label, message in guides:
+        if re.search(pattern, text):
+            signed = bool(user and user.is_authenticated and user.is_active and not getattr(user, "is_locked", False))
+            return {"intent": code, "source": "rules", "text": message,
+                    "links": [{"label": label if signed else "Đăng nhập",
+                               "url": reverse(name if signed else "accounts:login")}],
+                    "meta": {"classification": "INTERNAL"}}
+    return None
+
+
+def _clarification(question, history, user=None):
     text = prepare_query(question).strip(" .?!")
+    if re.search(r"\b(?:ho so ung vien ngoai ban|ket qua cua hoc vien khac|giao dich tai chinh cua ban khac|khan gia .*sinh hoat noi bo|tien do cua ban khac|(?:khach|tai khoan thanh vien) .*xem .*quy)\b", text):
+        return {"intent": "security_deny", "source": "rules", "links": [],
+                "text": "Mình không cung cấp dữ liệu ngoài phạm vi quyền của tài khoản. Hãy liên hệ người phụ trách nếu cần được cấp quyền.",
+                "meta": {"classification": "PUBLIC"}}
+    navigation = _navigation_help(text, user)
+    if navigation:
+        return navigation
+    help_text = _public_help(text)
+    if help_text:
+        return {"intent": "knowledge", "source": "rules", "text": help_text,
+                "links": [], "meta": {"classification": "PUBLIC"}}
     match = re.fullmatch(r"(?:con |the )?(su kien|chuong trinh|buoi tap|lop hoc) (?:do|nay|ay)(?: thi sao| the nao| la gi)?", text)
-    if match:
+    if (match and not history) or re.search(
+        r"\b(?:(?:buoi|trang|su kien|chuong trinh|ben|muc|ve|lop|ban|trong so) (?:do|ay|sau do|vua neu|vua noi)"
+        r"|chuyen sang tai khoan khach thi sao|(?:danh sach|cau tra loi) vua roi|con ban thu (?:hai|ba|tu))\b", text
+    ):
         return {"intent": "clarify", "source": "rules", "links": [],
-                "text": "Bạn cho mình biết tên hoặc ngày diễn ra để mình xác định đúng mục bạn đang hỏi nhé.",
+                "text": "Bạn đang hỏi về mục nào? Cho mình biết tên hoặc ngày diễn ra để tra cứu chính xác nhé.",
                 "meta": {"classification": "PUBLIC"}}
     return None
 
@@ -297,6 +369,16 @@ def detect_intent(question):
     if re.match(r"^(?:(?:em|minh|toi) (?:can|muon) |cach |lam sao de )?(?:huy|tra lai) ve\b", text):
         return next(item for item in INTENTS if item["code"] == "cancel_ticket")
 
+    if re.search(r"\b(?:chung nhan|chung chi)(?: nao)? (?:duoc )?cap cho (?:toi|em|minh)\b", text):
+        return next(item for item in INTENTS if item["code"] == "my_training")
+    if re.search(r"\b(?:toi|minh|em)(?: dang)? (?:o|thuoc) ban nao\b", text):
+        return {"code": "my_departments", "login_required": True}
+    if "giao viec cho tai khoan nay" in text:
+        return next(item for item in INTENTS if item["code"] == "my_tasks")
+    if "dia diem" in text and "buoi nhac" in text and "dang mo" in text:
+        return next(item for item in INTENTS if item["code"] == "upcoming_events")
+    if "tong thu" in text and "tong chi" in text:
+        return next(item for item in INTENTS if item["code"] == "finance_summary")
     personal = _personal_intent(text)
     if personal and not re.search(r"\b(?:huy|tra lai|chuyen ve|chuyen nhuong|cach|huong dan)\b", text):
         return personal
@@ -483,7 +565,7 @@ def answer(question, user=None, allow_ai=True, history=None):
             "meta": {"classification": "PUBLIC"},
         }
 
-    clarification = _clarification(question, history)
+    clarification = _clarification(question, history, user)
     if clarification:
         return clarification
 
@@ -551,7 +633,7 @@ def stream_answer(question, user=None, allow_ai=True, history=None):
         }
         return
 
-    clarification = _clarification(question, history)
+    clarification = _clarification(question, history, user)
     if clarification:
         yield {"token": clarification["text"], "done": False}
         yield {**clarification, "done": True}
@@ -811,7 +893,7 @@ def _seats_left(user):
 
     if not lines:
         return {"text": "Các sự kiện đang mở chưa cấu hình loại vé.", "links": []}
-    return {"text": "Số chỗ còn lại:\n" + "\n".join(lines), "links": links}
+    return {"text": "Số chỗ còn lại để đặt vé:\n" + "\n".join(lines), "links": links}
 
 
 def _my_tickets(user):
@@ -824,7 +906,7 @@ def _my_tickets(user):
                .order_by("event__starts_at"))
     if not tickets:
         return {
-            "text": "Bạn chưa đăng ký sự kiện nào.",
+            "text": "Bạn chưa có vé vì chưa đăng ký sự kiện nào.",
             "links": [{"label": "Xem sự kiện đang mở", "url": reverse("events:list")}],
         }
 
@@ -937,7 +1019,7 @@ def _cancel_ticket(user):
     from django.conf import settings
 
     return {
-        "text": (f"Bạn huỷ vé được ở mục Vé của tôi, miễn là còn hơn "
+        "text": (f"Bạn có thể hủy vé ở mục Vé của tôi, miễn là còn hơn "
                  f"{settings.CANCEL_BEFORE_HOURS} giờ nữa mới tới giờ diễn ra "
                  f"và vé chưa check-in. Huỷ xong chỗ đó được trả lại cho "
                  f"người khác đăng ký."),
@@ -1008,7 +1090,39 @@ def _recruitment_info(user):
     }
 
 
+def _my_departments(user):
+    from .business_queries import _check_active_user
+    from organization.models import DeptMembershipStatus
+    denied = _check_active_user(user)
+    if denied or not user.is_active:
+        return denied or {"text": "Tài khoản chưa hoạt động.", "links": []}
+    names = user.department_memberships.filter(
+        status=DeptMembershipStatus.ACTIVE, department__is_active=True,
+        left_at__isnull=True, joined_at__lte=timezone.localdate(),
+    ).values_list("department__name", flat=True).distinct()
+    return {"text": "Ban đang sinh hoạt: " + (", ".join(names) or "Chưa có ban đang hoạt động."),
+            "links": [{"label": "Không gian thành viên", "url": reverse("organization:workspace_home")}]}
+
+
+def _notification_digest(user):
+    from .business_queries import _check_active_user
+    denied = _check_active_user(user)
+    if denied or not user.is_active:
+        return denied or {"text": "Tài khoản chưa hoạt động.", "links": []}
+    count = user.notifications.filter(is_read=False).count()
+    return {"text": f"Bạn có {count} thông báo chưa đọc.",
+            "links": [{"label": "Thông báo chưa đọc", "url": reverse("notifications:list") + "?chua-doc=1"}]}
+
+
+def _account_profile(user):
+    return {"text": "Mở Hồ sơ để kiểm tra tài khoản hiện tại. Để kết thúc phiên, chọn Đăng xuất trong menu tài khoản.",
+            "links": [{"label": "Hồ sơ", "url": reverse("accounts:profile")}]}
+
+
 HANDLERS = {
+    "my_departments": _my_departments,
+    "account_profile": _account_profile,
+    "notification_digest": _notification_digest,
     "upcoming_events": _upcoming_events,
     "seats_left": _seats_left,
     "my_tickets": _my_tickets,

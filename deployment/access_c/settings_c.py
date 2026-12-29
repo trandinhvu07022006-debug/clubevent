@@ -49,7 +49,7 @@ if os.environ.get("KMG_GMAIL_ACCEPTANCE") == "1":
     DEFAULT_FROM_EMAIL = SERVER_EMAIL = EMAIL_HOST_USER
     # One durable counter across QA and online, and across application restarts.
     KMG_MAIL_LEDGER = HOME.parent / "full-demo-kmg-c" / "checkpoint-v7365" / "gmail-attempts.sqlite3"
-    notice = '<p class="alert alert-info">Thử nghiệm Gmail chỉ dành cho địa chỉ đã được chủ dự án đăng ký. Mã xác minh có hiệu lực trong 2 phút.</p>'
+    KMG_MAIL_LEDGER.parent.mkdir(parents=True, exist_ok=True)
 # A verified receiver is provisioned by the owner separately for each profile.
 import json
 import re
@@ -64,7 +64,14 @@ if recipient_path.exists():
     BANK_BIN, BANK_ACCOUNT = receiver["bin"], receiver["account"]
     BANK_ACCOUNT_NAME, BANK_NAME = receiver["name"], receiver["bank"]
 templates={}
-notice='<div class="alert alert-info" role="note">Bản demo chỉ dùng dữ liệu giả lập. Hãy dùng địa chỉ dạng ten@example.invalid. Mã xác minh và thư khôi phục được gửi vào hộp thư thử nghiệm trên máy chủ, chưa gửi tới email cá nhân.</div>'
+KMG_DEMO_EMAIL_ONLY = True
+notice = (
+    '<div class="alert alert-info" role="note">'
+    'Dùng email dạng ten@example.invalid để nhận thư trong hộp thư thử nghiệm trên máy chủ. '
+    + ('Email cá nhân cần được chủ demo duyệt trước.' if KMG_APPROVED_RECIPIENTS
+       else 'Gửi thư tới email cá nhân đang tắt.')
+    + '</div>'
+)
 for name in ("accounts/register.html","accounts/password_reset_form.html","pages/home.html","pages/about.html","events/detail.html"):
     source=(BASE_DIR/"templates"/name).read_text("utf8")
     if name.startswith("accounts/"):
