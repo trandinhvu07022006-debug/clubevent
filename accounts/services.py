@@ -671,7 +671,7 @@ def _otp_hash(user, code):
 
 
 @transaction.atomic
-def send_email_otp(user: User):
+def send_email_otp(user: User, *, resend=False):
     from notifications.services import send_templated_email
     user = User.objects.select_for_update().get(pk=user.pk)
     if not user.email:
@@ -695,8 +695,8 @@ def send_email_otp(user: User):
     ttl = settings.OTP_TTL_SECONDS
     title = "Mã xác minh email"
     try:
-        accepted = send_templated_email("notice", {
-            "user": user, "site_url": settings.SITE_URL, "title": title,
+        accepted = send_templated_email("registration_otp", {
+            "user": user, "code": code, "resend": resend, "site_url": settings.SITE_URL, "title": title,
             "message": f"Mã xác minh của bạn là {code}. Mã có hiệu lực trong {ttl} giây.",
             "details": [("Mã xác minh", code)],
             "note": "Không chia sẻ mã này cho bất kỳ ai, kể cả người xưng là BTC. "

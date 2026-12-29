@@ -1,0 +1,79 @@
+"""Django demo on a single canonical HTTPS hostname."""
+from runtime_c import HOST,HOME,PROFILE,env
+from deployment.full_demo.settings import *
+from pathlib import Path
+if not QA or HOME != env.HOME or not DATABASES["default"]["NAME"].startswith(env.SCHEMA_PREFIX):raise RuntimeError("Wrong demo DB")
+SITE_URL="https://"+HOST
+ALLOWED_HOSTS=[HOST]
+CSRF_TRUSTED_ORIGINS=[SITE_URL]
+SESSION_COOKIE_NAME="__Host-kmg65qa_session" if PROFILE=="qa" else "__Host-kmg_session"
+CSRF_COOKIE_NAME="__Host-kmg65qa_csrf" if PROFILE=="qa" else "__Host-kmg_csrf"
+SESSION_COOKIE_SECURE=CSRF_COOKIE_SECURE=True
+SESSION_COOKIE_HTTPONLY=CSRF_COOKIE_HTTPONLY=True
+SESSION_COOKIE_DOMAIN=CSRF_COOKIE_DOMAIN=None
+SESSION_COOKIE_PATH=CSRF_COOKIE_PATH="/"
+SESSION_COOKIE_SAMESITE=CSRF_COOKIE_SAMESITE="Lax"
+SESSION_COOKIE_AGE=86400
+MESSAGE_STORAGE="django.contrib.messages.storage.session.SessionStorage"
+TRUST_PROXY_HEADERS=TRUST_X_FORWARDED_FOR=USE_X_FORWARDED_HOST=False
+SECURE_PROXY_SSL_HEADER=None
+SECURE_SSL_REDIRECT=True
+SECURE_CONTENT_TYPE_NOSNIFF=True
+SECURE_REFERRER_POLICY="same-origin"
+FILE_UPLOAD_MAX_MEMORY_SIZE=1024*1024
+DATA_UPLOAD_MAX_MEMORY_SIZE=2*1024*1024
+FILE_UPLOAD_HANDLERS=["django.core.files.uploadhandler.MemoryFileUploadHandler","django.core.files.uploadhandler.TemporaryFileUploadHandler"]
+MIDDLEWARE.append("policy_c.Policy")
+CLUB_INFO=dict(CLUB_INFO,email="",phone="",facebook="",address="")
+import os
+from pathlib import Path
+from django.core.validators import validate_email
+
+KMG_APPROVED_RECIPIENTS = frozenset()
+if os.environ.get("KMG_GMAIL_ACCEPTANCE") == "1":
+    EMAIL_HOST_USER = os.environ["KMG_GMAIL_SENDER"].strip().casefold()
+    validate_email(EMAIL_HOST_USER)
+    KMG_APPROVED_RECIPIENTS = frozenset(
+        addr.strip().casefold() for addr in os.environ["KMG_GMAIL_RECIPIENTS"].split(",") if addr.strip()
+    )
+    if not KMG_APPROVED_RECIPIENTS:
+        raise RuntimeError("Missing approved recipients")
+    for addr in KMG_APPROVED_RECIPIENTS:
+        validate_email(addr)
+    EMAIL_HOST_PASSWORD = os.environ.pop("KMG_GMAIL_APP_PASSWORD").replace(" ", "")
+    if len(EMAIL_HOST_PASSWORD) != 16:
+        raise RuntimeError("Invalid Gmail App Password length")
+    EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS, EMAIL_USE_SSL = "smtp.gmail.com", 587, True, False
+    EMAIL_TIMEOUT = 8
+    EMAIL_BACKEND = "deployment.access_c.gmail.GmailAcceptanceBackend"
+    DEFAULT_FROM_EMAIL = SERVER_EMAIL = EMAIL_HOST_USER
+    # One durable counter across QA and online, and across application restarts.
+    KMG_MAIL_LEDGER = HOME.parent / "full-demo-kmg-c" / "checkpoint-v7365" / "gmail-attempts.sqlite3"
+    notice = '<p class="alert alert-info">Thử nghiệm Gmail chỉ dành cho địa chỉ đã được chủ dự án đăng ký. Mã xác minh có hiệu lực trong 2 phút.</p>'
+# A verified receiver is provisioned by the owner separately for each profile.
+import json
+import re
+recipient_path = HOME / "payment-recipient.json"
+if recipient_path.exists():
+    receiver = json.loads(recipient_path.read_text("utf-8-sig"))
+    if not (receiver.get("owner_verified") is True
+            and re.fullmatch(r"[0-9]{6}", receiver.get("bin", ""))
+            and re.fullmatch(r"[0-9]{4,19}", receiver.get("account", ""))
+            and receiver.get("name", "").strip() and receiver.get("bank", "").strip()):
+        raise RuntimeError("Invalid verified payment recipient")
+    BANK_BIN, BANK_ACCOUNT = receiver["bin"], receiver["account"]
+    BANK_ACCOUNT_NAME, BANK_NAME = receiver["name"], receiver["bank"]
+templates={}
+notice='<div class="alert alert-info" role="note">Bản demo chỉ dùng dữ liệu giả lập. Hãy dùng địa chỉ dạng ten@example.invalid. Mã xác minh và thư khôi phục được gửi vào hộp thư thử nghiệm trên máy chủ, chưa gửi tới email cá nhân.</div>'
+for name in ("accounts/register.html","accounts/password_reset_form.html","pages/home.html","pages/about.html","events/detail.html"):
+    source=(BASE_DIR/"templates"/name).read_text("utf8")
+    if name.startswith("accounts/"):
+        source=source.replace("<form ",notice+"\n<form ",1)
+    else:
+        for attr in ("officers","d.lead","event.created_by"):
+            source=source.replace("{% if "+attr+" %}","{% if request.user.is_authenticated and request.user.is_otp_verified and "+attr+" %}")
+    templates[name]=source
+TEMPLATES[0]["APP_DIRS"]=False
+TEMPLATES[0]["OPTIONS"]["loaders"]=[("django.template.loaders.cached.Loader",[("django.template.loaders.locmem.Loader",templates),"django.template.loaders.filesystem.Loader","django.template.loaders.app_directories.Loader"])]
+
+

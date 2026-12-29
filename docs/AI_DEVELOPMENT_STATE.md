@@ -308,3 +308,7 @@ Bản ứng dụng e0c4acc. Cloudflare DEMO phục vụ GREEN qua 19837. Đã đ
 Codex · demo/v7.3.6.4-final-presentation · Khóa sửa accounts, organization/api_views.py, config/settings.py, templates/accounts, deployment/full_demo và kiểm thử liên quan.
 
 Codex · Đã giải phóng khóa sửa V7.3.6.4. Kết quả kiểm thử, backup và bằng chứng được ghi bên ngoài worktree.
+
+## V7.3.6.5 · Kiểm thử trình diễn
+
+Codex | demo/v7.3.6.5-final-presentation | deployment/access_c, accounts, registrations, aiassist, templates, tests và tài liệu | Đang thực hiện.

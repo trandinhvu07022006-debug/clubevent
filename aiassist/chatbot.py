@@ -67,7 +67,7 @@ INTENTS = [
         "keywords": [
             "su kien", "sap toi", "sap dien ra", "co gi", "lich",
             "chuong trinh", "hoat dong", "sap co", "event", "to chuc event",
-            "dem nhac tiep theo", "bao gio co dem nhac",
+            "lich bieu dien", "dem dien", "show sap toi", "co show", "show nao", "concert", "gig sap toi", "dem nhac tiep theo", "bao gio co dem nhac",
         ],
         "login_required": False,
     },
@@ -76,7 +76,7 @@ INTENTS = [
         "keywords": [
             "con ve", "con cho", "het ve", "het cho", "bao nhieu ve",
             "bao nhieu cho", "so luong ve", "ve con lai", "suc chua con lai", "con khong", "dat duoc",
-            "sold out", "con slot", "het slot",
+            "het ve chua", "con cho trong", "ve con bao nhieu", "sold out", "con slot", "het slot",
         ],
         "login_required": False,
     },
@@ -167,7 +167,7 @@ INTENTS = [
         "code": "my_training",
         "keywords": [
             "khoa dao tao", "dao tao cua toi", "ky nang cua toi",
-            "lop hoc nhac", "hoc vien clb",
+            "khoa hoc cua em", "lop em dang hoc", "lop da ghi danh", "lop hoc nhac", "hoc vien clb",
         ],
         "login_required": True,
     },
@@ -183,7 +183,7 @@ INTENTS = [
         "code": "department_ops",
         "keywords": [
             "tong hop cong viec", "tien do cac ban", "cong viec cua ban",
-            "phan cong nhan su", "task qua han toan clb",
+            "khoi luong cong viec cua ban", "viec trong ban", "tien do cua ban", "phan cong nhan su", "task qua han toan clb",
         ],
         "login_required": True,
     },

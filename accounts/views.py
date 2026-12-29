@@ -357,7 +357,7 @@ def resend_verification_email(request):
         return redirect("accounts:profile")
     from .services import OTPError, send_email_otp
     try:
-        send_email_otp(request.user)
+        send_email_otp(request.user, resend=True)
         messages.success(request, "Đã gửi mã xác minh tới hộp thư của bạn.")
     except OTPError as exc:
         messages.warning(request, str(exc))
