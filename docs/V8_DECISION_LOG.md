@@ -25,3 +25,5 @@ Ghi cách từng quyết định đã duyệt được đưa vào mã nguồn, v
 | 46 | Đối soát thiếu, thừa, trùng, muộn, sai nội dung | `PaymentRecord`; giờ ngân hàng ghi nhận quyết định tiền có muộn hay không | Webhook gọi lại nhiều lần không ghi trùng nhờ mã giao dịch duy nhất |
 | 47 | Người nhận phải đồng ý thì vé mới đổi chủ | `TicketTransfer.status`; lời mời có hạn 24 giờ, từ chối hoặc rút lại không tính là một lần chuyển | |
 | 48 | Hoàn tiền: kiểm tra, duyệt, chuyển thủ công | `RefundRequest`, `advance_refund`; người duyệt khác người kiểm tra và khác người chuyển, không ai xử lý tiền của mình | Tiền hoàn về tài khoản đã thanh toán nên không lưu số tài khoản người mua |
+| 18 | Một nguồn đếm công việc | `operations/worklist.py` gộp `ClubTask` và `organizing.Task`; việc cũ đã chuyển sang `ClubTask` chỉ tính một lần | Không gộp bảng ở bước này để không đụng dữ liệu thật; Tổng quan, tiến độ, báo cáo, huy hiệu đều đọc chung |
+| 50 | Thu chi sự kiện lấy từ vé, khoản chi BTC và sổ quỹ | `budget_summary`: bỏ phiếu kết chuyển doanh thu vé và phiếu chi kết chuyển từ khoản chi BTC; tiền chờ hoàn không tính vào thu | Trước đây tài trợ và chi qua sổ quỹ không hiện ở ngân sách sự kiện |

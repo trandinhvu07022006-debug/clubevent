@@ -7,7 +7,7 @@ from django.conf import settings
 from django.db.models import Avg, Count, Q, Sum
 from django.utils import timezone
 
-from organizing.models import Task, TaskStatus
+from operations.worklist import event_progress
 from registrations.models import Ticket, TicketStatus
 
 from .models import Feedback
@@ -61,6 +61,10 @@ def submit_feedback(user: User, event: Event, rating: int,
                                    rating=rating, content=content)
 
 
+def _rate(part, whole) -> int:
+    return round(part * 100 / whole) if whole else 0
+
+
 def event_statistics(event: Event) -> dict:
     """
     F6.3 - Thống kê một sự kiện.
@@ -97,10 +101,7 @@ def event_statistics(event: Event) -> dict:
                   .annotate(n=Count("id")))
     rating_distribution = [counts.get(star, 0) for star in range(1, 6)]
 
-    tasks = Task.objects.filter(event=event)
-    task_total = tasks.count()
-    task_done = tasks.filter(status=TaskStatus.DONE).count()
-    on_time = sum(1 for t in tasks if t.is_done_on_time is True)
+    work = event_progress([event.pk])[event.pk]
 
     return {
         "sold": sold,
@@ -113,9 +114,9 @@ def event_statistics(event: Event) -> dict:
         "rating_avg": round(fb["avg"], 1) if fb["avg"] else None,
         "rating_count": fb["n"],
         "rating_distribution": rating_distribution,
-        "task_total": task_total,
-        "task_done": task_done,
-        "task_on_time_rate": round(on_time * 100 / task_done) if task_done else 0,
+        "task_total": work["total"],
+        "task_done": work["done"],
+        "task_on_time_rate": _rate(work["on_time"], work["timed"]),
     }
 
 
@@ -125,7 +126,7 @@ def semester_overview(events=None) -> list[dict]:
 
     Không gọi event_statistics() cho từng sự kiện (N+1 query). Mỗi bảng (vé,
     phản hồi, công việc) được gom nhóm theo sự kiện bằng MỘT truy vấn riêng:
-    tổng cộng 4 truy vấn dù có bao nhiêu sự kiện.
+    số truy vấn cố định dù có bao nhiêu sự kiện.
 
     KHÔNG gộp cả 3 bảng vào một annotate(): JOIN nhiều bảng một-nhiều cùng lúc
     sẽ nhân dòng, ví dụ 30 vé × 8 phản hồi × 6 công việc làm Count("tickets")
@@ -149,25 +150,13 @@ def semester_overview(events=None) -> list[dict]:
         Feedback.objects.filter(event_id__in=ids).values("event_id").annotate(
             avg=Avg("rating"), n=Count("id")).order_by())}
 
-    # Tỉ lệ đúng hạn cần so sánh done_at với deadline nên tính bằng Python,
-    # nhưng vẫn chỉ 1 truy vấn cho mọi sự kiện.
-    task_stats = {}
-    for t in (Task.objects.filter(event_id__in=ids)
-              .only("event_id", "status", "deadline", "done_at")):
-        s = task_stats.setdefault(t.event_id, {"total": 0, "done": 0,
-                                               "timed": 0, "on_time": 0})
-        s["total"] += 1
-        if t.status == TaskStatus.DONE:
-            s["done"] += 1
-            if t.deadline and t.done_at:
-                s["timed"] += 1
-                s["on_time"] += t.done_at <= t.deadline
+    task_stats = event_progress(ids)
 
     rows = []
     for event in events:
         tk = ticket_stats.get(event.pk, {})
         fb = rating_stats.get(event.pk, {})
-        ts = task_stats.get(event.pk, {})
+        ts = task_stats[event.pk]
         sold, checked_in = tk.get("sold", 0), tk.get("checked_in", 0)
         rows.append({
             "event": event,
@@ -181,9 +170,8 @@ def semester_overview(events=None) -> list[dict]:
             "rating_avg": round(fb["avg"], 1) if fb.get("avg") else None,
             "rating_count": fb.get("n", 0),
             "rating_distribution": [],
-            "task_total": ts.get("total", 0),
-            "task_done": ts.get("done", 0),
-            "task_on_time_rate": (round(ts["on_time"] * 100 / ts["timed"])
-                                  if ts.get("timed") else 0),
+            "task_total": ts["total"],
+            "task_done": ts["done"],
+            "task_on_time_rate": _rate(ts["on_time"], ts["timed"]),
         })
     return rows

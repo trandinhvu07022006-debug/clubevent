@@ -208,13 +208,13 @@
 <div class="home-columns">
   <div class="home-stream">
     <section class="panel" aria-labelledby="mytask-title">
-      <div class="panel-head"><h2 id="mytask-title">Việc của tôi</h2><div class="d-flex gap-3"><a href="{% url 'operations:task_list' %}">Công việc CLB</a><a href="{% url 'organizing:my_tasks' %}">Xem tất cả</a></div></div>
+      <div class="panel-head"><h2 id="mytask-title">Việc của tôi</h2><a href="{% url 'organizing:my_tasks' %}">Xem tất cả</a></div>
       {% for t in my_tasks %}
-        <a class="panel-row" href="{% url 'organizing:my_tasks' %}">
-          {% if t.status == "DOING" %}{% nhip_icon "play" %}{% else %}{% nhip_icon "circle" %}{% endif %}
+        <a class="panel-row" href="{{ t.url }}">
+          {% if t.state == "DOING" %}{% nhip_icon "play" %}{% else %}{% nhip_icon "circle" %}{% endif %}
           <div class="main">
             <div class="title">{{ t.title }}{% if t.priority == 'URGENT' %} <span class="badge bg-danger">Gấp</span>{% endif %}</div>
-            <div class="meta">{{ t.scope_label }}{% if t.department %} · {{ t.department.name }}{% endif %}</div>
+            <div class="meta">{{ t.event_name|default:"Việc chung" }}{% if t.department_name %} · {{ t.department_name }}{% endif %}</div>
           </div>
           {% if t.deadline %}
             <span class="small text-nowrap {% if t.is_overdue %}text-danger fw-semibold{% else %}text-body-secondary{% endif %}">

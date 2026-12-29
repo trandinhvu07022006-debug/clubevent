@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from events.access import events_for_duty
 from events.models import EventDuty
+from operations.worklist import my_work
 from organizing.models import Department, Task, TaskStatus
 from recruitment.models import Application, ApplicationStatus, RecruitmentRound
 from registrations.models import Ticket, TicketStatus
@@ -64,10 +65,7 @@ def user_badges(request):
         if not user.is_club_executive:
             apps = apps.filter(department__in=led)
         badges = {
-            'my_tasks_count': Task.objects.filter(
-                assignee=user,
-                status__in=[TaskStatus.TODO, TaskStatus.DOING]
-            ).count(),
+            'my_tasks_count': len(my_work(user)),
             'pending_tickets_count': Ticket.objects.filter(
                 status=TicketStatus.PENDING,
                 event__in=events_for_duty(user, EventDuty.PAYMENT),

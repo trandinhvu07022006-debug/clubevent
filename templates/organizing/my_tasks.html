@@ -25,7 +25,7 @@
         <span class="badge bg-danger px-3 py-2 fs-6 shadow-sm">{% kmg_icon "alert" "sm" %} {{ overdue_count }} việc quá hạn</span>
       {% endif %}
       {% if user.has_active_club_access %}
-        <a href="{% url 'operations:task_list' %}" class="btn btn-outline-secondary">{% nhip_icon "board" "sm" %} Công việc CLB</a>
+        <a href="{% url 'operations:task_list' %}" class="btn btn-outline-secondary">{% nhip_icon "board" "sm" %} Việc của Ban</a>
       {% endif %}
       {% if can_assign %}
         <nav class="segmented" aria-label="Chế độ xem">
@@ -65,8 +65,18 @@
 
 <div class="card shadow-sm">
   <div class="card-body p-0">
-    {% for task in tasks %}
-      <div class="icon-list-item px-3 {% if task.is_overdue %}border-start border-4 border-danger{% endif %}">
+    {% for item in items %}
+      {% if item.is_club_task %}
+        <a href="{{ item.url }}" class="icon-list-item px-3 text-reset text-decoration-none {% if item.is_overdue %}border-start border-4 border-danger{% endif %}">
+          <div class="icon-list-item-icon"><div class="avatar-sm {% if item.is_done %}bg-success{% elif item.state == 'DOING' %}bg-primary{% else %}bg-secondary{% endif %} text-white d-flex align-items-center justify-content-center rounded-circle">{% if item.is_done %}{% kmg_icon "check" "sm" %}{% else %}{% kmg_icon "clipboard-list" "sm" %}{% endif %}</div></div>
+          <div class="icon-list-item-content">
+            <div class="icon-list-item-title {% if item.is_done %}text-decoration-line-through opacity-75{% endif %}">{{ item.title }}{% if item.priority == 'URGENT' %} <span class="badge bg-danger ms-1">Gấp</span>{% endif %}</div>
+            <div class="icon-list-item-subtitle">{{ item.department_name }}{% if item.event_name %} · {{ item.event_name }}{% endif %} · Hạn: {{ item.deadline|date:"H:i d/m" }}{% if item.is_overdue %} <strong class="text-danger">(Quá hạn)</strong>{% endif %}</div>
+          </div>
+          <div class="icon-list-item-right"><span class="badge bg-secondary-subtle text-secondary-emphasis">{{ item.status_label }}</span></div>
+        </a>
+      {% else %}{% with task=item.obj %}
+      <div id="viec-{{ task.pk }}" class="icon-list-item px-3 {% if task.is_overdue %}border-start border-4 border-danger{% endif %}">
         <div class="icon-list-item-icon">
           {% if task.status == 'DONE' %}
             <div class="avatar-sm bg-success text-white d-flex align-items-center justify-content-center rounded-circle">{% kmg_icon "check" "sm" %}</div>
@@ -127,6 +137,7 @@
           </div>
         </div>
       </div>
+      {% endwith %}{% endif %}
     {% empty %}
       <div class="p-3">
         {% if view == 'assigned' %}

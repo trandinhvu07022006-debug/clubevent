@@ -246,3 +246,38 @@ def delete_expense(actor, expense: Expense):
     AuditLog.write(actor, "Xoá khoản chi", expense.event.name,
                    f"{expense.title} - {expense.amount}đ")
     expense.delete()
+
+
+# ---------------------------------------------------------------------------
+# SỐ LIỆU BÁO CÁO TỔNG KẾT - trang xem trước và báo cáo AI dùng chung
+# ---------------------------------------------------------------------------
+def event_report_stats(event) -> dict:
+    from django.db.models import Avg
+
+    from events.services import budget_summary
+    from operations.worklist import event_progress
+    from registrations.models import TicketStatus
+
+    registered = event.tickets.exclude(status=TicketStatus.CANCELLED).count()
+    checked_in = event.tickets.filter(status=TicketStatus.CHECKED_IN).count()
+    money = budget_summary(event)
+    balance = money["balance"]
+    work = event_progress([event.pk])[event.pk]
+    rating = event.feedbacks.aggregate(avg=Avg("rating"), n=Count("id"))
+    top = ", ".join(f"{c['label']}: {c['total']:,}đ".replace(",", ".")
+                    for c in money["by_category"][:4])
+    return {
+        "total_registered": registered,
+        "checked_in_count": checked_in,
+        "attendance_rate": checked_in * 100 // registered if registered else 0,
+        "income": money["income"],
+        "spent": money["spent"],
+        "balance": balance,
+        "balance_status": "Thặng dư" if balance > 0 else "Thâm hụt" if balance else "Hòa vốn",
+        "expense_breakdown": top or "Không có khoản chi",
+        "total_tasks": work["total"],
+        "done_tasks": work["done"],
+        "task_rate": work["done"] * 100 // work["total"] if work["total"] else 0,
+        "feedback_count": rating["n"],
+        "avg_rating": round(rating["avg"], 1) if rating["avg"] is not None else 0.0,
+    }

@@ -15,6 +15,7 @@ from events.models import (Event, EventDuty, EventStatus, EventVisibility,
                            can_view_internal_events)
 from events.services import upcoming_for_user
 from feedback.models import Feedback
+from operations.worklist import my_work, work_counts
 from organizing.models import Department, Task, TaskStatus
 from organizing.services import departments_with_stats
 from recruitment.models import Application, RecruitmentRound
@@ -169,25 +170,16 @@ def _today_start():
 def org_space(user):
     """Số liệu cho người làm tổ chức, mở rộng dần theo vai trò."""
     now = timezone.now()
-    soon = now + timezone.timedelta(days=3)
     live = Q(event__isnull=True) | ~Q(event__status=EventStatus.CANCELLED)
 
-    my_open = (Task.objects.filter(live, assignee=user)
-               .exclude(status=TaskStatus.DONE)
-               .select_related("event", "department"))
-    task_counts = my_open.aggregate(
-        open=Count("id"),
-        overdue=Count("id", filter=Q(deadline__lt=now)),
-        due_soon=Count("id", filter=Q(deadline__gte=now, deadline__lte=soon)),
-        doing=Count("id", filter=Q(status=TaskStatus.DOING)),
-    )
+    my_open = my_work(user)
     my_depts_qs = Department.objects.filter(Q(members=user) | Q(lead=user)).distinct()
     claimable = (Task.objects.filter(live, department__in=my_depts_qs,
                                      assignee__isnull=True)
                  .exclude(status=TaskStatus.DONE).count())
     data = {
-        "my_tasks": list(my_open.order_by("deadline")[:5]),
-        "task_counts": task_counts,
+        "my_tasks": my_open[:5],
+        "task_counts": work_counts(my_open),
         "my_departments": departments_with_stats(my_depts_qs),
         "claimable_count": claimable,
         "pending_payments": Ticket.objects.filter(
@@ -204,8 +196,8 @@ def org_space(user):
     if user.is_club_executive:
         active = list(Event.objects.filter(
             status__in=[EventStatus.DRAFT, EventStatus.OPEN, EventStatus.CLOSED],
-        ).prefetch_related("tasks", "ticket_types").order_by("starts_at")[:6])
-        data["active_events"] = active
+        ).prefetch_related("ticket_types").order_by("starts_at")[:6])
+        data["active_events"] = Event.load_progress(active)
         data["all_departments"] = departments_with_stats()
         data["assigned_open"] = (Task.objects.filter(live, created_by=user)
                                  .exclude(status=TaskStatus.DONE).count())

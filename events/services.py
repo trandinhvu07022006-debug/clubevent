@@ -333,23 +333,57 @@ def mask_mssv(mssv: str) -> str:
 # NGÂN SÁCH SỰ KIỆN
 # ---------------------------------------------------------------------------
 def budget_summary(event: Event) -> dict:
-    """Thu (vé đã xác nhận/check-in) - chi (các khoản chi) = lãi/lỗ."""
-    from organizing.models import ExpenseCategory
+    """
+    Thu chi của một sự kiện từ vé, khoản chi BTC và sổ quỹ, mỗi khoản tính đúng một lần.
 
-    income = event.tickets.filter(
-        status__in=[TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN],
-    ).aggregate(v=Sum("price"))["v"] or 0
-    pending_income = event.tickets.filter(
-        status=TicketStatus.PENDING).aggregate(v=Sum("price"))["v"] or 0
+    - Thu vé: vé đã thu tiền; vé đã huỷ chỉ còn tính khi yêu cầu hoàn bị từ chối.
+    - Sổ quỹ: chỉ phiếu đã duyệt. Bỏ phiếu kết chuyển doanh thu vé (đã tính ở vé) và phiếu
+      chi kết chuyển từ khoản chi BTC (đã tính ở khoản chi).
+    """
+    from finance.models import (AdjustmentDirection, FinancialTransaction,
+                                TransactionStatus, TransactionType)
+    from organizing.models import ExpenseCategory
+    from registrations.models import RefundStatus
+
+    tickets = event.tickets.aggregate(
+        paid=Sum("price", filter=Q(status__in=[TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN]),
+                 default=0),
+        kept=Sum("price", filter=Q(status=TicketStatus.CANCELLED,
+                                   refund__status=RefundStatus.REJECTED), default=0),
+        pending=Sum("price", filter=Q(status=TicketStatus.PENDING), default=0),
+    )
+    refund_pending = event.refunds.exclude(
+        status__in=[RefundStatus.DONE, RefundStatus.REJECTED]).aggregate(
+        v=Sum("amount", default=0))["v"]
+
+    ledger = FinancialTransaction.objects.filter(
+        club_event__event=event, status=TransactionStatus.CONFIRMED)
+    credit = Q(tx_type=TransactionType.INCOME) | Q(
+        tx_type=TransactionType.ADJUSTMENT, adjustment_direction=AdjustmentDirection.CREDIT)
+    skip = (Q(category__code="THU-VE-CLB") | Q(adjusted_from__category__code="THU-VE-CLB")
+            | Q(legacy_expense__isnull=False))
+    book = ledger.exclude(pk__in=ledger.filter(skip).values("pk")).aggregate(
+        income=Sum("amount", filter=credit, default=0),
+        spent=Sum("amount", filter=~credit, default=0))
+
     rows = (event.expenses.values("category")
             .annotate(total=Sum("amount"), count=Count("id")).order_by("-total"))
     labels = dict(ExpenseCategory.choices)
     by_category = [{"label": labels.get(r["category"], r["category"]),
                     "total": r["total"], "count": r["count"]} for r in rows]
+    if book["spent"]:
+        by_category.append({"label": "Phiếu chi sổ quỹ", "total": book["spent"],
+                            "count": ledger.exclude(pk__in=ledger.filter(skip | credit).values("pk")).count()})
+        by_category.sort(key=lambda r: -r["total"])
+    ticket_income = tickets["paid"] + tickets["kept"]
+    income = ticket_income + book["income"]
     spent = sum(r["total"] for r in by_category)
     return {
         "income": income,
-        "pending_income": pending_income,
+        "ticket_income": ticket_income,
+        "other_income": book["income"],
+        "pending_income": tickets["pending"],
+        "refund_pending": refund_pending,
         "spent": spent,
         "balance": income - spent,
         "balance_abs": abs(income - spent),

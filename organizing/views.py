@@ -27,10 +27,14 @@ from events.access import event_duty_required, require_duty
 from events.models import Event, EventDuty, EventStatus
 from events.services import budget_summary
 
+from operations.worklist import (as_items, event_progress, event_work, legacy_tasks,
+                                 my_work)
+
 from .models import (Department, EventPostMortem, Expense, Task, TaskPriority,
                      TaskStatus)
 from .services import (claim_task, delete_expense, departments_with_stats,
-                       department_people, save_expense, save_task)
+                       department_people, event_report_stats, save_expense,
+                       save_task)
 
 CTRL = {"class": "form-control"}
 
@@ -226,12 +230,14 @@ def task_board(request, event_id):
     """F3.5 - Bảng công việc của một sự kiện, kèm % tiến độ."""
     event = get_object_or_404(Event, pk=event_id)
     tasks = event.tasks.select_related("assignee", "department")
+    work = Event.load_progress([event])[0]._work
     return render(request, "organizing/board.html", {
         "event": event,
         "tasks": tasks,
-        "overdue_count": sum(1 for t in tasks if t.is_overdue),
-        "done_count": sum(1 for t in tasks if t.status == "DONE"),
-        "total_count": len(tasks),
+        "overdue_count": work["overdue"],
+        "done_count": work["done"],
+        "total_count": work["total"],
+        "club_items": [i for i in event_work(event) if i.is_club_task],
     })
 
 
@@ -326,7 +332,7 @@ _PRIORITY_RANK = Case(When(priority=TaskPriority.URGENT, then=Value(0)),
                       default=Value(3), output_field=IntegerField())
 
 
-@staff_required
+@member_required
 def my_tasks(request):
     """
     F3.3 - Việc của tôi, sắp theo deadline, quá hạn tô đỏ.
@@ -340,42 +346,35 @@ def my_tasks(request):
     if view != "assigned" or not can_assign:
         view = "mine"
 
-    live = Q(event__isnull=True) | ~Q(event__status=EventStatus.CANCELLED)
     if view == "assigned":
-        base = Task.objects.filter(created_by=request.user)
+        live = legacy_tasks().filter(created_by=request.user).select_related(
+            "event", "assignee", "created_by", "department")
+        items = as_items(live)
     else:
-        base = Task.objects.filter(assignee=request.user)
-    base = base.filter(live).select_related("event", "assignee", "created_by",
-                                            "department")
+        items = my_work(request.user, include_done=True)
 
     # Việc của các Ban mình thuộc về mà CHƯA AI NHẬN - hiện riêng để nhận nhanh
     claimable = []
     if view == "mine":
         my_depts = Department.objects.filter(
             Q(members=request.user) | Q(lead=request.user)).distinct()
-        claimable = list(Task.objects.filter(
-            live, department__in=my_depts, assignee__isnull=True)
+        claimable = [] if not request.user.is_staff_btc else list(
+            legacy_tasks().filter(department__in=my_depts, assignee__isnull=True)
             .exclude(status=TaskStatus.DONE)
             .select_related("event", "department", "created_by")
             .order_by(_PRIORITY_RANK, "deadline"))
 
-    counts = base.aggregate(
-        all=Count("id"),
-        todo=Count("id", filter=Q(status=TaskStatus.TODO)),
-        doing=Count("id", filter=Q(status=TaskStatus.DOING)),
-        done=Count("id", filter=Q(status=TaskStatus.DONE)),
-    )
-    tasks_query = base.order_by(_OPEN_FIRST, _PRIORITY_RANK,
-                                "deadline", "id")
+    counts = {"all": len(items), **{
+        s.lower(): sum(1 for i in items if i.state == s) for s in TaskStatus.values}}
     if status in TaskStatus.values:
-        tasks_query = tasks_query.filter(status=status)
+        items = [i for i in items if i.state == status]
     else:
         status = ""
-    tasks = list(tasks_query)
 
     return render(request, "organizing/my_tasks.html", {
-        "tasks": tasks,
-        "overdue_count": sum(1 for t in tasks if t.is_overdue),
+        "items": items,
+        "tasks": [i.obj for i in items],
+        "overdue_count": sum(1 for i in items if i.is_overdue),
         "current_status": status,
         "view": view,
         "counts": counts,
@@ -530,12 +529,8 @@ def task_set_status(request, pk):
         counts = None
         column_order = []
         if task.event_id:
-            counts = task.event.tasks.aggregate(
-                total=Count("pk"),
-                done=Count("pk", filter=Q(status=TaskStatus.DONE)),
-                overdue=Count("pk", filter=Q(deadline__lt=timezone.now()) & ~Q(status=TaskStatus.DONE)),
-            )
-            counts["percent"] = round(100 * counts["done"] / counts["total"]) if counts["total"] else 0
+            work = event_progress([task.event_id])[task.event_id]
+            counts = {k: work[k] for k in ("total", "done", "overdue", "percent")}
             column_order = list(task.event.tasks.filter(status=task.status).values_list("pk", flat=True))
         return JsonResponse({
             "status": task.status, "message": message, "counts": counts,
@@ -768,37 +763,7 @@ def event_report(request, event_id):
     if post_mortem:
         stats = post_mortem.stats_snapshot or {}
     else:
-        # Lấy số liệu nhanh để hiển thị các thẻ KPIs
-        from registrations.models import TicketStatus
-        reg_tickets = event.tickets.exclude(status=TicketStatus.CANCELLED)
-        total_registered = reg_tickets.count()
-        checked_in_count = event.tickets.filter(status=TicketStatus.CHECKED_IN).count()
-        attendance_rate = (checked_in_count * 100 // total_registered) if total_registered else 0
-        b_summary = budget_summary(event)
-        tasks = event.tasks.all()
-        total_tasks = tasks.count()
-        done_tasks = tasks.filter(status=TaskStatus.DONE).count()
-        task_rate = (done_tasks * 100 // total_tasks) if total_tasks else 0
-        feedbacks = event.feedbacks.all()
-        feedback_count = feedbacks.count()
-        from django.db.models import Avg
-        avg_rating_val = feedbacks.aggregate(avg=Avg("rating"))["avg"]
-        avg_rating = round(avg_rating_val, 1) if avg_rating_val is not None else 0.0
-
-        stats = {
-            "total_registered": total_registered,
-            "checked_in_count": checked_in_count,
-            "attendance_rate": attendance_rate,
-            "income": b_summary["income"],
-            "spent": b_summary["spent"],
-            "balance": b_summary["balance"],
-            "balance_status": "Thặng dư" if b_summary["balance"] > 0 else ("Hòa vốn" if b_summary["balance"] == 0 else "Thâm hụt"),
-            "total_tasks": total_tasks,
-            "done_tasks": done_tasks,
-            "task_rate": task_rate,
-            "feedback_count": feedback_count,
-            "avg_rating": avg_rating,
-        }
+        stats = event_report_stats(event)
 
     return render(request, "organizing/event_report.html", {
         "event": event,

@@ -237,12 +237,20 @@ class Event(models.Model):
 
     @property
     def task_progress(self):
-        """F3.5 - % công việc BTC đã xong, dùng cho thanh tiến độ."""
-        tasks = self.tasks.all()
-        if not tasks:
-            return 0
-        done = sum(1 for t in tasks if t.status == "DONE")
-        return round(done * 100 / len(tasks))
+        """F3.5 - % công việc đã xong ở cả hai nguồn. Trang danh sách nên gọi `load_progress` trước."""
+        from operations.worklist import event_progress
+
+        work = self.__dict__.get("_work") or event_progress([self.pk])[self.pk]
+        return work["percent"]
+
+    @staticmethod
+    def load_progress(events):
+        from operations.worklist import event_progress
+
+        rows = event_progress(e.pk for e in events)
+        for event in events:
+            event._work = rows[event.pk]
+        return events
 
 
 class TicketType(models.Model):

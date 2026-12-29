@@ -863,63 +863,21 @@ def generate_event_postmortem(event: Event) -> tuple[dict, dict, str, bool, str]
     Thu thập số liệu 4 nguồn và sinh Báo cáo Tổng kết Sự kiện bằng AI.
     Trả về (data_dict, stats_dict, markdown_str, đã_dùng_ai, thông_báo_lỗi).
     """
-    from django.db.models import Avg
     from django.utils import timezone
-    from events.services import budget_summary
-    from registrations.models import TicketStatus
-    from organizing.models import TaskStatus
+    from organizing.services import event_report_stats
 
-    # 1. Số liệu Vé & Tham dự
-    reg_tickets = event.tickets.exclude(status=TicketStatus.CANCELLED)
-    total_registered = reg_tickets.count()
-    checked_in_count = event.tickets.filter(status=TicketStatus.CHECKED_IN).count()
-    attendance_rate = (checked_in_count * 100 // total_registered) if total_registered else 0
-
-    # 2. Số liệu Tài chính
-    b_summary = budget_summary(event)
-    income = b_summary["income"]
-    spent = b_summary["spent"]
-    balance = b_summary["balance"]
-    balance_status = "Thặng dư" if balance > 0 else ("Hòa vốn" if balance == 0 else "Thâm hụt")
-    by_category = b_summary.get("by_category", [])
-    expense_breakdown = ", ".join(f"{c['label']}: {c['total']:,}đ".replace(",", ".") for c in by_category[:4]) or "Không có khoản chi"
-
-    # 3. Số liệu Công việc các Ban
-    tasks = event.tasks.all()
-    total_tasks = tasks.count()
-    done_tasks = tasks.filter(status=TaskStatus.DONE).count()
-    task_rate = (done_tasks * 100 // total_tasks) if total_tasks else 0
-
-    # 4. Số liệu Đánh giá phản hồi
+    stats = event_report_stats(event)
     feedbacks = event.feedbacks.all()
-    feedback_count = feedbacks.count()
-    avg_rating_val = feedbacks.aggregate(avg=Avg("rating"))["avg"]
-    avg_rating = round(avg_rating_val, 1) if avg_rating_val is not None else 0.0
+    feedback_count = stats["feedback_count"]
 
     ai_summary = getattr(event, "ai_summary", None)
     if ai_summary and (ai_summary.positive or ai_summary.negative):
         feedback_notes = f"Khen: {ai_summary.positive[:200]} | Góp ý: {ai_summary.negative[:200]}"
     elif feedback_count:
         sample_fb = [f.content[:100] for f in feedbacks.filter(content__gt="")[:3]]
-        feedback_notes = "; ".join(sample_fb) if sample_fb else "Khán giả đánh giá tốt, không để lại góp ý chi tiết"
+        feedback_notes = "; ".join(sample_fb) if sample_fb else "Chỉ có điểm sao, không có góp ý bằng chữ"
     else:
         feedback_notes = "Chưa có phản hồi từ người tham gia"
-
-    stats = {
-        "total_registered": total_registered,
-        "checked_in_count": checked_in_count,
-        "attendance_rate": attendance_rate,
-        "income": income,
-        "spent": spent,
-        "balance": balance,
-        "balance_status": balance_status,
-        "expense_breakdown": expense_breakdown,
-        "total_tasks": total_tasks,
-        "done_tasks": done_tasks,
-        "task_rate": task_rate,
-        "feedback_count": feedback_count,
-        "avg_rating": avg_rating,
-    }
 
     start = timezone.localtime(event.starts_at)
     cat = event.get_category_display() if hasattr(event, "get_category_display") else "CLB"
@@ -933,18 +891,18 @@ def generate_event_postmortem(event: Event) -> tuple[dict, dict, str, bool, str]
         start_time=start.strftime("%H:%M ngày %d/%m/%Y"),
         location=sanitize_untrusted_input(redact(event.location or "Hội trường CLB")),
         capacity=event.capacity or 100,
-        total_registered=total_registered,
-        checked_in_count=checked_in_count,
-        attendance_rate=attendance_rate,
-        income=f"{income:,}".replace(",", "."),
-        spent=f"{spent:,}".replace(",", "."),
-        balance=f"{balance:,}".replace(",", "."),
-        balance_status=balance_status,
-        expense_breakdown=expense_breakdown,
-        total_tasks=total_tasks,
-        done_tasks=done_tasks,
-        task_rate=task_rate,
-        avg_rating=avg_rating,
+        total_registered=stats["total_registered"],
+        checked_in_count=stats["checked_in_count"],
+        attendance_rate=stats["attendance_rate"],
+        income=f"{stats['income']:,}".replace(",", "."),
+        spent=f"{stats['spent']:,}".replace(",", "."),
+        balance=f"{stats['balance']:,}".replace(",", "."),
+        balance_status=stats["balance_status"],
+        expense_breakdown=stats["expense_breakdown"],
+        total_tasks=stats["total_tasks"],
+        done_tasks=stats["done_tasks"],
+        task_rate=stats["task_rate"],
+        avg_rating=stats["avg_rating"],
         feedback_count=feedback_count,
         feedback_notes=feedback_notes,
     ) + get_prompt_addendum("postmortem")
