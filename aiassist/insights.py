@@ -780,7 +780,7 @@ def guide_reply(name, user):
 
 
 GUIDE_PATTERNS = (
-    ("transfer", r"(?:doi|chuyen|roi)(?: sang| qua)? (?:sang )?(?:mot )?ban(?: khac| truyen thong| ky thuat| chuyen mon)?\b(?! be)|"
+    ("transfer", r"(?:doi|chuyen|(?<!vua )roi)(?: sang| qua)? (?:sang )?(?:mot )?ban(?: khac| truyen thong| ky thuat| chuyen mon)?\b(?! be)|"
                  r"chuyen ban|(?:them|hai|nhieu) (?:mot )?ban (?:nua|khac)|kiem nhiem"),
     ("extension", r"gia han|(?:lui|doi|keo dai|them) (?:han|deadline|thoi gian)|(?:lui|doi) .{0,12}(?:han|deadline)|"
                   r"them (?:\d+|mot|hai|ba) ngay .{0,20}(?:nop|bai|han)|khong kip (?:han|nop|deadline)"),
@@ -816,7 +816,7 @@ WAIT = r"(?:cho|chua|can)"
 TOPICS = (
     # Quản trị kỹ thuật
     ("club_analytics", "system", r"tai khoan .{0,20}bi khoa|(?:sao luu|backup) .{0,40}(?:gan nhat|khi nao|cuoi|thanh cong)|"
-     r"scheduler|(?:he thong|may chu|server) .{0,25}(?:on|binh thuong|hoat dong|chay|hien tai)|tinh trang may chu|"
+     r"scheduler|(?:he thong|may chu|server) .{0,25}(?:on|binh thuong|hoat dong|chay|hien tai|loi)|tinh trang may chu|"
      r"(?:nguoi dung|khach) .{0,12}khong nhan (?:duoc )?otp|(?:kmg ai|chatbot) .{0,30}(?:sai|kem)|"
      r"cau nao .{0,12}(?:kmg )?ai .{0,20}sai|quyen cua thanh vien .{0,15}(?:tu dau|o dau)", system_status),
     # Bản thân
@@ -845,11 +845,11 @@ TOPICS = (
     ("club_analytics", "recruitment", r"(?:bao nhieu|may|thong ke|ty le|danh sach) .{0,25}(?:ho so|ung vien|don ung tuyen|do)\b.{0,20}|"
      r"ban nao .{0,20}ung tuyen nhieu|ung vien .{0,15}cho", recruitment_report),
     # Tiền của sự kiện và quỹ
-    ("finance_summary", "event_result", rf"{EVENT} .{{0,30}}(?:lai|lo|loi nhuan|vuot ngan sach|ngan sach|kinh phi|thu ve|chi phi)\b|"
-     rf"(?:kinh phi|chi phi|ngan sach|loi nhuan) .{{0,15}}{EVENT}", event_result),
+    ("finance_summary", "event_result", rf"{EVENT} .{{0,30}}(?:lai|lo|loi nhuan|vuot ngan sach|ngan sach|kinh phi|thu ve|chi phi|chi het)\b|"
+     rf"(?:kinh phi|chi phi|ngan sach|loi nhuan) .{{0,15}}{EVENT}|\b(?:lai|loi) (?:hay |hoac )?lo\b", event_result),
     ("finance_summary", "approvals", r"(?:phieu|(?<!chuyen )khoan|giao dich|duyet chi|hoan tien) .{0,35}(?:cho|chua|can) .{0,15}(?:duyet|phe duyet|xu ly|xac nhan)|"
      r"(?:phieu|khoan) .{0,25}chua duyet|cho duyet chi", finance_approvals),
-    ("finance_summary", "fund", r"\bquy (?:clb|cau lac bo|con|hien tai|co)\b|so du quy|(?:clb|cau lac bo|thang nay|thang truoc|tuan nay) .{0,12}(?:thu chi|chi het)|"
+    ("finance_summary", "fund", r"\bquy (?:clb|cau lac bo|con|hien tai|co)\b|\bquy (?:da )?(?:thu|chi)\b|bao nhieu tien quy|tien quy (?:clb|con)|so du quy|(?:clb|cau lac bo|(?:thang|tuan|nam|hoc ky) (?:nay|truoc)) .{0,12}(?:thu chi|(?:thu|chi)(?: het)? bao nhieu)|"
      r"tong thu|tong chi|bao cao tai chinh|thu chi (?:thang|tuan|cua clb|hoc ky)", fund_summary),
     # Sự kiện phụ trách
     ("club_analytics", "compare_events", rf"{EVENT} nao .{{0,40}}(?:nhat|hieu qua)|so sanh .{{0,12}}{EVENT}", compare_events),
@@ -858,7 +858,7 @@ TOPICS = (
     ("club_analytics", "event_checkin", r"ty le check in|(?:bao nhieu|may|so) (?:nguoi|khach) .{0,25}(?:check in|vao cua|khong den)", event_checkin),
     ("club_analytics", "event_pending", r"(?:bao nhieu|may|ai|con ai|nhung ai) .{0,20}(?:chua (?:thanh toan|tra tien|dong tien)|cho (?:thanh toan|doi soat))|"
      r"don .{0,40}chua xac nhan", event_pending),
-    ("club_analytics", "event_sales", r"(?:ban|tieu thu) (?:duoc |het )?(?:bao nhieu|may) ve|(?:tinh hinh|tien do) ban ve|doanh thu ve|doanh thu .{0,15}"
+    ("club_analytics", "event_sales", r"(?:ban|tieu thu) (?:duoc |het )?(?:bao nhieu|may) ve|(?:tinh hinh|tien do) ban ve|doanh thu ve|thu (?:duoc|ve) .{0,12}tien ve|doanh thu .{0,15}"
      + EVENT, event_sales),
     ("department_ops", "attendance", rf"chuyen can .{{0,15}}(?:ban|clb|toan)|chuyen can ra sao|(?:ban|clb) .{{0,25}}(?:chuyen can|di du|hay vang)|"
      rf"ai hay vang|tinh hinh (?:chuyen can|tham gia)", department_attendance),

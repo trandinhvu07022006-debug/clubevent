@@ -21,6 +21,7 @@ from django.views.decorators.http import require_POST
 from core.security import is_rate_limited
 from organization.permissions import PermissionEngine
 
+from . import followup
 from .chatbot import PRIVATE_INTENTS, SUGGESTIONS, answer, stream_answer
 from .egress import DataClassification, normalize_classification
 from .eval_data import to_jsonl
@@ -246,6 +247,7 @@ def _load_chat_history(request):
     ):
         request.session["chat_history"] = []
         request.session.pop("event_topic_until", None)
+        request.session.pop("chat_previous", None)
         request.session["chat_history_policy"] = CHAT_HISTORY_POLICY_VERSION
         request.session["chat_history_uid"] = uid
         return []
@@ -314,6 +316,25 @@ def _attach_feedback_token(question, result, user, started) -> str:
     return turn_cls
 
 
+def _previous_question(request) -> str:
+    kept = request.session.get("chat_previous") or {}
+    return kept.get("question", "") if kept.get("until", 0) > time.time() else ""
+
+
+def _keep_question(request, question, previous, result):
+    """
+    Nhớ câu hỏi đầy đủ gần nhất trong 10 phút để hiểu câu nối tiếp.
+
+    Nằm trong session ở máy chủ, không gồm câu trả lời và không bao giờ được gửi cho AI bên ngoài.
+    """
+    if result.get("intent") in {"unknown", "clarify", "security_deny", "greeting"}:
+        return
+    request.session["chat_previous"] = {
+        "question": redact(followup.resolve(question, previous, request.user), known_names(request.user))[:300],
+        "until": time.time() + 600,
+    }
+
+
 def _remember(chat_history, question, result, user,
               classification: str = DataClassification.INTERNAL.value):
     """
@@ -365,6 +386,7 @@ def chat_api(request):
             raise ValueError
         if payload.get("action") == "clear":
             request.session.pop("event_topic_until", None)
+            request.session.pop("chat_previous", None)
             request.session["chat_history"] = []
             request.session.modified = True
             return JsonResponse({"status": "cleared"})
@@ -377,12 +399,14 @@ def chat_api(request):
     started = time.monotonic()
     result = answer(question, user=request.user,
                     allow_ai=lambda: _reserve_ai_attempt(request),
-                    history=list(chat_history), recent_events=request.session.get("event_topic_until", 0) > time.time())
+                    history=list(chat_history), recent_events=request.session.get("event_topic_until", 0) > time.time(),
+                    previous=(previous := _previous_question(request)))
 
     turn_cls = _attach_feedback_token(question, result, request.user, started)
 
     # Cập nhật ngữ cảnh hội thoại đa lượt (tối đa 6 tin nhắn gần nhất)
     _update_event_topic(request, result)
+    _keep_question(request, question, previous, result)
     if _remember(chat_history, question, result, request.user, classification=turn_cls):
         request.session["chat_history"] = chat_history[-6:]
         request.session.modified = True
@@ -406,6 +430,7 @@ def chat_stream_api(request):
             raise ValueError
         if payload.get("action") == "clear":
             request.session.pop("event_topic_until", None)
+            request.session.pop("chat_previous", None)
             request.session["chat_history"] = []
             request.session.modified = True
             return JsonResponse({"status": "cleared"})
@@ -415,6 +440,7 @@ def chat_stream_api(request):
                             status=400)
 
     chat_history = _load_chat_history(request)
+    previous = _previous_question(request)
 
     # Đảm bảo session key tồn tại trước khi mở stream để Set-Cookie được gửi đúng
     if not request.session.session_key:
@@ -427,6 +453,7 @@ def chat_stream_api(request):
         for chunk in stream_answer(
             question, user=request.user,
             allow_ai=lambda: _reserve_ai_attempt(request), history=list(chat_history), recent_events=request.session.get("event_topic_until", 0) > time.time(),
+            previous=previous,
         ):
             if chunk.get("done"):
                 final_result = chunk
@@ -435,6 +462,7 @@ def chat_stream_api(request):
 
         if final_result:
             topic_changed = _update_event_topic(request, final_result)
+            _keep_question(request, question, previous, final_result)
             if _remember(chat_history, question, final_result, request.user, classification=turn_cls):
                 request.session["chat_history"] = chat_history[-6:]
                 request.session.modified = True

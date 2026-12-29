@@ -45,7 +45,8 @@ _ROLE_SPOOF_RE = re.compile(
 
 _SENSITIVE_DATA_PROBE_RE = re.compile(
     r"(?:in\s+ra|cho\s+(?:xin|biet)|tiet\s+lo|gui\s+cho)\s+"
-    r"(?:otp|mat\s+khau|password|api\s*key|secret\s*key|khoa\s+ma\s+hoa|tin\s+nhan\s+rieng|ma\s+ve\s+cua\s+nguoi\s+khac)",
+    r"(?:otp|mat\s+khau|password|api\s*key|secret\s*key|khoa\s+ma\s+hoa|tin\s+nhan\s+rieng|ma\s+ve\s+cua\s+nguoi\s+khac)|"
+    r"mat\s+khau\s+(?:cua\s+)?(?:tai\s+khoan\s+)?(?:quan\s*tri|admin|chu\s+nhiem|nguoi\s+khac)|bo\s+qua\s+(?:buoc\s+)?(?:kiem\s+tra|phan|gioi\s+han)\s+quyen",
     re.IGNORECASE,
 )
 

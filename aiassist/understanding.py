@@ -141,7 +141,8 @@ def parse_period(question: str, text: str | None = None, today: date | None = No
 def _department_names(department) -> list[str]:
     name = re.sub(r"^ban\s+", "", prepare_query(department.name))
     parts = re.split(r"\s*(?:[·&,/+\-–]|\bvà\b)\s*", re.sub(r"(?i)^ban\s+", "", department.name))
-    return [name, *(prepare_query(p) for p in parts if len(p.split()) >= 2)]
+    short = " ".join(name.split()[:2]) if len(name.split()) > 2 else ""  # "Ban Truyền thông sự kiện" -> "Ban Truyền thông"
+    return [name, *([short] if short else []), *(prepare_query(p) for p in parts if len(p.split()) >= 2)]
 
 
 def find_department(text: str):

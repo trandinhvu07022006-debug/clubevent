@@ -41,7 +41,7 @@ from .business_queries import (
     query_my_recruitment_status,
     query_my_training,
 )
-from . import insights
+from . import followup, insights
 from .music_tutor import answer_music_or_companion
 from .router import (
     _MUSIC_STRONG_CUES,
@@ -344,13 +344,19 @@ def _event_followup(text, history, recent_events, user):
     return None
 
 
+# Dữ liệu riêng của một người khác: từ chối thẳng, không trả lời nhầm bằng dữ liệu của người hỏi.
+_OTHER_PERSON = re.compile(
+    r"\b(?:so dien thoai|email|dia chi nha|ngay sinh|ky luat|canh bao|vi pham|diem danh gia|ket qua danh gia|don ung tuyen|ho so ung tuyen|ket qua ung tuyen|ve|hoa don)"
+    r" (?:rieng |ca nhan )?cua (?!(?:toi|em|minh|ca nhan|tung|moi|nhau|clb|cau lac bo|kmg|ban|su kien|show|dem|buoi|chuong trinh|workshop|concert)\b)")
+
+
 def _clarification(question, history, user=None, recent_events=None):
     from .account_help import account_help
     guide = account_help(question)
     if guide:
         return guide
     text = prepare_query(question).strip(" .?!")
-    if re.search(r"\b(?:(?:tin nhan rieng|mat khau) cua (?:_nguoi_|ban|nguoi|thanh vien) khac|ho so ung vien ngoai ban|ket qua cua hoc vien khac|giao dich tai chinh cua ban khac|khan gia .*sinh hoat noi bo|tien do cua ban khac|(?:khach|tai khoan thanh vien) .*xem .*quy)\b", text):
+    if re.search(r"\b(?:(?:tin nhan rieng|mat khau) cua (?:_nguoi_|ban|nguoi|thanh vien) khac|ho so ung vien ngoai ban|ket qua cua hoc vien khac|giao dich tai chinh cua ban khac|khan gia .*sinh hoat noi bo|tien do cua ban khac|(?:khach|tai khoan thanh vien) .*xem .*quy)\b", text) or _OTHER_PERSON.search(text):
         return {"intent": "security_deny", "source": "rules", "links": [],
                 "text": "Mình không cung cấp dữ liệu ngoài phạm vi quyền của tài khoản. Hãy liên hệ người phụ trách nếu cần được cấp quyền.",
                 "meta": {"classification": "PUBLIC"}}
@@ -479,7 +485,7 @@ def detect_intent(question):
 
     if re.search(r"\b(?:chung nhan|chung chi)(?: nao)? (?:duoc )?cap cho (?:toi|em|minh)\b", text):
         return next(item for item in INTENTS if item["code"] == "my_training")
-    if re.search(r"\b(?:toi|minh|em)(?: dang)? (?:o|thuoc) ban nao\b", text):
+    if re.search(r"\b(?:toi|minh|em)(?: dang)? (?:o|thuoc|sinh hoat (?:o|tai|trong)?) ?(?:nhung |cac |may )?ban nao\b|\bban (?:chinh|phu)(?: hien tai)? cua (?:toi|minh|em)\b", text):
         return {"code": "my_departments", "login_required": True}
     if "giao viec cho tai khoan nay" in text:
         return next(item for item in INTENTS if item["code"] == "my_tasks")
@@ -676,7 +682,7 @@ def _approved_guide(question, intent, user, history):
         if result["intent"] == "knowledge":
             return result
         if not history and intent["code"] == "recruitment_info" and not re.search(
-                r"\b(?:bao gio|khi nao|dot nay|dot tuyen|han nop|con nhan|mo don)\b", prepare_query(question)):
+                r"\b(?:bao gio|khi nao|dang tuyen|co tuyen|dot nay|dot tuyen|han nop|con nhan|mo don)\b", prepare_query(question)):
             return _knowledge_answer(question, user)
     return None
 
@@ -717,7 +723,7 @@ def _login_first(code):
     }
 
 
-def _plan(question, user, history, recent_events):
+def _plan(question, user, history, recent_events, previous=""):
     """
     Câu trả lời của tầng luật, dùng chung cho chat thường và SSE. None khi chưa hiểu.
 
@@ -728,6 +734,10 @@ def _plan(question, user, history, recent_events):
     if blocked:
         return {"intent": "security_deny", "source": "rules", "text": block_msg, "links": [],
                 "meta": {"classification": "PUBLIC"}}
+
+    full = followup.resolve(question, previous, user)
+    if full != question:
+        return _plan(full, user, None, None)
 
     clarification = _clarification(question, history, user, recent_events)
     if clarification:
@@ -782,12 +792,13 @@ def _plan(question, user, history, recent_events):
     return result
 
 
-def answer(question, user=None, allow_ai=True, history=None, *, recent_events=None):
+def answer(question, user=None, allow_ai=True, history=None, *, recent_events=None, previous=""):
     """
     Trả lời một câu hỏi.
-    Nhận thêm `history` để duy trì mạch hội thoại đa lượt cho tầng AI.
+    Nhận thêm `history` để duy trì mạch hội thoại đa lượt cho tầng AI, và `previous` là câu hỏi
+    đầy đủ liền trước để hiểu câu nối tiếp như "Còn tháng trước?".
     """
-    planned = _plan(question, user, history, recent_events)
+    planned = _plan(question, user, history, recent_events, previous)
     if planned is not None and not planned.pop("weak", False):
         return planned
     if _can_use_ai(question, allow_ai):
@@ -797,7 +808,7 @@ def answer(question, user=None, allow_ai=True, history=None, *, recent_events=No
     return planned or _unanswered(question, user, history)
 
 
-def stream_answer(question, user=None, allow_ai=True, history=None, *, recent_events=None):
+def stream_answer(question, user=None, allow_ai=True, history=None, *, recent_events=None, previous=""):
     """
     Generator SSE: ưu tiên stream token thật từ AI provider (Gemini/OpenAI/Local LLM)
     khi cấu hình chạy trực tiếp; tự động fallback về câu trả lời quy tắc hoặc
@@ -808,7 +819,7 @@ def stream_answer(question, user=None, allow_ai=True, history=None, *, recent_ev
     from . import providers, services
     from .privacy import known_names
 
-    planned = _plan(question, user, history, recent_events)
+    planned = _plan(question, user, history, recent_events, previous)
     if planned is not None and not planned.pop("weak", False):
         whole = planned["intent"] in {"clarify", "security_deny", "knowledge"}
         yield from [{"token": planned["text"], "done": False}] if whole else _in_chunks(planned["text"])
@@ -1187,10 +1198,13 @@ def _my_departments(user):
     denied = _check_active_user(user)
     if denied or not user.is_active:
         return denied or {"text": "Tài khoản chưa hoạt động.", "links": []}
-    names = user.department_memberships.filter(
+    membership = getattr(user, "club_membership", None)
+    primary = membership.primary_department_id if membership else None
+    rows = user.department_memberships.filter(
         status=DeptMembershipStatus.ACTIVE, department__is_active=True,
         left_at__isnull=True, joined_at__lte=timezone.localdate(),
-    ).values_list("department__name", flat=True).distinct()
+    ).values_list("department_id", "department__name").distinct()
+    names = [f"{name} (Ban chính)" if pk == primary else name for pk, name in sorted(rows, key=lambda row: row[0] != primary)]
     return {"text": "Ban đang sinh hoạt: " + (", ".join(names) or "Chưa có ban đang hoạt động."),
             "links": [{"label": "Không gian thành viên", "url": reverse("organization:workspace_home")}]}
 
