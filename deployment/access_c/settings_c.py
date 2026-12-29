@@ -40,9 +40,8 @@ if os.environ.get("KMG_GMAIL_ACCEPTANCE") == "1":
         raise RuntimeError("Missing approved recipients")
     for addr in KMG_APPROVED_RECIPIENTS:
         validate_email(addr)
-    EMAIL_HOST_PASSWORD = os.environ.pop("KMG_GMAIL_APP_PASSWORD").replace(" ", "")
-    if len(EMAIL_HOST_PASSWORD) != 16:
-        raise RuntimeError("Invalid Gmail App Password length")
+    from deployment.access_c.local_mail import app_password
+    EMAIL_HOST_PASSWORD = app_password(os.environ)
     EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS, EMAIL_USE_SSL = "smtp.gmail.com", 587, True, False
     EMAIL_TIMEOUT = 8
     EMAIL_BACKEND = "deployment.access_c.gmail.GmailAcceptanceBackend"

@@ -228,6 +228,13 @@ def _reserve_ai_attempt(request):
     )
 
 
+def _update_event_topic(request, result):
+    if result.get("intent") in {"upcoming_events", "seats_left"}:
+        request.session["event_topic_until"] = time.time() + 300
+        return True
+    return request.session.pop("event_topic_until", None) is not None
+
+
 def _load_chat_history(request):
     """
     Nạp và re-check quyền cho session chat_history qua mỗi lượt (AUD-006):
@@ -241,6 +248,7 @@ def _load_chat_history(request):
         or request.session.get("chat_history_uid") != uid
     ):
         request.session["chat_history"] = []
+        request.session.pop("event_topic_until", None)
         request.session["chat_history_policy"] = CHAT_HISTORY_POLICY_VERSION
         request.session["chat_history_uid"] = uid
         return []
@@ -359,6 +367,7 @@ def chat_api(request):
         if not isinstance(payload, dict):
             raise ValueError
         if payload.get("action") == "clear":
+            request.session.pop("event_topic_until", None)
             request.session["chat_history"] = []
             request.session.modified = True
             return JsonResponse({"status": "cleared"})
@@ -371,11 +380,12 @@ def chat_api(request):
     started = time.monotonic()
     result = answer(question, user=request.user,
                     allow_ai=lambda: _reserve_ai_attempt(request),
-                    history=list(chat_history))
+                    history=list(chat_history), recent_events=request.session.get("event_topic_until", 0) > time.time())
 
     turn_cls = _attach_feedback_token(question, result, request.user, started)
 
     # Cập nhật ngữ cảnh hội thoại đa lượt (tối đa 6 tin nhắn gần nhất)
+    _update_event_topic(request, result)
     if _remember(chat_history, question, result, request.user, classification=turn_cls):
         request.session["chat_history"] = chat_history[-6:]
         request.session.modified = True
@@ -398,6 +408,7 @@ def chat_stream_api(request):
         if not isinstance(payload, dict):
             raise ValueError
         if payload.get("action") == "clear":
+            request.session.pop("event_topic_until", None)
             request.session["chat_history"] = []
             request.session.modified = True
             return JsonResponse({"status": "cleared"})
@@ -418,7 +429,7 @@ def chat_stream_api(request):
         started = time.monotonic()
         for chunk in stream_answer(
             question, user=request.user,
-            allow_ai=lambda: _reserve_ai_attempt(request), history=list(chat_history),
+            allow_ai=lambda: _reserve_ai_attempt(request), history=list(chat_history), recent_events=request.session.get("event_topic_until", 0) > time.time(),
         ):
             if chunk.get("done"):
                 final_result = chunk
@@ -426,9 +437,11 @@ def chat_stream_api(request):
             yield f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"
 
         if final_result:
+            topic_changed = _update_event_topic(request, final_result)
             if _remember(chat_history, question, final_result, request.user, classification=turn_cls):
                 request.session["chat_history"] = chat_history[-6:]
                 request.session.modified = True
+            if topic_changed or request.session.modified:
                 request.session.save()
 
     response = StreamingHttpResponse(sse_event_stream(), content_type="text/event-stream; charset=utf-8")

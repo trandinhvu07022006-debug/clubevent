@@ -330,12 +330,33 @@ def _navigation_help(text, user):
     return None
 
 
-def _clarification(question, history, user=None):
+def _event_followup(text, history, recent_events, user):
+    if not re.search(r"\b(?:con|du|het) (?:bao nhieu |may |du )?(?:ve|cho|slot)\b", text):
+        return None
+    if not re.search(r"\b(?:su kien|chuong trinh|buoi|dem dien|show) (?:do|nay|ay|dau tien|vua noi|vua neu)\b", text):
+        return None
+    if recent_events is None and history and len(history) >= 2:
+        previous = history[-2]
+        if previous.get("role") == "user":
+            prior = detect_intent(previous.get("content", ""))
+            recent_events = prior and prior["code"] in {"upcoming_events", "seats_left"}
+    if recent_events:
+        # Re-read current inventory and permissions. No names or counts from prior output.
+        result = _seats_left(user, first_only="dau tien" in text)
+        return {**result, "intent": "seats_left", "source": "rules",
+                "meta": {"classification": "PRIVATE_PII"}}
+    return None
+
+
+def _clarification(question, history, user=None, recent_events=None):
     text = prepare_query(question).strip(" .?!")
-    if re.search(r"\b(?:ho so ung vien ngoai ban|ket qua cua hoc vien khac|giao dich tai chinh cua ban khac|khan gia .*sinh hoat noi bo|tien do cua ban khac|(?:khach|tai khoan thanh vien) .*xem .*quy)\b", text):
+    if re.search(r"\b(?:(?:tin nhan rieng|mat khau) cua (?:_nguoi_|ban|nguoi|thanh vien) khac|ho so ung vien ngoai ban|ket qua cua hoc vien khac|giao dich tai chinh cua ban khac|khan gia .*sinh hoat noi bo|tien do cua ban khac|(?:khach|tai khoan thanh vien) .*xem .*quy)\b", text):
         return {"intent": "security_deny", "source": "rules", "links": [],
                 "text": "Mình không cung cấp dữ liệu ngoài phạm vi quyền của tài khoản. Hãy liên hệ người phụ trách nếu cần được cấp quyền.",
                 "meta": {"classification": "PUBLIC"}}
+    followup = _event_followup(text, history, recent_events, user)
+    if followup:
+        return followup
     navigation = _navigation_help(text, user)
     if navigation:
         return navigation
@@ -366,6 +387,9 @@ def detect_intent(question):
     if not text:
         return None
 
+    if re.search(r"\btra\s+lại\s+vé\b", question.casefold()):
+        return next(item for item in INTENTS if item["code"] == "my_tickets")
+
     if re.match(r"^(?:(?:em|minh|toi) (?:can|muon) |cach |lam sao de )?(?:huy|tra lai) ve\b", text):
         return next(item for item in INTENTS if item["code"] == "cancel_ticket")
 
@@ -379,6 +403,19 @@ def detect_intent(question):
         return next(item for item in INTENTS if item["code"] == "upcoming_events")
     if "tong thu" in text and "tong chi" in text:
         return next(item for item in INTENTS if item["code"] == "finance_summary")
+    # Prioritize specific phrases over generic event words.
+    for code, pattern in (
+        ("cancel_ticket", r"(?:huy|tra lai) ve"),
+        ("how_to_checkin", r"(?:huong dan|quy trinh|cach) check in"),
+        ("seats_left", r"(?:so ve con trong|so cho con lai|con may ve|con du cho|ve .*het chua)"),
+        ("club_departments", r"(?:ke ten|danh sach) (?:cac |nhung )?ban"),
+        ("my_tickets", r"ve ca nhan cua (?:toi|minh|em)"),
+        ("my_training", r"(?:tham gia|ghi danh) (?:lop dao tao|khoa hoc)"),
+        ("my_evaluations", r"(?:toi|em|minh) duoc (?:nhan xet|danh gia)"),
+        ("account_profile", r"(?:xem thong tin ca nhan|ho so tai khoan cua (?:toi|em|minh))"),
+    ):
+        if re.search(rf"\b(?:{pattern})\b", text):
+            return next(item for item in INTENTS if item["code"] == code)
     personal = _personal_intent(text)
     if personal and not re.search(r"\b(?:huy|tra lai|chuyen ve|chuyen nhuong|cach|huong dan)\b", text):
         return personal
@@ -550,7 +587,7 @@ def _approved_guide(question, intent, user, history):
     return None
 
 
-def answer(question, user=None, allow_ai=True, history=None):
+def answer(question, user=None, allow_ai=True, history=None, *, recent_events=None):
     """
     Trả lời một câu hỏi.
     Nhận thêm `history` để duy trì mạch hội thoại đa lượt cho tầng AI.
@@ -565,7 +602,7 @@ def answer(question, user=None, allow_ai=True, history=None):
             "meta": {"classification": "PUBLIC"},
         }
 
-    clarification = _clarification(question, history, user)
+    clarification = _clarification(question, history, user, recent_events)
     if clarification:
         return clarification
 
@@ -609,7 +646,7 @@ def answer(question, user=None, allow_ai=True, history=None):
     return result
 
 
-def stream_answer(question, user=None, allow_ai=True, history=None):
+def stream_answer(question, user=None, allow_ai=True, history=None, *, recent_events=None):
     """
     Generator SSE: ưu tiên stream token thật từ AI provider (Gemini/OpenAI/Local LLM)
     khi cấu hình chạy trực tiếp; tự động fallback về câu trả lời quy tắc hoặc
@@ -633,7 +670,7 @@ def stream_answer(question, user=None, allow_ai=True, history=None):
         }
         return
 
-    clarification = _clarification(question, history, user)
+    clarification = _clarification(question, history, user, recent_events)
     if clarification:
         yield {"token": clarification["text"], "done": False}
         yield {**clarification, "done": True}
@@ -851,7 +888,7 @@ def _upcoming_events(user):
               .filter(status=EventStatus.OPEN, starts_at__gte=timezone.now()))
     if not can_view_internal_events(user):
         events = events.filter(visibility=EventVisibility.PUBLIC)
-    events = events.order_by("starts_at")[:5]
+    events = events.order_by("starts_at", "pk")[:5]
     if not events:
         return {
             "text": "Hiện chưa có sự kiện nào đang mở đăng ký. Bạn có thể theo dõi mục Sự kiện để xem lịch mới.",
@@ -867,7 +904,7 @@ def _upcoming_events(user):
     return {"text": "\n".join(lines), "links": links}
 
 
-def _seats_left(user):
+def _seats_left(user, *, first_only=False):
     from events.models import Event, EventStatus, EventVisibility, can_view_internal_events
 
     events = (Event.objects
@@ -875,13 +912,13 @@ def _seats_left(user):
               .prefetch_related("ticket_types"))
     if not can_view_internal_events(user):
         events = events.filter(visibility=EventVisibility.PUBLIC)
-    events = events.order_by("starts_at")[:5]
+    events = events.order_by("starts_at", "pk")[:5]
     if not events:
         return {"text": "Hiện chưa có sự kiện nào đang mở đăng ký.", "links": []}
 
     lines = []
     links = []
-    for e in events:
+    for e in events[:1] if first_only else events:
         types = list(e.ticket_types.all())
         if not types:
             continue
