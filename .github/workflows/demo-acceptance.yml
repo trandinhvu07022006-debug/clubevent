@@ -22,6 +22,6 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -r requirements.txt
       - run: python manage.py check
-      - run: python manage.py test accounts.test_otp_release deployment.access_c.test_gmail aiassist.test_foundation_integration deployment.access_c.test_forms deployment.access_c.test_demo_flow aiassist.test_chat_boundaries aiassist.test_v7367 deployment.access_c.test_local_mail deployment.access_c.test_public_mail --noinput
+      - run: python manage.py test accounts.test_otp_release deployment.access_c.test_gmail aiassist.test_foundation_integration deployment.access_c.test_forms deployment.access_c.test_demo_flow aiassist.test_chat_boundaries aiassist.test_v7367 aiassist.test_v7368 deployment.access_c.test_local_mail deployment.access_c.test_public_mail --noinput
       - run: node --test deployment/access_c/test_worker.mjs
 

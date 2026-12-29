@@ -349,6 +349,10 @@ def _event_followup(text, history, recent_events, user):
 
 
 def _clarification(question, history, user=None, recent_events=None):
+    from .account_help import account_help
+    guide = account_help(question)
+    if guide:
+        return guide
     text = prepare_query(question).strip(" .?!")
     if re.search(r"\b(?:(?:tin nhan rieng|mat khau) cua (?:_nguoi_|ban|nguoi|thanh vien) khac|ho so ung vien ngoai ban|ket qua cua hoc vien khac|giao dich tai chinh cua ban khac|khan gia .*sinh hoat noi bo|tien do cua ban khac|(?:khach|tai khoan thanh vien) .*xem .*quy)\b", text):
         return {"intent": "security_deny", "source": "rules", "links": [],
