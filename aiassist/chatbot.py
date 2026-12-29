@@ -67,7 +67,7 @@ INTENTS = [
         "keywords": [
             "su kien", "sap toi", "sap dien ra", "co gi", "lich",
             "chuong trinh", "hoat dong", "sap co", "event", "to chuc event",
-            "lich bieu dien", "dem dien", "show sap toi", "co show", "show nao", "concert", "gig sap toi", "dem nhac tiep theo", "bao gio co dem nhac",
+            "lich bieu dien", "dem dien", "show sap toi", "concert", "gig sap toi", "dem nhac tiep theo", "bao gio co dem nhac",
         ],
         "login_required": False,
     },
