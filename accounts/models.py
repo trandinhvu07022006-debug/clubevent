@@ -339,6 +339,7 @@ class User(AbstractUser):
         if hasattr(self, "appointments"):
             now = timezone.now()
             return self.appointments.filter(
+                started_at__lte=now,
                 is_active=True,
                 ended_at__isnull=True,
             ).filter(

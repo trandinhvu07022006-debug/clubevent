@@ -358,7 +358,7 @@ class Appointment(models.Model):
     @property
     def is_currently_effective(self) -> bool:
         now = timezone.now()
-        if not self.is_active or self.ended_at is not None:
+        if not self.is_active or self.ended_at is not None or self.started_at > now:
             return False
         if self.ends_at is not None and self.ends_at <= now:
             return False

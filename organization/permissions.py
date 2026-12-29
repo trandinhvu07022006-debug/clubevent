@@ -294,7 +294,7 @@ class PermissionEngine:
         now = timezone.now()
         return list(
             Appointment.objects.select_related("position", "department")
-            .filter(user=user, is_active=True, ended_at__isnull=True)
+            .filter(user=user, is_active=True, ended_at__isnull=True, started_at__lte=now)
             .filter(Q(ends_at__isnull=True) | Q(ends_at__gt=now))
         )
 
@@ -314,6 +314,7 @@ class PermissionEngine:
                 revoked_at__isnull=True,
                 starts_at__lte=now,
                 bound_appointment__is_active=True,
+                bound_appointment__started_at__lte=now,
                 bound_appointment__ended_at__isnull=True,
             )
             .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
