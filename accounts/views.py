@@ -58,6 +58,7 @@ from .services import (
     set_account_lock_state,
     verify_otp_challenge,
 )
+from .sms import sms_available
 from .throttle import blocked_response, login_blocked
 
 
@@ -273,7 +274,7 @@ def verify_otp_view(request):
             "masked_destination": mask_destination(effective_channel, destination or ""),
             "active_challenge": active_challenge,
             "can_use_email": bool(user.normalized_email),
-            "can_use_sms": bool(user.normalized_phone),
+            "can_use_sms": bool(user.normalized_phone) and sms_available(),
             "otp_ttl_seconds": settings.OTP_TTL_SECONDS,
             "remaining": max(0, math.ceil((min(active_challenge.expires_at, active_challenge.created_at + timezone.timedelta(seconds=settings.OTP_TTL_SECONDS)) - timezone.now()).total_seconds())) if active_challenge else 0,
             "wait": resend_wait_seconds(user),

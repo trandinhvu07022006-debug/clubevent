@@ -36,7 +36,7 @@ from .models import (
     is_valid_phone_number,
     normalize_phone_number,
 )
-from .sms import send_sms_otp
+from .sms import send_sms_otp, sms_available
 
 EMAIL_VERIFY_TTL_HOURS = 24
 logger = logging.getLogger(__name__)
@@ -118,14 +118,14 @@ def select_default_otp_channel(
 ) -> str:
     """Chọn kênh gửi OTP phù hợp với thông tin liên hệ của tài khoản."""
     pref = (preferred_channel or "").strip().upper()
-    if pref == OtpChannel.SMS and user.normalized_phone:
+    if pref == OtpChannel.SMS and user.normalized_phone and sms_available():
         return OtpChannel.SMS
     if pref == OtpChannel.EMAIL and user.normalized_email:
         return OtpChannel.EMAIL
 
     if user.normalized_email and not user.is_email_verified:
         return OtpChannel.EMAIL
-    if user.normalized_phone and not user.is_phone_verified:
+    if user.normalized_phone and not user.is_phone_verified and sms_available():
         return OtpChannel.SMS
     if user.normalized_email:
         return OtpChannel.EMAIL

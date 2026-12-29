@@ -132,3 +132,24 @@ class RecruitmentForOutsidersTests(TestCase):
         self.client.force_login(outsider)
         r = self.client.get(reverse("pages:dashboard"))
         self.assertContains(r, "dành cho sinh viên Học viện")
+
+
+class MinimalSignupTests(TestCase):
+    """Đăng ký chỉ cần họ tên, email, mật khẩu; không mời nhận mã qua SMS khi chưa có dịch vụ gửi tin."""
+
+    data = {"full_name": "Khách Mới", "email": "khachmoi@x.vn", "password1": "Nhac-Cu-2468", "password2": "Nhac-Cu-2468"}
+
+    def test_name_email_password_are_enough(self):
+        self.client.post(reverse("accounts:register"), self.data)
+        user = User.objects.get(email="khachmoi@x.vn")
+        self.assertEqual((user.affiliation, user.mssv, user.role), ("PUBLIC", None, Role.GUEST))
+
+    @override_settings(SMS_ALLOW_CONSOLE=False)
+    def test_sms_is_not_offered_without_a_provider(self):
+        page = self.client.get(reverse("accounts:register"))
+        self.assertNotContains(page, "SMS")
+        self.assertEqual([f.name for f in page.context["form"].main_fields],
+                         ["full_name", "email", "password1", "password2"])
+        response = self.client.post(reverse("accounts:register"), {**self.data, "email": "", "phone": "0901234567"})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(full_name="Khách Mới").exists())

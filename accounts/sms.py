@@ -26,6 +26,18 @@ logger = logging.getLogger(__name__)
 SMS_OUTBOX: list[dict] = []
 
 
+def sms_available() -> bool:
+    """
+    Có dịch vụ thật để gửi tin nhắn hay không.
+
+    Chế độ console chỉ ghi vào bộ nhớ nên người dùng không bao giờ nhận được mã; không mời họ chọn kênh này.
+    """
+    if getattr(settings, "SMS_ALLOW_CONSOLE", False):
+        return True
+    return (getattr(settings, "SMS_PROVIDER", "console").lower() == "webhook"
+            and bool(getattr(settings, "SMS_WEBHOOK_URL", "").strip()))
+
+
 def clear_sms_outbox() -> None:
     """Làm sạch bộ nhớ SMS Outbox trước mỗi ca kiểm thử độc lập."""
     SMS_OUTBOX.clear()

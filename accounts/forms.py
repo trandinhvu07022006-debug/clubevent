@@ -27,6 +27,7 @@ from .models import (
     normalize_phone_number,
 )
 from .services import find_user_by_login_identifier
+from .sms import sms_available
 
 CTRL = {"class": "form-control"}
 SEL = {"class": "form-select"}
@@ -120,27 +121,27 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
     affiliation = forms.ChoiceField(
         label="Bạn là",
         choices=Affiliation.choices,
-        initial=Affiliation.KMA,
+        required=False,
         widget=forms.RadioSelect,
     )
     full_name = forms.CharField(
         label="Họ và tên",
         max_length=120,
-        widget=forms.TextInput(attrs={**CTRL, "placeholder": "Ví dụ: Nguyễn Minh Khôi"}),
+        widget=forms.TextInput(attrs={**CTRL, "placeholder": "Ví dụ: Nguyễn Minh Khôi", "autocomplete": "name"}),
     )
     email = forms.EmailField(
         label="Email",
         required=False,
         widget=forms.EmailInput(
-            attrs={**CTRL, "placeholder": "tenban@example.com (hoặc dùng SĐT bên dưới)"}
+            attrs={**CTRL, "placeholder": "tenban@example.com", "autocomplete": "email"}
         ),
     )
     phone = forms.CharField(
-        label="Số điện thoại (SĐT)",
+        label="Số điện thoại",
         max_length=20,
         required=False,
         widget=forms.TextInput(
-            attrs={**CTRL, "placeholder": "0901234567 hoặc +84901234567 (hoặc dùng Email)"}
+            attrs={**CTRL, "placeholder": "0901234567", "autocomplete": "tel"}
         ),
     )
     otp_channel = forms.ChoiceField(
@@ -151,20 +152,20 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
         widget=forms.Select(attrs=SEL),
     )
     username = forms.CharField(
-        label="Tên đăng nhập (tuỳ chọn)",
+        label="Tên đăng nhập",
         max_length=150,
         required=False,
         validators=[_USERNAME_VALIDATOR],
-        help_text="Bạn có thể bỏ trống và đăng nhập bằng email hoặc số điện thoại.",
+        help_text="Bỏ trống thì đăng nhập bằng email.",
         widget=forms.TextInput(
             attrs={**CTRL, "placeholder": "Bỏ trống hệ thống sẽ tự tạo"}
         ),
     )
     mssv = forms.CharField(
-        label="MSSV (tuỳ chọn)",
+        label="MSSV",
         max_length=20,
         required=False,
-        widget=forms.TextInput(attrs={**CTRL, "placeholder": "Nhập MSSV nếu có"}),
+        widget=forms.TextInput(attrs={**CTRL, "placeholder": "Ví dụ: AT210099"}),
     )
     school = forms.CharField(
         label="Trường / đơn vị",
@@ -184,17 +185,37 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
             from django.core import signing
             import secrets
             self.registration_nonce = signing.dumps(secrets.token_hex(16), salt="register68")
-        if getattr(settings, "KMG_DEMO_EMAIL_ONLY", False):
-            self.fields.pop("phone")
+        self.fields["username"].widget.attrs.pop("autofocus", None)
+        self.fields["password1"].help_text = "Ít nhất 8 ký tự, không chỉ gồm số và không trùng thông tin của bạn."
+        self.fields["password2"].help_text = ""
+        if not sms_available():
             self.fields.pop("otp_channel")
             self.fields["email"].required = True
+        if getattr(settings, "KMG_DEMO_EMAIL_ONLY", False):
+            self.fields.pop("phone")
+            self.fields.pop("otp_channel", None)
+            self.fields["email"].required = True
             self.fields["email"].widget.attrs["placeholder"] = "Email của bạn" if getattr(settings, "KMG_EMAIL_MODE", "") == "public" else "ten@example.invalid"
-            self.fields["username"].widget.attrs.pop("autofocus", None)
             if self.is_bound:
                 self.fields["email"].widget.attrs["autofocus"] = True
             self.fields["username"].help_text = "Có thể bỏ trống và đăng nhập bằng email."
         for name in ("password1", "password2"):
             self.fields[name].widget.attrs.update(CTRL)
+
+    # Chỉ hỏi họ tên, email và mật khẩu. Thông tin khác do nghiệp vụ cần đến mới phải bổ sung.
+    EXTRA = ("affiliation", "mssv", "school", "phone", "otp_channel", "username")
+
+    @property
+    def main_fields(self):
+        return [self[name] for name in self.fields if name not in self.EXTRA]
+
+    @property
+    def extra_fields(self):
+        return [self[name] for name in self.EXTRA if name in self.fields and name != "affiliation"]
+
+    @property
+    def extra_open(self):
+        return any(name in self.errors for name in self.EXTRA) if self.is_bound else False
 
     def clean_username(self):
         raw = (self.cleaned_data.get("username") or "").strip()
@@ -288,7 +309,7 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
         user.username = self.cleaned_data["username"]
         user.full_name = self.cleaned_data["full_name"].strip()
         user.display_name = user.full_name
-        user.affiliation = self.cleaned_data.get("affiliation") or Affiliation.KMA
+        user.affiliation = self.cleaned_data.get("affiliation") or Affiliation.PUBLIC
         user.mssv = self.cleaned_data.get("mssv") or None
         user.school = self.cleaned_data.get("school") or ""
         user.email = self.cleaned_data.get("email") or ""

@@ -41,6 +41,7 @@ PRIVATE_VAULT_ROOT = _test_root / "private_vault"
 STATIC_ROOT = _test_root / "staticfiles"
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 SMS_PROVIDER = "console"
+SMS_ALLOW_CONSOLE = True
 AI_PROVIDER = "mock"
 AI_API_KEY = ""
 SMS_API_KEY = ""
