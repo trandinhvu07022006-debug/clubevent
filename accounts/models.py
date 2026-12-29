@@ -63,6 +63,12 @@ class Role(models.TextChoices):
     ADMIN = "ADMIN", "Admin"
 
 
+# Tư cách CLB đã đóng hoặc đang tạm khoá: mọi quyền nội bộ và quyền BTC đều ngừng.
+CLOSED_CLUB_STATUSES = frozenset({"SUSPENDED", "LEFT", "ALUMNI"})
+# Chức vụ đương nhiệm mang theo quyền điều hành/BTC trong suốt nhiệm kỳ (không ghi vào `role`).
+LEAD_POSITION_CODES = frozenset({"CHAIRMAN", "VICE_CHAIRMAN", "DEPT_HEAD"})
+
+
 class Affiliation(models.TextChoices):
     """
     Người dùng là ai. Show của CLB mở cho cả người ngoài (sinh viên trường
@@ -257,25 +263,73 @@ class User(AbstractUser):
     @property
     def is_club_member(self):
         """Thành viên CHÍNH THỨC trở lên (đã qua đợt tuyển), không phải Khách."""
-        return self.role != Role.GUEST
+        if self.is_admin_role:
+            return True
+        if self.club_status in CLOSED_CLUB_STATUSES:
+            return False
+        return (
+            self.role != Role.GUEST
+            or self.club_status == "ACTIVE"
+            or bool(self.effective_position_codes)
+        )
+
+    @property
+    def effective_position_codes(self) -> frozenset:
+        """
+        Mã chức vụ đang có hiệu lực, đọc trực tiếp từ quyết định bổ nhiệm.
+
+        Đây là nguồn duy nhất của quyền theo nhiệm kỳ: hết nhiệm kỳ thì quyền hết theo,
+        không cần hạ `role`. Nhớ tạm theo `authz_version` trong vòng đời của đối tượng.
+        """
+        if not self.pk:
+            return frozenset()
+        cached = self.__dict__.get("_position_codes")
+        if cached is not None and cached[0] == self.authz_version:
+            return cached[1]
+        now = timezone.now()
+        codes = frozenset(
+            self.appointments.filter(
+                started_at__lte=now, is_active=True, ended_at__isnull=True
+            )
+            .filter(models.Q(ends_at__isnull=True) | models.Q(ends_at__gt=now))
+            .values_list("position__code", flat=True)
+        )
+        self.__dict__["_position_codes"] = (self.authz_version, codes)
+        return codes
+
+    def refresh_from_db(self, *args, **kwargs):
+        self.__dict__.pop("_position_codes", None)
+        super().refresh_from_db(*args, **kwargs)
 
     @property
     def needs_email_verification(self):
         """Khách chưa xác minh email thì chưa được đặt vé."""
         from django.conf import settings
         req = getattr(settings, "REQUIRE_EMAIL_OTP", True)
-        return bool(req and self.role == Role.GUEST and self.email_verified_at is None)
+        return bool(req and self.email_verified_at is None and not self.is_club_member)
 
     # --- Các hàm kiểm tra quyền BTC sự kiện hiện có & Admin Server ---
     @property
     def is_staff_btc(self):
         """Là Thành viên BTC trở lên (TV BTC, Trưởng BTC, Admin)."""
-        return self.role in (Role.STAFF, Role.LEAD, Role.ADMIN) or self.is_superuser
+        if self.is_admin_role:
+            return True
+        if self.club_status in CLOSED_CLUB_STATUSES:
+            return False
+        return self.role in (Role.STAFF, Role.LEAD) or bool(
+            self.effective_position_codes & LEAD_POSITION_CODES
+        )
 
     @property
     def is_lead(self):
         """Là Trưởng BTC trở lên."""
-        return self.role in (Role.LEAD, Role.ADMIN) or self.is_superuser
+        if self.is_admin_role:
+            return True
+        if self.club_status in CLOSED_CLUB_STATUSES:
+            return False
+        return self.role == Role.LEAD or bool(
+            self.effective_position_codes & LEAD_POSITION_CODES
+        )
 
     @property
     def is_admin_role(self):

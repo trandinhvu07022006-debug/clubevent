@@ -10,9 +10,12 @@ Mọi thao tác thay đổi trạng thái tổ chức đều:
 from __future__ import annotations
 
 from django.db import IntegrityError, transaction
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import AuditLog, Role, User
+
+from .sync import best_effort, mirror_all_departments, mirror_membership
 
 from .models import (
     ApplicationStatus,
@@ -39,12 +42,15 @@ from .models import (
     UserSkill,
 )
 from .permissions import (
+    CLUB_DUTY_PERMISSIONS,
+    CONFLICTING_DUTIES,
     DEPUTY_HEAD_BASELINE_PERMISSIONS,
     DEPUTY_HEAD_BUNDLE_PERMISSIONS,
     DEPT_HEAD_OWN_DEPT_PERMISSIONS,
     MEMBER_IN_OWN_DEPT_PERMISSIONS,
     PERMISSIONS_CATALOG,
     PermissionEngine,
+    RETIRED_BUNDLES,
     SERVER_ADMIN_EXCLUSIVE_PERMISSIONS,
     VICE_CHAIRMAN_BASELINE_PERMISSIONS,
     VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS,
@@ -102,7 +108,7 @@ def _generate_next_member_code(year: int | None = None) -> str:
 def bootstrap_organization_catalog() -> dict:
     """
     Khởi tạo (idempotent) toàn bộ danh mục chuẩn của KMG Platform:
-    - 3 Ban dự kiến (Truyền thông sự kiện, Chuyên môn, Kỹ thuật [Demo]).
+    - 3 Ban dự kiến (Truyền thông sự kiện, Chuyên môn, Kỹ thuật).
     - 6 Chức vụ chuẩn & toàn bộ mã quyền nguyên tử `D04 v1.1`.
     - Danh mục Kỹ năng nghệ thuật/kỹ thuật.
     - Chính sách vận hành v1 (bao gồm Quyết định A3 cho RSVP Sự kiện cấp CLB).
@@ -134,7 +140,7 @@ def bootstrap_organization_catalog() -> dict:
             "ky-thuat",
             "Phụ trách âm thanh live (FOH/Monitor), ánh sáng sân khấu, thu âm và hạ tầng thiết bị biểu diễn.",
             "bi-sliders",
-            True,
+            False,
             ["Sound Mixing", "Ánh sáng Sân khấu", "Livestream & Thu âm", "Bảo trì Thiết bị"],
             3,
         ),
@@ -392,7 +398,25 @@ def approve_club_member(
     PermissionEngine.require(actor, "club.member.approve", target_user=target_user)
     if not departments:
         raise GovernanceError("Thành viên chính thức phải thuộc ít nhất 01 Ban.")
+    return activate_membership(
+        actor, target_user, departments, application=application, note=note
+    )
 
+
+@transaction.atomic
+def activate_membership(
+    actor: User,
+    target_user: User,
+    departments: list[Department],
+    application: MembershipApplication | None = None,
+    note: str = "",
+) -> ClubMembership:
+    """
+    Kích hoạt tư cách thành viên sau khi quy trình gọi đã kiểm tra thẩm quyền.
+
+    Dùng chung cho phê duyệt trực tiếp và đơn tuyển được nhận, để mọi con đường gia nhập
+    tạo ra cùng một bộ hồ sơ: `ClubMembership`, `DepartmentMembership`, Ban chính, nhóm chat.
+    """
     cm = ClubMembership.objects.select_for_update().filter(user=target_user).first()
     if cm is None:
         cm = ClubMembership.objects.create(
@@ -466,19 +490,9 @@ def approve_club_member(
             decision_note=(note or "Được Ban Chủ nhiệm nâng role & phân Ban trực tiếp")[:255],
         )
 
-    target_user._state.fields_cache.pop("club_membership", None)
-    target_user.bump_authz_version()
-    try:
-        from social.services import (
-            sync_user_club_wide_membership,
-            sync_user_department_chat_membership,
-        )
-
-        sync_user_club_wide_membership(target_user, active=True)
-        for dept in departments:
-            sync_user_department_chat_membership(target_user, dept, joined=True)
-    except Exception:
-        pass
+    if departments:
+        _ensure_primary_department(cm, departments[0])
+    _after_membership_change(target_user, departments)
     AuditLog.write(
         actor,
         "Phê duyệt thành viên CLB",
@@ -526,13 +540,8 @@ def add_member_to_department(
         title=f"Tham gia thêm {department.name}",
         note=note,
     )
-    target_user.bump_authz_version()
-    try:
-        from social.services import sync_user_department_chat_membership
-
-        sync_user_department_chat_membership(target_user, department, joined=True)
-    except Exception:
-        pass
+    _ensure_primary_department(cm, department)
+    _after_membership_change(target_user, [department])
     AuditLog.write(actor, "Thêm thành viên vào Ban", target_user.public_name, department.name)
     return dm
 
@@ -595,35 +604,33 @@ def transfer_member_department(
         note=note,
         metadata={"from_dept": from_department.code, "to_dept": to_department.code},
     )
-    target_user.bump_authz_version()
-    try:
-        from operations.services import flag_tasks_needing_reassignment
+    cm = ClubMembership.objects.select_for_update().filter(user=target_user).first()
+    if cm and cm.primary_department_id in (None, from_department.id):
+        cm.primary_department = to_department
+        cm.save(update_fields=["primary_department", "updated_at"])
 
-        flag_tasks_needing_reassignment(
-            target_user=target_user,
-            department=from_department,
-            reason=f"Thành viên chuyển từ {from_department.name} sang {to_department.name}",
-        )
-    except Exception:
-        pass
-    try:
-        from programs.services import revoke_bound_document_acls
+    from operations.services import flag_tasks_needing_reassignment
+    from programs.services import revoke_bound_document_acls
+    from social.services import sync_user_department_chat_membership
 
-        revoke_bound_document_acls(
-            target_user=target_user,
-            department=from_department,
-            actor=actor,
-            reason=f"Tự động thu hồi quyền truy cập tài liệu do chuyển từ {from_department.name} sang {to_department.name}",
-        )
-    except Exception:
-        pass
-    try:
-        from social.services import sync_user_department_chat_membership
-
-        sync_user_department_chat_membership(target_user, from_department, joined=False)
-        sync_user_department_chat_membership(target_user, to_department, joined=True)
-    except Exception:
-        pass
+    reason = f"Thành viên chuyển từ {from_department.name} sang {to_department.name}"
+    best_effort(
+        "gắn cờ công việc cần bàn giao",
+        flag_tasks_needing_reassignment,
+        target_user=target_user,
+        department=from_department,
+        reason=reason,
+    )
+    # Thu hồi quyền ở Ban cũ nằm trong cùng giao dịch: lỗi thì huỷ cả thao tác chuyển Ban.
+    revoke_bound_document_acls(
+        target_user=target_user,
+        department=from_department,
+        actor=actor,
+        reason=f"Tự động thu hồi quyền truy cập tài liệu do {reason[0].lower()}{reason[1:]}",
+    )
+    sync_user_department_chat_membership(target_user, from_department, joined=False)
+    mirror_membership(target_user, from_department)
+    _after_membership_change(target_user, [to_department])
     AuditLog.write(
         actor,
         "Chuyển Ban thành viên",
@@ -631,6 +638,56 @@ def transfer_member_department(
         f"{from_department.name} -> {to_department.name}",
     )
     return new_dm
+
+
+def _ensure_primary_department(cm: ClubMembership, department: Department) -> None:
+    """Đặt Ban chính khi chưa có, hoặc khi Ban chính cũ không còn sinh hoạt."""
+    if cm.primary_department_id and DepartmentMembership.objects.filter(
+        user_id=cm.user_id,
+        department_id=cm.primary_department_id,
+        status=DeptMembershipStatus.ACTIVE,
+    ).exists():
+        return
+    cm.primary_department = department
+    cm.save(update_fields=["primary_department", "updated_at"])
+
+
+@transaction.atomic
+def set_primary_department(
+    actor: User, target_user: User, department: Department
+) -> ClubMembership:
+    """Đổi Ban chính của thành viên đang thuộc nhiều Ban."""
+    PermissionEngine.require(actor, "club.member.transfer_dept", target_user=target_user)
+    cm = ClubMembership.objects.select_for_update().filter(user=target_user).first()
+    if cm is None or not DepartmentMembership.objects.filter(
+        user=target_user, department=department, status=DeptMembershipStatus.ACTIVE
+    ).exists():
+        raise GovernanceError(f"Thành viên hiện không sinh hoạt tại {department.name}.")
+    cm.primary_department = department
+    cm.save(update_fields=["primary_department", "updated_at"])
+    AuditLog.write(actor, "Đổi Ban chính", target_user.public_name, department.name)
+    return cm
+
+
+def _after_membership_change(target_user: User, departments: list[Department]) -> None:
+    """Việc cần làm sau khi một người vào Ban: vai trò nền, quyền, Ban cũ và nhóm chat."""
+    from social.services import (
+        sync_user_club_wide_membership,
+        sync_user_department_chat_membership,
+    )
+
+    if target_user.role == Role.GUEST:
+        # Chỉ đổi vai trò nền. Quyền điều hành luôn đọc từ nhiệm kỳ, không ghi vào `role`.
+        target_user.role = Role.MEMBER
+        target_user.save(update_fields=["role"])
+    target_user._state.fields_cache.pop("club_membership", None)
+    target_user.bump_authz_version()
+    best_effort("vào nhóm chat CLB", sync_user_club_wide_membership, target_user, active=True)
+    for dept in departments:
+        mirror_membership(target_user, dept)
+        best_effort(
+            "vào nhóm chat Ban", sync_user_department_chat_membership, target_user, dept, joined=True
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -714,18 +771,9 @@ def _ensure_member_and_dept_for_leadership(
         reviewed_at=timezone.now(),
         decision_note=(note or "Được Admin Server nâng cấp chức vụ lãnh đạo")[:255],
     )
-    target_user._state.fields_cache.pop("club_membership", None)
-    try:
-        from social.services import (
-            sync_user_club_wide_membership,
-            sync_user_department_chat_membership,
-        )
-
-        sync_user_club_wide_membership(target_user, active=True)
-        if department is not None:
-            sync_user_department_chat_membership(target_user, department, joined=True)
-    except Exception:
-        pass
+    if department is not None:
+        _ensure_primary_department(cm, department)
+    _after_membership_change(target_user, [department] if department is not None else [])
     return cm
 
 
@@ -735,21 +783,23 @@ def appoint_officer(
     target_user: User,
     position: Position,
     department: Department | None = None,
-    term_label: str = "2026-2027",
+    term_label: str = "",
     title_note: str = "",
     ends_at=None,
+    starts_at=None,
 ) -> Appointment:
     """
-    Bổ nhiệm cán bộ/cố vấn có kiểm tra phân quyền 2 tầng nghiêm ngặt & khóa đơn nhiệm `singleton_active_key`:
-    - Các chức vụ lãnh đạo chủ chốt (`CHAIRMAN`, `VICE_CHAIRMAN`, `DEPT_HEAD`, `ADVISOR`):
-      ĐỘC QUYỀN của Admin Server (`server.leadership.manage`). Kể cả Chủ nhiệm CLB cũng bị chặn 403!
-      Khi Admin Server nâng cấp tài khoản mới đăng ký (`Guest`), hệ thống tự động kích hoạt
-      `ClubMembership` + `DepartmentMembership` cho họ.
+    Bổ nhiệm cán bộ/cố vấn, có kiểm tra thẩm quyền và khóa đơn nhiệm `singleton_active_key`:
+    - `CHAIRMAN`, `ADVISOR`: chỉ Admin Server (`server.leadership.manage`).
+    - `VICE_CHAIRMAN`, `DEPT_HEAD`: Chủ nhiệm hoặc Admin Server (`club.officer.appoint_head`).
+      Người chưa có hồ sơ thành viên được kích hoạt `ClubMembership` + `DepartmentMembership`.
     - Chức vụ `DEPUTY_HEAD` (`Phó ban`) / `CORE_MEMBER`:
       Do Trưởng ban (tại chính Ban đó), Chủ nhiệm, Phó CN (có mảng Nhân sự) hoặc Admin Server bổ nhiệm.
     """
     scope_type = position.scope_type
     is_srv_admin = bool(getattr(actor, "is_server_admin", False))
+    if starts_at is not None and ends_at is not None and ends_at <= starts_at:
+        raise GovernanceError("Ngày kết thúc nhiệm kỳ phải sau ngày bắt đầu.")
 
     if scope_type == ScopeType.DEPARTMENT:
         if department is None:
@@ -771,8 +821,9 @@ def appoint_officer(
                     actor, target_user, department=department, note=title_note
                 )
         else:
-            # Bổ nhiệm Trưởng ban (DEPT_HEAD) là ĐỘC QUYỀN của Admin Server!
-            PermissionEngine.require(actor, "server.leadership.manage", target_user=target_user)
+            PermissionEngine.require(
+                actor, appointing_permission(position.code), target_user=target_user
+            )
             _ensure_member_and_dept_for_leadership(
                 actor, target_user, department=department, note=title_note
             )
@@ -787,20 +838,22 @@ def appoint_officer(
                 f"trước khi được bổ nhiệm chức vụ của Ban."
             )
     else:
-        # Cấp CLB (Chủ nhiệm, Phó chủ nhiệm, Cố vấn): ĐỘC QUYỀN của Admin Server!
-        PermissionEngine.require(actor, "server.leadership.manage", target_user=target_user)
+        PermissionEngine.require(
+            actor, appointing_permission(position.code), target_user=target_user
+        )
         if position.code != PositionCode.ADVISOR:
             _ensure_member_and_dept_for_leadership(
                 actor, target_user, department=department, note=title_note
             )
 
-    # Đồng bộ vai trò BTC sự kiện legacy (LEAD) cho Chủ nhiệm / Phó CN / Trưởng ban (không cấp ADMIN!)
-    if (
-        position.code in (PositionCode.CHAIRMAN, PositionCode.VICE_CHAIRMAN, PositionCode.DEPT_HEAD)
-        and target_user.role == Role.MEMBER
-    ):
-        target_user.role = Role.LEAD
-        target_user.save(update_fields=["role"])
+    # Nhiệm kỳ đã quá hạn nhưng chưa được chu trình định kỳ đóng thì vẫn giữ khoá đơn nhiệm.
+    if position.is_singleton:
+        close_expired_appointments(
+            Appointment.objects.filter(
+                position=position,
+                department=department if scope_type == ScopeType.DEPARTMENT else None,
+            )
+        )
 
     appt = Appointment(
         user=target_user,
@@ -808,8 +861,9 @@ def appoint_officer(
         scope_type=scope_type,
         department=department if scope_type == ScopeType.DEPARTMENT else None,
         title_note=title_note.strip()[:120],
-        term_label=term_label.strip()[:40] or "2026-2027",
-        ends_at=ends_at,
+        term_label=term_label.strip()[:40] or default_term_label(starts_at),
+        started_at=starts_at or timezone.now(),
+        ends_at=ends_at or default_term_end(starts_at),
         appointed_by=actor,
     )
     appt.clean()
@@ -839,6 +893,8 @@ def appoint_officer(
         metadata={"appointment_id": appt.id, "position_code": position.code},
     )
     target_user.bump_authz_version()
+    if appt.department_id:
+        mirror_membership(target_user, appt.department)
     AuditLog.write(
         actor,
         "Bổ nhiệm chức vụ",
@@ -859,7 +915,7 @@ def end_appointment(
     - Lưu nguyên vẹn lịch sử nhiệm kỳ.
     - Giải phóng `singleton_active_key = NULL`.
     - Thu hồi tức thời mọi `PermissionGrant` gắn với nhiệm kỳ này (`INV-02` & `INV-06`).
-    - Miễn nhiệm `CHAIRMAN`, `VICE_CHAIRMAN`, `DEPT_HEAD`, `ADVISOR` là độc quyền của Admin Server!
+    - Ai có quyền bổ nhiệm chức vụ nào thì có quyền miễn nhiệm chức vụ đó.
     """
     if appointment.scope_type == ScopeType.DEPARTMENT and appointment.position.code in (
         PositionCode.DEPUTY_HEAD,
@@ -884,9 +940,15 @@ def end_appointment(
             )
     else:
         PermissionEngine.require(
-            actor, "server.leadership.manage", target_user=appointment.user
+            actor,
+            appointing_permission(appointment.position.code),
+            target_user=appointment.user,
         )
+    return _close_appointment(appointment, actor, reason)
 
+
+def _close_appointment(appointment: Appointment, actor: User | None, reason: str) -> Appointment:
+    """Đóng nhiệm kỳ và thu hồi mọi quyền gắn với nhiệm kỳ đó (`actor=None`: hệ thống)."""
     now = timezone.now()
     appointment.ended_at = now
     appointment.is_active = False
@@ -902,17 +964,14 @@ def end_appointment(
         revoked_at=now,
         revoked_by=actor,
     )
-    try:
-        from programs.services import revoke_bound_document_acls
+    from programs.services import revoke_bound_document_acls
 
-        revoke_bound_document_acls(
-            target_user=appointment.user,
-            appointment=appointment,
-            actor=actor,
-            reason=f"Thu hồi quyền truy cập tài liệu gắn với nhiệm kỳ {appointment.position.name}: {appointment.ended_reason}",
-        )
-    except Exception:
-        pass
+    revoke_bound_document_acls(
+        target_user=appointment.user,
+        appointment=appointment,
+        actor=actor,
+        reason=f"Thu hồi quyền truy cập tài liệu gắn với nhiệm kỳ {appointment.position.name}: {appointment.ended_reason}",
+    )
 
     scope_label = appointment.department.name if appointment.department_id else "Toàn CLB"
     record_lifecycle_event(
@@ -925,6 +984,8 @@ def end_appointment(
         metadata={"appointment_id": appointment.id, "position_code": appointment.position.code},
     )
     appointment.user.bump_authz_version()
+    if appointment.department_id:
+        mirror_membership(appointment.user, appointment.department)
     AuditLog.write(
         actor,
         "Kết thúc nhiệm kỳ / Miễn nhiệm",
@@ -934,6 +995,148 @@ def end_appointment(
     return appointment
 
 
+def appointing_permission(position_code: str) -> str:
+    """Quyền cần có để bổ nhiệm hoặc miễn nhiệm một chức vụ cấp CLB / Trưởng ban."""
+    if position_code in (PositionCode.VICE_CHAIRMAN, PositionCode.DEPT_HEAD):
+        return "club.officer.appoint_head"
+    return "server.leadership.manage"
+
+
+def default_term_end(starts_at=None):
+    """Nhiệm kỳ mặc định 12 tháng (Quyết định 43), kết thúc cuối ngày theo giờ Việt Nam."""
+    start = timezone.localtime(starts_at or timezone.now())
+    try:
+        end = start.replace(year=start.year + 1)
+    except ValueError:  # 29/02
+        end = start.replace(year=start.year + 1, day=28)
+    return end.replace(hour=23, minute=59, second=59, microsecond=0)
+
+
+def default_term_label(starts_at=None) -> str:
+    year = timezone.localtime(starts_at or timezone.now()).year
+    return f"{year}-{year + 1}"
+
+
+@transaction.atomic
+def extend_appointment(
+    actor: User, appointment: Appointment, ends_at, reason: str
+) -> Appointment:
+    """Gia hạn nhiệm kỳ đang hiệu lực; lý do bắt buộc và được ghi vào lịch sử."""
+    appointment = (
+        Appointment.objects.select_for_update()
+        .select_related("position", "user", "department")
+        .get(pk=appointment.pk)
+    )
+    if appointment.position.code in (PositionCode.DEPUTY_HEAD, PositionCode.CORE_MEMBER):
+        PermissionEngine.require(
+            actor,
+            "dept.deputy.appoint",
+            department=appointment.department,
+            target_user=appointment.user,
+        )
+    else:
+        PermissionEngine.require(
+            actor,
+            appointing_permission(appointment.position.code),
+            target_user=appointment.user,
+        )
+    if not appointment.is_currently_effective:
+        raise GovernanceError("Chỉ gia hạn được nhiệm kỳ đang hiệu lực.")
+    if ends_at is None or ends_at <= (appointment.ends_at or timezone.now()):
+        raise GovernanceError("Ngày kết thúc mới phải muộn hơn ngày kết thúc hiện tại.")
+    if not reason.strip():
+        raise GovernanceError("Cần nêu lý do gia hạn nhiệm kỳ.")
+    old_end = appointment.ends_at
+    appointment.ends_at = ends_at
+    appointment.save(update_fields=["ends_at"])
+    when = timezone.localtime(ends_at).strftime("%d/%m/%Y")
+    record_lifecycle_event(
+        user=appointment.user,
+        event_type=LifecycleEventType.APPOINTED,
+        actor=actor,
+        department=appointment.department,
+        title=f"Gia hạn nhiệm kỳ {appointment.position.name} đến {when}",
+        note=reason,
+        metadata={
+            "appointment_id": appointment.id,
+            "previous_ends_at": old_end.isoformat() if old_end else None,
+        },
+    )
+    appointment.user.bump_authz_version()
+    AuditLog.write(
+        actor,
+        "Gia hạn nhiệm kỳ",
+        f"{appointment.user.public_name} ({appointment.position.name})",
+        note=f"Đến {when}: {reason}",
+    )
+    return appointment
+
+
+def close_expired_appointments(queryset=None) -> int:
+    """Đóng các nhiệm kỳ đã qua ngày kết thúc, thu hồi quyền kèm theo và lưu lịch sử."""
+    qs = queryset if queryset is not None else Appointment.objects.all()
+    due = qs.filter(is_active=True, ended_at__isnull=True, ends_at__lte=timezone.now())
+    closed = 0
+    for pk in list(due.values_list("pk", flat=True)):
+        with transaction.atomic():
+            appt = (
+                Appointment.objects.select_for_update()
+                .select_related("position", "user", "department")
+                .filter(
+                    pk=pk, is_active=True, ended_at__isnull=True, ends_at__lte=timezone.now()
+                )
+                .first()
+            )
+            if appt is not None:
+                _close_appointment(appt, None, "Hết nhiệm kỳ theo quyết định bổ nhiệm")
+                closed += 1
+    return closed
+
+
+TERM_REMINDER_DAYS = (30, 14, 7)
+
+
+def send_term_reminders() -> int:
+    """Nhắc người giữ chức và người có thẩm quyền khi nhiệm kỳ còn 30, 14 và 7 ngày."""
+    from notifications.models import Notification, NotificationKind
+    from notifications.services import notify
+
+    now = timezone.now()
+    chairman = Appointment.objects.select_related("user").filter(
+        position__code=PositionCode.CHAIRMAN, is_active=True, ended_at__isnull=True
+    ).first()
+    sent = 0
+    for appt in Appointment.objects.select_related("user", "position", "department").filter(
+        is_active=True,
+        ended_at__isnull=True,
+        started_at__lte=now,
+        ends_at__gt=now,
+        ends_at__lte=now + timezone.timedelta(days=max(TERM_REMINDER_DAYS)),
+    ):
+        left = (appt.ends_at - now).days + 1
+        stage = min(d for d in TERM_REMINDER_DAYS if left <= d)
+        scope = appt.department.name if appt.department_id else "CLB KMG"
+        when = timezone.localtime(appt.ends_at).strftime("%d/%m/%Y")
+        title = f"Nhiệm kỳ {appt.position.name} ({scope}) còn {stage} ngày trở xuống"
+        url = f"{reverse('organization:governance_center')}?nhiem-ky={appt.pk}&moc={stage}"
+        people = {appt.user_id: appt.user}
+        if chairman:
+            people.setdefault(chairman.user_id, chairman.user)
+        for user in people.values():
+            if Notification.objects.filter(user=user, url=url).exists():
+                continue
+            notify(
+                user,
+                NotificationKind.GOVERNANCE,
+                title,
+                f"Nhiệm kỳ của {appt.user.public_name} kết thúc ngày {when}. "
+                "Hãy gia hạn hoặc bàn giao trước ngày này.",
+                url=url,
+            )
+            sent += 1
+    return sent
+
+
 @transaction.atomic
 def server_admin_assign_leadership(
     actor: User,
@@ -941,7 +1144,7 @@ def server_admin_assign_leadership(
     position_code: str,
     department: Department | None = None,
     portfolios: list[str] | None = None,
-    term_label: str = "2026-2027",
+    term_label: str = "",
     title_note: str = "",
     replace_existing: bool = False,
 ) -> Appointment:
@@ -951,7 +1154,9 @@ def server_admin_assign_leadership(
     (hoặc `Cố vấn` / `Phó ban`), tự động kích hoạt tư cách Thành viên CLB, phân Ban,
     và tuỳ chọn gắn sẵn Mảng phụ trách cho Phó chủ nhiệm trong 1 bước duy nhất.
     """
-    PermissionEngine.require(actor, "server.leadership.manage", target_user=target_user)
+    PermissionEngine.require(
+        actor, appointing_permission(position_code), target_user=target_user
+    )
     position = Position.objects.filter(code=position_code).first()
     if position is None:
         raise GovernanceError("Mã chức vụ nâng cấp không hợp lệ.")
@@ -1005,7 +1210,8 @@ def server_admin_assign_leadership(
         )
         for bundle_code in portfolios:
             if (
-                bundle_code in VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS
+                (bundle_code in VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS
+                 or bundle_code in CLUB_DUTY_PERMISSIONS)
                 and bundle_code not in existing_bundles
             ):
                 grant_delegated_permissions(
@@ -1038,7 +1244,27 @@ def grant_delegated_permissions(
     grantee = bound_appointment.user
     pos_code = bound_appointment.position.code
 
-    if pos_code == PositionCode.DEPUTY_HEAD:
+    if bundle_code in RETIRED_BUNDLES:
+        raise GovernanceError(
+            "Mảng Tài chính & Tài liệu mật đã được tách. Hãy cấp riêng từng nhiệm vụ: "
+            "xem, lập phiếu, duyệt phiếu, đối soát, xuất báo cáo hoặc tài liệu mật."
+        )
+    if bundle_code in CLUB_DUTY_PERMISSIONS:
+        PermissionEngine.require(actor, "club.permission.delegate", target_user=grantee)
+        if pos_code == PositionCode.ADVISOR:
+            raise GovernanceError("Cố vấn chỉ có quyền xem, không nhận nhiệm vụ này.")
+        for pair in CONFLICTING_DUTIES:
+            if bundle_code in pair and PermissionGrant.objects.filter(
+                grantee=grantee,
+                bundle_code__in=pair - {bundle_code},
+                is_active=True,
+                revoked_at__isnull=True,
+            ).exists():
+                raise GovernanceError(
+                    "Một người không được vừa lập phiếu vừa duyệt phiếu thu chi."
+                )
+        scope_type, department = ScopeType.CLUB, None
+    elif pos_code == PositionCode.DEPUTY_HEAD:
         target_dept = bound_appointment.department
         PermissionEngine.require(
             actor,
@@ -1129,7 +1355,10 @@ def revoke_permission_grant(
     reason: str = "Thu hồi ủy quyền",
 ) -> PermissionGrant:
     """Thu hồi gói quyền ủy quyền ngay lập tức (`INV-06`)."""
-    if grant.bound_appointment.position.code == PositionCode.DEPUTY_HEAD:
+    if (
+        grant.bound_appointment.position.code == PositionCode.DEPUTY_HEAD
+        and grant.bundle_code not in CLUB_DUTY_PERMISSIONS
+    ):
         PermissionEngine.require(
             actor,
             "dept.permission.delegate",
@@ -1199,38 +1428,30 @@ def suspend_club_member(
     )
     target_user._state.fields_cache.pop("club_membership", None)
     target_user.bump_authz_version()
-    try:
-        from operations.models import EventAttendance, RsvpStatus
-        from operations.services import flag_tasks_needing_reassignment
+    from operations.models import EventAttendance, RsvpStatus
+    from operations.services import flag_tasks_needing_reassignment
+    from programs.services import revoke_bound_document_acls
+    from social.services import leave_all_club_chats
 
-        flag_tasks_needing_reassignment(
-            target_user=target_user,
-            reason=f"Thành viên bị tạm khoá CLB: {cm.suspended_reason}",
-        )
-        # CF-02: Tự động miễn trừ RSVP cho các sự kiện sắp tới khi đang tạm khoá để không bị phạt kép
-        EventAttendance.objects.filter(
-            user=target_user,
-            rsvp_status__in=[RsvpStatus.PENDING_RESPONSE, RsvpStatus.AUTO_COMMITTED],
-            checkin_status="NOT_YET",
-        ).update(rsvp_status=RsvpStatus.EXEMPT_SUSPENDED)
-    except Exception:
-        pass
-    try:
-        from programs.services import revoke_bound_document_acls
-
-        revoke_bound_document_acls(
-            target_user=target_user,
-            actor=actor,
-            reason=f"Thu hồi quyền tài liệu mật do bị tạm khoá CLB: {cm.suspended_reason}",
-        )
-    except Exception:
-        pass
-    try:
-        from social.services import leave_all_club_chats
-
-        leave_all_club_chats(target_user, include_direct=False)
-    except Exception:
-        pass
+    best_effort(
+        "gắn cờ công việc cần bàn giao",
+        flag_tasks_needing_reassignment,
+        target_user=target_user,
+        reason=f"Thành viên bị tạm khoá CLB: {cm.suspended_reason}",
+    )
+    # CF-02: Tự động miễn trừ RSVP cho các sự kiện sắp tới khi đang tạm khoá để không bị phạt kép
+    EventAttendance.objects.filter(
+        user=target_user,
+        rsvp_status__in=[RsvpStatus.PENDING_RESPONSE, RsvpStatus.AUTO_COMMITTED],
+        checkin_status="NOT_YET",
+    ).update(rsvp_status=RsvpStatus.EXEMPT_SUSPENDED)
+    revoke_bound_document_acls(
+        target_user=target_user,
+        actor=actor,
+        reason=f"Thu hồi quyền tài liệu mật do bị tạm khoá CLB: {cm.suspended_reason}",
+    )
+    leave_all_club_chats(target_user, include_direct=False)
+    mirror_all_departments(target_user)
     AuditLog.write(actor, "Tạm khoá thành viên CLB", target_user.public_name, cm.suspended_reason)
     return cm
 
@@ -1265,21 +1486,25 @@ def restore_club_member(
     )
     target_user._state.fields_cache.pop("club_membership", None)
     target_user.bump_authz_version()
-    try:
-        from social.services import (
-            sync_user_club_wide_membership,
-            sync_user_department_chat_membership,
-        )
+    from social.services import (
+        sync_user_club_wide_membership,
+        sync_user_department_chat_membership,
+    )
 
-        sync_user_club_wide_membership(target_user, active=True)
-        for dm in DepartmentMembership.objects.select_related("department").filter(
-            user=target_user,
-            status=DeptMembershipStatus.ACTIVE,
-            department__is_active=True,
-        ):
-            sync_user_department_chat_membership(target_user, dm.department, joined=True)
-    except Exception:
-        pass
+    best_effort("vào nhóm chat CLB", sync_user_club_wide_membership, target_user, active=True)
+    for dm in DepartmentMembership.objects.select_related("department").filter(
+        user=target_user,
+        status=DeptMembershipStatus.ACTIVE,
+        department__is_active=True,
+    ):
+        best_effort(
+            "vào nhóm chat Ban",
+            sync_user_department_chat_membership,
+            target_user,
+            dm.department,
+            joined=True,
+        )
+    mirror_all_departments(target_user)
     AuditLog.write(actor, "Khôi phục thành viên CLB", target_user.public_name, reason)
     return cm
 
@@ -1321,31 +1546,23 @@ def mark_member_left_club(
     )
     target_user._state.fields_cache.pop("club_membership", None)
     target_user.bump_authz_version()
-    try:
-        from operations.services import flag_tasks_needing_reassignment
+    from operations.services import flag_tasks_needing_reassignment
+    from programs.services import revoke_bound_document_acls
+    from social.services import leave_all_club_chats
 
-        flag_tasks_needing_reassignment(
-            target_user=target_user,
-            reason=f"Thành viên rời CLB / chuyển Cựu thành viên: {reason}",
-        )
-    except Exception:
-        pass
-    try:
-        from programs.services import revoke_bound_document_acls
-
-        revoke_bound_document_acls(
-            target_user=target_user,
-            actor=actor,
-            reason=f"Thu hồi toàn bộ quyền truy cập tài liệu mật do rời CLB: {reason}",
-        )
-    except Exception:
-        pass
-    try:
-        from social.services import leave_all_club_chats
-
-        leave_all_club_chats(target_user, include_direct=True)
-    except Exception:
-        pass
+    best_effort(
+        "gắn cờ công việc cần bàn giao",
+        flag_tasks_needing_reassignment,
+        target_user=target_user,
+        reason=f"Thành viên rời CLB / chuyển Cựu thành viên: {reason}",
+    )
+    revoke_bound_document_acls(
+        target_user=target_user,
+        actor=actor,
+        reason=f"Thu hồi toàn bộ quyền truy cập tài liệu mật do rời CLB: {reason}",
+    )
+    leave_all_club_chats(target_user, include_direct=True)
+    mirror_all_departments(target_user)
     AuditLog.write(actor, "Ghi nhận rời CLB", target_user.public_name, reason)
     return cm
 

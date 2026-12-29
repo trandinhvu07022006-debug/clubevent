@@ -257,18 +257,17 @@
       2. Quản lý Nhiệm kỳ Chức vụ (Bổ nhiệm &amp; Thu hồi tức thời)
     </h2>
     {% if can_appoint_head %}
-      <a href="{% url 'accounts:user_list' %}" class="btn btn-sm btn-primary">
-        {% nhip_icon "database" "md" "me-1" %}Bổ nhiệm lãnh đạo CLB
-      </a>
+      {% if user.is_admin_role %}<a href="{% url 'accounts:user_list' %}" class="btn btn-sm btn-outline-primary">
+        {% nhip_icon "database" "md" "me-1" %}Quản lý tài khoản
+      </a>{% endif %}
     {% endif %}
   </div>
 
   {% if not can_appoint_head %}
   <div class="alert alert-secondary border-0 small py-2 px-3 mb-3">
     {% kmg_icon "shield" "sm" "me-1 text-primary" %}
-    <strong>Chính sách phân quyền 2 tầng:</strong> Các chức vụ lãnh đạo chủ chốt
-    (<strong>Chủ nhiệm, Phó chủ nhiệm, Trưởng ban, Cố vấn</strong>) chỉ do <strong>Quản trị viên hệ thống</strong> nâng cấp sau khi đăng ký tài khoản.
-    Ban Chủ nhiệm &amp; Trưởng ban có quyền bổ nhiệm / miễn nhiệm <strong>Phó ban</strong> và <strong>Thành viên nòng cốt</strong>.
+    <strong>Thẩm quyền bổ nhiệm:</strong> Quản trị viên hệ thống bổ nhiệm Chủ nhiệm và Cố vấn. Chủ nhiệm bổ nhiệm
+    Phó chủ nhiệm và Trưởng ban. Trưởng ban bổ nhiệm Phó ban và thành viên nòng cốt trong Ban mình.
   </div>
   {% endif %}
 
@@ -303,7 +302,7 @@
       <label class="form-label small fw-semibold">Phạm vi Ban</label>
       <select name="department_id" class="form-select form-select-sm">
         {% if can_appoint_head %}
-          <option value="">Toàn CLB (Chủ nhiệm / Phó CN / Cố vấn)</option>
+          <option value="">Toàn CLB</option>
         {% endif %}
         {% for d in departments %}
           <option value="{{ d.id }}">{{ d.name }}</option>
@@ -311,8 +310,8 @@
       </select>
     </div>
     <div class="col-md-2">
-      <label class="form-label small fw-semibold">Nhiệm kỳ</label>
-      <input type="text" name="term_label" class="form-control form-control-sm" value="2026-2027">
+      <label class="form-label small fw-semibold" for="appointEndsOn">Kết thúc nhiệm kỳ</label>
+      <input type="date" id="appointEndsOn" name="ends_on" class="form-control form-control-sm" value="{{ default_term_end|date:'Y-m-d' }}" required>
     </div>
     <div class="col-md-2">
       <button type="submit" class="btn btn-sm btn-primary w-100">{% nhip_icon "member" "sm" %} Bổ nhiệm</button>
@@ -338,9 +337,22 @@
           <td class="fw-semibold">{{ appt.user.public_name }} <span class="text-body-secondary fw-normal small">(@{{ appt.user.username }})</span></td>
           <td><span class="badge kmg-badge-gold">{{ appt.position.name }}</span></td>
           <td class="small">{{ appt.department.name|default:"Toàn CLB" }}</td>
-          <td class="small">{{ appt.term_label }}</td>
+          <td class="small">
+            {{ appt.term_label }}
+            <span class="d-block text-body-secondary">{% if appt.ends_at %}đến {{ appt.ends_at|date:"d/m/Y" }}{% else %}chưa đặt ngày kết thúc{% endif %}</span>
+          </td>
           <td>
-            {% if can_appoint_head or can_appoint_deputy_club and appt.position.code == 'DEPUTY_HEAD' %}
+            {% if appt.can_manage %}
+            <details class="mb-1"><summary class="small">Gia hạn</summary>
+              <form method="post" class="d-flex flex-wrap gap-2 mt-1">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="extend_appointment">
+                <input type="hidden" name="appointment_id" value="{{ appt.id }}">
+                <input type="date" name="ends_on" class="form-control form-control-sm" style="max-width:150px" aria-label="Ngày kết thúc mới" required>
+                <input type="text" name="reason" class="form-control form-control-sm" style="max-width:190px" placeholder="Lý do gia hạn" aria-label="Lý do gia hạn" required>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Gia hạn</button>
+              </form>
+            </details>
             <form method="post" class="d-flex gap-2">
               {% csrf_token %}
               <input type="hidden" name="action" value="end_appointment">
@@ -349,7 +361,7 @@
               <button type="submit" class="btn btn-sm btn-outline-danger">{% nhip_icon "remove" "sm" %} Kết thúc nhiệm kỳ</button>
             </form>
             {% else %}
-            <span class="small text-body-secondary">Đương nhiệm (Quản trị viên hệ thống quản lý)</span>
+            <span class="small text-body-secondary">Do cấp trên quản lý</span>
             {% endif %}
           </td>
         </tr>
@@ -404,7 +416,7 @@
     {% csrf_token %}
     <input type="hidden" name="action" value="grant_portfolio">
     <div class="col-md-4">
-      <label class="form-label small fw-semibold">Chọn Phó chủ nhiệm / Phó ban đương nhiệm</label>
+      <label class="form-label small fw-semibold">Người đang giữ chức vụ</label>
       <select name="appointment_id" class="form-select form-select-sm" required>
         {% for a in delegable_appointments %}
           <option value="{{ a.id }}">

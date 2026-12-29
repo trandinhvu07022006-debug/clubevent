@@ -106,7 +106,7 @@ class BusinessQueriesTests(TestCase):
         grant_delegated_permissions(
             cls.president,
             treasurer_appt,
-            GrantBundleCode.PORTFOLIO_FINANCE_DOC,
+            GrantBundleCode.FINANCE_CHECKER,
             reason="Phụ trách tài chính",
         )
 

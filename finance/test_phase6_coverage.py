@@ -89,11 +89,12 @@ class FinanceViewsAndApiCoverageTests(Phase5FinanceTests):
         self.assertEqual(rcp_resp["Cache-Control"], "private, no-store")
         _ = b"".join(rcp_resp.streaming_content)
 
-        # Adjustment via web POST
-        adj_resp = self.client.post(
-            detail_url,
-            {"action": "adjust", "direction": AdjustmentDirection.DEBIT, "amount": "50000", "reason": "Bổ sung VAT"},
-        )
+        # Người duyệt không được tự lập phiếu điều chỉnh; người lập phiếu thực hiện
+        payload = {"action": "adjust", "direction": AdjustmentDirection.DEBIT, "amount": "50000", "reason": "Bổ sung VAT"}
+        self.client.post(detail_url, payload)
+        self.assertEqual(tx.adjustments.count(), 0)
+        self.client.force_login(self.chairman)
+        adj_resp = self.client.post(detail_url, payload)
         self.assertEqual(adj_resp.status_code, 302)
 
         # Ledger CSV export via web
@@ -139,6 +140,7 @@ class FinanceViewsAndApiCoverageTests(Phase5FinanceTests):
         self.assertEqual(approve.status_code, 200)
         self.assertEqual(approve.json()["data"]["status"], TransactionStatus.CONFIRMED)
 
+        self.client.force_login(self.chairman)
         adjust = self.client.post(
             reverse("api_v1:finance_transaction_adjust", args=[tx.pk]),
             data=json.dumps({"direction": AdjustmentDirection.CREDIT, "amount": 100000, "reason": "Thưởng thêm"}),

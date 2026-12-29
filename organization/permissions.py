@@ -75,8 +75,8 @@ PERMISSIONS_CATALOG: list[tuple[str, str, str, str, bool]] = [
     ("club.member.suspend_temporary", "Tạm khoá / khôi phục tư cách thành viên có thời hạn", "hr", ScopeType.CLUB, True),
     ("club.member.expel_permanent", "Quyết định buộc rời CLB / thu hồi tư cách vĩnh viễn", "hr", ScopeType.CLUB, True),
     ("club.officer.appoint_deputy", "Phê duyệt bổ nhiệm Phó ban cấp CLB", "governance", ScopeType.CLUB, True),
-    ("club.officer.appoint_head", "Bổ nhiệm / miễn nhiệm Trưởng ban, Phó CN, Cố vấn (Độc quyền Admin Server)", "governance", ScopeType.CLUB, True),
-    ("server.leadership.manage", "Nâng cấp / thu hồi chức vụ Chủ nhiệm, Phó CN, Trưởng ban, Cố vấn (Độc quyền Admin Server)", "governance", ScopeType.CLUB, True),
+    ("club.officer.appoint_head", "Bổ nhiệm / miễn nhiệm Phó chủ nhiệm và Trưởng ban", "governance", ScopeType.CLUB, True),
+    ("server.leadership.manage", "Bổ nhiệm / miễn nhiệm Chủ nhiệm và Cố vấn (Độc quyền Admin Server)", "governance", ScopeType.CLUB, True),
     ("club.permission.delegate", "Phân công mảng phụ trách cho Phó chủ nhiệm", "governance", ScopeType.CLUB, True),
     ("club.governance.manage_departments", "Thành lập, cấu hình hoặc giải thể Ban trực thuộc", "governance", ScopeType.CLUB, True),
     ("club.governance.update_policy", "Ban hành phiên bản chính sách vận hành CLB", "governance", ScopeType.CLUB, True),
@@ -90,7 +90,13 @@ PERMISSIONS_CATALOG: list[tuple[str, str, str, str, bool]] = [
     ("club.finance.view_summary", "Xem báo cáo tổng hợp thu chi & quỹ CLB", "finance", ScopeType.CLUB, False),
     ("club.finance.create_transaction", "Lập phiếu thu / chi / ghi nhận đóng góp quỹ CLB", "finance", ScopeType.CLUB, True),
     ("club.finance.approve_transaction", "Phê duyệt độc lập phiếu thu / chi quỹ CLB", "finance", ScopeType.CLUB, True),
+    ("club.finance.reconcile", "Đối soát giao dịch chuyển khoản với đơn đặt vé", "finance", ScopeType.CLUB, True),
     ("club.document.manage_confidential", "Quản lý kho tài liệu điều hành Ban Chủ nhiệm", "document", ScopeType.CLUB, True),
+    ("ai.studio.view", "Mở AI Studio và xem chất lượng trả lời", "ai", ScopeType.CLUB, False),
+    ("ai.studio.evaluate", "Chạy đánh giá và gắn nhãn câu trả lời AI", "ai", ScopeType.CLUB, True),
+    ("ai.studio.manage", "Quản lý kho tri thức và cấu hình AI", "ai", ScopeType.CLUB, True),
+    ("ai.dataset.manage", "Chạy quy trình tạo tập dữ liệu AI", "ai", ScopeType.CLUB, True),
+    ("ai.dataset.export", "Xuất tập dữ liệu AI đã che thông tin cá nhân", "ai", ScopeType.CLUB, True),
     ("club.evaluation.finalize", "Chốt kết quả đánh giá & danh hiệu vinh danh cấp CLB", "evaluation", ScopeType.CLUB, True),
     ("club.report.export", "Xuất báo cáo tổng hợp cấp CLB", "governance", ScopeType.CLUB, False),
 ]
@@ -114,12 +120,10 @@ UNIVERSAL_NEVER_GRANTED: frozenset[str] = frozenset({
     "social.playlist.view_private_others",
 })
 
-# Quyền độc quyền tuyệt đối của Admin Server ("admin server là tôi"):
-# Kể cả Chủ nhiệm CLB hay Phó chủ nhiệm cũng KHÔNG có quyền nâng cấp / miễn nhiệm
-# các chức vụ lãnh đạo chủ chốt (Chủ nhiệm, Phó chủ nhiệm, Trưởng ban, Cố vấn).
+# Quyết định 09 (V8): Admin Server bổ nhiệm Chủ nhiệm và Cố vấn; Chủ nhiệm bổ nhiệm
+# Phó chủ nhiệm và Trưởng ban; Trưởng ban bổ nhiệm nhân sự cấp dưới trong Ban mình.
 SERVER_ADMIN_EXCLUSIVE_PERMISSIONS: frozenset[str] = frozenset({
     "server.leadership.manage",
-    "club.officer.appoint_head",
 })
 
 # INV-03: Các thao tác bắt buộc người thực hiện khác đối tượng đích (actor != target_user)
@@ -231,6 +235,11 @@ VICE_CHAIRMAN_BASELINE_PERMISSIONS: frozenset[str] = frozenset({
     "dept.member.manage",
 })
 
+AI_STUDIO_PERMISSIONS: frozenset[str] = frozenset({
+    "ai.studio.view", "ai.studio.evaluate", "ai.studio.manage",
+    "ai.dataset.manage", "ai.dataset.export",
+})
+
 # 4 Mảng phụ trách chuyên sâu của Phó chủ nhiệm (Chỉ thị 3.1)
 VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS: dict[str, frozenset[str]] = {
     GrantBundleCode.PORTFOLIO_OPS: frozenset({
@@ -256,8 +265,8 @@ VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS: dict[str, frozenset[str]] = {
         "club.media.approve_public",
         "club.social.moderate",
         "dept.event.manage_internal",
-    }),
-    GrantBundleCode.PORTFOLIO_FINANCE_DOC: frozenset({
+    }) | AI_STUDIO_PERMISSIONS,
+    GrantBundleCode.PORTFOLIO_FINANCE_DOC: AI_STUDIO_PERMISSIONS | frozenset({
         "club.finance.view_summary",
         "club.finance.create_transaction",
         "club.finance.approve_transaction",
@@ -268,15 +277,44 @@ VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS: dict[str, frozenset[str]] = {
 
 # Trần cứng của Phó chủ nhiệm (độc quyền của Chủ nhiệm CLB hoặc Admin Server)
 VICE_CHAIRMAN_FORBIDDEN_PERMISSIONS: frozenset[str] = SERVER_ADMIN_EXCLUSIVE_PERMISSIONS | frozenset({
+    "club.officer.appoint_head",
     "club.permission.delegate",
     "club.governance.manage_departments",
     "club.governance.update_policy",
     "club.member.expel_permanent",
 })
 
+# Nhiệm vụ cấp CLB giao riêng cho một chức vụ đang có hiệu lực (thủ quỹ, người duyệt chi...).
+CLUB_DUTY_PERMISSIONS: dict[str, frozenset[str]] = {
+    GrantBundleCode.FINANCE_VIEW: frozenset({"club.finance.view_summary"}),
+    GrantBundleCode.FINANCE_MAKER: frozenset({
+        "club.finance.view_summary", "club.finance.create_transaction",
+    }),
+    GrantBundleCode.FINANCE_CHECKER: frozenset({
+        "club.finance.view_summary", "club.finance.approve_transaction",
+    }),
+    GrantBundleCode.FINANCE_RECONCILE: frozenset({
+        "club.finance.view_summary", "club.finance.reconcile",
+    }),
+    GrantBundleCode.FINANCE_EXPORT: frozenset({
+        "club.finance.view_summary", "club.report.export",
+    }),
+    GrantBundleCode.CONFIDENTIAL_DOCUMENT: frozenset({"club.document.manage_confidential"}),
+    GrantBundleCode.AI_EVALUATOR: frozenset({"ai.studio.view", "ai.studio.evaluate"}),
+    GrantBundleCode.AI_MANAGER: AI_STUDIO_PERMISSIONS,
+}
+# Một người không giữ đồng thời hai nhiệm vụ này.
+CONFLICTING_DUTIES: tuple[frozenset[str], ...] = (
+    frozenset({GrantBundleCode.FINANCE_MAKER, GrantBundleCode.FINANCE_CHECKER}),
+)
+# Gói cũ gộp cả lập phiếu, duyệt phiếu và tài liệu mật: giữ hiệu lực cho người đã được cấp,
+# không cấp mới từ V8.
+RETIRED_BUNDLES: frozenset[str] = frozenset({GrantBundleCode.PORTFOLIO_FINANCE_DOC})
+
 BUNDLE_PERMISSION_MAP: dict[str, frozenset[str]] = {
     **DEPUTY_HEAD_BUNDLE_PERMISSIONS,
     **VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS,
+    **CLUB_DUTY_PERMISSIONS,
 }
 
 
@@ -344,6 +382,9 @@ class PermissionEngine:
         if grant.bundle_code == GrantBundleCode.CUSTOM:
             perms |= {p.code for p in grant.custom_permissions.all()}
 
+        if grant.bundle_code in CLUB_DUTY_PERMISSIONS:
+            return set() if pos_code == PositionCode.ADVISOR else perms
+
         # Áp trần cứng theo chức vụ người nhận ủy quyền
         if pos_code == PositionCode.DEPUTY_HEAD:
             perms -= DEPUTY_HEAD_FORBIDDEN_PERMISSIONS
@@ -405,10 +446,9 @@ class PermissionEngine:
                 if g.bound_appointment.position.code == PositionCode.VICE_CHAIRMAN and (
                     g.department_id is None or g.department_id == department.id
                 ):
-                    if g.bundle_code in (
-                        GrantBundleCode.PORTFOLIO_OPS,
-                        GrantBundleCode.PORTFOLIO_HR,
-                    ) or cls._grants_permissions_for_grant(g):
+                    if g.bundle_code not in CLUB_DUTY_PERMISSIONS and (
+                        cls._grants_permissions_for_grant(g)
+                    ):
                         return "MANAGE"
 
         if PositionCode.DEPUTY_HEAD in pos_codes_this_dept:
@@ -416,6 +456,7 @@ class PermissionEngine:
                 if (
                     g.bound_appointment.position.code == PositionCode.DEPUTY_HEAD
                     and g.department_id == department.id
+                    and g.bundle_code not in CLUB_DUTY_PERMISSIONS
                     and cls._grants_permissions_for_grant(g)
                 ):
                     return "MANAGE"
@@ -551,6 +592,14 @@ class PermissionEngine:
                         if permission_code in cls._grants_permissions_for_grant(g):
                             return True
 
+        # 2b. Nhiệm vụ tài chính / tài liệu mật được giao riêng cho một chức vụ đang có hiệu lực
+        for g in grants:
+            if (
+                g.bundle_code in CLUB_DUTY_PERMISSIONS
+                and permission_code in cls._grants_permissions_for_grant(g)
+            ):
+                return True
+
         # 3. Cố vấn kiêm nhiệm (nếu vừa là Cố vấn vừa có thẻ thành viên): vẫn hưởng quyền đọc giám sát
         if PositionCode.ADVISOR in club_positions and permission_code in ADVISOR_ALLOWED_READ_PERMISSIONS:
             return True
@@ -646,9 +695,7 @@ class PermissionEngine:
         if rule.classification == ResourceClassification.EXECUTIVE_CONFIDENTIAL:
             if PositionCode.ADVISOR in club_positions:
                 return True
-            if PositionCode.VICE_CHAIRMAN in club_positions and cls.authorize(
-                actor, "club.document.manage_confidential"
-            ):
+            if cls.authorize(actor, "club.document.manage_confidential"):
                 return True
             return rule.allowed_users.filter(pk=actor.pk).exists()
 
@@ -698,8 +745,8 @@ class PermissionEngine:
         ):
             if permission_code in SERVER_ADMIN_EXCLUSIVE_PERMISSIONS:
                 raise PermissionDenied(
-                    "Chỉ Admin Server mới có quyền nâng cấp hoặc miễn nhiệm chức vụ "
-                    "Chủ nhiệm, Phó chủ nhiệm, Trưởng ban và Cố vấn."
+                    "Chỉ Admin Server mới có quyền bổ nhiệm hoặc miễn nhiệm "
+                    "Chủ nhiệm và Cố vấn."
                 )
             scope_txt = f" trong phạm vi {department.name}" if department else ""
             raise PermissionDenied(
@@ -797,6 +844,7 @@ class PermissionEngine:
                     "club.finance.view_summary",
                     "club.finance.create_transaction",
                     "club.finance.approve_transaction",
+                    "club.finance.reconcile",
                 )
             ),
             "can_export_club_reports": cls.authorize(

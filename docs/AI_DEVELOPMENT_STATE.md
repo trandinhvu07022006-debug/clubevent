@@ -318,3 +318,9 @@ Codex | demo/v7.3.6.5-final-presentation | deployment/access_c, accounts, regist
 
 V7.3.6.8 · Tách gửi thư giao dịch công khai khỏi chế độ nghiệm thu. Không đổi bộ định tuyến AI. Kết quả hồi quy nằm trong gói nghiệm thu V7368.
 Codex | feature/kmg-v8-system-consolidation | accounts/models.py, organization/models.py, organization/permissions.py, organization/test_v8_terms.py | 27 tests passed; released
+
+## V8.0 · Hợp nhất hệ thống
+
+| AI | Nhánh | Tệp phụ trách | Trạng thái |
+|---|---|---|---|
+| Claude | feature/kmg-v8-system-consolidation | Toàn bộ mã nguồn, migration, template, tài liệu V8 trong worktree kmg-v800 | Đang giữ khóa từ 30/12/2026; mốc quay lại 939b8dc |

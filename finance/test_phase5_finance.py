@@ -98,7 +98,7 @@ class Phase5FinanceTests(TestCase):
         appoint_officer(self.server_admin, self.chairman, pos_cn)
         appt_pcn = appoint_officer(self.server_admin, self.vice_chairman, pos_pcn)
         grant_delegated_permissions(
-            self.chairman, appt_pcn, GrantBundleCode.PORTFOLIO_FINANCE_DOC, reason="Phụ trách tài chính"
+            self.chairman, appt_pcn, GrantBundleCode.FINANCE_CHECKER, reason="Phụ trách tài chính"
         )
         appoint_officer(self.server_admin, self.advisor, pos_adv)
         appoint_officer(self.server_admin, self.head_cm, pos_head, department=self.dept_cm)
@@ -143,7 +143,7 @@ class Phase5FinanceTests(TestCase):
         with self.assertRaises(PermissionDenied):
             review_financial_transaction(self.chairman, tx, approve=True)
 
-        # Phó chủ nhiệm có PORTFOLIO_FINANCE_DOC duyệt độc lập -> Hợp lệ
+        # Phó chủ nhiệm giữ nhiệm vụ FINANCE_CHECKER duyệt độc lập -> Hợp lệ
         reviewed = review_financial_transaction(self.vice_chairman, tx, approve=True)
         self.assertEqual(reviewed.status, TransactionStatus.CONFIRMED)
         self.assertEqual(reviewed.approved_by, self.vice_chairman)

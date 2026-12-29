@@ -142,14 +142,15 @@ class SevenRoleAutomatedUATSuites(TestCase):
         vc_appt = Appointment.objects.create(
             user=self.vc, position=positions[PositionCode.VICE_CHAIRMAN], scope_type=ScopeType.CLUB, is_active=True
         )
-        PermissionGrant.objects.create(
-            grantee=self.vc,
-            bound_appointment=vc_appt,
-            scope_type=ScopeType.CLUB,
-            bundle_code=GrantBundleCode.PORTFOLIO_FINANCE_DOC,
-            granted_by=self.chair,
-            reason="UAT Finance VC",
-        )
+        for duty in (GrantBundleCode.FINANCE_CHECKER, GrantBundleCode.AI_MANAGER):
+            PermissionGrant.objects.create(
+                grantee=self.vc,
+                bound_appointment=vc_appt,
+                scope_type=ScopeType.CLUB,
+                bundle_code=duty,
+                granted_by=self.chair,
+                reason="UAT duties",
+            )
 
         self.pub_event = Event.objects.create(
             name="KMG Acoustic Night UAT",

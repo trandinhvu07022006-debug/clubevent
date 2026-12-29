@@ -43,6 +43,10 @@ class Department(models.Model):
     name = models.CharField("Tên ban", max_length=80, unique=True)
     slug = models.SlugField("Đường dẫn", max_length=80, unique=True,
                             help_text="Chữ không dấu, nối bằng gạch ngang. Vd: truyen-thong")
+    canonical = models.OneToOneField(
+        "organization.Department", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="legacy_department", verbose_name="Ban chính thức tương ứng",
+        help_text="Danh sách thành viên và Trưởng ban được đồng bộ từ Ban chính thức.")
     description = models.CharField("Giới thiệu ngắn", max_length=255, blank=True)
     icon = models.CharField("Icon", max_length=40, default="bi-people",
                             help_text="Tên icon Bootstrap Icons, vd bi-megaphone")

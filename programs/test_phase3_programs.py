@@ -170,7 +170,7 @@ class Phase3Base(TestCase):
         grant_delegated_permissions(
             actor=self.chairman,
             bound_appointment=appt_pcn_fin,
-            bundle_code=GrantBundleCode.PORTFOLIO_FINANCE_DOC,
+            bundle_code=GrantBundleCode.CONFIDENTIAL_DOCUMENT,
             reason="Phụ trách Tài liệu Tài chính",
         )
 

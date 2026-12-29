@@ -51,15 +51,12 @@ FEEDBACK_MAX_AGE = 24 * 3600   # giây
 
 def _has_studio_access(user, *, _preloaded=None) -> bool:
     """
-    Chỉ Chủ nhiệm / Server Admin / Phó CN có quyền `club.document.manage_confidential`
-    hoặc `club.event.approve` mới được truy cập AI Studio; chặn Cố vấn thuần túy và Guest.
+    AI Studio có quyền riêng (`ai.studio.*`, `ai.dataset.*`), không suy ra từ quyền xem
+    tài liệu mật. Cố vấn thuần túy và Khách không vào được.
     """
     if not user or not getattr(user, "is_authenticated", False) or getattr(user, "is_locked", False):
         return False
-    return bool(
-        PermissionEngine.authorize(user, "club.document.manage_confidential", _preloaded=_preloaded)
-        or PermissionEngine.authorize(user, "club.event.approve", _preloaded=_preloaded)
-    )
+    return PermissionEngine.authorize(user, "ai.studio.view", _preloaded=_preloaded)
 
 
 def _studio_required(view_func):
@@ -496,6 +493,10 @@ def ai_studio(request):
     allowed_levels = visible_knowledge_levels(request.user)
     if request.method == "POST":
         action = request.POST.get("action", "")
+        PermissionEngine.require(
+            request.user,
+            "ai.studio.evaluate" if action == "mark_log_up" else "ai.studio.manage",
+        )
         if action == "add_kb":
             title = request.POST.get("title", "").strip()[:160]
             content = request.POST.get("content", "").strip()
@@ -652,6 +653,7 @@ def ai_studio(request):
 @_studio_required
 def ai_studio_eval(request):
     """Chạy bộ kiểm định tự động evaluate_ai ngay từ giao diện web."""
+    PermissionEngine.require(request.user, "ai.studio.evaluate")
     buf = io.StringIO()
     try:
         call_command("evaluate_ai", stdout=buf)
@@ -664,6 +666,7 @@ def ai_studio_eval(request):
 @_studio_required
 def ai_studio_eval_export(request):
     """Xuất nhật ký đã đánh giá (👍/👎) đã che PII ra file Eval JSONL (mặc định chỉ PUBLIC)."""
+    PermissionEngine.require(request.user, "ai.dataset.export")
     only_down = request.GET.get("only_down") == "1"
     include_internal = (
         request.GET.get("include_internal") == "1"
@@ -693,6 +696,7 @@ def ai_studio_eval_export(request):
 @_studio_required
 def ai_studio_run_pipeline(request):
     """Chạy toàn bộ quy trình LLMOps (Seed -> Post-Mortem -> Evals -> Xuất JSONL)."""
+    PermissionEngine.require(request.user, "ai.dataset.manage")
     buf = io.StringIO()
     call_command("run_training_pipeline", stdout=buf)
     lines = [ln.strip() for ln in buf.getvalue().splitlines() if ln.strip()]
@@ -707,6 +711,7 @@ def ai_studio_run_pipeline(request):
 @_studio_required
 def ai_studio_export(request):
     """Xuất file .jsonl huấn luyện Fine-Tuning (mặc định chỉ dữ liệu PUBLIC)."""
+    PermissionEngine.require(request.user, "ai.dataset.export")
     fmt = request.GET.get("format", "gemini")
     if fmt not in ("gemini", "openai"):
         fmt = "gemini"

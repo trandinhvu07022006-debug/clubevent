@@ -150,12 +150,13 @@ class SprintEProductUITests(TestCase):
         chair = self.lead
         chair.role = Role.MEMBER
         chair.save(update_fields=["role"])
-        self.assertFalse(chair.is_lead)
+        # V8: quyền điều hành đi theo nhiệm kỳ Chủ nhiệm, không cần `role=LEAD`.
+        self.assertTrue(chair.is_lead)
         self.client.force_login(chair)
         dashboard = self.client.get(reverse("pages:dashboard"))
         self.assertContains(dashboard, reverse("aiassist:studio"))
         self.assertContains(dashboard, reverse("aiassist:research_demo"))
-        self.assertNotContains(dashboard, reverse("events:create"))
+        self.assertContains(dashboard, reverse("events:create"))
         self.assertEqual(self.client.get(reverse("aiassist:studio")).status_code, 200)
 
         with self.settings(KMG_ENV="production"):

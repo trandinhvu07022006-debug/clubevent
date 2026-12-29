@@ -80,6 +80,15 @@ class ClubMembership(models.Model):
     left_at = models.DateField("Ngày rời CLB", null=True, blank=True)
     suspended_until = models.DateTimeField("Tạm khoá đến", null=True, blank=True)
     suspended_reason = models.CharField("Lý do tạm khoá", max_length=255, blank=True)
+    primary_department = models.ForeignKey(
+        "organization.Department",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="primary_members",
+        verbose_name="Ban chính",
+        help_text="Mỗi thành viên có một Ban chính; các Ban còn lại là Ban kiêm nhiệm.",
+    )
     is_featured = models.BooleanField("Thành viên tiêu biểu (Trang chủ)", default=False)
     featured_title = models.CharField("Danh hiệu vinh danh", max_length=120, blank=True)
     approved_by = models.ForeignKey(
@@ -675,6 +684,15 @@ class GrantBundleCode(models.TextChoices):
         "Phó CN · Mảng Tài chính & Tài liệu điều hành",
     )
 
+    # Quyền tài chính và tài liệu mật tách riêng để không gộp người lập với người duyệt
+    FINANCE_VIEW = "FINANCE_VIEW", "Tài chính · Chỉ xem quỹ"
+    FINANCE_MAKER = "FINANCE_MAKER", "Tài chính · Lập phiếu thu chi"
+    FINANCE_CHECKER = "FINANCE_CHECKER", "Tài chính · Duyệt phiếu thu chi"
+    FINANCE_RECONCILE = "FINANCE_RECONCILE", "Tài chính · Đối soát thanh toán"
+    FINANCE_EXPORT = "FINANCE_EXPORT", "Tài chính · Xuất báo cáo"
+    CONFIDENTIAL_DOCUMENT = "CONFIDENTIAL_DOCUMENT", "Tài liệu mật Ban Chủ nhiệm"
+    AI_EVALUATOR = "AI_EVALUATOR", "AI Studio · Đánh giá câu trả lời"
+    AI_MANAGER = "AI_MANAGER", "AI Studio · Quản lý tri thức và dữ liệu"
     CUSTOM = "CUSTOM", "Ủy quyền tuỳ chỉnh (chọn quyền lẻ)"
 
 

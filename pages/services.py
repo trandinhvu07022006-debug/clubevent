@@ -41,7 +41,7 @@ def club_numbers():
     Chỉ đếm thành viên chính thức (không đếm tài khoản Khách) và check-in
     của sự kiện CÔNG KHAI (không làm lộ số liệu sự kiện nội bộ).
     """
-    from organization.models import ClubMembershipStatus
+    from accounts.selectors import club_members
 
     return {
         "events_done": Event.objects.filter(
@@ -49,12 +49,8 @@ def club_numbers():
         "events_total": Event.objects.filter(visibility=EventVisibility.PUBLIC).exclude(
             status__in=[EventStatus.DRAFT, EventStatus.CANCELLED]).count(),
         "members": (
-            User.objects.filter(is_locked=False, is_superuser=False)
-            .filter(
-                Q(club_membership__status=ClubMembershipStatus.ACTIVE)
-                | Q(role__in=[Role.MEMBER, Role.STAFF, Role.LEAD])
-            )
-            .distinct()
+            club_members()
+            .exclude(Q(role=Role.ADMIN) | Q(is_superuser=True))
             .count()
         ),
         "checkins": Ticket.objects.filter(

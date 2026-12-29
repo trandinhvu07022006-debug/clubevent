@@ -414,14 +414,12 @@ class CanonicalPermissionMatrixV11Tests(TestCase):
         candidate_1 = self._make_user("vc_candidate_1", "Khách 1")
         candidate_2 = self._make_user("vc_candidate_2", "Khách 2")
 
-        # Chỉ Admin Server mới được nâng cấp Phó chủ nhiệm (Chủ nhiệm tự bổ nhiệm bị chặn 403!)
+        # Quyết định 09 (V8): Chủ nhiệm bổ nhiệm Phó chủ nhiệm; thành viên thường thì không.
         with self.assertRaises(PermissionDenied):
-            appoint_officer(
-                self.chairman, vc_hr, self.positions[PositionCode.VICE_CHAIRMAN]
-            )
+            appoint_officer(vc_ev, vc_hr, self.positions[PositionCode.VICE_CHAIRMAN])
 
         appt_hr = appoint_officer(
-            self.server_admin, vc_hr, self.positions[PositionCode.VICE_CHAIRMAN]
+            self.chairman, vc_hr, self.positions[PositionCode.VICE_CHAIRMAN]
         )
         appt_ev = appoint_officer(
             self.server_admin, vc_ev, self.positions[PositionCode.VICE_CHAIRMAN]
@@ -466,8 +464,8 @@ class CanonicalPermissionMatrixV11Tests(TestCase):
         )
         self.assertFalse(PermissionEngine.authorize(vc_hr, "club.event.approve"))
 
-        # Trần cứng: Cả Phó CN lẫn Chủ nhiệm đều TUYỆT ĐỐI KHÔNG bổ nhiệm được Trưởng ban (độc quyền Admin Server)!
-        for non_server_admin in (vc_hr, vc_ev, self.chairman):
+        # Quyết định 09 (V8): Phó CN không bổ nhiệm được Trưởng ban; Chủ nhiệm và Admin Server thì được.
+        for non_server_admin in (vc_hr, vc_ev):
             with self.assertRaises(PermissionDenied):
                 appoint_officer(
                     non_server_admin,
@@ -496,10 +494,10 @@ class CanonicalPermissionMatrixV11Tests(TestCase):
 
         create_url = reverse("api_v1:appointments_create")
 
-        # Chủ nhiệm gọi API bổ nhiệm Trưởng ban -> bị chặn 403 PERMISSION_DENIED (chỉ Admin Server được phép)!
-        c_chair = Client()
-        c_chair.force_login(self.chairman)
-        r_chair_forbidden = c_chair.post(
+        # Thành viên thường gọi API bổ nhiệm Trưởng ban -> 403 PERMISSION_DENIED
+        c_member = Client()
+        c_member.force_login(h2)
+        r_forbidden = c_member.post(
             create_url,
             data=json.dumps(
                 {
@@ -511,7 +509,7 @@ class CanonicalPermissionMatrixV11Tests(TestCase):
             ),
             content_type="application/json",
         )
-        self.assertEqual(r_chair_forbidden.status_code, 403)
+        self.assertEqual(r_forbidden.status_code, 403)
 
         c_admin = Client()
         c_admin.force_login(self.server_admin)

@@ -4,7 +4,7 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import AuditLog, Role, User
+from accounts.models import AuditLog
 from notifications.models import NotificationKind
 from notifications.services import notify_on_commit
 
@@ -49,6 +49,8 @@ def eligibility(user, rnd: RecruitmentRound | None) -> str:
         return "Hiện CLB chưa mở đợt tuyển thành viên."
     if not user.is_authenticated:
         return "Bạn cần tạo tài khoản và đăng nhập để nộp đơn."
+    if user.club_status == "SUSPENDED":
+        return "Tư cách thành viên của bạn đang tạm khoá. Hãy liên hệ Ban Chủ nhiệm."
     if user.is_club_member:
         return "Bạn đã là thành viên CLB rồi."
     if settings.RECRUIT_KMA_ONLY and not (user.is_kma_student and user.mssv):
@@ -114,8 +116,12 @@ def review_application(actor, app: Application, new_status: str,
     user = app.user
     dept_name = app.department.name if app.department_id else "CLB"
     if new_status == ApplicationStatus.ACCEPTED:
-        if user.role == Role.GUEST:
-            User.objects.filter(pk=user.pk).update(role=Role.MEMBER)
+        from organization.services import activate_membership
+        from organization.sync import canonical_department_for
+
+        canonical = canonical_department_for(app.department) if app.department_id else None
+        activate_membership(actor, user, [canonical] if canonical else [],
+                            note=f"Nhận từ đợt tuyển {app.round.name}")
         if app.department_id:
             app.department.members.add(user)
         title = f"Chúc mừng! Bạn đã là thành viên {dept_name}"

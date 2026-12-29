@@ -34,7 +34,7 @@ from organization.models import (
     SkillVerificationStatus, UserSkill,
 )
 from organization.permissions import PermissionEngine
-from organization.services import GovernanceError, _generate_next_member_code, appoint_officer, record_lifecycle_event
+from organization.services import GovernanceError, _generate_next_member_code, appoint_officer, appointing_permission, record_lifecycle_event
 
 HEADERS = {
     "structure": "department_code department_name slug short_description is_demo display_order skill_category_code skill_category_name skill_code skill_name",
@@ -574,10 +574,12 @@ def _appointments(row, seen, actor):
         allowed = PermissionEngine.authorize(actor, "dept.deputy.appoint", department=dept, target_user=user)
         if not allowed and not PermissionEngine.authorize(actor, "club.officer.appoint_deputy", target_user=user):
             raise RowError("APPROVER_FORBIDDEN", "position_code")
-    elif not PermissionEngine.authorize(actor, "server.leadership.manage", target_user=user):
+    elif not PermissionEngine.authorize(actor, appointing_permission(code), target_user=user):
         raise RowError("APPROVER_FORBIDDEN", "position_code")
     _reserve(seen, "position_code", (user.pk, pos.pk, getattr(dept, "pk", None), term.casefold()))
-    expected = {"user": user, "position": pos, "department": dept, "term_label": term, "title_note": title, "ends_at": ends}
+    expected = {"user": user, "position": pos, "department": dept, "term_label": term, "title_note": title}
+    if ends:  # để trống thì hệ thống đặt nhiệm kỳ mặc định 12 tháng
+        expected["ends_at"] = ends
     matches = list(Appointment.objects.filter(user=user, position=pos, department=dept, term_label=term)[:2])
     if matches:
         if len(matches) != 1 or not _matches(matches[0], expected):

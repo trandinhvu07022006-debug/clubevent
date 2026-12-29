@@ -124,7 +124,7 @@ class OrganizationGovernanceApiCoverageTests(TestCase):
             reverse("api_v1:permission_grants"),
             data=json.dumps({
                 "appointment_id": appt_id,
-                "bundle_code": GrantBundleCode.PORTFOLIO_FINANCE_DOC,
+                "bundle_code": GrantBundleCode.FINANCE_CHECKER,
                 "reason": "Cấp quyền tài chính thử nghiệm",
             }),
             content_type="application/json",

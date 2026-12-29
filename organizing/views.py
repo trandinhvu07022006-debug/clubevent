@@ -15,7 +15,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
-from accounts.models import AuditLog, Role, User
+from accounts.models import AuditLog
+from accounts.selectors import btc_members, club_members
 from accounts.permissions import lead_required, member_required, staff_required
 from aiassist.services import generate_event_postmortem, suggest_tasks
 from core import once
@@ -30,9 +31,6 @@ from .services import (claim_task, delete_expense, departments_with_stats,
                        department_people, save_expense, save_task)
 
 CTRL = {"class": "form-control"}
-
-
-BTC_ROLES = [Role.STAFF, Role.LEAD, Role.ADMIN]
 
 
 class TaskForm(forms.ModelForm):
@@ -55,8 +53,7 @@ class TaskForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Người nhận việc: mọi thành viên BTC, kể cả Ban chủ nhiệm (Trưởng BTC, Admin)
-        self.fields["assignee"].queryset = (User.objects.filter(
-            role__in=BTC_ROLES, is_locked=False).order_by("role", "full_name"))
+        self.fields["assignee"].queryset = btc_members().order_by("role", "full_name")
         self.fields["assignee"].label_from_instance = (
             lambda u: f"{u.full_name or u.username} - {u.get_role_display()}")
         self.fields["assignee"].required = False
@@ -96,9 +93,8 @@ class AssignForm(TaskForm):
             self.fields["department"].queryset = led
             self.fields["department"].required = True
             self.fields["department"].empty_label = None
-            self.fields["assignee"].queryset = (User.objects.filter(
-                Q(departments__in=led) | Q(led_departments__in=led),
-                role__in=BTC_ROLES, is_locked=False)
+            self.fields["assignee"].queryset = (btc_members().filter(
+                Q(departments__in=led) | Q(led_departments__in=led))
                 .distinct().order_by("full_name"))
 
     def clean(self):
@@ -132,10 +128,8 @@ class DepartmentForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        btc = (User.objects.filter(role__in=BTC_ROLES, is_locked=False)
-               .order_by("full_name"))
-        official = (User.objects.exclude(role=Role.GUEST).filter(is_locked=False)
-                    .order_by("role", "full_name"))
+        btc = btc_members().order_by("full_name")
+        official = club_members().order_by("role", "full_name")
         self.fields["lead"].queryset = btc
         self.fields["members"].queryset = official
         label = lambda u: f"{u.full_name or u.username} - {u.get_role_display()}"  # noqa: E731
@@ -204,8 +198,7 @@ class ExpenseForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["paid_by"].queryset = User.objects.filter(
-            role__in=[Role.STAFF, Role.LEAD, Role.ADMIN])
+        self.fields["paid_by"].queryset = btc_members()
         self.fields["paid_by"].required = False
 
     def clean_receipt(self):

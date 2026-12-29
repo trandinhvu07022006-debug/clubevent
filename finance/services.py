@@ -194,25 +194,19 @@ def can_view_transaction(actor: User, tx: FinancialTransaction) -> bool:
 def _notify_finance_approvers(actor: User, tx: FinancialTransaction) -> None:
     """Thông báo các Checker có quyền phê duyệt độc lập (loại trừ chính Maker `INV-03`)."""
     url = reverse("finance:transaction_detail", kwargs={"pk": tx.pk})
-    approver_ids = set(
-        Appointment.objects.filter(
-            is_active=True,
-            ended_at__isnull=True,
-            position__code=PositionCode.CHAIRMAN,
-        ).values_list("user_id", flat=True)
-    )
-    approver_ids |= set(
-        Appointment.objects.filter(
-            is_active=True,
-            ended_at__isnull=True,
-            position__code=PositionCode.VICE_CHAIRMAN,
-            permission_grants__is_active=True,
-            permission_grants__revoked_at__isnull=True,
-            permission_grants__bundle_code="PORTFOLIO_FINANCE_DOC",
-        ).values_list("user_id", flat=True)
-    )
-    approver_ids.discard(actor.pk)
-    for recipient in User.objects.filter(id__in=approver_ids, is_locked=False):
+    candidates = User.objects.filter(
+        is_locked=False,
+        appointments__is_active=True,
+        appointments__ended_at__isnull=True,
+    ).filter(
+        Q(appointments__position__code=PositionCode.CHAIRMAN)
+        | Q(appointments__permission_grants__is_active=True)
+    ).exclude(pk=actor.pk).distinct()
+    # Hỏi thẳng động cơ phân quyền để không lệch khi thêm hoặc tách gói quyền.
+    recipients = [
+        u for u in candidates if PermissionEngine.authorize(u, "club.finance.approve_transaction")
+    ]
+    for recipient in recipients:
         notify_on_commit(
             recipient,
             NotificationKind.FINANCE_TX,

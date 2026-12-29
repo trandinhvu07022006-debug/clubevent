@@ -5,12 +5,12 @@ from pathlib import Path
 import re
 
 import pymysql
-import redis
 
 QA = os.environ.get("KMG_V7364_QA") == "1"
 SCHEMA_PREFIX = "kmg_qa64_" if QA else "kmg_green_"
 MARKER = "KMG_QA_7364" if QA else "KMG_FULL_DEMO"
-HOME = Path(os.environ["LOCALAPPDATA"]) / "KMG" / ("full-demo-v7364-qa" if QA else "full-demo-v737")
+# Ngoài Windows (CI) thì trỏ vào thư mục người dùng; private()/verify() vẫn từ chối nếu thiếu hồ sơ.
+HOME = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local/share") / "KMG" / ("full-demo-v7364-qa" if QA else "full-demo-v737")
 BLUE_DATA = HOME.parent / "presentation-v7351/mysql"
 HOST = "kmg-presentation-v7351.vudz.workers.dev"
 REDIS_PORT = 19968 if QA else 19937
@@ -35,6 +35,8 @@ def verify(data):
         schema, user, port, directory = cur.fetchone()
         if (schema, user, port, Path(directory).resolve()) != (data["schema"], data["schema"]+"@localhost", 18951, BLUE_DATA.resolve()):
             raise RuntimeError("Unexpected MySQL runtime")
+    import redis
+
     cache = redis.Redis(host="127.0.0.1", port=REDIS_PORT, db=1, password=data["cache"], socket_timeout=3)
     server = cache.info("server")
     if server["tcp_port"] != REDIS_PORT or cache.get("kmg:environment") != data["cache_marker"].encode():

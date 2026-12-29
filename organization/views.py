@@ -13,12 +13,15 @@ Bao gồm:
 """
 from __future__ import annotations
 
+from datetime import datetime, time
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
 from accounts.models import User
@@ -46,8 +49,10 @@ from .models import (
     serialize_member_contact_for_viewer,
 )
 from .permissions import (
+    CLUB_DUTY_PERMISSIONS,
     DEPUTY_HEAD_BUNDLE_PERMISSIONS,
     PermissionEngine,
+    RETIRED_BUNDLES,
     VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS,
     club_member_required,
 )
@@ -55,9 +60,12 @@ from .services import (
     GovernanceError,
     add_member_to_department,
     appoint_officer,
+    appointing_permission,
     approve_club_member,
     declare_user_skill,
+    default_term_end,
     end_appointment,
+    extend_appointment,
     grant_delegated_permissions,
     restore_club_member,
     revoke_permission_grant,
@@ -67,6 +75,15 @@ from .services import (
     transfer_member_department,
     verify_user_skill,
 )
+
+
+def _end_of_day(raw: str):
+    """Cuối ngày đã chọn theo giờ Việt Nam, hoặc None khi bỏ trống / sai định dạng."""
+    try:
+        day = parse_date(raw or "")
+    except ValueError:
+        day = None
+    return timezone.make_aware(datetime.combine(day, time(23, 59, 59))) if day else None
 
 
 @club_member_required
@@ -811,8 +828,8 @@ def governance_center(request):
                     target_user=target,
                     position=pos,
                     department=dept,
-                    term_label=request.POST.get("term_label", "2026-2027"),
                     title_note=request.POST.get("title_note", ""),
+                    ends_at=_end_of_day(request.POST.get("ends_on", "")),
                 )
                 messages.success(
                     request, f"Đã bổ nhiệm {target.public_name} giữ chức {pos.name}."
@@ -867,6 +884,19 @@ def governance_center(request):
                     f"Đã thu hồi '{grant.get_bundle_code_display()}' của {grant.grantee.public_name}.",
                 )
 
+            elif action == "extend_appointment":
+                appt = get_object_or_404(Appointment, pk=request.POST.get("appointment_id"))
+                appt = extend_appointment(
+                    actor,
+                    appt,
+                    _end_of_day(request.POST.get("ends_on", "")),
+                    request.POST.get("reason", ""),
+                )
+                messages.success(
+                    request,
+                    f"Đã gia hạn nhiệm kỳ {appt.position.name} của {appt.user.public_name}.",
+                )
+
             elif action == "suspend_member":
                 target = get_object_or_404(User, pk=request.POST.get("user_id"))
                 suspend_club_member(
@@ -916,7 +946,11 @@ def governance_center(request):
             messages.error(request, str(exc))
 
     departments = list(Department.objects.filter(is_active=True))
-    positions = list(Position.objects.all())
+    positions = [
+        p for p in Position.objects.all()
+        if p.code in (PositionCode.DEPUTY_HEAD, PositionCode.CORE_MEMBER)
+        or PermissionEngine.authorize(actor, appointing_permission(p.code))
+    ]
     deputy_positions = [
         p
         for p in positions
@@ -955,6 +989,13 @@ def governance_center(request):
         .filter(is_active=True, ended_at__isnull=True)
         .order_by("position__rank_order", "department__display_order")
     )
+    for appt in active_appointments:
+        subordinate = appt.position.code in (PositionCode.DEPUTY_HEAD, PositionCode.CORE_MEMBER)
+        appt.can_manage = PermissionEngine.authorize(
+            actor,
+            "club.officer.appoint_deputy" if subordinate else appointing_permission(appt.position.code),
+            target_user=appt.user,
+        )
     historical_appointments = list(
         Appointment.objects.select_related("user", "position", "department")
         .filter(Q(is_active=False) | Q(ended_at__isnull=False))
@@ -968,14 +1009,16 @@ def governance_center(request):
     delegable_appointments = [
         a
         for a in active_appointments
-        if a.position.code in (PositionCode.VICE_CHAIRMAN, PositionCode.DEPUTY_HEAD)
+        if a.position.code not in (PositionCode.CHAIRMAN, PositionCode.ADVISOR)
     ]
     bundle_choices = [
         (code, GrantBundleCode(code).label)
         for code in (
-            list(VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS.keys())
-            + list(DEPUTY_HEAD_BUNDLE_PERMISSIONS.keys())
+            list(VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS)
+            + list(DEPUTY_HEAD_BUNDLE_PERMISSIONS)
+            + list(CLUB_DUTY_PERMISSIONS)
         )
+        if code not in RETIRED_BUNDLES
     ]
     policies = list(PolicyVersion.objects.filter(is_current=True))
 
@@ -1033,8 +1076,9 @@ def governance_center(request):
             "active_grants": active_grants,
             "delegable_appointments": delegable_appointments,
             "bundle_choices": bundle_choices,
+            "default_term_end": default_term_end(),
             "policies": policies,
-            "can_appoint_head": PermissionEngine.authorize(actor, "server.leadership.manage"),
+            "can_appoint_head": PermissionEngine.authorize(actor, "club.officer.appoint_head"),
             "can_appoint_deputy_club": PermissionEngine.authorize(actor, "club.officer.appoint_deputy"),
             "can_approve_member": PermissionEngine.authorize(actor, "club.member.approve"),
             "can_delegate_club": PermissionEngine.authorize(actor, "club.permission.delegate"),

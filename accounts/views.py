@@ -649,7 +649,11 @@ def user_set_role(request, pk):
     3. Kết thúc nhiệm kỳ lãnh đạo hiện có.
     """
     from organization.models import Appointment, Department, GrantBundleCode, Position
-    from organization.permissions import VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS
+    from organization.permissions import (
+        CLUB_DUTY_PERMISSIONS,
+        RETIRED_BUNDLES,
+        VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS,
+    )
     from organization.services import bootstrap_organization_catalog
 
     bootstrap_organization_catalog()
@@ -682,7 +686,8 @@ def user_set_role(request, pk):
     positions = list(Position.objects.all().order_by("rank_order"))
     vc_portfolios = [
         (code, GrantBundleCode(code).label)
-        for code in VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS.keys()
+        for code in (*VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS, *CLUB_DUTY_PERMISSIONS)
+        if code not in RETIRED_BUNDLES
     ]
     return render(
         request,
