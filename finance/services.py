@@ -65,19 +65,19 @@ def bootstrap_finance_categories() -> list[FundCategory]:
         ("CHI-DAO-TAO", "Chi phí đào tạo & gắn kết nội bộ", FundCategoryType.EXPENSE, 7, "Workshop chuyên môn, tài liệu học thuật"),
         ("DIEU-CHINH", "Bút toán điều chỉnh & hoàn ứng", FundCategoryType.ADJUSTMENT, 99, "Bút toán bù trừ sai sót sổ cái sau khi đã CONFIRMED"),
     ]
-    created_or_existing = []
+    existing = {cat.code: cat for cat in FundCategory.objects.filter(code__in=[row[0] for row in defaults])}
     for code, name, tx_type, order, desc in defaults:
-        cat, _ = FundCategory.objects.get_or_create(
-            code=code,
-            defaults={
-                "name": name,
-                "tx_type": tx_type,
-                "display_order": order,
-                "description": desc,
-            },
-        )
-        created_or_existing.append(cat)
-    return created_or_existing
+        if code not in existing:
+            existing[code], _ = FundCategory.objects.get_or_create(
+                code=code,
+                defaults={
+                    "name": name,
+                    "tx_type": tx_type,
+                    "display_order": order,
+                    "description": desc,
+                },
+            )
+    return [existing[row[0]] for row in defaults]
 
 
 def _generate_tx_code() -> str:

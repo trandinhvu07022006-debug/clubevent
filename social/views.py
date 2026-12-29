@@ -14,13 +14,17 @@ from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.views.decorators.cache import never_cache
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import AccountStatus, Role, User
 from operations.models import ClubEventProfile, ClubTask, ClubTaskAssignee, EventAttendance
 from organization.models import (
+    Appointment,
     ClubMembershipStatus,
     Department,
+    DepartmentMembership,
     DeptMembershipStatus,
+    PositionCode,
 )
 from organization.permissions import PermissionEngine, club_member_required
 from organization.services import GovernanceError
@@ -87,13 +91,21 @@ from .services import (
 
 
 def _active_non_advisor_peers(actor: User) -> list[User]:
-    candidates = (
-        User.objects.select_related("club_membership")
-        .filter(club_membership__status=ClubMembershipStatus.ACTIVE, is_locked=False)
-        .exclude(pk=actor.pk)
+    """Thành viên đang sinh hoạt trong ít nhất một Ban hoặc đang giữ chức vụ, không tính Cố vấn thuần túy."""
+    now = timezone.now()
+    in_department = DepartmentMembership.objects.filter(
+        status=DeptMembershipStatus.ACTIVE, department__is_active=True).values("user_id")
+    in_office = (
+        Appointment.objects.filter(is_active=True, ended_at__isnull=True, started_at__lte=now)
+        .filter(Q(ends_at__isnull=True) | Q(ends_at__gt=now))
+        .exclude(position__code=PositionCode.ADVISOR).values("user_id")
+    )
+    return list(
+        User.objects.filter(club_membership__status=ClubMembershipStatus.ACTIVE, is_locked=False)
+        .filter(Q(pk__in=in_department) | Q(pk__in=in_office) | Q(role=Role.ADMIN) | Q(is_superuser=True))
+        .exclude(pk=actor.pk).exclude(account_status=AccountStatus.LOCKED)
         .order_by("full_name", "username")
     )
-    return [u for u in candidates if _is_active_club_actor(u) and not _is_pure_advisor(u)]
 
 
 def _handle_social_post_action(request, actor: User, redirect_to: str):

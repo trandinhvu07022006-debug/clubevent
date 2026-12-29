@@ -317,6 +317,16 @@ def bootstrap_organization_catalog() -> dict:
     return {"departments": departments, "positions": positions}
 
 
+def ensure_organization_catalog() -> None:
+    """Nạp danh mục khi còn thiếu. Dùng ở các trang quản trị để không ghi lại toàn bộ mỗi lần mở."""
+    if (
+        Position.objects.count() < len(PositionCode.values)
+        or Permission.objects.count() < len(PERMISSIONS_CATALOG)
+        or not Department.objects.exists()
+    ):
+        bootstrap_organization_catalog()
+
+
 # ---------------------------------------------------------------------------
 # QUY TRÌNH GIA NHẬP & ĐA BAN (`WF01`, `WF02`, `WF05`)
 # ---------------------------------------------------------------------------

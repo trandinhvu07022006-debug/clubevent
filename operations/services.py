@@ -238,7 +238,15 @@ def can_view_club_task(actor: User, task: ClubTask) -> bool:
         and getattr(actor, "club_status", "") == ClubMembershipStatus.ACTIVE
     ):
         return True
-    return False
+    return manages_task_event(actor, task)
+
+
+def manages_task_event(actor: User, task: ClubTask) -> bool:
+    """Người phụ trách sự kiện theo dõi được việc của mọi Ban trong sự kiện đó, nhưng không nghiệm thu thay Ban."""
+    from events.access import can_do
+    from events.models import EventDuty
+
+    return bool(task.event_id) and can_do(actor, task.event, EventDuty.MANAGER)
 
 
 def can_access_task_submission_file(actor: User, submission: TaskSubmission) -> bool:
@@ -250,7 +258,7 @@ def can_access_task_submission_file(actor: User, submission: TaskSubmission) -> 
         return True
     if PermissionEngine.authorize(actor, "dept.task.approve", department=task.department):
         return True
-    if PermissionEngine.authorize(actor, "club.dept.supervise_ops"):
+    if PermissionEngine.authorize(actor, "club.dept.supervise_ops") or manages_task_event(actor, task):
         return True
     if submission.submitted_by_id == actor.id and can_view_club_task(actor, task):
         return True

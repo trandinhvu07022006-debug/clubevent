@@ -298,8 +298,9 @@ class Phase5EvaluationsTests(TestCase):
         self.assertEqual(resp_csv["Content-Type"], "text/csv; charset=utf-8")
 
         # Cố vấn cố soạn phiếu mới -> 403
-        resp_draft = c.get(
-            reverse("evaluations:draft_new")
-            + f"?member_id={self.single_member.id}&dept_id={self.dept_cm.id}"
-        )
-        self.assertEqual(resp_draft.status_code, 403)
+        target = {"target": f"{self.single_member.id}:{self.dept_cm.id}"}
+        self.assertEqual(c.post(reverse("evaluations:draft_new"), target).status_code, 403)
+        # Chỉ mở liên kết thì không được tạo phiếu
+        before = MemberEvaluation.objects.count()
+        self.assertEqual(c.get(reverse("evaluations:draft_new"), target).status_code, 405)
+        self.assertEqual(MemberEvaluation.objects.count(), before)

@@ -32,6 +32,8 @@ from operations.worklist import (assigned_work, event_progress, event_work, even
                                  legacy_tasks, my_work, review_work)
 from organization.permissions import PermissionEngine
 
+from programs.services import _is_pure_advisor
+
 from .models import (Department, EventPostMortem, Expense, Task, TaskPriority,
                      TaskStatus)
 from .services import (claim_task, delete_expense, departments_with_stats,
@@ -343,7 +345,8 @@ def work_tabs(user, active, *, preloaded=None):
         ("mine", "Việc của tôi", home, True),
         ("assigned", "Tôi đã giao", f"{home}?view=assigned", assigns),
         ("review", "Chờ nghiệm thu", f"{home}?view=review", user.has_active_club_access),
-        ("department", "Việc của Ban", reverse("operations:task_list"), user.has_active_club_access),
+        ("department", "Việc của Ban", reverse("operations:task_list"),
+         user.has_active_club_access and not _is_pure_advisor(user, _preloaded=preloaded)),
         ("events", "Việc sự kiện", f"{home}?view=events", events_for_duty(user, EventDuty.MANAGER).exists()),
         ("archive", "Lưu trữ", f"{home}?view=archive", True),
     ]

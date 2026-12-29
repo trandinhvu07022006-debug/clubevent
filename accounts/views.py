@@ -654,9 +654,9 @@ def user_set_role(request, pk):
         RETIRED_BUNDLES,
         VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS,
     )
-    from organization.services import bootstrap_organization_catalog
+    from organization.services import ensure_organization_catalog
 
-    bootstrap_organization_catalog()
+    ensure_organization_catalog()
     target = get_object_or_404(User, pk=pk)
     if request.method == "POST" and target == request.user:
         messages.error(request, "Không thể tự đổi vai trò hệ thống của chính mình.")

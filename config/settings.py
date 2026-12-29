@@ -186,6 +186,7 @@ MIDDLEWARE = [
     # Đăng xuất ngay tài khoản bị khoá. Phải đứng sau Authentication (cần
     # request.user) và Message (để báo lý do cho người dùng).
     "accounts.middleware.LockedUserMiddleware",
+    "organization.middleware.ReadScopeMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 

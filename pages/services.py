@@ -262,6 +262,8 @@ def org_space(user, preloaded=None):
             status__in=[EventStatus.DRAFT, EventStatus.OPEN, EventStatus.CLOSED],
         ).prefetch_related("ticket_types").order_by("starts_at")[:6])
         data["active_events"] = Event.load_progress(active)
+        data["managed_event_ids"] = set(events_for_duty(user, EventDuty.MANAGER).filter(
+            pk__in=[e.pk for e in active]).values_list("pk", flat=True))
         data["all_departments"] = departments_with_stats()
         data["assigned_open"] = (Task.objects.filter(live, created_by=user)
                                  .exclude(status=TaskStatus.DONE).count())

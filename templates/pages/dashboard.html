@@ -229,9 +229,11 @@
                 <td><div class="d-flex align-items-center gap-2"><div class="bar-thin flex-grow-1 {% if ev.task_progress == 100 %}ok{% endif %}"><span style="width: {{ ev.task_progress }}%"></span></div><span>{{ ev.task_progress }}%</span></div></td>
                 <td class="text-nowrap">{{ ev.total_sold }}/{{ ev.total_quota }}</td>
                 <td class="text-end text-nowrap home-event-actions">
+                  {% if ev.pk in managed_event_ids %}
                   <a href="{% url 'organizing:board' ev.pk %}" class="btn btn-sm btn-outline-secondary border-0" title="Bảng công việc" aria-label="Bảng công việc">{% kmg_icon "clipboard-list" "sm" %}</a>
                   <a href="{% url 'registrations:participants' ev.pk %}" class="btn btn-sm btn-outline-secondary border-0" title="Người tham gia" aria-label="Người tham gia">{% kmg_icon "users" "sm" %}</a>
                   <a href="{% url 'organizing:budget' ev.pk %}" class="btn btn-sm btn-outline-secondary border-0" title="Ngân sách" aria-label="Ngân sách">{% nhip_icon "finance" "md" %}</a>
+                  {% endif %}
                 </td>
               </tr>
             {% endfor %}

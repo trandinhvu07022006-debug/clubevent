@@ -13,6 +13,8 @@ Thực thi chính xác Ma trận Phân quyền Chuẩn `docs/business-analysis/P
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import wraps
 
 from django.contrib.auth.views import redirect_to_login
@@ -318,6 +320,36 @@ BUNDLE_PERMISSION_MAP: dict[str, frozenset[str]] = {
 }
 
 
+_READ_SCOPE: ContextVar[dict | None] = ContextVar("kmg_permission_read_scope", default=None)
+
+
+@contextmanager
+def read_scope():
+    """Trong khối này, hồ sơ quyền của mỗi người chỉ đọc từ CSDL một lần. Chỉ dùng cho lượt xem trang."""
+    token = _READ_SCOPE.set({})
+    try:
+        yield
+    finally:
+        _READ_SCOPE.reset(token)
+
+
+def forget_permissions(user_id: int) -> None:
+    """Quyền vừa đổi: bỏ phần đã đọc của người đó trong lượt xem hiện tại (nếu có)."""
+    scope = _READ_SCOPE.get()
+    for key in [k for k in scope or () if k[1] == user_id]:
+        del scope[key]
+
+
+def _read_once(kind: str, user, load):
+    scope = _READ_SCOPE.get()
+    if scope is None:
+        return load()
+    key = (kind, user.pk)
+    if key not in scope:
+        scope[key] = load()
+    return scope[key].copy()
+
+
 class PermissionEngine:
     """
     Điểm kiểm tra phân quyền duy nhất tại Backend cho cả Giao diện Web và `/api/v1/`.
@@ -330,11 +362,11 @@ class PermissionEngine:
         if not user or not getattr(user, "is_authenticated", False) or not user.pk:
             return []
         now = timezone.now()
-        return list(
+        return _read_once("appointments", user, lambda: list(
             Appointment.objects.select_related("position", "department")
             .filter(user=user, is_active=True, ended_at__isnull=True, started_at__lte=now)
             .filter(Q(ends_at__isnull=True) | Q(ends_at__gt=now))
-        )
+        ))
 
     @staticmethod
     def get_active_grants(user) -> list[PermissionGrant]:
@@ -361,19 +393,19 @@ class PermissionEngine:
                 | Q(bound_appointment__ends_at__gt=now)
             )
         )
-        return list(grants)
+        return _read_once("grants", user, lambda: list(grants))
 
     @staticmethod
     def get_active_department_ids(user) -> set[int]:
         if not user or not getattr(user, "is_authenticated", False) or not user.pk:
             return set()
-        return set(
+        return _read_once("departments", user, lambda: set(
             DepartmentMembership.objects.filter(
                 user=user,
                 status=DeptMembershipStatus.ACTIVE,
                 department__is_active=True,
             ).values_list("department_id", flat=True)
-        )
+        ))
 
     @classmethod
     def _grants_permissions_for_grant(cls, grant: PermissionGrant) -> set[str]:

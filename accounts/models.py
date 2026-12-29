@@ -238,6 +238,9 @@ class User(AbstractUser):
         """Tăng phiên bản phân quyền tức thời khi đổi chức vụ, ủy quyền hoặc khóa (INV-06)."""
         self.authz_version = (self.authz_version or 1) + 1
         User.objects.filter(pk=self.pk).update(authz_version=self.authz_version)
+        from organization.permissions import forget_permissions
+
+        forget_permissions(self.pk)
         return self.authz_version
 
     @property

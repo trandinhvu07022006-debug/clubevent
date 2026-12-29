@@ -48,19 +48,40 @@
 <div class="kmg-card p-4 mb-4">
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
     <h2 class="h5 fw-bold mb-0">Đánh giá Thành viên trong Ban bạn Quản lý</h2>
-    <span class="badge text-bg-primary">Kỳ hiện tại: {{ current_cycle.code }}</span>
+    {% if current_cycle %}<span class="badge text-bg-primary">{{ current_cycle.name }}, đến {{ current_cycle.ends_on|date:"d/m/Y" }}</span>{% endif %}
   </div>
+  {% if not current_cycle %}
+    <p class="small text-body-secondary mb-3">Chưa có kỳ đánh giá nào đang mở.{% if not can_finalize_club %} Hãy liên hệ Ban Chủ nhiệm để mở kỳ mới.{% endif %}</p>
+  {% endif %}
+  {% if can_finalize_club %}
+    {% if current_cycle %}
+    <form method="post" class="mb-3" onsubmit="return confirm('Khóa kỳ đánh giá này? Phiếu nháp chưa chốt sẽ không sửa được nữa.')">
+      {% csrf_token %}<input type="hidden" name="action" value="close_cycle"><input type="hidden" name="cycle_id" value="{{ current_cycle.pk }}">
+      <button class="btn btn-sm btn-outline-secondary">Khóa kỳ đánh giá</button>
+    </form>
+    {% else %}
+    <form method="post" class="row g-2 align-items-end mb-3">
+      {% csrf_token %}<input type="hidden" name="action" value="open_cycle">
+      <div class="col-md-2"><label class="form-label small" for="cycle-code">Mã kỳ</label><input id="cycle-code" name="code" class="form-control" maxlength="32" required></div>
+      <div class="col-md-4"><label class="form-label small" for="cycle-name">Tên kỳ</label><input id="cycle-name" name="name" class="form-control" maxlength="160" required></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="cycle-from">Từ ngày</label><input id="cycle-from" type="date" name="starts_on" class="form-control" required></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="cycle-to">Đến ngày</label><input id="cycle-to" type="date" name="ends_on" class="form-control" required></div>
+      <div class="col-md-2"><button class="btn btn-primary w-100">Mở kỳ</button></div>
+    </form>
+    {% endif %}
+  {% endif %}
   <p class="small text-body-secondary mb-3">Thành viên sinh hoạt ở nhiều Ban sẽ được đánh giá độc lập theo từng Ban. Bạn chỉ soạn và chốt phiếu trong phạm vi Ban mình phụ trách.</p>
 
-  {% if managed_members %}
-  <div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
-    <span class="small fw-semibold">Soạn phiếu mới cho:</span>
-    {% for dm in managed_members %}
-      <a href="{% url 'evaluations:draft_new' %}?member_id={{ dm.user.id }}&amp;dept_id={{ dm.department.id }}" class="btn btn-sm btn-outline-secondary">
-        {% nhip_icon "edit" "md" "me-1" %}{{ dm.user.public_name }} ({{ dm.department.name }})
-      </a>
-    {% endfor %}
-  </div>
+  {% if managed_members and current_cycle %}
+  <form method="post" action="{% url 'evaluations:draft_new' %}" class="row g-2 align-items-end mb-3">
+    {% csrf_token %}
+    <div class="col-md-6"><label class="form-label small" for="draft-target">Soạn phiếu cho</label>
+      <select id="draft-target" name="target" class="form-select" required>
+        <option value="">Chọn thành viên</option>
+        {% for dm in managed_members %}<option value="{{ dm.user_id }}:{{ dm.department_id }}">{{ dm.user.public_name }}, {{ dm.department.name }}</option>{% endfor %}
+      </select></div>
+    <div class="col-auto"><button class="btn btn-primary">{% nhip_icon "edit" "md" "me-1" %}Soạn phiếu</button></div>
+  </form>
   {% endif %}
 
   <div class="table-responsive">

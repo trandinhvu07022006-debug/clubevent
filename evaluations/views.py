@@ -12,6 +12,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.dateparse import parse_date
+from django.views.decorators.http import require_POST
 
 from accounts.models import User
 from organization.models import Department, DepartmentMembership, DeptMembershipStatus
@@ -42,9 +43,9 @@ from .services import (
     can_draft_in_department,
     can_finalize_in_department,
     can_view_evaluation,
+    close_cycle,
     create_cycle,
     create_or_update_evaluation_draft,
-    ensure_cycle,
     finalize_evaluation,
     get_current_cycle,
     nominate_recognition,
@@ -59,15 +60,6 @@ def evaluation_hub(request):
     actor = request.user
     is_advisor = _is_pure_advisor(actor)
     current_cycle = get_current_cycle()
-    if not current_cycle:
-        current_cycle = ensure_cycle(
-            actor,
-            code="2026-HK1",
-            name="Đánh giá Học kỳ 1 / 2026",
-            starts_on=parse_date("2026-01-01"),
-            ends_on=parse_date("2026-06-30"),
-            response_deadline=parse_date("2026-07-15"),
-        )
 
     my_evaluations = list(
         MemberEvaluation.objects.select_related("cycle", "department", "finalized_by")
@@ -84,7 +76,20 @@ def evaluation_hub(request):
             raise PermissionDenied("Cố vấn ở chế độ chỉ đọc (INV-04).")
         action = request.POST.get("action", "")
         try:
-            if action == "nominate_recognition":
+            if action == "open_cycle":
+                cycle = create_cycle(
+                    actor,
+                    code=request.POST.get("code", "").strip(),
+                    name=request.POST.get("name", "").strip(),
+                    starts_on=parse_date(request.POST.get("starts_on", "")),
+                    ends_on=parse_date(request.POST.get("ends_on", "")),
+                )
+                messages.success(request, f"Đã mở kỳ đánh giá {cycle.name}.")
+            elif action == "close_cycle":
+                cycle = get_object_or_404(EvaluationCycle, pk=request.POST.get("cycle_id"))
+                close_cycle(actor, cycle)
+                messages.success(request, f"Đã khóa kỳ đánh giá {cycle.name}.")
+            elif action == "nominate_recognition":
                 recipient = get_object_or_404(User, pk=request.POST.get("recipient_id"))
                 dept_id = (request.POST.get("department_id") or "").strip()
                 dept = (
@@ -237,6 +242,7 @@ def evaluation_detail(request, pk: int):
 
 
 @club_member_required
+@require_POST
 def evaluation_draft_new(request):
     """Bắt đầu soạn phiếu đánh giá mới cho một thành viên trong Ban."""
     actor = request.user
@@ -248,17 +254,26 @@ def evaluation_draft_new(request):
         messages.error(request, "Chưa có kỳ đánh giá nào đang mở.")
         return redirect("evaluations:hub")
 
-    member_id = request.GET.get("member_id") or request.POST.get("member_id")
-    dept_id = request.GET.get("dept_id") or request.POST.get("dept_id")
+    # Danh sách chọn gửi một giá trị "người:Ban" vì một thành viên có thể thuộc nhiều Ban.
+    member_id, _, dept_id = request.POST.get("target", "").partition(":")
+    member_id = member_id or request.POST.get("member_id", "")
+    dept_id = dept_id or request.POST.get("dept_id", "")
+    if not (member_id.isdigit() and dept_id.isdigit()):
+        messages.error(request, "Hãy chọn thành viên cần đánh giá.")
+        return redirect("evaluations:hub")
     member = get_object_or_404(User, pk=member_id)
     dept = get_object_or_404(Department, pk=dept_id, is_active=True)
 
-    ev = create_or_update_evaluation_draft(
-        actor,
-        cycle=cycle,
-        member=member,
-        department=dept,
-    )
+    try:
+        ev = create_or_update_evaluation_draft(
+            actor,
+            cycle=cycle,
+            member=member,
+            department=dept,
+        )
+    except GovernanceError as exc:
+        messages.error(request, str(exc))
+        return redirect("evaluations:hub")
     return redirect("evaluations:detail", pk=ev.pk)
 
 
