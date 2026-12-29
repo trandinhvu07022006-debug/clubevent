@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from events.services import advance_event_statuses, send_event_reminders
 from notifications.models import Notification
-from organization.services import close_expired_appointments, send_term_reminders
+from organization.services import close_expired_appointments, send_leave_reminders, send_term_reminders
 from organizing.services import send_task_reminders
 from registrations.services import (expire_transfer_offers, expire_waitlists,
                                     release_expired_tickets)
@@ -39,6 +39,7 @@ STEPS = [
     ("Nhắc hạn / báo quá hạn công việc", send_task_reminders, "việc"),
     ("Đóng nhiệm kỳ đã hết hạn", close_expired_appointments, "nhiệm kỳ"),
     ("Nhắc nhiệm kỳ sắp hết hạn", send_term_reminders, "lượt nhắc"),
+    ("Nhắc hết hạn bảo lưu, đình chỉ", send_leave_reminders, "lượt nhắc"),
     ("Xoá thông báo cũ đã đọc", purge_old_notifications, "thông báo"),
 ]
 

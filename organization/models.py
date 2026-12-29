@@ -59,6 +59,14 @@ class ClubMembershipStatus(models.TextChoices):
     LEFT = "LEFT", "Đã rời CLB"
 
 
+class MembershipStanding(models.TextChoices):
+    """Lý do của trạng thái không còn hoạt động. Bảo lưu và đình chỉ khoá quyền như nhau nhưng khác ý nghĩa."""
+
+    LEAVE = "LEAVE", "Bảo lưu"
+    DISCIPLINE = "DISCIPLINE", "Đình chỉ"
+    EXPELLED = "EXPELLED", "Khai trừ"
+
+
 class ClubMembership(models.Model):
     """Tư cách thành viên cấp CLB (độc lập với trạng thái tài khoản kỹ thuật `AccountStatus`)."""
 
@@ -76,6 +84,7 @@ class ClubMembership(models.Model):
         default=ClubMembershipStatus.ACTIVE,
         db_index=True,
     )
+    standing = models.CharField("Phân loại", max_length=12, choices=MembershipStanding.choices, blank=True)
     joined_at = models.DateField("Ngày gia nhập", default=timezone.localdate)
     left_at = models.DateField("Ngày rời CLB", null=True, blank=True)
     suspended_until = models.DateTimeField("Tạm khoá đến", null=True, blank=True)
@@ -108,7 +117,15 @@ class ClubMembership(models.Model):
         ordering = ["member_code"]
 
     def __str__(self):
-        return f"{self.member_code} - {self.user.public_name} ({self.get_status_display()})"
+        return f"{self.member_code} - {self.user.public_name} ({self.state_label})"
+
+    @property
+    def state_label(self) -> str:
+        return self.get_standing_display() or self.get_status_display()
+
+    @property
+    def on_leave(self) -> bool:
+        return self.status == ClubMembershipStatus.SUSPENDED and self.standing == MembershipStanding.LEAVE
 
 
 class DeptMembershipStatus(models.TextChoices):
@@ -427,6 +444,9 @@ class LifecycleEventType(models.TextChoices):
     SUSPENDED = "SUSPENDED", "Bị tạm khoá tư cách thành viên"
     RESTORED = "RESTORED", "Được khôi phục tư cách thành viên"
     LEFT_CLUB = "LEFT_CLUB", "Rời CLB / Chuyển Cựu thành viên"
+    ON_LEAVE = "ON_LEAVE", "Bảo lưu"
+    EXPELLED = "EXPELLED", "Khai trừ"
+    REJOINED = "REJOINED", "Tái gia nhập"
 
 
 class MemberLifecycleEvent(models.Model):

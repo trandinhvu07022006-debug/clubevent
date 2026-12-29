@@ -50,7 +50,9 @@ def eligibility(user, rnd: RecruitmentRound | None) -> str:
     if not user.is_authenticated:
         return "Bạn cần tạo tài khoản và đăng nhập để nộp đơn."
     if user.club_status == "SUSPENDED":
-        return "Tư cách thành viên của bạn đang tạm khoá. Hãy liên hệ Ban Chủ nhiệm."
+        return "Bạn đang bảo lưu hoặc bị đình chỉ. Hãy liên hệ Ban Chủ nhiệm."
+    if getattr(user.club_membership_record, "standing", "") == "EXPELLED":
+        return "Bạn đã bị khai trừ khỏi CLB. Hãy liên hệ Ban Chủ nhiệm nếu muốn được xem xét lại."
     if user.is_club_member:
         return "Bạn đã là thành viên CLB rồi."
     if settings.RECRUIT_KMA_ONLY and not (user.is_kma_student and user.mssv):
@@ -136,11 +138,14 @@ def review_application(actor, app: Application, new_status: str,
     user = app.user
     dept_name = app.department.name if app.department_id else "CLB"
     if new_status == ApplicationStatus.ACCEPTED:
-        from organization.services import activate_membership
+        from organization.services import GovernanceError, activate_membership
         from organization.sync import canonical_department_for
 
         official = [c for c in (canonical_department_for(d) for d in joining) if c]
-        activate_membership(actor, user, official, note=f"Nhận từ đợt tuyển {app.round.name}")
+        try:
+            activate_membership(actor, user, official, note=f"Nhận từ đợt tuyển {app.round.name}")
+        except GovernanceError as exc:
+            raise RecruitmentError(str(exc)) from exc
         for department in joining:
             department.members.add(user)
         dept_name = ", ".join(d.name for d in joining) or dept_name

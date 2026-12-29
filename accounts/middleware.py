@@ -77,7 +77,7 @@ class LockedUserMiddleware:
                 if request.path.startswith("/workspace/"):
                     messages.warning(
                         request,
-                        "Tư cách thành viên CLB của bạn đang bị tạm khoá. "
+                        f"Tư cách thành viên của bạn đang ở trạng thái {user.club_membership_record.state_label.lower()}. "
                         "Bạn chỉ có thể xem thông báo trạng thái và gửi phản hồi.",
                     )
                     return redirect("accounts:membership_status")

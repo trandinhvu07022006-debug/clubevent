@@ -17,7 +17,7 @@
 
         {% if club_membership and club_membership.status == 'SUSPENDED' %}
           <div class="alert alert-warning mb-3">
-            <div class="fw-bold mb-1">Tư cách thành viên CLB ({{ club_membership.member_code }}) đang bị tạm khoá</div>
+            <div class="fw-bold mb-1">Tư cách thành viên CLB ({{ club_membership.member_code }}) : {{ club_membership.state_label }}</div>
             <div><strong>Lý do ghi nhận:</strong> {{ club_membership.suspended_reason|default:"Theo quyết định của Ban Chủ nhiệm" }}</div>
             {% if club_membership.suspended_until %}
               <div><strong>Thời hạn dự kiến:</strong> {{ club_membership.suspended_until|date:"H:i d/m/Y" }}</div>
@@ -25,15 +25,15 @@
           </div>
           <p class="small text-body-secondary mb-0">
             Trong thời gian tạm khoá tư cách thành viên CLB, quyền truy cập Không gian Nội bộ các Ban được tạm ngưng và hệ thống tự động miễn trừ điểm danh sự kiện nội bộ mới.
-            Bạn vẫn có toàn quyền gửi <strong>Đơn khiếu nại / Giải trình độc lập</strong> ngay bên dưới.
+            {% if club_membership.on_leave %}Khi muốn quay lại, hãy liên hệ Ban Chủ nhiệm để được khôi phục.{% else %}Bạn vẫn có quyền gửi đơn khiếu nại ngay bên dưới.{% endif %}
           </p>
         {% else %}
-          <p class="mb-0">Trạng thái hiện tại tại CLB: <span class="badge bg-primary">{{ user.club_status }}</span></p>
+          <p class="mb-0">Trạng thái hiện tại: <strong>{% firstof club_membership.state_label "Khách" %}</strong></p>
         {% endif %}
       </div>
     </div>
 
-    {% if club_membership and club_membership.status == 'SUSPENDED' %}
+    {% if club_membership and club_membership.status == 'SUSPENDED' and not club_membership.on_leave %}
     <div class="kmg-card p-4 mb-4">
       <h2 class="h5 fw-bold mb-2">Gửi Đơn Khiếu nại / Giải trình Độc lập</h2>
       <p class="small text-body-secondary mb-3">

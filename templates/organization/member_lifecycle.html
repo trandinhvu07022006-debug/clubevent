@@ -17,7 +17,7 @@
       <p class="text-body-secondary mb-0">
         {% if club_membership %}
           Mã thành viên: <span class="badge kmg-badge-gold">{{ club_membership.member_code }}</span>
-          · Trạng thái hiện tại: <strong>{{ club_membership.get_status_display }}</strong>
+          · Trạng thái hiện tại: <strong>{{ club_membership.state_label }}</strong>
           · Gia nhập: {{ club_membership.joined_at|date:"d/m/Y" }}
         {% else %}
           Tài khoản chưa có mã thành viên chính thức tại CLB.

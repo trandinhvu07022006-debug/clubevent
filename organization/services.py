@@ -29,6 +29,7 @@ from .models import (
     LifecycleEventType,
     MemberLifecycleEvent,
     MembershipApplication,
+    MembershipStanding,
     Permission,
     PermissionGrant,
     PolicyVersion,
@@ -418,6 +419,7 @@ def activate_membership(
     tạo ra cùng một bộ hồ sơ: `ClubMembership`, `DepartmentMembership`, Ban chính, nhóm chat.
     """
     cm = ClubMembership.objects.select_for_update().filter(user=target_user).first()
+    rejoined = cm is not None and cm.status in (ClubMembershipStatus.LEFT, ClubMembershipStatus.ALUMNI)
     if cm is None:
         cm = ClubMembership.objects.create(
             user=target_user,
@@ -426,7 +428,11 @@ def activate_membership(
             approved_by=actor,
         )
     else:
+        if cm.standing == MembershipStanding.EXPELLED and not PermissionEngine.authorize(
+                actor, "club.member.expel_permanent", target_user=target_user):
+            raise GovernanceError("Người này từng bị khai trừ. Chỉ Chủ nhiệm được duyệt tái gia nhập.")
         cm.status = ClubMembershipStatus.ACTIVE
+        cm.standing = ""
         cm.suspended_until = None
         cm.suspended_reason = ""
         cm.left_at = None
@@ -434,6 +440,7 @@ def activate_membership(
         cm.save(
             update_fields=[
                 "status",
+                "standing",
                 "suspended_until",
                 "suspended_reason",
                 "left_at",
@@ -444,9 +451,10 @@ def activate_membership(
 
     record_lifecycle_event(
         user=target_user,
-        event_type=LifecycleEventType.APPROVED_CLUB,
+        event_type=LifecycleEventType.REJOINED if rejoined else LifecycleEventType.APPROVED_CLUB,
         actor=actor,
-        title=f"Được phê duyệt là Thành viên chính thức KMG ({cm.member_code})",
+        title=f"Tái gia nhập KMG ({cm.member_code})" if rejoined
+        else f"Được phê duyệt là Thành viên chính thức KMG ({cm.member_code})",
         note=note,
         metadata={"member_code": cm.member_code},
     )
@@ -722,6 +730,7 @@ def _ensure_member_and_dept_for_leadership(
         )
     elif cm.status != ClubMembershipStatus.ACTIVE:
         cm.status = ClubMembershipStatus.ACTIVE
+        cm.standing = ""
         cm.suspended_until = None
         cm.suspended_reason = ""
         cm.left_at = None
@@ -729,6 +738,7 @@ def _ensure_member_and_dept_for_leadership(
         cm.save(
             update_fields=[
                 "status",
+                "standing",
                 "suspended_until",
                 "suspended_reason",
                 "left_at",
@@ -1137,6 +1147,33 @@ def send_term_reminders() -> int:
     return sent
 
 
+def send_leave_reminders() -> int:
+    """Hết hạn bảo lưu hoặc đình chỉ: báo thành viên và người duyệt nhân sự. Không tự khôi phục."""
+    from notifications.models import Notification, NotificationKind
+    from notifications.services import notify
+
+    sent = 0
+    due = ClubMembership.objects.select_related("user").filter(
+        status=ClubMembershipStatus.SUSPENDED, suspended_until__lte=timezone.now())
+    reviewers = [a.user for a in Appointment.objects.select_related("user").filter(
+        position__code__in=(PositionCode.CHAIRMAN, PositionCode.VICE_CHAIRMAN), is_active=True, ended_at__isnull=True)
+    ] if due else []
+    for cm in due:
+        until = timezone.localtime(cm.suspended_until)
+        marker = f"thanh-vien={cm.pk}&het-han={until:%Y%m%d}"
+        targets = [(cm.user, reverse("accounts:membership_status"))] + [
+            (u, reverse("organization:governance_center")) for u in reviewers
+            if PermissionEngine.authorize(u, "club.member.suspend_temporary", target_user=cm.user)]
+        for user, page in targets:
+            url = f"{page}?{marker}"
+            if not Notification.objects.filter(user=user, url=url).exists():
+                notify(user, NotificationKind.GOVERNANCE, f"Hết hạn {cm.state_label.lower()}",
+                       f"Thời hạn {cm.state_label.lower()} của {cm.user.public_name} kết thúc ngày {until:%d/%m/%Y}. "
+                       "Ban Chủ nhiệm cần xem xét khôi phục sinh hoạt.", url=url)
+                sent += 1
+    return sent
+
+
 @transaction.atomic
 def server_admin_assign_leadership(
     actor: User,
@@ -1403,8 +1440,13 @@ def suspend_club_member(
     target_user: User,
     reason: str,
     suspended_until=None,
+    on_leave: bool = False,
 ) -> ClubMembership:
-    """Tạm khoá tư cách thành viên CLB (thủ công, có lý do minh bạch, thu hồi quyền tức thời)."""
+    """
+    Đình chỉ hoặc bảo lưu (`on_leave`) tư cách thành viên CLB, thu hồi quyền nội bộ tức thời.
+
+    Tài khoản, vé hợp lệ, giao dịch và lịch sử được giữ nguyên.
+    """
     PermissionEngine.require(
         actor, "club.member.suspend_temporary", target_user=target_user
     )
@@ -1413,17 +1455,24 @@ def suspend_club_member(
         raise GovernanceError("Người dùng chưa có hồ sơ thành viên CLB.")
     if not reason.strip():
         raise GovernanceError("Bắt buộc phải nêu rõ lý do tạm khoá tư cách thành viên.")
+    if on_leave and cm.status != ClubMembershipStatus.ACTIVE:
+        raise GovernanceError("Chỉ thành viên đang sinh hoạt mới được bảo lưu.")
+    if on_leave and suspended_until is None:
+        raise GovernanceError("Hãy chọn ngày dự kiến quay lại sinh hoạt.")
+    if suspended_until is not None and suspended_until <= timezone.now():
+        raise GovernanceError("Ngày kết thúc phải ở tương lai.")
 
     cm.status = ClubMembershipStatus.SUSPENDED
+    cm.standing = MembershipStanding.LEAVE if on_leave else MembershipStanding.DISCIPLINE
     cm.suspended_reason = reason.strip()[:255]
     cm.suspended_until = suspended_until
-    cm.save(update_fields=["status", "suspended_reason", "suspended_until", "updated_at"])
+    cm.save(update_fields=["status", "standing", "suspended_reason", "suspended_until", "updated_at"])
 
     record_lifecycle_event(
         user=target_user,
-        event_type=LifecycleEventType.SUSPENDED,
+        event_type=LifecycleEventType.ON_LEAVE if on_leave else LifecycleEventType.SUSPENDED,
         actor=actor,
-        title="Bị tạm khoá tư cách thành viên CLB",
+        title="Bảo lưu sinh hoạt" if on_leave else "Bị tạm khoá tư cách thành viên CLB",
         note=cm.suspended_reason,
     )
     target_user._state.fields_cache.pop("club_membership", None)
@@ -1437,7 +1486,7 @@ def suspend_club_member(
         "gắn cờ công việc cần bàn giao",
         flag_tasks_needing_reassignment,
         target_user=target_user,
-        reason=f"Thành viên bị tạm khoá CLB: {cm.suspended_reason}",
+        reason=f"{cm.state_label}: {cm.suspended_reason}",
     )
     # CF-02: Tự động miễn trừ RSVP cho các sự kiện sắp tới khi đang tạm khoá để không bị phạt kép
     EventAttendance.objects.filter(
@@ -1448,11 +1497,11 @@ def suspend_club_member(
     revoke_bound_document_acls(
         target_user=target_user,
         actor=actor,
-        reason=f"Thu hồi quyền tài liệu mật do bị tạm khoá CLB: {cm.suspended_reason}",
+        reason=f"Thu hồi quyền tài liệu do {cm.state_label.lower()}: {cm.suspended_reason}",
     )
     leave_all_club_chats(target_user, include_direct=False)
     mirror_all_departments(target_user)
-    AuditLog.write(actor, "Tạm khoá thành viên CLB", target_user.public_name, cm.suspended_reason)
+    AuditLog.write(actor, f"{cm.state_label} thành viên CLB", target_user.public_name, cm.suspended_reason)
     return cm
 
 
@@ -1472,10 +1521,12 @@ def restore_club_member(
     if cm is None:
         raise GovernanceError("Người dùng chưa có hồ sơ thành viên CLB.")
 
-    cm.status = ClubMembershipStatus.ACTIVE
+    if cm.status != ClubMembershipStatus.SUSPENDED:
+        raise GovernanceError("Thành viên này không ở trạng thái bảo lưu hoặc đình chỉ.")
+    cm.status, cm.standing = ClubMembershipStatus.ACTIVE, ""
     cm.suspended_reason = ""
     cm.suspended_until = None
-    cm.save(update_fields=["status", "suspended_reason", "suspended_until", "updated_at"])
+    cm.save(update_fields=["status", "standing", "suspended_reason", "suspended_until", "updated_at"])
 
     record_lifecycle_event(
         user=target_user,
@@ -1515,12 +1566,20 @@ def mark_member_left_club(
     target_user: User,
     as_alumni: bool = True,
     reason: str = "Tốt nghiệp / Kết thúc sinh hoạt",
+    expelled: bool = False,
 ) -> ClubMembership:
-    """Chuyển thành viên sang Cựu thành viên (`ALUMNI`) hoặc Rời CLB (`LEFT`), bảo toàn 100% lịch sử."""
+    """Chuyển sang Cựu thành viên, Rời CLB hoặc Khai trừ (`expelled`). Lịch sử được giữ nguyên."""
     PermissionEngine.require(actor, "club.member.expel_permanent", target_user=target_user)
     cm = ClubMembership.objects.select_for_update().filter(user=target_user).first()
     if cm is None:
         raise GovernanceError("Người dùng chưa có hồ sơ thành viên CLB.")
+    if cm.status in (ClubMembershipStatus.LEFT, ClubMembershipStatus.ALUMNI):
+        raise GovernanceError("Người này đã kết thúc sinh hoạt tại CLB.")
+    if actor.pk == target_user.pk:
+        raise GovernanceError("Không được tự quyết định tư cách thành viên của chính mình.")
+    if not (reason or "").strip():
+        raise GovernanceError("Hãy ghi lý do.")
+    as_alumni = as_alumni and not expelled
 
     now = timezone.now()
     # Thu hồi mọi chức vụ đang đương nhiệm
@@ -1534,14 +1593,15 @@ def mark_member_left_club(
     ).update(status=DeptMembershipStatus.LEFT, left_at=timezone.localdate())
 
     cm.status = ClubMembershipStatus.ALUMNI if as_alumni else ClubMembershipStatus.LEFT
+    cm.standing = MembershipStanding.EXPELLED if expelled else ""
     cm.left_at = timezone.localdate()
-    cm.save(update_fields=["status", "left_at", "updated_at"])
+    cm.save(update_fields=["status", "standing", "left_at", "updated_at"])
 
     record_lifecycle_event(
         user=target_user,
-        event_type=LifecycleEventType.LEFT_CLUB,
+        event_type=LifecycleEventType.EXPELLED if expelled else LifecycleEventType.LEFT_CLUB,
         actor=actor,
-        title="Chuyển trạng thái Cựu thành viên" if as_alumni else "Rời CLB KMG",
+        title="Khai trừ khỏi CLB" if expelled else "Chuyển trạng thái Cựu thành viên" if as_alumni else "Rời CLB KMG",
         note=reason[:255],
     )
     target_user._state.fields_cache.pop("club_membership", None)
@@ -1563,7 +1623,7 @@ def mark_member_left_club(
     )
     leave_all_club_chats(target_user, include_direct=True)
     mirror_all_departments(target_user)
-    AuditLog.write(actor, "Ghi nhận rời CLB", target_user.public_name, reason)
+    AuditLog.write(actor, f"Kết thúc sinh hoạt: {cm.state_label}", target_user.public_name, reason)
     return cm
 
 

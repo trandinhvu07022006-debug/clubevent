@@ -73,6 +73,7 @@ from .services import (
     revoke_permission_grant,
     screen_membership_application,
     submit_membership_application,
+    mark_member_left_club,
     suspend_club_member,
     transfer_member_department,
     verify_user_skill,
@@ -770,16 +771,18 @@ def governance_center(request):
                     f"Đã gia hạn nhiệm kỳ {appt.position.name} của {appt.user.public_name}.",
                 )
 
-            elif action == "suspend_member":
+            elif action == "change_standing":
                 target = get_object_or_404(User, pk=request.POST.get("user_id"))
-                suspend_club_member(
-                    actor=actor,
-                    target_user=target,
-                    reason=request.POST.get("reason", ""),
-                )
-                messages.warning(
-                    request, f"Đã tạm khoá tư cách thành viên CLB của {target.public_name}."
-                )
+                kind, reason = request.POST.get("kind", ""), request.POST.get("reason", "")
+                if kind in ("LEAVE", "DISCIPLINE"):
+                    cm = suspend_club_member(actor, target, reason, on_leave=kind == "LEAVE",
+                                             suspended_until=_end_of_day(request.POST.get("until", "")))
+                elif kind in ("ALUMNI", "LEFT", "EXPELLED"):
+                    cm = mark_member_left_club(actor, target, as_alumni=kind == "ALUMNI", reason=reason,
+                                               expelled=kind == "EXPELLED")
+                else:
+                    raise GovernanceError("Hãy chọn quyết định.")
+                messages.success(request, f"{target.public_name}: {cm.state_label}.")
 
             elif action == "restore_member":
                 target = get_object_or_404(User, pk=request.POST.get("user_id"))
@@ -956,6 +959,7 @@ def governance_center(request):
             "can_approve_member": PermissionEngine.authorize(actor, "club.member.approve"),
             "can_delegate_club": PermissionEngine.authorize(actor, "club.permission.delegate"),
             "can_suspend_member": PermissionEngine.authorize(actor, "club.member.suspend_temporary"),
+            "can_end_membership": PermissionEngine.authorize(actor, "club.member.expel_permanent"),
         },
     )
 

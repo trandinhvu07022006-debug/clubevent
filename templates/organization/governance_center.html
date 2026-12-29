@@ -514,11 +514,11 @@
           </td>
           <td>
             {% if cm.status == 'ACTIVE' %}
-              <span class="badge text-bg-success">{{ cm.get_status_display }}</span>
+              <span class="badge text-bg-success">{{ cm.state_label }}</span>
             {% elif cm.status == 'SUSPENDED' %}
-              <span class="badge text-bg-warning">{{ cm.get_status_display }}</span>
+              <span class="badge text-bg-warning">{{ cm.state_label }}</span>
             {% else %}
-              <span class="badge text-bg-secondary">{{ cm.get_status_display }}</span>
+              <span class="badge text-bg-secondary">{{ cm.state_label }}</span>
             {% endif %}
           </td>
           <td>
@@ -527,15 +527,22 @@
                 Lịch sử
               </a>
               {% if can_suspend_member and cm.user.id != user.id %}
-                {% if cm.status == 'ACTIVE' %}
-                <form method="post" class="d-inline-flex gap-1">
+                {% if cm.status == 'ACTIVE' or cm.status == 'SUSPENDED' and can_end_membership %}
+                <details class="standing-form"><summary class="btn btn-sm btn-outline-secondary">Đổi tư cách</summary>
+                <form method="post" class="d-grid gap-2 mt-2">
                   {% csrf_token %}
-                  <input type="hidden" name="action" value="suspend_member">
+                  <input type="hidden" name="action" value="change_standing">
                   <input type="hidden" name="user_id" value="{{ cm.user.id }}">
-                  <input type="text" name="reason" class="form-control form-control-sm" style="max-width:150px;" placeholder="Lý do tạm khoá" required>
-                  <button type="submit" class="btn btn-sm btn-outline-warning">{% nhip_icon "lock" "sm" %} Tạm khoá</button>
-                </form>
-                {% elif cm.status == 'SUSPENDED' %}
+                  <label class="small">Quyết định <select name="kind" class="form-select form-select-sm" required>
+                    {% if cm.status == 'ACTIVE' %}<option value="LEAVE">Bảo lưu</option><option value="DISCIPLINE">Đình chỉ</option>{% endif %}
+                    {% if can_end_membership %}<option value="ALUMNI">Cựu thành viên</option><option value="LEFT">Rời CLB</option><option value="EXPELLED">Khai trừ</option>{% endif %}
+                  </select></label>
+                  {% if cm.status == 'ACTIVE' %}<label class="small">Đến ngày (bắt buộc khi bảo lưu) <input type="date" name="until" class="form-control form-control-sm"></label>{% endif %}
+                  <label class="small">Lý do <input type="text" name="reason" class="form-control form-control-sm" maxlength="255" required></label>
+                  <button class="btn btn-sm btn-warning">Lưu quyết định</button>
+                </form></details>
+                {% endif %}
+                {% if cm.status == 'SUSPENDED' %}
                 <form method="post" class="d-inline-flex gap-1">
                   {% csrf_token %}
                   <input type="hidden" name="action" value="restore_member">

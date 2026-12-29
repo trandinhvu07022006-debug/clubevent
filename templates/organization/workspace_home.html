@@ -13,13 +13,7 @@
       {% endif %}
       <span class="ms-1">Trạng thái CLB:
         <strong>
-          {% if actor_ctx.club_status == 'ACTIVE' %}Thành viên chính thức
-          {% elif actor_ctx.club_status == 'PENDING' %}Chờ xét duyệt
-          {% elif actor_ctx.club_status == 'SUSPENDED' %}Đang tạm khoá
-          {% elif actor_ctx.club_status == 'ALUMNI' %}Cựu thành viên
-          {% elif actor_ctx.club_status == 'LEFT' %}Đã rời CLB
-          {% else %}Khách
-          {% endif %}
+          {% firstof user.club_membership_record.state_label "Khách" %}
         </strong>
       </span>
     </p>
