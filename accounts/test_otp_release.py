@@ -57,18 +57,18 @@ class OtpPolicyTests(TestCase):
         self.assertEqual(user.role, Role.GUEST)
         self.assertFalse(RegisterForm(base).is_valid())
 
-    def test_expiry_boundary_at_119_120_121_for_both_flows(self):
+    def test_expiry_boundary_for_both_flows(self):
         start = timezone.now()
         for issue, verify, error in ((issue_email, verify_email_otp, OTPError),
                                      (issue_multi, verify_otp_challenge, OtpVerificationError)):
-            for age in (119, 120, 121):
+            for age in (299, 300, 301):
                 with self.subTest(channel=issue.__name__, age=age):
                     user = self.user(f"{issue.__name__}{age}")
                     with patch("django.utils.timezone.now", return_value=start):
                         row, code = issue(user)
                     self.assertNotEqual(row.code_hash, code)
                     with patch("django.utils.timezone.now", return_value=start + timedelta(seconds=age)):
-                        if age == 119:
+                        if age == 299:
                             verify(user, code)
                             with self.assertRaises(error):
                                 verify(user, code)
@@ -76,7 +76,7 @@ class OtpPolicyTests(TestCase):
                             with self.assertRaises(error):
                                 verify(user, code)
                     user.refresh_from_db()
-                    self.assertEqual(bool(user.email_verified_at), age == 119)
+                    self.assertEqual(bool(user.email_verified_at), age == 299)
                     self.assertEqual(user.role, Role.GUEST)
 
     def test_sixty_second_resend_cross_flow_binding_and_replacement(self):
@@ -128,7 +128,7 @@ class OtpPolicyTests(TestCase):
         with patch("django.utils.timezone.now", return_value=start + timedelta(seconds=123)):
             with self.assertRaises(OTPError):
                 issue_email(user)
-        with patch("django.utils.timezone.now", return_value=start + timedelta(minutes=19)):
+        with patch("django.utils.timezone.now", return_value=start + timedelta(minutes=22)):
             issue_email(user)
 
     def test_provider_failure_keeps_previous_code(self):

@@ -40,12 +40,11 @@ def send_sms_otp(phone: str, code: str, user=None) -> bool:
     if not norm_phone:
         return False
 
-    ttl_seconds = settings.OTP_TTL_SECONDS
     sender_id = getattr(settings, "SMS_SENDER_ID", "KMG-CLUB")
     provider = getattr(settings, "SMS_PROVIDER", "console").lower()
     message = (
         f"[{sender_id}] Ma xac minh OTP tai khoan KMG cua ban la {code} "
-        f"(hieu luc {ttl_seconds} giay). Tuyet doi khong chia se ma nay cho bat ky ai."
+        f"(hieu luc {settings.OTP_TTL_SECONDS // 60} phut). Tuyet doi khong chia se ma nay cho bat ky ai."
     )
 
     record = {

@@ -81,8 +81,10 @@ def reserve(address, account, ip, kind):
             ([r for r in rows if r[5] == "provider_limit"], [(3600, 1)]),
             ([r for r in rows if r[3] == values[2]], [(300, 30), (3600, 70), (86400, 160)]),
         ]
+        # Nhịp gửi theo từng người do accounts.services.resend_wait_seconds quyết định. Ở đây chỉ
+        # chặn mức mà nhịp đó không bao giờ chạm tới, để bảo vệ hạn mức chung của hộp thư.
         for i in (1, 2):
-            rules.append(([r for r in rows if r[i] == values[i-1]], [(60, 1), (900, 5), (86400, 10)]))
+            rules.append(([r for r in rows if r[i] == values[i-1]], [(60, 1), (3600, 12), (86400, 40)]))
         if kind != "reset":
             rules.append(([r for r in rows if r[4] != "reset"], [(60, 16), (3600, 85), (86400, 260)]))
         if any(sum(r[0] > now-seconds for r in group) >= cap
@@ -96,7 +98,7 @@ def reserve(address, account, ip, kind):
 
 def send_account(user, *, otp=None, reset=None):
     from accounts.models import User
-    from accounts.services import _otp_hash, _hash_otp_code
+    from accounts.services import _otp_hash, _hash_otp_code, otp_ttl_text
     from accounts.models import EmailOTP, OTPVerificationChallenge
     from django.utils import timezone
     import smtplib
@@ -120,7 +122,7 @@ def send_account(user, *, otp=None, reset=None):
                 invalidated_at=None, expires_at__gt=now).exists()):
             raise ValueError("No active challenge")
         subject = "Xác minh tài khoản · KMG Club"
-        body = f"Mã xác minh tài khoản KMG Club của bạn là {otp}. Mã có hiệu lực trong {settings.OTP_TTL_SECONDS} giây."
+        body = f"Mã xác minh tài khoản KMG Club của bạn là {otp}. Mã có hiệu lực trong {otp_ttl_text()}."
     else:
         if not default_token_generator.check_token(current, reset):
             raise ValueError("Invalid reset")

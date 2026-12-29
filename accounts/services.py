@@ -143,14 +143,20 @@ def _recent_otp_rows(user, seconds):
             for model in (EmailOTP, OTPVerificationChallenge)]
 
 
+def otp_ttl_text() -> str:
+    return f"{settings.OTP_TTL_SECONDS // 60} phút"
+
+
 def resend_wait_seconds(user: User) -> int:
-    cooldown = settings.OTP_RESEND_COOLDOWN_SECONDS
-    issued = [qs.order_by("-created_at").values_list("created_at", flat=True).first()
-              for qs in _recent_otp_rows(user, cooldown)]
-    last = max((stamp for stamp in issued if stamp is not None), default=None)
-    if last is None:
+    """Số giây còn phải chờ. Gửi nhiều lần thì chờ lâu dần, không khoá hẳn."""
+    issued = [stamp for qs in _recent_otp_rows(user, 3600)
+              for stamp in qs.values_list("created_at", flat=True)]
+    if not issued:
         return 0
-    return max(0, math.ceil(cooldown - (timezone.now() - last).total_seconds()))
+    extra = max(0, len(issued) - settings.OTP_FREE_SENDS_PER_HOUR + 1)
+    cooldown = min(settings.OTP_RESEND_COOLDOWN_SECONDS * 2 ** min(extra, 10),
+                   max(settings.OTP_RESEND_COOLDOWN_MAX_SECONDS, settings.OTP_RESEND_COOLDOWN_SECONDS))
+    return max(0, math.ceil(cooldown - (timezone.now() - max(issued)).total_seconds()))
 
 
 def _failure_budget_spent(user, additional=0):
@@ -167,8 +173,6 @@ def _check_issue_limits(user):
     if (EmailOTP.objects.filter(user=user, used_at__gt=threshold, attempts__gte=settings.OTP_MAX_ATTEMPTS).exists()
             or OTPVerificationChallenge.objects.filter(user=user, invalidated_at__gt=threshold, attempts__gte=F("max_attempts")).exists()):
         raise OtpVerificationError("Mã vừa bị khóa. Vui lòng chờ trước khi yêu cầu mã mới.", "OTP_COOLDOWN")
-    if sum(qs.count() for qs in _recent_otp_rows(user, 3600)) >= settings.OTP_MAX_PER_HOUR:
-        raise OtpVerificationError("Bạn đã yêu cầu quá nhiều mã. Vui lòng thử lại sau 1 giờ.", "OTP_RATE_LIMIT")
     if _failure_budget_spent(user):
         raise OtpVerificationError("Tạm dừng xác minh do nhập sai nhiều lần. Vui lòng thử lại sau.", "OTP_RATE_LIMIT")
 
@@ -248,7 +252,7 @@ def issue_otp_challenge(
                     message=(
                         f"Xin chào {user.public_name},\n\n"
                         f"Mã xác minh OTP tài khoản KMG Club của bạn là: {raw_code}\n"
-                        f"Mã có hiệu lực trong {ttl_seconds} giây. Tuyệt đối không chia sẻ mã này.\n\n"
+                        f"Mã có hiệu lực trong {otp_ttl_text()}. Tuyệt đối không chia sẻ mã này.\n\n"
                         "Lưu ý: Sau khi xác minh OTP, tài khoản mặc định ở chế độ Khách (Guest). "
                         "Các chức năng Thành viên nội bộ sẽ mở khi được Chủ nhiệm / Phó chủ nhiệm nâng role và phân Ban."
                     ),
@@ -624,14 +628,7 @@ def resolve_post_login_url(user: User) -> str:
     if cm and cm.status == "SUSPENDED":
         return reverse("accounts:membership_status")
 
-    now = timezone.now()
-    active_position_codes: set[str] = set()
-    if hasattr(user, "appointments"):
-        active_position_codes = set(
-            user.appointments.filter(is_active=True, ended_at__isnull=True)
-            .filter(Q(ends_at__isnull=True) | Q(ends_at__gt=now))
-            .values_list("position__code", flat=True)
-        )
+    active_position_codes = user.effective_position_codes
 
     executive_or_dept_roles = {
         "CHAIRMAN",
@@ -696,7 +693,6 @@ def send_email_otp(user: User, *, resend=False):
     EmailOTP.objects.filter(user=user, used_at__isnull=True).update(used_at=now)
     otp = EmailOTP.objects.create(user=user, code_hash=_otp_hash(user, code))
 
-    ttl = settings.OTP_TTL_SECONDS
     title = "Mã xác minh email"
     try:
         if getattr(settings, "KMG_EMAIL_MODE", "") == "public":
@@ -705,7 +701,7 @@ def send_email_otp(user: User, *, resend=False):
         else:
             accepted = send_templated_email("registration_otp", {
                 "user": user, "code": code, "resend": resend, "site_url": settings.SITE_URL, "title": title,
-                "message": f"Mã xác minh của bạn là {code}. Mã có hiệu lực trong {ttl} giây.",
+                "message": f"Mã xác minh của bạn là {code}. Mã có hiệu lực trong {otp_ttl_text()}.",
                 "details": [("Mã xác minh", code)],
                 "note": "Không chia sẻ mã này cho bất kỳ ai, kể cả người xưng là BTC. "
                         "Nếu bạn không tạo tài khoản KMG Club, hãy bỏ qua email này.",

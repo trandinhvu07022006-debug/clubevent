@@ -157,7 +157,7 @@ def verification(t, variant):
     if variant == "html":
         t.assertIn(code, msg.alternatives[0][0])
     elif variant == "text":
-        t.assertIn("120 giây", msg.body)
+        t.assertIn("5 phút", msg.body)
     elif variant == "privacy":
         t.assertNotIn(code, otp.code_hash)
     elif variant == "cooldown":
@@ -185,7 +185,7 @@ def verification(t, variant):
             pm.send_account(u, otp=code)
     elif variant == "expiry":
         from django.utils import timezone
-        EmailOTP.objects.update(created_at=timezone.now()-timezone.timedelta(seconds=120))
+        EmailOTP.objects.update(created_at=timezone.now()-timezone.timedelta(seconds=300))
         with t.assertRaises(OTPError):
             verify_email_otp(u, code)
     elif variant == "valid":
@@ -219,7 +219,7 @@ def window(t, field, seconds, cap, kind):
         t.assertTrue(pm.reserve("same","same","same",kind))
 
 
-for field, limits in enumerate([[(60,1),(900,5),(86400,10)],[(60,1),(900,5),(86400,10)],
+for field, limits in enumerate([[(60,1),(3600,12),(86400,40)],[(60,1),(3600,12),(86400,40)],
                                 [(300,30),(3600,70),(86400,160)]]):
     for seconds, cap in limits:
         case(f"D_scope{field}_{seconds}", window, field, seconds, cap, "otp")

@@ -462,10 +462,12 @@ FEEDBACK_WINDOW_DAYS = 7             # F6.1 - gửi đánh giá trong 7 ngày
 # hình SMTP thì tắt bằng REQUIRE_EMAIL_OTP=False, nếu không Khách không
 # nhận được mã và không đặt vé được.
 REQUIRE_EMAIL_OTP = env_bool("REQUIRE_EMAIL_OTP", True)
-OTP_TTL_SECONDS = 120
+OTP_TTL_SECONDS = 300
 OTP_RESEND_COOLDOWN_SECONDS = 60
 OTP_MAX_ATTEMPTS = 5
-OTP_MAX_PER_HOUR = 5
+# Không khoá cứng việc gửi mã: sau số lần này trong một giờ, thời gian chờ tăng gấp đôi mỗi lần
+OTP_FREE_SENDS_PER_HOUR = 5
+OTP_RESEND_COOLDOWN_MAX_SECONDS = 900
 OTP_FAILURE_WINDOW_SECONDS = 900
 OTP_FAILURE_LIMIT = 8
 
