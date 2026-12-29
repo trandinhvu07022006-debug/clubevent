@@ -45,7 +45,7 @@
             <input type="text" name="title" class="form-control form-control-sm" placeholder="VD: Đêm Nhạc Acoustic Trữ Tình" required>
           </div>
           <div class="col-md-5">
-            <select name="visibility" class="form-select form-select-sm">
+            <select aria-label="Phạm vi chia sẻ" name="visibility" class="form-select form-select-sm">
               {% for v_code, v_label in visibility_choices %}
                 <option value="{{ v_code }}">{{ v_label }}</option>
               {% endfor %}

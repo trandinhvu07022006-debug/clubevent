@@ -203,13 +203,7 @@
             {{ event.lifecycle_label }}
           </span>
 
-          {% with tt=event.ticket_types.all %}
-            {% if tt %}
-              <span class="ev-price">
-                {% if tt.0.is_free %}Miễn phí{% else %}từ {{ tt.0.price|floatformat:0 }}đ{% endif %}
-              </span>
-            {% endif %}
-          {% endwith %}
+          {% if event.total_quota %}<span class="ev-price">{{ event.price_label }}</span>{% endif %}
         </div>
 
         <div class="card-body d-flex flex-column">
@@ -241,7 +235,7 @@
           <div class="mt-auto pt-3">
             {% if event.is_registerable %}
               <a href="{% url 'events:detail' event.pk %}" class="btn btn-primary w-100 stretched-link">{% nhip_icon "add" "sm" %}
-                Đăng ký ngay
+                {% if event.seats_left %}Đăng ký ngay{% else %}Vào danh sách chờ{% endif %}
               </a>
             {% else %}
               <a href="{% url 'events:detail' event.pk %}" class="btn btn-outline-secondary w-100 stretched-link">{% nhip_icon "eye" "sm" %}

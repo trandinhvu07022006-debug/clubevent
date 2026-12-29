@@ -31,7 +31,7 @@
         <thead class="table-light">
           <tr>
             <th class="col-w-40">
-              <input type="checkbox" class="form-check-input" id="check-all" checked>
+              <input type="checkbox" class="form-check-input" id="check-all" aria-label="Chọn tất cả" checked>
             </th>
             <th>Công việc</th>
             <th class="col-w-140">Ban phụ trách</th>
@@ -44,17 +44,17 @@
           {% for task in tasks %}
             <tr>
               <td>
-                <input type="checkbox" name="chosen" value="{{ forloop.counter0 }}"
+                <input type="checkbox" name="chosen" aria-label="Chọn: {{ task.title }}" value="{{ forloop.counter0 }}"
                        class="form-check-input row-check" checked>
               </td>
               <td>
-                <input name="title" value="{{ task.title }}" class="form-control form-control-sm mb-1">
+                <input name="title" aria-label="Tên công việc" value="{{ task.title }}" class="form-control form-control-sm mb-1">
                 <input name="note" value="{{ task.note }}"
                        class="form-control form-control-sm text-muted"
                        placeholder="Ghi chú">
               </td>
               <td>
-                <select name="department_id" class="form-select form-select-sm">
+                <select aria-label="Ban" name="department_id" class="form-select form-select-sm">
                   <option value="">-- Việc chung --</option>
                   {% for dept in departments %}
                     <option value="{{ dept.pk }}" {% if task.department_id == dept.pk or task.department_name == dept.name %}selected{% endif %}>
@@ -64,14 +64,14 @@
                 </select>
               </td>
               <td>
-                <select name="priority" class="form-select form-select-sm">
+                <select aria-label="Mức ưu tiên" name="priority" class="form-select form-select-sm">
                   {% for code, label in priorities %}
                     <option value="{{ code }}" {% if task.priority == code %}selected{% endif %}>{{ label }}</option>
                   {% endfor %}
                 </select>
               </td>
               <td>
-                <input type="number" name="days_before" value="{{ task.days_before }}"
+                <input type="number" name="days_before" aria-label="Số ngày trước sự kiện" value="{{ task.days_before }}"
                        min="0" class="form-control form-control-sm">
               </td>
               <td class="small text-muted">{{ task.deadline|date:"H:i d/m/Y" }}</td>

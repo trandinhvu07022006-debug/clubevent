@@ -81,7 +81,7 @@
         <form method="post">
           {% csrf_token %}
           <input type="hidden" name="action" value="apply_description">
-          <textarea name="description" class="form-control form-control-sm mb-3" rows="4" maxlength="2000" required>{{ content.description }}</textarea>
+          <textarea name="description" aria-label="Mô tả" class="form-control form-control-sm mb-3" rows="4" maxlength="2000" required>{{ content.description }}</textarea>
           <div class="d-flex justify-content-between align-items-center">
             <span class="small text-body-secondary">Bấm để lưu mô tả này vào thông tin chính của sự kiện.</span>
             <button type="submit" class="btn btn-primary btn-sm">

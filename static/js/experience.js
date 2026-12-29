@@ -161,6 +161,18 @@
     });
   }
 
+  // Nhiều biểu mẫu đặt nhãn ngay trước ô nhập mà không nối hai phần với nhau.
+  // Nối tại đây để trình đọc màn hình đọc đúng tên ô và bấm vào nhãn là chọn được ô.
+  let linked = 0;
+  for (const label of document.querySelectorAll("main label:not([for])")) {
+    const fields = "input:not([type=hidden]), select, textarea";
+    const next = label.nextElementSibling;
+    const field = label.control ? null : next?.matches(fields) ? next : next?.querySelector(fields);
+    if (!field || field.labels.length) continue;
+    field.id ||= "truong-" + ++linked;
+    label.htmlFor = field.id;
+  }
+
   const phone = matchMedia("(max-width: 767.98px)");
   const viewport = window.visualViewport;
   if (viewport && (sidebar || document.querySelector(".kmg-guest-dock"))) {

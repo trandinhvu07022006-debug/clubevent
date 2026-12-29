@@ -107,8 +107,16 @@ html.nhip-app .app-menu-nav :is(.app-menu-home,summary):hover>.nhip-icon {
   filter: none;
 }
 
+html.nhip-app .app-menu-nav>.app-menu-home,
 html.nhip-app .app-menu-nav .app-menu-group>summary {
   min-height: 48px;
+  gap: .5rem;
+  font-size: .875rem;
+}
+
+html:not([data-rail-collapsed="true"]).nhip-app .app-menu-nav>.app-menu-home {
+  margin-top: .5rem;
+  padding-inline: .5rem;
 }
 
 .setup-links summary,.setup-links a.dropdown-item {

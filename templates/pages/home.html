@@ -71,7 +71,7 @@
 {# 3. GIỚI THIỆU #}
 <section class="lp-section">
   <div class="container">
-    <div class="row g-4 g-xl-5">
+    <div class="row g-4 gy-xl-5">
       <div class="col-lg-5">
         <span class="lp-eyebrow">Về {{ profile.short_name }}</span>
         <h2 class="lp-title mt-1">CLB lâu đời nhất Học viện</h2>
@@ -156,7 +156,7 @@
 {# 6. PHÒNG LUYỆN ĐÀN #}
 <section class="lp-section">
   <div class="container">
-    <div class="row g-4 g-xl-5 align-items-center">
+    <div class="row g-4 gy-xl-5 align-items-center">
       <div class="col-lg-5"><img class="home-practice-image" src="{% static 'img/kmg-acoustic-session.webp' %}" width="1254" height="1254" loading="lazy" alt="Ảnh minh họa: người chơi guitar thùng"></div>
       <div class="col-lg-7">
         <h2 class="lp-title mt-1">Tập đàn ngay trên trình duyệt</h2>
@@ -184,7 +184,7 @@
 {# 8. LIÊN HỆ #}
 <section class="lp-section">
   <div class="container">
-    <div class="row g-4 g-xl-5">
+    <div class="row g-4 gy-xl-5">
       <div class="col-lg-4">
         <h2 class="lp-title mt-1" id="lien-he">Liên hệ và câu hỏi thường gặp</h2>
         <p class="lp-sub">Chưa thấy câu trả lời? <a href="{% url 'public_portal:home' %}#lien-he">Gửi lời nhắn cho CLB</a>{% if club.email %} hoặc email tới <a href="mailto:{{ club.email }}">{{ club.email }}</a>{% endif %}.</p>

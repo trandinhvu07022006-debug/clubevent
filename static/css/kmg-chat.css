@@ -152,7 +152,7 @@
   .km-composer {padding:7px 3px}
   .km-actions {width:min(255px,96vw)}
   .km-actions .km-btn {height:44px}
-  .km-filters .km-btn {padding-inline:8px}
+  .km-filters .km-btn {padding-inline:8px;height:40px}
   .km-page .km-info {width:100%}
   body.km-inbox:has(.km-page.has-room) {overflow:hidden}
   .km-inbox:has(.km-page.has-room) .app-shell-header {visibility:hidden}

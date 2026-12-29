@@ -133,7 +133,7 @@
         <h2 class="h6 fw-bold mb-0">Gợi ý nhân sự · {{ preview_dept.name }}</h2>
         <form method="get" class="d-flex gap-1">
           <input type="hidden" name="ban" value="{{ preview_dept.slug }}">
-          <select name="skill" class="form-select form-select-sm" onchange="this.form.submit()">
+          <select aria-label="Kỹ năng" name="skill" class="form-select form-select-sm" onchange="this.form.submit()">
             <option value="">Theo tải công việc</option>
             {% for s in skills %}
               <option value="{{ s.id }}" {% if preview_skill and s.id == preview_skill.id %}selected{% endif %}>{{ s.name }}</option>

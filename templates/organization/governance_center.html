@@ -38,7 +38,7 @@
         <input type="hidden" name="action" value="broadcast_announcement">
         <div class="col-md-8"><input type="text" name="title" class="form-control form-control-sm" maxlength="160" placeholder="Tiêu đề thông báo" required></div>
         <div class="col-md-4">
-          <select name="department_id" class="form-select form-select-sm">
+          <select aria-label="Ban" name="department_id" class="form-select form-select-sm">
             {% if can_publish_club_announcement %}<option value="">Toàn CLB</option>{% endif %}
             {% for d in announce_depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
           </select>
@@ -181,7 +181,7 @@
         {% csrf_token %}
         <input type="hidden" name="action" value="add_dept_member">
         <div class="col-md-6">
-          <select name="user_id" class="form-select form-select-sm" required>
+          <select aria-label="Thành viên" name="user_id" class="form-select form-select-sm" required>
             <option value="">-- Chọn thành viên CLB --</option>
             {% for cm in club_members %}
               {% if cm.status == 'ACTIVE' %}
@@ -191,7 +191,7 @@
           </select>
         </div>
         <div class="col-md-6">
-          <select name="department_id" class="form-select form-select-sm" required>
+          <select aria-label="Ban" name="department_id" class="form-select form-select-sm" required>
             <option value="">-- Chọn Ban bổ sung --</option>
             {% for d in departments %}
               <option value="{{ d.id }}">{{ d.name }}</option>
@@ -213,7 +213,7 @@
         {% csrf_token %}
         <input type="hidden" name="action" value="transfer_dept">
         <div class="col-md-4">
-          <select name="user_id" class="form-select form-select-sm" required>
+          <select aria-label="Thành viên" name="user_id" class="form-select form-select-sm" required>
             <option value="">-- Thành viên --</option>
             {% for cm in club_members %}
               {% if cm.status == 'ACTIVE' %}
@@ -223,7 +223,7 @@
           </select>
         </div>
         <div class="col-md-4">
-          <select name="from_department_id" class="form-select form-select-sm" required>
+          <select aria-label="Từ Ban" name="from_department_id" class="form-select form-select-sm" required>
             <option value="">-- Từ Ban --</option>
             {% for d in departments %}
               <option value="{{ d.id }}">{{ d.name }}</option>
@@ -231,7 +231,7 @@
           </select>
         </div>
         <div class="col-md-4">
-          <select name="to_department_id" class="form-select form-select-sm" required>
+          <select aria-label="Sang Ban" name="to_department_id" class="form-select form-select-sm" required>
             <option value="">-- Sang Ban --</option>
             {% for d in departments %}
               <option value="{{ d.id }}">{{ d.name }}</option>
@@ -357,7 +357,7 @@
               {% csrf_token %}
               <input type="hidden" name="action" value="end_appointment">
               <input type="hidden" name="appointment_id" value="{{ appt.id }}">
-              <input type="text" name="reason" class="form-control form-control-sm" style="max-width:190px;" value="Kết thúc nhiệm kỳ">
+              <input type="text" name="reason" class="form-control form-control-sm" style="max-width:190px;" aria-label="Lý do kết thúc" value="Kết thúc nhiệm kỳ">
               <button type="submit" class="btn btn-sm btn-outline-danger">{% nhip_icon "remove" "sm" %} Kết thúc nhiệm kỳ</button>
             </form>
             {% else %}
@@ -563,17 +563,16 @@
 
 <!-- 5. Phiên bản Chính sách Vận hành đang áp dụng -->
 <div class="kmg-card p-4">
-  <h2 class="h5 fw-bold mb-3">5. Chính sách Vận hành CLB Hiện hành (Versioned Policies)</h2>
+  <h2 class="h5 fw-bold mb-3">5. Chính sách vận hành đang áp dụng</h2>
   <div class="row g-3">
     {% for pol in policies %}
     <div class="col-md-6">
       <div class="border rounded-3 p-3 h-100">
         <div class="d-flex justify-content-between align-items-center mb-1">
           <strong>{{ pol.title }}</strong>
-          <span class="badge kmg-badge-gold">v{{ pol.version_number }}</span>
+          <span class="badge kmg-badge-gold">Bản {{ pol.version_number }}</span>
         </div>
-        <div class="small text-body-secondary mb-2">Mã: <code>{{ pol.policy_key }}</code></div>
-        <pre class="small bg-body-tertiary p-2 rounded mb-0" style="white-space:pre-wrap;">{{ pol.config }}</pre>
+        <ul class="small mb-0 ps-3">{% for rule in pol.rules %}<li>{{ rule }}</li>{% endfor %}</ul>
       </div>
     </div>
     {% endfor %}

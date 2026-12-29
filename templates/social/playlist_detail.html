@@ -42,7 +42,7 @@
       <form method="post" class="input-group input-group-sm">
         {% csrf_token %}
         <input type="hidden" name="action" value="update_playlist">
-        <select name="visibility" class="form-select">
+        <select aria-label="Phạm vi chia sẻ" name="visibility" class="form-select">
           {% for v_code, v_label in visibility_choices %}
             <option value="{{ v_code }}" {% if playlist.visibility == v_code %}selected{% endif %}>{{ v_label }}</option>
           {% endfor %}

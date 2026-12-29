@@ -186,7 +186,7 @@ def transaction_detail(request, pk: int):
                 )
                 messages.success(
                     request,
-                    "Đã duyệt ghi sổ (CONFIRMED)." if action == "approve" else "Đã từ chối phiếu.",
+                    "Đã duyệt và ghi sổ." if action == "approve" else "Đã từ chối phiếu.",
                 )
             elif action == "adjust":
                 adj = create_adjustment_transaction(

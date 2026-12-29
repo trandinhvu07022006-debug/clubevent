@@ -609,6 +609,15 @@ class Phase4InternalSocialTests(Phase4SocialBase):
         )
 
 
+class FeedDigestTests(Phase4SocialBase):
+    def test_digest_reads_the_visible_posts(self):
+        create_social_post(self.chairman, content="Tối nay cả ban tập bài mở màn", visibility=SocialPostVisibility.CLUB)
+        self.client.force_login(self.chairman)
+        response = self.client.get(reverse("social:feed"), {"digest": 1})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Tối nay cả ban tập bài mở màn", " ".join(response.context["ai_digest"]["highlights"]))
+
+
 class Phase4EncryptedMessagingTests(Phase4SocialBase):
     def test_aes256_gcm_db_zero_plaintext_and_aad_integrity(self):
         conv_dm = get_or_create_direct_conversation(

@@ -56,11 +56,11 @@
       <form method="post" class="vstack gap-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="propose_case">
-        <select name="target_user_id" class="form-select form-select-sm" required>
+        <select aria-label="Thành viên" name="target_user_id" class="form-select form-select-sm" required>
           <option value="">-- Chọn thành viên --</option>
           {% for cm in eligible_targets %}<option value="{{ cm.user.id }}">{{ cm.member_code }} · {{ cm.user.public_name }}</option>{% endfor %}
         </select>
-        <select name="department_id" class="form-select form-select-sm">
+        <select aria-label="Ban" name="department_id" class="form-select form-select-sm">
           {% if can_adjudicate %}<option value="">Cấp CLB</option>{% endif %}
           {% for d in proposable_depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
         </select>

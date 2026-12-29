@@ -256,7 +256,17 @@
   .nhip-app .modal.fade .modal-dialog { transform: translateY(18px); }
   .nhip-app .modal.show .modal-dialog { transform: none; }
 }
-@media (max-width: 359px) { .nhip-app .app-actions > .themeToggleBtn { display: none; } }
+/* Thanh dưới trên điện thoại đã có Thông báo và Tổng quan; đầu trang nhường chỗ cho các nút khác. */
+@media (max-width: 767.98px) {
+  .app-actions > .dropdown:has(> .btn-bell), .app-shell-header .app-wordmark span { display: none; }
+  .app-primary .app-tab { position: relative; }
+  .app-primary .bell-badge { top: 4px; right: calc(50% - 30px); }
+}
+@media (max-width: 359.98px) { .app-shell-bar { grid-template-columns: auto; } .app-shell-header .app-wordmark { display: none; } }
+.panel-row > .btn { flex: none; white-space: nowrap; }
+.badge { white-space: normal; }
+td .badge { white-space: nowrap; }
+@media (max-width: 767.98px) { .is-app main :is(.form-control, .form-select, select):not(textarea) { min-height: 44px; } }
 
 /* The Django admin exposes a separate theme attribute and palette. */
 html[data-theme]:not(.nhip-app) {
@@ -358,12 +368,8 @@ html[data-theme]:not(.nhip-app) {
 .app-overview-row .app-menu-label { white-space: nowrap; }
 .nhip-cursor-samples { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 5px 0 12px; }
 .nhip-cursor-samples span { display: inline-flex; gap: 4px; align-items: center; }
-.rail-search { padding: 6px 2px 10px; }
-.rail-search-results { display: grid; max-height: 34vh; overflow-y: auto; }
-.rail-search-results a { padding: 9px 6px; color: var(--nh-text); border-radius: 8px; text-decoration: none; }
-.rail-search-results a:is(:focus-visible, :hover) { background: var(--nh-selected); color: var(--nh-selected-text); }
 @media (min-width: 992px) {
-  .app-overview-row { grid-template-columns: minmax(0, 1fr) 44px 44px; }
+  .app-overview-row { grid-template-columns: minmax(0, 1fr) 44px; }
   html[data-rail-collapsed="true"] .app-overview-row { grid-template-columns: 44px; justify-self: center; width: 44px; }
   html[data-rail-collapsed="true"] #appSidebar :is(.app-menu-home, .app-menu-group > summary) {
     width: 44px; min-height: 44px; margin-inline: auto; border-radius: 13px;

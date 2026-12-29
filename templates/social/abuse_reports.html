@@ -46,7 +46,7 @@
       {% csrf_token %}
       <input type="hidden" name="report_id" value="{{ it.report.id }}">
       <div class="col-md-4">
-        <select name="status" class="form-select form-select-sm">
+        <select aria-label="Trạng thái" name="status" class="form-select form-select-sm">
           {% for s_code, s_label in status_choices %}
             <option value="{{ s_code }}">{{ s_label }}</option>
           {% endfor %}

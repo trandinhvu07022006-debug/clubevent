@@ -43,7 +43,7 @@
       <div class="border rounded-3 p-3">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
           <strong>{{ label }}</strong>
-          <select name="criterion_{{ code }}" class="form-select form-select-sm" style="max-width:220px;">
+          <select aria-label="Mức đánh giá: {{ label }}" name="criterion_{{ code }}" class="form-select form-select-sm" style="max-width:220px;">
             {% for lvl, ltxt in rating_levels %}
               <option value="{{ lvl }}" {% for s in scores %}{% if s.criterion == code and s.rating_level == lvl %}selected{% endif %}{% endfor %}>{{ lvl }} - {{ ltxt }}</option>
             {% endfor %}

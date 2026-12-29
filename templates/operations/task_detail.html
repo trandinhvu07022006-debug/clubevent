@@ -104,7 +104,7 @@
         {% csrf_token %}
         <input type="hidden" name="action" value="update_progress">
         <div class="col-7">
-          <select name="new_status" class="form-select form-select-sm">
+          <select aria-label="Trạng thái mới" name="new_status" class="form-select form-select-sm">
             <option value="ACCEPTED">Tiếp nhận nhiệm vụ</option>
             <option value="IN_PROGRESS" selected>Đang thực hiện</option>
           </select>
@@ -121,7 +121,7 @@
         <input type="hidden" name="action" value="submit_deliverable">
         <textarea name="submission_note" rows="3" class="form-control form-control-sm" placeholder="Báo cáo kết quả thực hiện..." required></textarea>
         <input type="url" name="evidence_url" class="form-control form-control-sm" placeholder="Link sản phẩm / Drive (tuỳ chọn)">
-        <input type="file" name="attachment" class="form-control form-control-sm">
+        <input type="file" name="attachment" aria-label="Tệp đính kèm" class="form-control form-control-sm">
         <div class="small text-body-secondary">{% nhip_icon "security" "md" %} Tệp lưu tại kho riêng tư, chỉ người có quyền mới tải được. Vẫn nộp được khi đã quá hạn.</div>
         <button class="btn btn-sm btn-primary">{% nhip_icon "upload" "sm" %} Nộp kết quả</button>
       </form>
@@ -132,7 +132,7 @@
       <form method="post" class="vstack gap-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="request_extension">
-        <input type="datetime-local" name="requested_deadline" class="form-control form-control-sm" required>
+        <input type="datetime-local" name="requested_deadline" aria-label="Hạn mới đề nghị" class="form-control form-control-sm" required>
         <input type="text" name="reason" class="form-control form-control-sm" placeholder="Lý do xin gia hạn" required>
         <button class="btn btn-sm btn-outline-secondary">{% nhip_icon "send" "sm" %} Gửi yêu cầu</button>
       </form>

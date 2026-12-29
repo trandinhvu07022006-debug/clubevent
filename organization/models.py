@@ -905,6 +905,34 @@ class PolicyVersion(models.Model):
     def __str__(self):
         return f"{self.policy_key} v{self.version_number} ({'Hiện hành' if self.is_current else 'Lịch sử'})"
 
+    @property
+    def rules(self) -> list[str]:
+        """Nội dung chính sách bằng câu chữ cho người quản lý đọc, thay cho cấu hình kỹ thuật."""
+        def hours(value):
+            return ", ".join(str(hour) for hour in value) or "không có"
+
+        def yes(when_true, when_false):
+            return lambda value: when_true if value else when_false
+
+        texts = {
+            "before_deadline_status": lambda v: "Trước hạn trả lời, mỗi thành viên ở trạng thái chờ phản hồi."
+            if v == "PENDING_RESPONSE" else f"Trạng thái trước hạn trả lời: {v}.",
+            "reminders_hours_before_deadline": lambda v: f"Nhắc trước hạn trả lời: {hours(v)} giờ.",
+            "at_deadline_transition_to": lambda v: "Hết hạn mà chưa trả lời thì được tính là tham gia."
+            if v == "AUTO_COMMITTED" else f"Trạng thái khi hết hạn: {v}.",
+            "allow_excused_opt_out_before_deadline": yes(
+                "Được xin vắng có lý do trước hạn.", "Không nhận đơn xin vắng."),
+            "window_months": lambda v: f"Đếm vi phạm trong {v} tháng gần nhất.",
+            "warning_threshold_exceeded_after": lambda v: f"Cảnh báo khi có quá {v} lần vi phạm.",
+            "exclude_exempted": yes("Không tính những lần đã được miễn.", "Tính cả những lần đã được miễn."),
+            "count_auto_committed_no_show": yes(
+                "Vắng mặt sau khi được tự động tính tham gia vẫn là vi phạm.",
+                "Không tính vắng mặt của người được tự động tính tham gia."),
+            "auto_lock_forbidden": yes(
+                "Hệ thống chỉ cảnh báo, không tự khóa tài khoản.", "Hệ thống được tự khóa tài khoản."),
+        }
+        return [texts[key](value) if key in texts else f"{key}: {value}" for key, value in self.config.items()]
+
 
 def serialize_member_contact_for_viewer(viewer, target_user, can_manage_target: bool = False) -> dict:
     """

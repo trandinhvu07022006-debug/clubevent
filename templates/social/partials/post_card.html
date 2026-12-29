@@ -164,14 +164,14 @@
       <div class="small fw-bold mb-2">Chia sẻ bài viết #{{ item.id }} (giữ nguyên phạm vi quyền bài gốc)</div>
       <div class="row g-2 mb-2">
         <div class="col-md-5">
-          <select name="visibility" class="form-select form-select-sm">
+          <select aria-label="Phạm vi chia sẻ" name="visibility" class="form-select form-select-sm">
             <option value="CLUB">Toàn CLB KMG</option>
             <option value="DEPARTMENT">Nội bộ Ban</option>
             <option value="CUSTOM_GROUP">Nhóm thành viên tùy chọn</option>
           </select>
         </div>
         <div class="col-md-7">
-          <select name="department_id" class="form-select form-select-sm">
+          <select aria-label="Ban" name="department_id" class="form-select form-select-sm">
             <option value="">-- Chọn Ban (nếu chia sẻ vào Ban) --</option>
             {% for d in postable_depts %}
               <option value="{{ d.id }}">{{ d.name }}</option>

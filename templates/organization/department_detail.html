@@ -144,7 +144,7 @@
             <form method="post" action="{% url 'organization:department_appoint_deputy' dept.slug %}" class="row g-2">
               {% csrf_token %}
               <div class="col-12">
-                <select name="user_id" class="form-select form-select-sm" required>
+                <select aria-label="Thành viên" name="user_id" class="form-select form-select-sm" required>
                   <option value="">-- Chọn thành viên đang sinh hoạt tại Ban --</option>
                   {% for item in roster %}
                     <option value="{{ item.user.id }}">{{ item.user.public_name }} (@{{ item.user.username }})</option>
@@ -172,14 +172,14 @@
             <form method="post" action="{% url 'organization:department_grant_bundle' dept.slug %}" class="row g-2">
               {% csrf_token %}
               <div class="col-12">
-                <select name="appointment_id" class="form-select form-select-sm" required>
+                <select aria-label="Người được giao quyền" name="appointment_id" class="form-select form-select-sm" required>
                   {% for dep in active_deputies %}
                     <option value="{{ dep.id }}">{{ dep.user.public_name }} ({{ dep.position.name }})</option>
                   {% endfor %}
                 </select>
               </div>
               <div class="col-12">
-                <select name="bundle_code" class="form-select form-select-sm" required>
+                <select aria-label="Gói quyền" name="bundle_code" class="form-select form-select-sm" required>
                   {% for code, label in deputy_bundle_choices %}
                     <option value="{{ code }}">{{ label }}</option>
                   {% endfor %}

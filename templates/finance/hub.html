@@ -123,7 +123,7 @@
         {% csrf_token %}
         <input type="hidden" name="action" value="record_contribution">
         <div class="col-12">
-          <select name="member_id" class="form-select form-select-sm" required>
+          <select aria-label="Thành viên" name="member_id" class="form-select form-select-sm" required>
             {% for m in active_members %}
               <option value="{{ m.pk }}">{{ m.public_name }} (@{{ m.username }})</option>
             {% endfor %}
@@ -132,8 +132,8 @@
         <div class="col-6"><input name="period_label" class="form-control form-control-sm" placeholder="Kỳ quỹ, vd 2026-HK1"></div>
         <div class="col-6"><input name="amount" type="number" min="1" class="form-control form-control-sm" placeholder="Số tiền" required></div>
         <div class="col-12"><input name="title" class="form-control form-control-sm" placeholder="Khoản đóng góp"></div>
-        <div class="col-6"><input name="paid_on" type="date" class="form-control form-control-sm"></div>
-        <div class="col-6"><select name="department_id" class="form-select form-select-sm"><option value="">Ban</option>{% for d in departments %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select></div>
+        <div class="col-6"><input name="paid_on" type="date" aria-label="Ngày đóng" class="form-control form-control-sm"></div>
+        <div class="col-6"><select aria-label="Ban" name="department_id" class="form-select form-select-sm"><option value="">Ban</option>{% for d in departments %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select></div>
         <div class="col-12"><button class="btn btn-outline-primary btn-sm">{% nhip_icon "payment" "sm" %} Ghi nhận &amp; tạo phiếu thu</button></div>
       </form>
     </div>

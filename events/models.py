@@ -232,6 +232,18 @@ class Event(models.Model):
         return sum(t.sold for t in self.ticket_types.all())
 
     @property
+    def price_label(self):
+        """Giá ghi trên thẻ sự kiện. Có cả vé mời lẫn vé bán thì nói rõ, không ghi cả đêm là miễn phí."""
+        prices = [t.price for t in self.ticket_types.all()]
+        paid = [price for price in prices if price]
+        if not prices:
+            return "Chưa mở bán"
+        if not paid:
+            return "Miễn phí"
+        amount = f"{min(paid):,}đ".replace(",", ".")
+        return f"Vé bán từ {amount}" if len(prices) > 1 else amount
+
+    @property
     def seats_left(self):
         return max(self.total_quota - self.total_sold, 0)
 

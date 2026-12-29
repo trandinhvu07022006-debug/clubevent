@@ -62,7 +62,7 @@ class TransactionType(models.TextChoices):
 
 class TransactionStatus(models.TextChoices):
     PENDING_APPROVAL = "PENDING_APPROVAL", "Chờ duyệt độc lập"
-    CONFIRMED = "CONFIRMED", "Đã duyệt ghi sổ (Bất biến)"
+    CONFIRMED = "CONFIRMED", "Đã ghi sổ"
     REJECTED = "REJECTED", "Từ chối"
 
 

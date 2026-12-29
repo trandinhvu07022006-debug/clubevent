@@ -16,6 +16,7 @@
       {% for link, icon in nav.dock %}
       <a class="app-tab" href="{{ link.url }}"{% if link.current %} aria-current="page"{% endif %}>
         {% kmg_icon icon %}<span>{{ link.label }}</span>
+        {% if link.route == "notifications:list" and unread_count %}<small class="bell-badge" aria-label="{{ unread_count }} chưa đọc">{% if unread_count > 9 %}9+{% else %}{{ unread_count }}{% endif %}</small>{% endif %}
       </a>
       {% endfor %}
     </nav>

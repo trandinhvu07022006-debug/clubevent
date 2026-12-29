@@ -391,7 +391,7 @@ html:not([data-bs-theme="dark"]) .theme-icon-dark { display: none; }
 .progress-inline  { width: 70px; margin-left: auto; }/* thanh mini trong bảng thống kê */
 .rating-label     { width: 25px; }                   /* nhãn số sao / số lượng */
 .chart-box        { height: 260px; }                 /* khung biểu đồ cố định */
-.sticky-offset    { top: 5.5rem; }                   /* cột dính, lệch dưới navbar */
+@media (min-width: 992px) { .sticky-offset { top: 5.5rem; } } /* cột dính, lệch dưới navbar */
 .letter-spacing-1 { letter-spacing: .1em; }
 .tracking-widest  { letter-spacing: .15em; }
 
