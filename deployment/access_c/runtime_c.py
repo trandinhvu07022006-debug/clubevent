@@ -13,14 +13,14 @@ if subprocess.check_output(["git","status","--porcelain"]):
 QA_HOME=Path(os.environ["LOCALAPPDATA"])/'KMG/full-demo-v7364-qa'
 PROFILE=os.environ.get("KMG_DEMO_PROFILE", "qa")
 if PROFILE not in ("qa","online"):raise RuntimeError("Unknown demo profile")
-HOME=QA_HOME.parent/("full-demo-kmg-65-" + PROFILE)
+HOME=QA_HOME.parent/("full-demo-kmg-66-" + PROFILE)
 env.HOME=HOME
-env.REDIS_PORT=19970 if PROFILE=="qa" else 19971
-env.ORIGIN_PORT=19868 if PROFILE=="qa" else 19869
-env.HTTPS_PORT=18468 if PROFILE=="qa" else 18469
+env.REDIS_PORT=19972 if PROFILE=="qa" else 19973
+env.ORIGIN_PORT=19870 if PROFILE=="qa" else 19869
+env.HTTPS_PORT=18470 if PROFILE=="qa" else 18469
 env.HOST=HOST
-env.SCHEMA_PREFIX="kmg_qa65_" if PROFILE=="qa" else "kmg_demo65_"
-env.MARKER="KMG_65_"+PROFILE.upper()
+env.SCHEMA_PREFIX="kmg_qa66_" if PROFILE=="qa" else "kmg_demo66_"
+env.MARKER="KMG_66_"+PROFILE.upper()
 from deployment.full_demo import provision
 def setup():
     from deployment.full_demo.environment import configure
