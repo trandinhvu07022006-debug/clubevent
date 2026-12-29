@@ -11,11 +11,14 @@ from django.utils import timezone
 
 from accounts.models import AuditLog, Role, User
 from events.access import events_for_duty
+from events.agenda import agenda
 from events.models import (Event, EventDuty, EventStatus, EventVisibility,
                            can_view_internal_events)
 from events.services import upcoming_for_user
 from feedback.models import Feedback
+from operations.approvals import queues
 from operations.worklist import my_work, work_counts
+from organization.models import PositionCode
 from organizing.models import Department, Task, TaskStatus
 from organizing.services import departments_with_stats
 from recruitment.models import Application, RecruitmentRound
@@ -71,12 +74,11 @@ def can_apply(user) -> bool:
 # ---------------------------------------------------------------------------
 # TỔNG QUAN - KHÔNG GIAN CÁ NHÂN (mọi người dùng)
 # ---------------------------------------------------------------------------
-def onboarding_steps(user):
+def onboarding_steps(user, has_ticket):
     """
     Danh sách "Bắt đầu" kiểu Notion/Linear: vài bước để dùng hệ thống trọn vẹn.
     Trả về (steps, done_count). Xong hết thì template ẩn khối này.
     """
-    has_ticket = Ticket.objects.filter(user=user).exists()
     steps = [
         {"label": ("Hoàn thiện hồ sơ (họ tên, MSSV)" if user.is_kma_student
                    else "Hoàn thiện hồ sơ (họ tên, số điện thoại)"),
@@ -106,9 +108,47 @@ def onboarding_steps(user):
     return steps, sum(1 for s in steps if s["done"])
 
 
-def personal_space(user):
+def has_duties(user, preloaded) -> bool:
+    """Có phần Phụ trách: BTC, người giữ chức vụ hoặc được ủy quyền, và người trực một sự kiện."""
+    if user.is_staff_btc:
+        return True
+    if not user.is_club_member:
+        return False
+    return (bool(preloaded["grants"]) or any(a.position.code != PositionCode.ADVISOR for a in preloaded["appointments"])
+            or user.event_duties.exists())
+
+
+def member_space(user):
+    """Phần chỉ có với thành viên: việc, lịch 7 ngày, xác nhận tham gia, thông báo chính thức."""
+    from operations.models import (ClubAnnouncement, ClubEventApprovalStatus, DisciplineCase, DisciplineStatus,
+                                   EventAttendance, RsvpStatus)
+
+    now = timezone.now()
+    open_work = my_work(user)
+    coming = [e for e in agenda(user, now, now + timezone.timedelta(days=7), only_mine=True,
+                                    work=open_work, internal=True)
+              if e.mine or e.kind in ("casting", "duty")]
+    return {
+        "my_tasks": open_work[:5],
+        "task_counts_me": work_counts(open_work),
+        "coming": coming[:6],
+        "pending_rsvps": list(EventAttendance.objects.select_related("club_event__event").filter(
+            user=user, rsvp_status=RsvpStatus.PENDING_RESPONSE,
+            club_event__approval_status=ClubEventApprovalStatus.PUBLISHED,
+            club_event__event__starts_at__gt=now).order_by("club_event__event__starts_at")[:5]),
+        "announcements": list(ClubAnnouncement.objects.select_related("department").filter(
+            Q(department__isnull=True) | Q(department__memberships__user=user, department__memberships__status="ACTIVE"))
+            .distinct().order_by("-is_pinned", "-created_at")[:3]),
+        "open_cases": DisciplineCase.objects.filter(target_user=user, status__in=(
+            DisciplineStatus.FLAGGED, DisciplineStatus.UNDER_REVIEW)).count(),
+    }
+
+
+def personal_space(user, *, club_access=None):
     """Vé sắp tới, vé chờ thanh toán, việc cần làm, gợi ý sự kiện."""
     now = timezone.now()
+    if club_access is None:
+        club_access = user.has_active_club_access
     pending = (Ticket.objects.filter(user=user, status=TicketStatus.PENDING)
                .select_related("event").order_by("created_at"))
     pending_refs = {}
@@ -132,28 +172,32 @@ def personal_space(user):
     suggestions_qs = Event.objects.filter(
         status=EventStatus.OPEN, starts_at__gt=now, register_deadline__gte=now,
     ).exclude(pk__in=mine)
-    if not can_view_internal_events(user):
+    internal = club_access or can_view_internal_events(user)
+    if not internal:
         suggestions_qs = suggestions_qs.filter(visibility=EventVisibility.PUBLIC)
     suggestions = list(suggestions_qs.prefetch_related("ticket_types")
                        .order_by("starts_at")[:3])
 
-    steps, steps_done = onboarding_steps(user)
+    stats = user_stats(user)
+    steps, steps_done = onboarding_steps(user, bool(stats["ever"]))
     # Khách: tình trạng đơn ứng tuyển / đợt tuyển. Thành viên: Ban của mình.
-    latest_app = (Application.objects.filter(user=user)
-                  .select_related("round", "department").first())
+    member = user.is_club_member
+    latest_app = None if member else (Application.objects.filter(user=user)
+                                      .select_related("round", "department").first())
     my_departments = (list(Department.objects.filter(Q(members=user) | Q(lead=user))
                            .distinct().select_related("lead"))
                       if user.is_club_member else [])
     return {
+        **(member_space(user) if club_access else {}),
         "latest_app": latest_app,
         "can_apply": can_apply(user),
-        "recruit_round": RecruitmentRound.current(),
+        "recruit_round": None if member else RecruitmentRound.current(),
         "my_departments_simple": my_departments,
-        "upcoming": upcoming_for_user(user, limit=4),
+        "upcoming": upcoming_for_user(user, limit=4, internal=internal),
         "pending_groups": list(pending_refs.values()),
         "feedback_due": feedback_due,
         "suggestions": suggestions,
-        "stats": user_stats(user),
+        "stats": stats,
         "steps": steps,
         "steps_done": steps_done,
         "steps_total": len(steps),
@@ -167,12 +211,29 @@ def _today_start():
     return timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
 
 
-def org_space(user):
+def my_event_duties(user):
+    """Sự kiện sắp tới mà người này được phân công, kèm lối vào đúng màn hình cần dùng."""
+    routes = {EventDuty.CHECKIN: ("Mở check-in", "registrations:checkin"),
+              EventDuty.MANAGER: ("Quản lý", "events:detail")}
+    rows = {}
+    for duty in (user.event_duties.select_related("event").exclude(
+            event__status__in=[EventStatus.CANCELLED, EventStatus.DONE]).order_by("event__starts_at")[:12]):
+        row = rows.setdefault(duty.event_id, {"event": duty.event, "actions": []})
+        if duty.duty == EventDuty.PAYMENT:
+            row["actions"].append(("Đối soát thanh toán", reverse("registrations:payment_list")))
+        else:
+            label, route = routes[duty.duty]
+            row["actions"].append((label, reverse(route, args=[duty.event_id])))
+    return list(rows.values())
+
+
+def org_space(user, preloaded=None):
     """Số liệu cho người làm tổ chức, mở rộng dần theo vai trò."""
     now = timezone.now()
     live = Q(event__isnull=True) | ~Q(event__status=EventStatus.CANCELLED)
 
     my_open = my_work(user)
+    waiting = queues(user, preloaded=preloaded)
     my_depts_qs = Department.objects.filter(Q(members=user) | Q(lead=user)).distinct()
     claimable = (Task.objects.filter(live, department__in=my_depts_qs,
                                      assignee__isnull=True)
@@ -180,6 +241,9 @@ def org_space(user):
     data = {
         "my_tasks": my_open[:5],
         "task_counts": work_counts(my_open),
+        "waiting": [q for q in waiting if q.count],
+        "waiting_total": sum(q.count for q in waiting),
+        "duties": my_event_duties(user),
         "my_departments": departments_with_stats(my_depts_qs),
         "claimable_count": claimable,
         "pending_payments": Ticket.objects.filter(

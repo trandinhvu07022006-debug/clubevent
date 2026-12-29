@@ -5,34 +5,35 @@ from django import template
 from aiassist.music_coach.views import enabled as music_coach_enabled
 from aiassist.views import _has_studio_access, music_research_enabled
 from organization.permissions import PermissionEngine
+from pages import navigation
 
 register = template.Library()
+
+
+def access_for(user, *, club_access, assigns, payments, preloaded=None, studio=None):
+    """Quyền dùng cho menu, nút Tạo nhanh và trang tìm kiếm."""
+    preloaded = preloaded or PermissionEngine.preload_actor_permissions(user)
+    if studio is None:
+        studio = club_access and _has_studio_access(user, _preloaded=preloaded)
+    return navigation.Access(user, club_access=club_access, assigns=assigns, payments=payments, studio=studio,
+                             research=studio and music_research_enabled(), preloaded=preloaded)
 
 
 @register.simple_tag(takes_context=True)
 def kmg_navigation(context, user, club_access):
     if user.is_locked:
         return {}
-    nav = {"music_coach": music_coach_enabled(), "legacy_access": True}
-    if not club_access:
-        return nav
-
-    preloaded = context.get("actor_permission_inputs")
-    if preloaded is None:
-        preloaded = PermissionEngine.preload_actor_permissions(user)
-    access = PermissionEngine.summarize_actor_context(user, _preloaded=preloaded)
-    studio = context.get("can_open_studio")
-    if studio is None:
-        studio = _has_studio_access(user, _preloaded=preloaded)
-    governance = access["can_access_club_governance"]
+    access = access_for(user, club_access=club_access, assigns=bool(context.get("can_assign")),
+                        payments=bool(context.get("handles_payments")),
+                        preloaded=context.get("actor_permission_inputs"), studio=context.get("can_open_studio"))
+    match = getattr(context.get("request"), "resolver_match", None)
+    view_name = match.view_name if match else ""
     return {
-        **nav,
-        "studio": studio,
-        "research": studio and music_research_enabled(),
-        "governance": governance,
-        "tasks": not (access["is_advisor"] and not access["departments"] and not governance),
-        "advisor": PermissionEngine.authorize(user, "club.overview.supervise", _preloaded=preloaded),
-        "internal_events": PermissionEngine.authorize(user, "club.event.view_internal", _preloaded=preloaded),
+        "music_coach": music_coach_enabled(),
+        "tasks": club_access and not access.only_advises,
+        "sections": navigation.sections(access, view_name),
+        "create": navigation.quick_create(access),
+        "dock": navigation.dock(access, view_name),
     }
 
 

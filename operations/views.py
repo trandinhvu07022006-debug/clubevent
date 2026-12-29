@@ -9,13 +9,13 @@ import mimetypes
 import os
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
-from django.views.decorators.http import require_POST
 
 from accounts.models import User
 from events.models import EventCategory
@@ -43,7 +43,6 @@ from .models import (
     DisciplineStatus,
     EventAttendance,
     EventDeptRoleType,
-    ExtensionStatus,
     TaskExtensionRequest,
     TaskPriority,
     TaskReview,
@@ -52,6 +51,7 @@ from .models import (
     TaskSubmissionMode,
     TaskWorkflowStatus,
 )
+from .approvals import queues
 from .services import (
     adjudicate_appeal,
     can_access_task_submission_file,
@@ -92,6 +92,16 @@ def _parse_local_dt(raw: str):
 # ---------------------------------------------------------------------------
 # 1. KHÔNG GIAN CÔNG VIỆC CLB (`/workspace/cong-viec/`)
 # ---------------------------------------------------------------------------
+@login_required
+def approvals(request):
+    """Mọi việc đang chờ người này quyết định, dẫn tới phân hệ gốc để xử lý."""
+    waiting = queues(request.user)
+    return render(request, "operations/approvals.html", {
+        "queues": waiting, "total": sum(q.count for q in waiting),
+        "empty_labels": [q.label for q in waiting if not q.count],
+    })
+
+
 @club_member_required
 def task_list(request):
     """

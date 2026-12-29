@@ -74,7 +74,7 @@ class SprintEProductUITests(TestCase):
         html = res.content.decode("utf-8")
 
         self.assertEqual(html.count('class="app-tab"'), 5)
-        for label in ("Trang chủ", "Sự kiện", "KMG AI", "Thông báo", "Cá nhân"):
+        for label in ("Tổng quan", "Lịch", "Sự kiện", "Vé", "KMG AI", "Thông báo", "Hồ sơ"):
             self.assertIn(label, html)
         for route in ("social:feed", "social:music_hub", "organization:workspace_home", "registrations:my_tickets"):
             self.assertIn(reverse(route), html)

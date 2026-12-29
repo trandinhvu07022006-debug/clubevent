@@ -906,3 +906,53 @@ def serialize_member_contact_for_viewer(viewer, target_user, can_manage_target: 
             else None
         ),
     }
+
+
+class TransferStatus(models.TextChoices):
+    SUBMITTED = "SUBMITTED", "Chờ Ban cũ bàn giao"
+    RELEASED = "RELEASED", "Chờ Ban mới tiếp nhận"
+    ACCEPTED = "ACCEPTED", "Chờ Ban Chủ nhiệm duyệt"
+    APPROVED = "APPROVED", "Đã chuyển Ban"
+    REJECTED = "REJECTED", "Không được duyệt"
+    WITHDRAWN = "WITHDRAWN", "Đã rút yêu cầu"
+
+
+class DepartmentTransferRequest(models.Model):
+    """Yêu cầu đổi Ban chính do thành viên gửi, đi qua Ban cũ, Ban mới và Ban Chủ nhiệm."""
+
+    member = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                               related_name="transfer_requests", verbose_name="Thành viên")
+    from_department = models.ForeignKey(Department, on_delete=models.PROTECT, related_name="+", verbose_name="Ban cũ")
+    to_department = models.ForeignKey(Department, on_delete=models.PROTECT, related_name="+", verbose_name="Ban mới")
+    keep_old = models.BooleanField("Giữ Ban cũ là Ban kiêm nhiệm", default=False)
+    reason = models.CharField("Lý do", max_length=500)
+    status = models.CharField("Trạng thái", max_length=12, choices=TransferStatus.choices,
+                              default=TransferStatus.SUBMITTED, db_index=True)
+    released_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name="+", verbose_name="Người xác nhận bàn giao")
+    released_at = models.DateTimeField(null=True, blank=True)
+    released_note = models.CharField("Ghi chú bàn giao", max_length=255, blank=True)
+    accepted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name="+", verbose_name="Người tiếp nhận")
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    accepted_note = models.CharField("Ghi chú tiếp nhận", max_length=255, blank=True)
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name="+", verbose_name="Người quyết định")
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decided_note = models.CharField("Ghi chú quyết định", max_length=255, blank=True)
+    created_at = models.DateTimeField("Gửi lúc", auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Yêu cầu chuyển Ban"
+        verbose_name_plural = "Yêu cầu chuyển Ban"
+        ordering = ["-created_at"]
+        constraints = [models.CheckConstraint(
+            condition=~models.Q(from_department=models.F("to_department")), name="transfer_departments_differ")]
+
+    def __str__(self):
+        return f"{self.member}: {self.from_department} -> {self.to_department} ({self.get_status_display()})"
+
+    @property
+    def is_open(self) -> bool:
+        return self.status in (TransferStatus.SUBMITTED, TransferStatus.RELEASED, TransferStatus.ACCEPTED)

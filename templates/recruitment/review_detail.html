@@ -5,7 +5,7 @@
 {% block content %}
 <nav aria-label="breadcrumb" class="small mb-2">
   <ol class="breadcrumb mb-0">
-    <li class="breadcrumb-item"><a href="{% url 'recruitment:review_list' %}?dot={{ app.round_id }}">Duyệt đơn</a></li>
+    <li class="breadcrumb-item">{% if can_decide %}<a href="{% url 'recruitment:review_list' %}?dot={{ app.round_id }}">Duyệt đơn</a>{% else %}<a href="{% url 'operations:approvals' %}">Chờ duyệt</a>{% endif %}</li>
     <li class="breadcrumb-item active" aria-current="page">{{ app.user.full_name|default:app.user.username }}</li>
   </ol>
 </nav>
@@ -16,13 +16,13 @@
     <section class="panel">
       <div class="panel-head">
         {% include "partials/avatar.html" with person=app.user size="avatar-sm" %}
-        <span class="status-pill {% if app.status == 'ACCEPTED' %}bg-success-subtle text-success-emphasis{% elif app.status == 'INTERVIEW' %}bg-primary-subtle text-primary-emphasis{% elif app.status == 'PENDING' %}bg-warning-subtle text-warning-emphasis{% else %}bg-secondary-subtle text-secondary-emphasis{% endif %}">{{ app.get_status_display }}</span>
+        <span class="status-pill {% if app.status == 'ACCEPTED' %}bg-success-subtle text-success-emphasis{% elif app.status == 'INTERVIEW' %}bg-primary-subtle text-primary-emphasis{% elif app.status in 'PENDING NEED_INFO RESERVE' %}bg-warning-subtle text-warning-emphasis{% else %}bg-secondary-subtle text-secondary-emphasis{% endif %}">{{ app.get_status_display }}</span>
       </div>
       <div class="panel-body">
         <dl class="row small mb-0">
           <dt class="col-sm-4 text-body-secondary fw-normal">MSSV</dt><dd class="col-sm-8">{{ app.user.mssv|default:"-" }}</dd>
-          <dt class="col-sm-4 text-body-secondary fw-normal">Liên hệ</dt><dd class="col-sm-8">{{ app.user.email|default:"-" }}{% if app.user.phone %} · {{ app.user.phone }}{% endif %}</dd>
-          <dt class="col-sm-4 text-body-secondary fw-normal">Ban mong muốn</dt><dd class="col-sm-8 fw-semibold">{{ app.department.name|default:"-" }}</dd>
+          {% if can_decide %}<dt class="col-sm-4 text-body-secondary fw-normal">Liên hệ</dt><dd class="col-sm-8">{{ app.user.email|default:"-" }}{% if app.user.phone %} · {{ app.user.phone }}{% endif %}</dd>{% endif %}
+          <dt class="col-sm-4 text-body-secondary fw-normal">Ban mong muốn</dt><dd class="col-sm-8 fw-semibold">{{ app.department.name|default:"-" }}{% if app.second_department %}, nguyện vọng 2: {{ app.second_department.name }}{% endif %}</dd>
           <dt class="col-sm-4 text-body-secondary fw-normal">Nhạc cụ / thế mạnh</dt><dd class="col-sm-8">{{ app.strengths }}</dd>
           <dt class="col-sm-4 text-body-secondary fw-normal">Trình độ</dt><dd class="col-sm-8">{{ app.get_level_display }}</dd>
           <dt class="col-sm-4 text-body-secondary fw-normal">Video / sản phẩm</dt><dd class="col-sm-8">{% if app.portfolio_url %}<a href="{{ app.portfolio_url }}" target="_blank" rel="noopener noreferrer">{{ app.portfolio_url|truncatechars:50 }} {% nhip_icon "external" "md" %}</a>{% else %}-{% endif %}</dd>
@@ -44,7 +44,32 @@
   </div>
 
   <div class="col-lg-5">
-    {% if ai_screening %}
+    {% if casting.scores or score_form %}
+    <section class="panel mb-3" aria-labelledby="casting-title">
+      <div class="panel-head"><h2 id="casting-title">Chấm casting</h2>{% if casting.average is not None %}<strong>{{ casting.average }}/100</strong>{% endif %}</div>
+      <div class="panel-body">
+        {% for w in casting.warnings %}<p class="alert alert-warning py-2 small">{{ w }}</p>{% endfor %}
+        {% if casting.scores %}
+        <ul class="list-unstyled small">{% for c in casting.criteria %}<li class="d-flex justify-content-between"><span>{{ c.label }} ({{ c.weight }}%)</span><strong>{{ c.average }}/10</strong></li>{% endfor %}</ul>
+        <ul class="list-unstyled small">{% for sc in casting.scores %}<li>{{ sc.judge.public_name }}: <strong>{{ sc.total }}</strong>{% if sc.comment %}. {{ sc.comment }}{% endif %}</li>{% endfor %}</ul>
+        {% endif %}
+        {% if score_form %}
+        <form method="post" class="d-grid gap-2">{% csrf_token %}<input type="hidden" name="action" value="score">
+          {% for row in score_form.rows %}
+          <div class="d-flex justify-content-between align-items-center gap-2"><label for="mark_{{ row.key }}">{{ row.label }} ({{ row.weight }}%)</label>
+            <input class="form-control w-auto" id="mark_{{ row.key }}" name="mark_{{ row.key }}" type="number" min="0" max="10" step="0.5" value="{{ row.value|stringformat:'s' }}" required></div>
+          {% endfor %}
+          <label for="castingComment">Nhận xét</label><textarea class="form-control" id="castingComment" name="comment" rows="2" maxlength="500">{{ score_form.comment }}</textarea>
+          <button class="btn btn-primary">Lưu phiếu chấm</button></form>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+    {% if can_mark_absent %}
+    <form method="post" class="mb-3">{% csrf_token %}<input type="hidden" name="action" value="absent">
+      <button class="btn btn-outline-secondary w-100">Ghi vắng casting{% if app.casting_absences %} (đã vắng {{ app.casting_absences }} lần){% endif %}</button></form>
+    {% endif %}
+    {% if not can_decide %}{% elif ai_screening %}
       <section class="panel mb-3 border border-primary-subtle shadow-sm">
         <div class="panel-head bg-primary-subtle d-flex justify-content-between align-items-center py-2 px-3">
           <h2 class="h6 mb-0 text-primary-emphasis d-flex align-items-center gap-2">
@@ -70,8 +95,8 @@
       </div>
     {% endif %}
 
-    <section class="panel">
-      <div class="panel-head"><h2> Quyết định</h2></div>
+    {% if can_decide %}<section class="panel">
+      <div class="panel-head"><h2>Quyết định</h2></div>
       <div class="panel-body">
         {% if form %}
           <form method="post" novalidate>
@@ -90,7 +115,7 @@
           <p class="mb-0 text-body-secondary">Đơn đã ở trạng thái cuối (<strong>{{ app.get_status_display }}</strong>), không đổi được nữa.</p>
         {% endif %}
       </div>
-    </section>
+    </section>{% endif %}
   </div>
 </div>
 {% endblock %}

@@ -14,14 +14,19 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
+from core.context_processors import user_badges
 from core.icons import KMG_SOFT_ICONS, grouped_soft_icons
 from core.nhip_icons import NHIP_ICONS
+from events.templatetags.kmg_navigation import access_for
+from organization.permissions import PermissionEngine, position_label
 from organizing.services import departments_with_stats
+from programs.services import _is_pure_advisor
 from recruitment.models import RecruitmentRound
 
 from .club_content import ACHIEVEMENTS, CLUB_PROFILE, HIGHLIGHTS
 from .models import ClubOfficer
-from .services import club_numbers, org_space, personal_space, public_events
+from .search import search
+from .services import club_numbers, has_duties, org_space, personal_space, public_events
 
 
 def _club_context():
@@ -71,27 +76,38 @@ def about(request):
 @login_required
 def dashboard(request):
     """
-    Tổng quan cá nhân hoá. Hai "không gian" chuyển qua lại bằng ?space=:
-      - me  : Cá nhân - vé, thanh toán, đánh giá, gợi ý sự kiện, bước bắt đầu.
-      - org : Tổ chức - việc của tôi, Ban của tôi, sự kiện đang chạy, quản trị.
-    BTC trở lên mặc định vào "org" (việc hằng ngày của họ), thành viên chỉ có "me".
-    Thành viên tự gõ ?space=org vẫn chỉ thấy "me" - quyền kiểm ở server.
+    Một Tổng quan với hai phần, chuyển bằng ?space=:
+      - me  : Của tôi - vé, việc, lịch, thông báo, đánh giá, tình trạng hồ sơ.
+      - org : Phụ trách - việc chờ duyệt, sự kiện được phân công, Ban, số liệu điều hành.
+    Người không phụ trách gì gõ thẳng ?space=org vẫn chỉ thấy "me" - quyền kiểm ở server.
+    Cố vấn chỉ đọc đi thẳng tới trang giám sát, trừ khi chủ động mở phần Của tôi.
     """
     user = request.user
     space = request.GET.get("space")
-    if not user.is_staff_btc or space not in ("me", "org"):
+    preloaded = PermissionEngine.preload_actor_permissions(user)
+    if space not in ("me", "org") and _is_pure_advisor(user, _preloaded=preloaded):
+        return redirect("organization:advisor_overview")
+    duties = has_duties(user, preloaded)
+    if not duties or space not in ("me", "org"):
         space = "org" if user.is_staff_btc else "me"
 
-    hour = timezone.localtime().hour
-    greeting = ("Chào buổi sáng" if 4 <= hour < 11 else
-                "Chào buổi trưa" if hour < 14 else
-                "Chào buổi chiều" if hour < 18 else "Chào buổi tối")
-    ctx = {"space": space, "greeting": greeting, "today": timezone.localdate()}
+    ctx = {"space": space, "has_duties": duties, "today": timezone.localdate(),
+           "actor_permission_inputs": preloaded, "position_label": position_label(user, preloaded["appointments"])}
     if space == "org":
-        ctx.update(org_space(user))
+        ctx.update(org_space(user, preloaded))
     else:
-        ctx.update(personal_space(user))
+        ctx.update(personal_space(user, club_access=user.has_active_club_access))
     return render(request, "pages/dashboard.html", ctx)
+
+
+@login_required
+def search_view(request):
+    """Tìm sự kiện, công việc, thành viên, tài liệu và chức năng trong phạm vi được xem."""
+    query = request.GET.get("q", "").strip()[:80]
+    badges = user_badges(request)
+    access = access_for(request.user, club_access=request.user.has_active_club_access,
+                        assigns=badges.get("can_assign", False), payments=badges.get("handles_payments", False))
+    return render(request, "pages/search.html", {"q": query, "groups": search(request.user, query, access)})
 
 
 def design_system_showcase(request):

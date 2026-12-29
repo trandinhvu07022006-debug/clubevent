@@ -1,6 +1,6 @@
 """View cho M2 - Quản lý sự kiện."""
 import calendar as pycalendar
-from datetime import date
+from datetime import date, datetime
 
 from django.conf import settings
 from django.contrib import messages
@@ -19,6 +19,7 @@ from core.qr import qr_data_uri
 from feedback.services import event_statistics
 from registrations.models import TicketStatus, WaitlistEntry, WaitlistStatus
 
+from .agenda import KINDS, Entry, agenda
 from .access import can_do, event_duty_required, events_for_duty, require_duty
 from .forms import EventForm, EventStaffForm, TicketTypeForm
 from .models import (CATEGORY_ICONS, Event, EventCategory, EventDuty, EventStaff,
@@ -327,7 +328,7 @@ def event_ics_download(request, pk):
 
 
 def event_calendar(request):
-    """Lịch sự kiện theo tháng - nhìn nhanh cả tháng có gì."""
+    """Lịch theo tháng: sự kiện, lịch tập, đào tạo, casting, ca trực và hạn việc của người xem."""
     today = timezone.localdate()
     try:
         year = int(request.GET.get("y", today.year))
@@ -336,13 +337,26 @@ def event_calendar(request):
     except (TypeError, ValueError):
         year, month = today.year, today.month
 
+    tz = timezone.get_current_timezone()
+    start = datetime(year, month, 1, tzinfo=tz)
+    end = datetime(year + (month == 12), month % 12 + 1, 1, tzinfo=tz)
+    kind, only_mine = request.GET.get("loai", ""), request.GET.get("cua-toi") == "1"
+    kind = kind if kind in KINDS else ""
+    if request.user.is_authenticated:
+        entries = agenda(request.user, start, end, kind=kind, only_mine=only_mine)
+        kinds = KINDS if request.user.is_club_member else {k: KINDS[k] for k in ("event", "casting")}
+    else:
+        entries, kinds, kind, only_mine = [
+            Entry("event", e.name, e.starts_at, e.effective_ends_at, e.get_absolute_url(), e.location,
+                  status=e.get_status_display(), cancelled=e.status == EventStatus.CANCELLED)
+            for e in events_for_calendar(request.user, year, month)], {}, "", False
     by_day = {}
-    for ev in events_for_calendar(request.user, year, month):
-        by_day.setdefault(timezone.localtime(ev.starts_at).day, []).append(ev)
+    for entry in entries:
+        by_day.setdefault(entry.day.day, []).append(entry)
 
     weeks = []
     for week in pycalendar.Calendar(firstweekday=0).monthdayscalendar(year, month):
-        weeks.append([{"day": d, "events": by_day.get(d, []),
+        weeks.append([{"day": d, "entries": by_day.get(d, []),
                        "is_today": (year, month, d) == (today.year, today.month, today.day)}
                       for d in week])
 
@@ -353,7 +367,9 @@ def event_calendar(request):
         "prev": {"y": prev_y, "m": prev_m}, "next": {"y": next_y, "m": next_m},
         "today": today,
         "weekdays": ["T2", "T3", "T4", "T5", "T6", "T7", "CN"],
-        "month_events": [e for d in sorted(by_day) for e in by_day[d]],
+        "entries": entries, "kinds": kinds, "kind": kind, "only_mine": only_mine,
+        "clashes": [e for e in entries if e.clash],
+        "filters": (f"&loai={kind}" if kind else "") + ("&cua-toi=1" if only_mine else ""),
     })
 
 

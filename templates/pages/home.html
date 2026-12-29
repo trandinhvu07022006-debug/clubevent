@@ -96,7 +96,7 @@
       {% empty %}
         <div class="col-12">
           {% url 'events:calendar' as cal_url %}
-          {% include "partials/empty_state.html" with icon="bi-music-note-list" title="Chưa có show nào mở bán vé" desc="CLB đang chuẩn bị chương trình tiếp theo. Xem lịch để biết các hoạt động đã và sắp diễn ra." action_url=cal_url action_label="Xem lịch sự kiện" %}
+          {% include "partials/empty_state.html" with icon="bi-music-note-list" title="Chưa có sự kiện nào mở bán vé" desc="CLB đang chuẩn bị chương trình tiếp theo. Xem lịch để biết các hoạt động đã và sắp diễn ra." action_url=cal_url action_label="Xem lịch sự kiện" %}
         </div>
       {% endfor %}
     </div>
@@ -197,7 +197,7 @@
   <div class="container">
     <div class="cta-band">
       <h2>Cùng {{ profile.short_name }} viết tiếp những đêm nhạc</h2>
-      <p>Đặt vé cho show sắp tới, hoặc ứng tuyển để trở thành một phần của gia đình {{ profile.short_name }}.</p>
+      <p>Đặt vé cho sự kiện sắp tới, hoặc ứng tuyển để trở thành một phần của gia đình {{ profile.short_name }}.</p>
       <div class="d-flex flex-wrap justify-content-center gap-2">
         <a href="{% url 'recruitment:home' %}" class="btn btn-light btn-lg px-4">Tuyển thành viên</a>
         <a href="{% url 'events:list' %}?when=upcoming" class="btn btn-outline-light btn-lg px-4">Xem show</a>

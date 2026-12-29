@@ -8,6 +8,9 @@ urlpatterns = [
     path("", views.workspace_home, name="workspace_home"),
     path("ung-tuyen/", views.apply_membership, name="apply_membership"),
     path("quan-tri/", views.governance_center, name="governance_center"),
+    path("chuyen-ban/", views.transfer_requests, name="transfer_requests"),
+    path("chuyen-ban/gui/", views.transfer_request_create, name="transfer_request_create"),
+    path("chuyen-ban/<int:pk>/rut/", views.transfer_request_withdraw, name="transfer_request_withdraw"),
     path("giam-sat/", views.advisor_overview, name="advisor_overview"),
     path(
         "thanh-vien/<int:user_id>/lich-su/",

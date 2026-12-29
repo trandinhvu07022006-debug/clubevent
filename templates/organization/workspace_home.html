@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Không gian CLB · {{ club.name }}{% endblock %}
+{% block title %}Câu lạc bộ của tôi{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <div>
-    <h1 class="h3 fw-bold mb-1">Không gian CLB</h1>
+    <h1 class="h3 fw-bold mb-1">Câu lạc bộ của tôi</h1>
     <p class="text-body-secondary mb-0">
       {{ user.public_name }} ·
       {% if actor_ctx.member_code %}
@@ -25,155 +25,6 @@
     </p>
   </div>
 </div>
-
-{% if open_discipline_cases %}
-<div class="alert alert-warning small border-0 shadow-sm mb-4">
-  {% kmg_icon "alert" "sm" "me-1" %}Bạn có {{ open_discipline_cases }} hồ sơ cảnh báo chuyên cần đang chờ xem xét.
-  <a href="{% url 'operations:discipline_center' %}" class="alert-link">Xem &amp; gửi giải trình</a>
-</div>
-{% endif %}
-
-<section class="kmg-priority-grid mb-4" aria-label="Ưu tiên hôm nay">
-  <div>
-    <div class="kmg-card p-3 p-md-4 h-100">
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-        <h2 class="h6 fw-bold mb-0"> Việc cần làm</h2>
-      </div>
-      <p class="small text-body-secondary mb-2">
-        {{ task_kpis.open }} đang mở · {{ task_kpis.overdue }} quá hạn · {{ task_kpis.revision }} cần sửa · {{ task_kpis.approved_total }} đã hoàn thành
-      </p>
-      <ul class="list-group list-group-flush">
-        {% for t in open_my_tasks %}
-        <li class="list-group-item d-flex flex-wrap justify-content-between gap-1 px-0 py-2 bg-transparent small">
-          <a href="{% url 'operations:task_detail' t.pk %}" class="text-decoration-none">{{ t.title }} <span class="text-body-secondary">· {{ t.department.name }}</span></a>
-          {% if t.deadline %}
-          <span class="workspace-deadline {% if t.is_overdue %}text-danger fw-semibold{% else %}text-body-secondary{% endif %}">{{ t.deadline|date:"H:i d/m" }}</span>
-          {% endif %}
-        </li>
-        {% empty %}
-        <li class="list-group-item px-0 bg-transparent small text-body-secondary">Không có việc đang mở.</li>
-        {% endfor %}
-      </ul>
-      <nav class="d-flex flex-wrap gap-2 mt-3" aria-label="Công việc trong Không gian làm việc">
-        {% include "partials/workspace_task_links.html" %}
-      </nav>
-    </div>
-  </div>
-  {% if can_view_internal_events %}
-  <div>
-    <div class="kmg-card p-3 p-md-4 h-100">
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-        <h2 class="h6 fw-bold mb-0"> Sự kiện chờ phản hồi ({{ pending_rsvps|length }})</h2>
-        <a href="{% url 'operations:event_hub' %}" class="small">Sự kiện nội bộ</a>
-      </div>
-      <ul class="list-group list-group-flush">
-        {% for att in pending_rsvps %}
-        <li class="list-group-item d-flex flex-wrap justify-content-between gap-1 px-0 py-2 bg-transparent small">
-          <a href="{% url 'operations:event_detail' att.club_event_id %}" class="text-decoration-none">{{ att.club_event.event.name }}</a>
-          {% if att.club_event.rsvp_freeze_at %}<span class="text-body-secondary">Hạn {{ att.club_event.rsvp_freeze_at|date:"H:i d/m" }}</span>{% endif %}
-        </li>
-        {% empty %}
-        <li class="list-group-item px-0 bg-transparent small text-body-secondary">Bạn đã phản hồi tất cả sự kiện.</li>
-        {% endfor %}
-      </ul>
-    </div>
-  </div>
-  {% endif %}
-</section>
-
-<section class="mb-4" aria-labelledby="workspace-shortcuts">
-  <h2 id="workspace-shortcuts" class="h6 fw-bold mb-2"> Lối tắt</h2>
-  <div class="row g-3">
-    <div class="col-lg">
-      <div class="kmg-card p-3 h-100">
-        <h3 class="small fw-bold mb-2">Sinh hoạt và học tập</h3>
-        <div class="d-grid gap-1">
-          <a href="{% url 'programs:training_practice_hub' %}" class="btn btn-outline-secondary btn-sm text-start">Đào tạo và tập ban nhạc <span class="small text-body-secondary">· {{ my_enrollments|length }} khóa, {{ my_practices|length }} buổi tập</span></a>
-          <a href="{% url 'social:music_hub' %}" class="btn btn-outline-secondary btn-sm text-start">Danh sách phát và tặng nhạc{% if received_music_gifts_count %} <span class="badge text-bg-warning">{{ received_music_gifts_count }}</span>{% endif %} <span class="small text-body-secondary">· {{ my_playlist_count }} danh sách cá nhân</span></a>
-          <a href="{% url 'social:feed' %}" class="btn btn-outline-secondary btn-sm text-start">Bảng tin nội bộ <span class="small text-body-secondary">· {{ recent_social_posts|length }} bài mới</span></a>
-          <a href="{% url 'social:messaging_inbox' %}" class="btn btn-outline-secondary btn-sm text-start">Tin nhắn{% if active_chat_count %} <span class="badge bg-body-secondary text-body">{{ active_chat_count }}</span>{% endif %}</a>
-        </div>
-      </div>
-    </div>
-    {% if can_view_analytics or actor_ctx.is_advisor or actor_ctx.can_access_club_governance %}
-    <div class="col-lg">
-      <details class="kmg-card p-3">
-        <summary class="small fw-bold">Báo cáo và quản trị</summary>
-        <div class="d-grid gap-1 mt-2">
-          {% if can_view_analytics %}
-          <a href="{% url 'evaluations:analytics' %}" class="btn btn-outline-secondary btn-sm text-start">Phân tích vận hành</a>
-          {% endif %}
-          {% if actor_ctx.is_advisor or actor_ctx.can_access_club_governance %}
-          <a href="{% url 'organization:advisor_overview' %}" class="btn btn-outline-secondary btn-sm text-start">Giám sát CLB</a>
-          {% endif %}
-          {% if actor_ctx.can_access_club_governance %}
-          <a href="{% url 'organization:governance_center' %}" class="btn btn-outline-secondary btn-sm text-start">Quản trị và phân quyền</a>
-          {% endif %}
-        </div>
-      </details>
-    </div>
-    {% endif %}
-    <div class="col-lg">
-      <details class="kmg-card p-3">
-        <summary class="small fw-bold">Hồ sơ và hoạt động CLB</summary>
-        <div class="d-grid gap-1 mt-2">
-          <a href="{% url 'programs:proposal_hub' %}" class="btn btn-outline-secondary btn-sm text-start">Đề xuất hoạt động</a>
-          <a href="{% url 'programs:document_vault' %}" class="btn btn-outline-secondary btn-sm text-start">Kho tài liệu ({{ accessible_docs_count }})</a>
-          <a href="{% url 'finance:hub' %}" class="btn btn-outline-secondary btn-sm text-start">Quỹ và tài chính <span class="small text-body-secondary">· {{ my_contributions_count }} khoản đóng góp cá nhân</span></a>
-          <a href="{% url 'evaluations:hub' %}" class="btn btn-outline-secondary btn-sm text-start">Đánh giá và vinh danh <span class="small text-body-secondary">· {{ my_evaluations_count }} đánh giá đã chốt</span></a>
-          <a href="{% url 'organization:member_lifecycle' user.id %}" class="btn btn-outline-secondary btn-sm text-start">Lịch sử của tôi</a>
-        </div>
-      </details>
-    </div>
-  </div>
-</section>
-
-<div class="kmg-card p-3 p-md-4 mb-4">
-  <h2 class="h6 fw-bold mb-2"> Thông báo chính thức</h2>
-  {% for a in announcements %}
-  <div class="border-bottom py-2">
-    <div class="small fw-semibold">{% if a.is_pinned %}{% kmg_icon "star" "sm" "text-warning" %} {% endif %}{{ a.title }}</div>
-    <div class="small text-body-secondary">{{ a.content|truncatechars:160 }}</div>
-    <div class="text-body-secondary" style="font-size:0.75rem;">{{ a.department.name|default:"Toàn CLB" }} · {{ a.published_by.public_name|default:"BCN" }} · {{ a.created_at|date:"d/m/Y H:i" }}</div>
-  </div>
-  {% empty %}
-  <p class="small text-body-secondary mb-0">Chưa có thông báo chính thức.</p>
-  {% endfor %}
-</div>
-
-<!-- Ưu tiên 2: Lịch đào tạo & tập band sắp tới -->
-{% if my_enrollments or my_practices %}
-<div class="kmg-card p-3 p-md-4 mb-4">
-  <div class="d-flex justify-content-between align-items-center mb-2">
-    <h2 class="h6 fw-bold mb-0"> Lịch đào tạo và tập ban nhạc</h2>
-    <a href="{% url 'programs:training_practice_hub' %}" class="small text-decoration-none">Xem lịch</a>
-  </div>
-  <div class="row g-2">
-    {% for enr in my_enrollments %}
-      <div class="col-md-6">
-        <div class="border rounded-3 p-2 px-3 small d-flex justify-content-between align-items-center">
-          <div style="min-width:0;overflow-wrap:anywhere">
-            <strong>[Đào tạo] {{ enr.course.title }}</strong>
-            <div class="text-body-secondary">{{ enr.course.starts_at|date:"H:i d/m" }} · {{ enr.course.location }}</div>
-          </div>
-          <span class="badge text-bg-info">{{ enr.get_status_display }}</span>
-        </div>
-      </div>
-    {% endfor %}
-    {% for part in my_practices %}
-      <div class="col-md-6">
-        <div class="border rounded-3 p-2 px-3 small d-flex justify-content-between align-items-center">
-          <div style="min-width:0;overflow-wrap:anywhere">
-            <strong>[Tập ban nhạc] {{ part.session.title }}</strong>
-            <div class="text-body-secondary">{{ part.session.starts_at|date:"H:i d/m" }} · {{ part.assigned_role }}</div>
-          </div>
-          <span class="badge text-bg-secondary">{{ part.get_response_status_display }}</span>
-        </div>
-      </div>
-    {% endfor %}
-  </div>
-</div>
-{% endif %}
 
 {% if actor_ctx.appointments or actor_ctx.grants %}
 <details class="kmg-card p-3 p-md-4 mb-4">
@@ -218,7 +69,7 @@
 <!-- Danh sách Ban đang trực thuộc hoặc quản lý -->
 <section class="mb-5">
   <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
-    <h2 class="h5 fw-bold mb-0"> Không gian Ban của bạn</h2>
+    <h2 class="h5 fw-bold mb-0">Ban của bạn</h2>
     {% if my_depts|length > 1 %}
       <span class="badge text-bg-info">Thành viên đa Ban ({{ my_depts|length }} Ban)</span>
     {% endif %}
@@ -247,7 +98,7 @@
         <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between pt-2 border-top">
           <span class="small text-body-secondary">{% kmg_icon "users" "sm" "me-1" %}{{ item.member_count }} thành viên</span>
           <a href="{% url 'organization:department_detail' item.dept.slug %}" class="btn btn-sm btn-primary">
-            Vào không gian Ban {% kmg_icon "arrow-right" "sm" "ms-1" %}
+            Mở trang Ban {% kmg_icon "arrow-right" "sm" "ms-1" %}
           </a>
         </div>
       </div>
@@ -296,12 +147,37 @@
 </section>
 {% endif %}
 
+{% if my_transfers or transfer_to %}
+<section class="kmg-card p-3 p-md-4 mb-5" id="chuyen-ban" aria-labelledby="transfer-title">
+  <h2 class="h5 fw-bold mb-2" id="transfer-title">Chuyển Ban</h2>
+  {% for t in my_transfers %}
+  <div class="d-flex flex-wrap justify-content-between gap-2 border-bottom py-2">
+    <span>{{ t.from_department.name }} sang {{ t.to_department.name }}: <strong>{{ t.get_status_display }}</strong>
+      {% if t.decided_note %}<span class="d-block small text-body-secondary">{{ t.decided_note }}</span>{% endif %}</span>
+    {% if t.is_open %}<form method="post" action="{% url 'organization:transfer_request_withdraw' t.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Rút yêu cầu</button></form>{% endif %}
+  </div>
+  {% endfor %}
+  {% if transfer_to and not my_transfers.0.is_open %}
+  <details class="mt-2"><summary>Đề nghị chuyển Ban</summary>
+    <form method="post" action="{% url 'organization:transfer_request_create' %}" class="mt-3 d-grid gap-3">{% csrf_token %}
+      <div><label class="form-label" for="transferTo">Ban muốn chuyển tới</label>
+        <select class="form-select" id="transferTo" name="to_department" required>{% for d in transfer_to %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select></div>
+      <div><label class="form-label" for="transferReason">Lý do</label>
+        <textarea class="form-control" id="transferReason" name="reason" rows="3" minlength="10" maxlength="500" required></textarea></div>
+      <label class="form-check"><input class="form-check-input" type="checkbox" name="keep_old" value="1"> Vẫn sinh hoạt ở Ban cũ với tư cách kiêm nhiệm</label>
+      <p class="small text-body-secondary mb-0">Ban cũ xác nhận bàn giao, Ban mới tiếp nhận, sau đó Ban Chủ nhiệm duyệt. Trong lúc chờ, bạn vẫn sinh hoạt ở Ban hiện tại.</p>
+      <button class="btn btn-primary justify-self-start">Gửi yêu cầu</button>
+    </form></details>
+  {% endif %}
+</section>
+{% endif %}
+
 <!-- Hồ sơ Kỹ năng Chuyên môn & Lịch sử -->
 <div class="row g-4">
   <div class="col-lg-7">
     <div class="kmg-card p-4 h-100">
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <h2 class="h5 fw-bold mb-0"> Hồ sơ Kỹ năng Chuyên môn</h2>
+        <h2 class="h5 fw-bold mb-0">Kỹ năng</h2>
         <span class="badge bg-body-secondary text-body border">
           {% kmg_icon "shield" size="sm" %} Kỹ năng dùng để gợi ý phân công
         </span>
@@ -381,7 +257,7 @@
   <div class="col-lg-5">
     <div class="kmg-card p-4 h-100">
       <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
-        <h2 class="h5 fw-bold mb-0"> Nhật ký Vòng đời gần đây</h2>
+        <h2 class="h5 fw-bold mb-0">Lịch sử sinh hoạt</h2>
         <a href="{% url 'organization:member_lifecycle' user.id %}" class="small text-decoration-none">Xem toàn bộ</a>
       </div>
       {% if my_lifecycle %}

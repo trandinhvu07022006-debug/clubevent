@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Yêu cầu chuyển Ban{% endblock %}
+{% block content %}
+<header class="page-header"><h1 class="h3 fw-bold mb-1">Yêu cầu chuyển Ban</h1>
+  <p class="text-body-secondary mb-0">Ban cũ xác nhận bàn giao, Ban mới tiếp nhận, sau đó Ban Chủ nhiệm duyệt.</p></header>
+{% for item in items %}{% with t=item.transfer %}
+<section class="card p-3 mb-3" aria-labelledby="t{{ t.pk }}">
+  <div class="d-flex flex-wrap justify-content-between gap-2">
+    <h2 class="h6 mb-1" id="t{{ t.pk }}">{{ t.member.public_name }}: {{ t.from_department.name }} sang {{ t.to_department.name }}</h2>
+    <span class="badge text-bg-warning align-self-start">{{ t.get_status_display }}</span>
+  </div>
+  <p class="mb-2">{{ t.reason }}{% if t.keep_old %} <strong>Muốn giữ Ban cũ là Ban kiêm nhiệm.</strong>{% endif %}</p>
+  {% if item.handover.positions or item.handover.tasks %}
+  <p class="small mb-1">Cần bàn giao tại {{ t.from_department.name }}:</p>
+  <ul class="small">
+    {% for a in item.handover.positions %}<li>Chức vụ {{ a.position.name }}{% if not t.keep_old %}, kết thúc khi chuyển Ban{% endif %}</li>{% endfor %}
+    {% for w in item.handover.tasks %}<li>Việc <a href="{{ w.url }}">{{ w.title }}</a>{% if w.deadline %}, hạn {{ w.deadline|date:"H:i d/m" }}{% endif %}</li>{% endfor %}
+  </ul>
+  {% else %}<p class="small text-body-secondary mb-2">Không còn chức vụ hay công việc mở ở Ban cũ.</p>{% endif %}
+  {% if t.released_note %}<p class="small mb-1">Ban cũ: {{ t.released_note }}</p>{% endif %}
+  {% if t.accepted_note %}<p class="small mb-1">Ban mới: {{ t.accepted_note }}</p>{% endif %}
+  <form method="post" class="d-flex flex-wrap gap-2 align-items-end">{% csrf_token %}
+    <input type="hidden" name="transfer_id" value="{{ t.pk }}"><input type="hidden" name="expected" value="{{ t.status }}">
+    <div class="flex-grow-1"><label class="form-label small" for="note{{ t.pk }}">Ghi chú (bắt buộc khi từ chối)</label>
+      <input class="form-control" id="note{{ t.pk }}" name="note" maxlength="255"></div>
+    <button class="btn btn-primary" name="decision" value="approve">{{ item.step }}</button>
+    <button class="btn btn-outline-danger" name="decision" value="reject">Từ chối</button>
+  </form>
+</section>
+{% endwith %}{% empty %}
+<p class="text-body-secondary">Không có yêu cầu nào đang chờ bạn xử lý.</p>
+{% endfor %}
+{% if history %}
+<section class="mt-4" aria-labelledby="history-title"><h2 class="h6" id="history-title">Đã xử lý gần đây</h2>
+  <ul class="list-unstyled small">{% for t in history %}<li>{{ t.updated_at|date:"d/m/Y" }}: {{ t.member.public_name }}, {{ t.from_department.name }} sang {{ t.to_department.name }}, {{ t.get_status_display }}</li>{% endfor %}</ul>
+</section>{% endif %}
+{% endblock %}

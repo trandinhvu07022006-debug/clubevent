@@ -20,16 +20,18 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
 from accounts.models import User
 from accounts.services import resolve_post_login_url
-from evaluations.analytics import can_view_club_analytics
 
+from . import transfers
 from .forms import MembershipApplicationForm, UserSkillDeclareForm
 from .models import (
+    DepartmentTransferRequest,
     ApplicationStatus,
     Appointment,
     ClubMembership,
@@ -89,7 +91,8 @@ def _end_of_day(raw: str):
 @club_member_required
 def workspace_home(request):
     """
-    Không gian làm việc trung tâm của Thành viên & Cán bộ KMG.
+    Trang Câu lạc bộ: thẻ thành viên, Ban, chức vụ, kỹ năng, chuyển Ban và lịch sử sinh hoạt.
+    Công việc, lịch và thông báo nằm ở Tổng quan (`pages:dashboard`).
     - Nếu là Cố vấn thuần túy (không có thẻ thành viên ACTIVE và không giữ chức điều hành),
       chuyển thẳng sang Cổng Giám sát `/workspace/giam-sat/`.
     - Nếu thuộc >= 2 Ban: hiển thị toàn bộ danh sách Ban để thành viên tự chọn ngữ cảnh làm việc.
@@ -163,149 +166,19 @@ def workspace_home(request):
     my_skills = list(actor.user_skills.select_related("skill__category", "verified_by"))
     my_lifecycle = list(actor.lifecycle_events.select_related("department", "actor")[:8])
 
-    # Phase 2 — Bảng điều khiển vận hành cá nhân: KPI công việc, RSVP chờ phản hồi, thông báo chính thức
-    from operations.models import (
-        ClubAnnouncement,
-        ClubEventApprovalStatus,
-        ClubTask,
-        DisciplineCase,
-        DisciplineStatus,
-        EventAttendance,
-        RsvpStatus,
-        TaskWorkflowStatus,
-    )
-
-    open_my_tasks = list(
-        ClubTask.objects.select_related("department")
-        .filter(assignees__user=actor, assignees__is_active=True)
-        .exclude(
-            workflow_status__in=[
-                TaskWorkflowStatus.APPROVED,
-                TaskWorkflowStatus.REJECTED,
-                TaskWorkflowStatus.CANCELLED,
-            ]
-        )
-        .distinct()
-        .order_by("deadline")[:8]
-    )
-    task_kpis = {
-        "open": len(open_my_tasks),
-        "overdue": sum(1 for t in open_my_tasks if t.is_overdue),
-        "revision": sum(
-            1 for t in open_my_tasks if t.workflow_status == TaskWorkflowStatus.REVISION_REQUESTED
-        ),
-        "approved_total": ClubTask.objects.filter(
-            assignees__user=actor, workflow_status=TaskWorkflowStatus.APPROVED
-        )
-        .distinct()
-        .count(),
-    }
-    pending_rsvps = list(
-        EventAttendance.objects.select_related("club_event__event")
-        .filter(
-            user=actor,
-            rsvp_status=RsvpStatus.PENDING_RESPONSE,
-            club_event__approval_status=ClubEventApprovalStatus.PUBLISHED,
-        )
-        .order_by("club_event__event__starts_at")[:5]
-    )
-    my_dept_id_list = list(my_dept_ids)
-    announcements = list(
-        ClubAnnouncement.objects.select_related("department", "published_by")
-        .filter(Q(department__isnull=True) | Q(department_id__in=my_dept_id_list))
-        .order_by("-is_pinned", "-created_at")[:5]
-    )
-    open_discipline_cases = DisciplineCase.objects.filter(
-        target_user=actor,
-        status__in=[DisciplineStatus.FLAGGED, DisciplineStatus.UNDER_REVIEW],
-    ).count()
-
-    # Phase 3 — Đào tạo, Lịch tập Band, Đề xuất & Kho Tài liệu Mật
-    from datetime import timedelta
-    from programs.models import (
-        PracticeParticipant,
-        PracticeSessionStatus,
-        TrainingEnrollment,
-        TrainingEnrollmentStatus,
-    )
-    from programs.services import count_accessible_documents
-
-    upcoming_window = timezone.now() - timedelta(hours=2)
-    my_enrollments = list(
-        TrainingEnrollment.objects.select_related("course__department")
-        .filter(
-            user=actor,
-            status__in=[TrainingEnrollmentStatus.ENROLLED, TrainingEnrollmentStatus.WAITLIST],
-            course__starts_at__gte=upcoming_window,
-        )
-        .order_by("course__starts_at")[:4]
-    )
-    my_practices = list(
-        PracticeParticipant.objects.select_related("session__department")
-        .filter(
-            user=actor,
-            session__status=PracticeSessionStatus.SCHEDULED,
-            session__starts_at__gte=upcoming_window,
-        )
-        .order_by("session__starts_at")[:4]
-    )
-    accessible_docs_count = count_accessible_documents(actor)
-
-    # Phase 4 — Mạng xã hội Nội bộ, Nhắn tin Bảo mật & Playlist Âm nhạc
-    from social.models import ConversationMember, MusicPlaylist, MusicShare
-    from social.services import list_visible_posts
-
-    recent_social_posts = list_visible_posts(actor, scope="ALL", limit=3, _preloaded=permission_inputs)
-    active_chat_count = ConversationMember.objects.filter(
-        user=actor, left_at__isnull=True
-    ).count()
-    my_playlist_count = MusicPlaylist.objects.filter(owner=actor).count()
-    received_music_gifts_count = MusicShare.objects.filter(
-        recipient=actor, is_saved_to_playlist=False
-    ).count()
-
-    # Phase 5 — Quỹ & Đánh giá cá nhân
-    from evaluations.models import MemberEvaluation
-    from finance.models import MemberContribution
-
-    my_contributions_count = MemberContribution.objects.filter(member=actor).count()
-    my_evaluations_count = MemberEvaluation.objects.filter(member=actor, status="CONFIRMED").count()
-    can_view_analytics = can_view_club_analytics(actor, _preloaded=permission_inputs) or any(
-        PermissionEngine.authorize(
-            actor, "dept.progress.view_summary", department=dept, _preloaded=permission_inputs,
-        )
-        for dept in all_depts
-    )
-
     return render(
         request,
         "organization/workspace_home.html",
         {
             "actor_ctx": ctx,
             "actor_permission_inputs": permission_inputs,
-            "can_view_analytics": can_view_analytics,
-            "can_view_internal_events": PermissionEngine.authorize(
-                actor, "club.event.view_internal", _preloaded=permission_inputs,
-            ),
             "my_depts": my_depts,
             "other_depts": other_depts,
             "my_skills": my_skills,
             "skill_form": skill_form,
             "my_lifecycle": my_lifecycle,
-            "open_my_tasks": open_my_tasks,
-            "task_kpis": task_kpis,
-            "pending_rsvps": pending_rsvps,
-            "announcements": announcements,
-            "open_discipline_cases": open_discipline_cases,
-            "my_enrollments": my_enrollments,
-            "my_practices": my_practices,
-            "accessible_docs_count": accessible_docs_count,
-            "recent_social_posts": recent_social_posts,
-            "active_chat_count": active_chat_count,
-            "my_playlist_count": my_playlist_count,
-            "received_music_gifts_count": received_music_gifts_count,
-            "my_contributions_count": my_contributions_count,
-            "my_evaluations_count": my_evaluations_count,
+            "my_transfers": list(actor.transfer_requests.select_related("from_department", "to_department")[:3]),
+            "transfer_to": transfers.destinations(actor) if ctx["club_status"] == ClubMembershipStatus.ACTIVE else [],
         },
     )
 
@@ -1254,3 +1127,53 @@ def member_lifecycle_view(request, user_id: int):
             "appointments": appointments,
         },
     )
+
+
+@club_member_required
+def transfer_requests(request):
+    """Yêu cầu chuyển Ban đang chờ người này xử lý ở đúng bước của mình."""
+    if request.method == "POST":
+        item = get_object_or_404(DepartmentTransferRequest, pk=request.POST.get("transfer_id"))
+        try:
+            item = transfers.advance_transfer(
+                request.user, item, expected=request.POST.get("expected", ""),
+                approve=request.POST.get("decision") == "approve", note=request.POST.get("note", ""))
+            messages.success(request, f"{item.member.public_name}: {item.get_status_display()}.")
+        except GovernanceError as exc:
+            messages.error(request, str(exc))
+        return redirect("organization:transfer_requests")
+    waiting = transfers.waiting_for(request.user)
+    history = []
+    if PermissionEngine.authorize(request.user, transfers.APPROVE):
+        history = DepartmentTransferRequest.objects.exclude(status__in=transfers.OPEN).select_related(
+            "member", "from_department", "to_department").order_by("-updated_at")[:10]
+    return render(request, "organization/transfer_requests.html", {
+        "items": [{"transfer": t, "handover": transfers.handover(t), "step": transfers.STEP_LABELS[t.status]}
+                  for t in waiting],
+        "history": history,
+    })
+
+
+@require_POST
+@club_member_required
+def transfer_request_create(request):
+    department = get_object_or_404(Department, pk=request.POST.get("to_department"), is_active=True)
+    try:
+        transfers.request_transfer(request.user, department, reason=request.POST.get("reason", ""),
+                                   keep_old=request.POST.get("keep_old") == "1")
+        messages.success(request, "Đã gửi yêu cầu chuyển Ban. Bạn sẽ nhận thông báo ở từng bước.")
+    except GovernanceError as exc:
+        messages.error(request, str(exc))
+    return redirect(reverse("organization:workspace_home") + "#chuyen-ban")
+
+
+@require_POST
+@club_member_required
+def transfer_request_withdraw(request, pk: int):
+    try:
+        transfers.withdraw_transfer(request.user, get_object_or_404(
+            DepartmentTransferRequest, pk=pk, member=request.user))
+        messages.success(request, "Đã rút yêu cầu chuyển Ban.")
+    except GovernanceError as exc:
+        messages.error(request, str(exc))
+    return redirect(reverse("organization:workspace_home") + "#chuyen-ban")

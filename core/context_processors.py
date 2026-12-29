@@ -3,7 +3,7 @@ from django.core.cache import cache
 from django.db.models import Q
 from django.utils import timezone
 
-from events.access import events_for_duty
+from events.access import events_for_duty, has_club_wide_duty
 from events.models import EventDuty
 from operations.worklist import my_work
 from organizing.models import Department, Task, TaskStatus
@@ -49,6 +49,15 @@ def user_badges(request):
         "unread_count": user.notifications.filter(is_read=False).count(),
         "recent_notifications": lambda: list(user.notifications.all()[:5]),
     }
+
+    # Người được phân công đối soát ở một sự kiện chưa chắc là BTC, và ngược lại.
+    if user.is_club_member:
+        key = f"handles_payments_{user.id}"
+        data["handles_payments"] = cache.get(key)
+        if data["handles_payments"] is None:
+            data["handles_payments"] = (has_club_wide_duty(user, EventDuty.PAYMENT)
+                                        or events_for_duty(user, EventDuty.PAYMENT).exists())
+            cache.set(key, data["handles_payments"], 60)
 
     # Chỉ tính badge cho Ban tổ chức vì các mục này dành riêng cho BTC
     if not user.is_staff_btc:

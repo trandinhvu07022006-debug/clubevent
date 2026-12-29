@@ -501,3 +501,10 @@ body.is-public > main.landing .container,
 .chord-list text.finger { fill: var(--app-surface); font-size: 9.5px; font-weight: 700; }
 .practice-log { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .75rem; align-items: end; }
 @media (prefers-reduced-motion: reduce) { .tuner-scale i { transition: none; } }
+
+/* Lịch thống nhất: viền trái phân biệt loại, chữ loại vẫn có trong title và danh sách. */
+.cal-event.is-mine { font-weight: 700; }
+.cal-practice, .cal-training { border-left: 3px solid var(--bs-success); }
+.cal-casting, .cal-duty { border-left: 3px solid var(--accent); }
+.cal-task { border-left: 3px solid var(--bs-danger); }
+.approval-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--kmg-layout-gap); align-items: start; }

@@ -95,7 +95,7 @@
         </p>
         <div class="d-flex flex-wrap gap-3">
           <a href="{% url 'events:list' %}" class="btn btn-warning btn-lg fw-bold px-4" data-sound="select">
-            {% nhip_icon "ticket" "sm" %} Xem Show &amp; Đặt Vé
+            {% nhip_icon "ticket" "sm" %} Xem sự kiện và đặt vé
           </a>
           {% if user.is_authenticated and user.has_active_club_access %}
             <a href="{% url 'organization:workspace_home' %}" class="btn btn-outline-light btn-lg fw-semibold px-4">{% nhip_icon "layers" "sm" %}

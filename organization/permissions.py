@@ -861,6 +861,13 @@ class PermissionEngine:
         }
 
 
+def position_label(user, appointments=None) -> str:
+    """Tên chức vụ đang có hiệu lực; chưa giữ chức vụ thì dùng tư cách tài khoản."""
+    appointments = PermissionEngine.get_active_appointments(user) if appointments is None else appointments
+    return ", ".join(a.position.name + (f" {a.department.name}" if a.department_id else "")
+                     for a in appointments) or user.get_role_display()
+
+
 def club_member_required(view_func):
     """Decorator bắt buộc người dùng có quyền truy cập Không gian Nội bộ CLB."""
 

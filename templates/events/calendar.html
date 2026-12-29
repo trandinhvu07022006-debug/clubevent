@@ -1,68 +1,65 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Lịch sự kiện tháng {{ month }}/{{ year }}{% endblock %}
+{% block title %}Lịch tháng {{ month }}/{{ year }}{% endblock %}
 
 {% block content %}
 <header class="page-header d-flex flex-wrap justify-content-between align-items-end gap-3">
-  <div>
-    <h1 class="h3 fw-bold mb-0">Lịch sự kiện tháng {{ month }}/{{ year }}</h1>
-  </div>
+  <h1 class="h3 fw-bold mb-0">Lịch tháng {{ month }}/{{ year }}</h1>
   <div class="d-flex gap-2 page-header-actions">
-    <a href="?y={{ prev.y }}&m={{ prev.m }}" class="btn btn-outline-secondary btn-sm" aria-label="Tháng trước">{% nhip_icon "chevron-left" "md" %}</a>
-    <a href="{% url 'events:calendar' %}" class="btn btn-outline-secondary btn-sm">{% nhip_icon "calendar" "sm" %} Tháng này</a>
-    <a href="?y={{ next.y }}&m={{ next.m }}" class="btn btn-outline-secondary btn-sm" aria-label="Tháng sau">{% kmg_icon "chevron-right" "sm" %}</a>
-    <a href="{% url 'events:list' %}" class="btn btn-outline-primary btn-sm">{% nhip_icon "grid" "md" %} Dạng lưới</a>
+    <a href="?y={{ prev.y }}&m={{ prev.m }}{{ filters }}" class="btn btn-outline-secondary btn-sm" aria-label="Tháng trước">{% nhip_icon "chevron-left" "md" %}</a>
+    <a href="{% url 'events:calendar' %}" class="btn btn-outline-secondary btn-sm">Tháng này</a>
+    <a href="?y={{ next.y }}&m={{ next.m }}{{ filters }}" class="btn btn-outline-secondary btn-sm" aria-label="Tháng sau">{% kmg_icon "chevron-right" "sm" %}</a>
   </div>
 </header>
+{% if kinds %}
+<form class="d-flex flex-wrap align-items-center gap-3 mb-3" aria-label="Lọc lịch">
+  <input type="hidden" name="y" value="{{ year }}"><input type="hidden" name="m" value="{{ month }}">
+  <select class="form-select w-auto" name="loai" aria-label="Loại lịch">
+    <option value="">Tất cả các loại</option>
+    {% for key, label in kinds.items %}<option value="{{ key }}"{% if key == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="cua-toi" value="1"{% if only_mine %} checked{% endif %}> Chỉ sự kiện tôi tham gia</label>
+  <button class="btn btn-outline-primary btn-sm">Lọc</button>
+</form>
+{% endif %}
+{% if clashes %}
+<div class="alert alert-warning" role="status"><strong>Trùng giờ:</strong>
+  <ul class="mb-0">{% for e in clashes %}<li>{{ e.start|date:"H:i d/m" }}, <a href="{{ e.url }}">{{ e.title }}</a> trùng với {{ e.clash }}</li>{% endfor %}</ul></div>
+{% endif %}
 
 <div class="cal-grid-wrap card border-0 shadow-sm">
   <div class="card-body">
-    <div class="cal-grid mb-1">
-      {% for wd in weekdays %}<div class="cal-head">{{ wd }}</div>{% endfor %}
-    </div>
+    <div class="cal-grid mb-1">{% for wd in weekdays %}<div class="cal-head">{{ wd }}</div>{% endfor %}</div>
     <div class="cal-grid">
-      {% for week in weeks %}
-        {% for cell in week %}
-          {% if cell.day %}
-            <div class="cal-cell {% if cell.is_today %}is-today{% endif %}">
-              <span class="cal-day">{{ cell.day }}</span>
-              {% for ev in cell.events %}
-                <a href="{% url 'events:detail' ev.pk %}"
-                   class="cal-event {% if ev.status == 'CANCELLED' %}is-cancelled{% elif ev.status == 'DONE' %}is-done{% endif %}"
-                   title="{{ ev.starts_at|date:'H:i' }} · {{ ev.name }} · {{ ev.get_status_display }}">
-                  {{ ev.starts_at|date:"H:i" }} {{ ev.name }}
-                </a>
-              {% endfor %}
-            </div>
-          {% else %}
-            <div class="cal-cell is-empty" aria-hidden="true"></div>
-          {% endif %}
-        {% endfor %}
-      {% endfor %}
+      {% for week in weeks %}{% for cell in week %}
+        {% if cell.day %}
+        <div class="cal-cell {% if cell.is_today %}is-today{% endif %}">
+          <span class="cal-day">{{ cell.day }}</span>
+          {% for e in cell.entries %}
+          <a href="{{ e.url }}" class="cal-event cal-{{ e.kind }}{% if e.cancelled %} is-cancelled{% endif %}{% if e.mine %} is-mine{% endif %}" title="{{ e.kind_label }}, {{ e.start|date:'H:i' }}, {{ e.title }}{% if e.status %}, {{ e.status }}{% endif %}">{{ e.start|date:"H:i" }} {{ e.title }}</a>
+          {% endfor %}
+        </div>
+        {% else %}<div class="cal-cell is-empty" aria-hidden="true"></div>{% endif %}
+      {% endfor %}{% endfor %}
     </div>
   </div>
 </div>
 
-{% comment %} Màn hẹp: danh sách theo ngày thay cho lưới 7 cột. {% endcomment %}
+{# Màn hẹp: danh sách theo ngày thay cho lưới 7 cột. #}
 <div class="cal-list-mobile card border-0 shadow-sm">
-  {% for ev in month_events %}
-    <a href="{% url 'events:detail' ev.pk %}" class="icon-list-item px-3 text-decoration-none text-reset">
-      <div class="icon-list-item-icon text-center" style="width: 3rem;">
-        <div class="fw-bold fs-4 lh-1">{{ ev.starts_at|date:"d" }}</div>
-        <div class="text-xs text-uppercase text-primary fw-bold">{{ ev.starts_at|date:"D" }}</div>
-      </div>
-      <div class="icon-list-item-content">
-        <div class="icon-list-item-title {% if ev.status == 'CANCELLED' %}text-decoration-line-through{% endif %}">{{ ev.name }}</div>
-        <div class="icon-list-item-subtitle">{{ ev.starts_at|date:"H:i" }} · {{ ev.location }}</div>
-      </div>
-      <div class="icon-list-item-right"><span class="badge bg-secondary-subtle text-secondary-emphasis">{{ ev.get_status_display }}</span></div>
-    </a>
-  {% empty %}
-    {% include "partials/empty_state.html" with icon="bi-calendar-x" title="Tháng này chưa có sự kiện" %}
+  {% for e in entries %}
+  <a href="{{ e.url }}" class="icon-list-item px-3 text-decoration-none text-reset">
+    <div class="icon-list-item-icon text-center" style="width: 3rem;">
+      <div class="fw-bold fs-4 lh-1">{{ e.start|date:"d" }}</div>
+      <div class="text-xs text-uppercase text-primary fw-bold">{{ e.start|date:"D" }}</div>
+    </div>
+    <div class="icon-list-item-content">
+      <div class="icon-list-item-title {% if e.cancelled %}text-decoration-line-through{% endif %}">{{ e.title }}</div>
+      <div class="icon-list-item-subtitle">{{ e.start|date:"H:i" }}{% if e.place %}, {{ e.place }}{% endif %}</div>
+    </div>
+    <div class="icon-list-item-right"><span class="badge bg-secondary-subtle text-secondary-emphasis">{{ e.kind_label }}</span></div>
+  </a>
   {% endfor %}
 </div>
-
-{% if not month_events %}
-  <p class="text-center text-muted small mt-3 d-none d-md-block">Tháng này chưa có sự kiện nào.</p>
-{% endif %}
+{% if not entries %}<p class="text-center text-body-secondary mt-3">Không có lịch nào trong tháng này{% if kind or only_mine %} với bộ lọc đang chọn{% endif %}.</p>{% endif %}
 {% endblock %}

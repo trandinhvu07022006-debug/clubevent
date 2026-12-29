@@ -1128,6 +1128,7 @@ def attended_events(user: User):
 def user_stats(user: User) -> dict:
     """Số liệu nhỏ cho trang hồ sơ."""
     agg = Ticket.objects.filter(user=user).aggregate(
+        ever=Count("id"),
         booked=Count("id", filter=Q(status__in=ACTIVE_STATUSES)),
         attended=Count("event", filter=Q(status=TicketStatus.CHECKED_IN),
                        distinct=True),

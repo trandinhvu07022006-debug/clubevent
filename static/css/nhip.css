@@ -192,14 +192,6 @@
 }
 .nhip-app .app-tab[aria-current] { border-color: transparent; }
 .app-shell-header { container-type: inline-size; }
-@media (min-width: 1200px) {
-  @container (max-width: 66rem) {
-    .nhip-app .app-shell-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem; }
-    .nhip-app .app-shell-bar .app-primary { justify-content: center; gap: .125rem; }
-    .nhip-app .app-shell-bar .app-tab { min-inline-size: 44px; justify-content: center; padding-inline: .4rem; }
-    .app-shell-bar .app-tab span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
-  }
-}
 .nhip-app .app-action:is(.nhip-sound-switch,.themeToggleBtn) { background: var(--nh-raised); border-radius: 11px; }
 .nhip-app :is(.app-shell-header, .app-drawer, main, .modal, .site-nav, .kmg-guest-dock) :focus-visible {
   outline: 3px solid var(--nh-accent);

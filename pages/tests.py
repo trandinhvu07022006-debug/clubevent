@@ -222,7 +222,7 @@ class SidebarNavigationTests(Base):
     def test_member_has_no_org_or_admin_menu(self):
         html = self.nav(self.member)
         self.assertIn('aria-label="Điều hướng chính"', html)
-        for label in ("Trang chủ", "Sự kiện", "KMG AI", "Thông báo", "Cá nhân"):
+        for label in ("Tổng quan", "Lịch", "Sự kiện", "Vé", "KMG AI", "Thông báo", "Hồ sơ"):
             self.assertIn(label, html)
         self.assertNotIn(reverse("social:music_hub"), html)
         self.assertNotIn("Quản lý", html)

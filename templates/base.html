@@ -1,4 +1,4 @@
-{% load static ui kmg_navigation %}
+{% load static ui kmg_navigation %}{% with club_access=user.has_active_club_access %}
 <!doctype html>
 <html lang="vi" data-bs-theme="dark" data-theme="dark" style="color-scheme:dark">
 <head>
@@ -53,7 +53,7 @@
   <link rel="stylesheet" href="{% static 'css/kmg-stage.css' %}">
   <link rel="stylesheet" href="{% static 'css/kmg-lights.css' %}">
   <link rel="stylesheet" href="{% static 'css/kmg-quiet.css' %}?v=73.1">
-  {% if user.is_authenticated and user.has_active_club_access %}
+  {% if user.is_authenticated and club_access %}
   <link rel="stylesheet" href="{% static 'css/kmg-chat.css' %}?v=731">
   {% endif %}
   {% block extra_head %}{% endblock %}
@@ -62,7 +62,7 @@
   {% nhip_ink_palette %}
 <a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
 
-{% with rm=request.resolver_match club_access=user.has_active_club_access latest_notices=recent_notifications %}
+{% with rm=request.resolver_match latest_notices=recent_notifications %}
 {% if user.is_authenticated %}{% kmg_navigation user club_access as nav %}{% endif %}
 {% kmg_shell_layout rm as shell_layout %}
 {% if user.is_authenticated %}
@@ -160,4 +160,4 @@
 </script>
 {% block scripts %}{% endblock %}
 </body>
-</html>
+</html>{% endwith %}

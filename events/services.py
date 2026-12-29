@@ -414,12 +414,12 @@ def events_for_calendar(user, year: int, month: int):
     return qs.order_by("starts_at")
 
 
-def upcoming_for_user(user, limit=3):
+def upcoming_for_user(user, limit=3, *, internal=None):
     """Sự kiện sắp tới mà user đang giữ vé còn hiệu lực - cho khối 'Sắp tới'."""
     if not user.is_authenticated:
         return []
     events = Event.objects.all()
-    if not can_view_internal_events(user):
+    if not (can_view_internal_events(user) if internal is None else internal):
         events = events.filter(visibility=EventVisibility.PUBLIC)
     return list(Event.in_period(events, "upcoming", timezone.now()).filter(
         tickets__user=user,

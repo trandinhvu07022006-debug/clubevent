@@ -2704,6 +2704,28 @@
         "id"
       ],
       "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "organization_departmenttransferrequest",
+      "model": "organization.DepartmentTransferRequest",
+      "classification": "OPERATIONAL",
+      "source_id": "ORG-MEMBERS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Phát sinh trong quy trình trên hệ thống, không nhập từ nguồn ngoài."
+    },
+    {
+      "table": "recruitment_castingscore",
+      "model": "recruitment.CastingScore",
+      "classification": "OPERATIONAL",
+      "source_id": "ORG-MEMBERS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Phát sinh trong quy trình trên hệ thống, không nhập từ nguồn ngoài."
     }
   ],
   "templates": [

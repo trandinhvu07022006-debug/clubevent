@@ -27,6 +27,9 @@
             <legend class="form-label fw-semibold fs-6">1. Bạn muốn vào Ban nào? <span class="text-danger">*</span></legend>
             <div class="dept-pick">{{ form.department }}</div>
             {% if form.department.errors %}<div class="text-danger small mt-1">{{ form.department.errors|first }}</div>{% endif %}
+            <label class="form-label mt-3" for="{{ form.second_department.id_for_label }}">Nguyện vọng 2 (không bắt buộc)</label>
+            {{ form.second_department }}
+            {% if form.second_department.errors %}<div class="text-danger small mt-1">{{ form.second_department.errors|first }}</div>{% endif %}
           </fieldset>
           <div class="row g-3">
             <div class="col-md-7">

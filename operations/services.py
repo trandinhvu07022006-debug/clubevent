@@ -1041,15 +1041,21 @@ def publish_club_event(
         policy_key="CLUB_EVENT_DEFAULT_RSVP", is_current=True
     ).first()
     now = timezone.now()
+    base_event = club_event.event
 
     club_event.approval_status = ClubEventApprovalStatus.PUBLISHED
+    if base_event.effective_ends_at <= now:
+        raise GovernanceError("Sự kiện đã kết thúc nên không ban hành được. Hãy sửa lại thời gian.")
+    # Sự kiện nội bộ dùng xác nhận tham gia, chỉ sự kiện công khai mới cần loại vé trước khi mở.
+    if club_event.event_scope == ClubEventScope.PUBLIC_SHOW and base_event.status != EventStatus.OPEN:
+        if reason := base_event.status_block_reason(EventStatus.OPEN):
+            raise GovernanceError(reason)
     club_event.published_at = now
     club_event.policy_version = rsvp_policy
     club_event.save(
         update_fields=["approval_status", "published_at", "policy_version", "updated_at"]
     )
 
-    base_event = club_event.event
     base_event.status = EventStatus.OPEN
     if club_event.event_scope == ClubEventScope.PUBLIC_SHOW:
         base_event.visibility = EventVisibility.PUBLIC
@@ -2065,16 +2071,13 @@ def run_proactive_operations_cycle(now=None) -> dict:
         flagged_cases_count += len(cases)
 
     # Phase 3: Nhắc lịch đào tạo & lịch tập Band (`T_48H`, `T_12H`)
-    training_reminders_sent = 0
-    practice_reminders_sent = 0
-    try:
-        from programs.services import dispatch_training_and_practice_reminders
+    from organization.sync import best_effort
+    from programs.services import dispatch_training_and_practice_reminders
 
-        prog_stats = dispatch_training_and_practice_reminders(ref_now=ref_now)
-        training_reminders_sent = prog_stats["training_reminders_sent"]
-        practice_reminders_sent = prog_stats["practice_reminders_sent"]
-    except Exception:
-        pass
+    prog_stats = best_effort("nhắc lịch đào tạo và lịch tập", dispatch_training_and_practice_reminders,
+                             ref_now=ref_now) or {}
+    training_reminders_sent = prog_stats.get("training_reminders_sent", 0)
+    practice_reminders_sent = prog_stats.get("practice_reminders_sent", 0)
 
     return {
         "frozen_events": frozen_events,

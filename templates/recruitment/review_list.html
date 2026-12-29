@@ -8,6 +8,8 @@
     <a href="?dot={{ round.pk }}" class="segmented-item {% if not current_status %}active{% endif %}">{% nhip_icon "grid" "sm" "me-1" %} Tất cả ({{ counts.all }})</a>
     <a href="?dot={{ round.pk }}&status=PENDING" class="segmented-item {% if current_status == 'PENDING' %}active{% endif %}">{% nhip_icon "clock" "sm" "me-1" %} Chờ duyệt ({{ counts.pending }})</a>
     <a href="?dot={{ round.pk }}&status=INTERVIEW" class="segmented-item {% if current_status == 'INTERVIEW' %}active{% endif %}">{% nhip_icon "mic" "sm" "me-1" %} Casting ({{ counts.interview }})</a>
+    <a href="?dot={{ round.pk }}&status=RESERVE" class="segmented-item {% if current_status == 'RESERVE' %}active{% endif %}">Dự bị ({{ counts.reserve }})</a>
+    <a href="?dot={{ round.pk }}&status=NEED_INFO" class="segmented-item {% if current_status == 'NEED_INFO' %}active{% endif %}">Chờ bổ sung ({{ counts.need_info }})</a>
     <a href="?dot={{ round.pk }}&status=ACCEPTED" class="segmented-item {% if current_status == 'ACCEPTED' %}active{% endif %}">{% nhip_icon "approve" "sm" "me-1" %} Đã nhận ({{ counts.accepted }})</a>
   </nav>
 </div>
@@ -53,7 +55,7 @@
             <td><div class="d-flex align-items-center gap-2">{% include "partials/avatar.html" with person=app.user size="avatar-sm" %}<div><div class="fw-semibold">{{ app.user.full_name|default:app.user.username }}</div><div class="small text-body-secondary">{{ app.user.mssv|default:"-" }}</div></div></div></td>
             <td class="small">{{ app.department.name|default:"-" }}</td>
             <td class="small">{{ app.strengths|truncatechars:40 }}<div class="text-body-secondary">{{ app.get_level_display }}</div></td>
-            <td><span class="status-pill {% if app.status == 'ACCEPTED' %}bg-success-subtle text-success-emphasis{% elif app.status == 'INTERVIEW' %}bg-primary-subtle text-primary-emphasis{% elif app.status == 'PENDING' %}bg-warning-subtle text-warning-emphasis{% else %}bg-secondary-subtle text-secondary-emphasis{% endif %}">{{ app.get_status_display }}</span>
+            <td><span class="status-pill {% if app.status == 'ACCEPTED' %}bg-success-subtle text-success-emphasis{% elif app.status == 'INTERVIEW' %}bg-primary-subtle text-primary-emphasis{% elif app.status in 'PENDING NEED_INFO RESERVE' %}bg-warning-subtle text-warning-emphasis{% else %}bg-secondary-subtle text-secondary-emphasis{% endif %}">{{ app.get_status_display }}</span>
               {% if app.interview_at and app.status == 'INTERVIEW' %}<div class="small text-body-secondary">{{ app.interview_at|date:"H:i d/m" }}</div>{% endif %}</td>
             <td class="small text-nowrap">{{ app.created_at|date:"d/m H:i" }}</td>
             <td class="text-end"><a href="{% url 'recruitment:review_detail' app.pk %}" class="btn btn-sm {% if app.is_active %}btn-primary{% else %}btn-outline-secondary{% endif %}">{% nhip_icon "approve" "sm" %} {% if app.is_active %}Duyệt{% else %}Xem{% endif %}</a></td>
