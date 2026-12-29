@@ -23,12 +23,14 @@ from aiassist.services import generate_event_postmortem, suggest_tasks
 from core import once
 from core.images import shrink_image
 from core.security import safe_csv_row
-from events.access import event_duty_required, require_duty
+from core.pagination import paginate
+from events.access import event_duty_required, events_for_duty, require_duty
 from events.models import Event, EventDuty, EventStatus
 from events.services import budget_summary
 
-from operations.worklist import (as_items, event_progress, event_work, legacy_tasks,
-                                 my_work)
+from operations.worklist import (assigned_work, event_progress, event_work, events_work,
+                                 legacy_tasks, my_work, review_work)
+from organization.permissions import PermissionEngine
 
 from .models import (Department, EventPostMortem, Expense, Task, TaskPriority,
                      TaskStatus)
@@ -332,54 +334,74 @@ _PRIORITY_RANK = Case(When(priority=TaskPriority.URGENT, then=Value(0)),
                       default=Value(3), output_field=IntegerField())
 
 
+def work_tabs(user, active, *, preloaded=None):
+    """Sáu tab của khu Công việc. Tab chỉ hiện khi người này có việc để xem ở đó."""
+    preloaded = preloaded or PermissionEngine.preload_actor_permissions(user)
+    assigns = _can_assign(user) or bool(PermissionEngine.departments_where(user, "dept.task.assign", _preloaded=preloaded))
+    home = reverse("organizing:my_tasks")
+    rows = [
+        ("mine", "Việc của tôi", home, True),
+        ("assigned", "Tôi đã giao", f"{home}?view=assigned", assigns),
+        ("review", "Chờ nghiệm thu", f"{home}?view=review", user.has_active_club_access),
+        ("department", "Việc của Ban", reverse("operations:task_list"), user.has_active_club_access),
+        ("events", "Việc sự kiện", f"{home}?view=events", events_for_duty(user, EventDuty.MANAGER).exists()),
+        ("archive", "Lưu trữ", f"{home}?view=archive", True),
+    ]
+    return [{"key": key, "label": label, "url": url, "active": key == active} for key, label, url, shown in rows if shown]
+
+
+EMPTY_WORK = {
+    "mine": ("Không còn việc nào", "Bạn hiện không có công việc nào được giao."),
+    "assigned": ("Chưa có việc nào đang mở", "Việc bạn giao và chưa hoàn thành sẽ hiện ở đây."),
+    "review": ("Không có bài nào chờ nghiệm thu", "Bài bạn đã nộp hoặc cần nghiệm thu sẽ hiện ở đây."),
+    "events": ("Không có việc sự kiện nào đang mở", "Việc chuẩn bị cho các sự kiện bạn quản lý sẽ hiện ở đây."),
+    "archive": ("Chưa có việc nào kết thúc", "Việc đã hoàn thành hoặc đã đóng được lưu tại đây."),
+}
+
+
 @member_required
 def my_tasks(request):
-    """
-    F3.3 - Việc của tôi, sắp theo deadline, quá hạn tô đỏ.
-
-    Ban chủ nhiệm có thêm chế độ xem "Việc tôi đã giao" (?view=assigned) để
-    theo dõi tiến độ những việc mình giao cho người khác.
-    """
-    status = request.GET.get("status")
-    view = request.GET.get("view")
-    can_assign = _can_assign(request.user)
-    if view != "assigned" or not can_assign:
+    """F3.3 - Công việc từ cả hai nguồn, chia theo tab, sắp theo mức gấp và hạn."""
+    user = request.user
+    preloaded = PermissionEngine.preload_actor_permissions(user)
+    tabs = work_tabs(user, request.GET.get("view"), preloaded=preloaded)
+    view = next((t["key"] for t in tabs if t["active"] and t["key"] != "department"), "")
+    if not view:
         view = "mine"
-
+        tabs[0]["active"] = True
     if view == "assigned":
-        live = legacy_tasks().filter(created_by=request.user).select_related(
-            "event", "assignee", "created_by", "department")
-        items = as_items(live)
+        items = [i for i in assigned_work(user) if not i.is_done]
+    elif view == "review":
+        items = review_work(user, PermissionEngine.departments_where(user, "dept.task.approve", _preloaded=preloaded))
+    elif view == "events":
+        items = events_work(events_for_duty(user, EventDuty.MANAGER))
+    elif view == "archive":
+        done = {i.url: i for i in my_work(user, include_done=True) + assigned_work(user) if i.is_done}
+        items = sorted(done.values(), key=lambda i: i.obj.updated_at if i.is_club_task else i.obj.done_at or i.obj.created_at,
+                       reverse=True)
     else:
-        items = my_work(request.user, include_done=True)
+        items = my_work(user)
 
     # Việc của các Ban mình thuộc về mà CHƯA AI NHẬN - hiện riêng để nhận nhanh
     claimable = []
-    if view == "mine":
-        my_depts = Department.objects.filter(
-            Q(members=request.user) | Q(lead=request.user)).distinct()
-        claimable = [] if not request.user.is_staff_btc else list(
-            legacy_tasks().filter(department__in=my_depts, assignee__isnull=True)
-            .exclude(status=TaskStatus.DONE)
-            .select_related("event", "department", "created_by")
-            .order_by(_PRIORITY_RANK, "deadline"))
+    if view == "mine" and user.is_staff_btc:
+        my_depts = Department.objects.filter(Q(members=user) | Q(lead=user)).distinct()
+        claimable = list(legacy_tasks().filter(department__in=my_depts, assignee__isnull=True)
+                         .exclude(status=TaskStatus.DONE).select_related("event", "department", "created_by")
+                         .order_by(_PRIORITY_RANK, "deadline"))
 
-    counts = {"all": len(items), **{
-        s.lower(): sum(1 for i in items if i.state == s) for s in TaskStatus.values}}
+    status = request.GET.get("status", "")
+    counts = {"all": len(items), **{s.lower(): sum(1 for i in items if i.state == s) for s in TaskStatus.values}}
     if status in TaskStatus.values:
         items = [i for i in items if i.state == status]
     else:
         status = ""
-
+    page_obj, querystring = paginate(request, items, per_page=40)
     return render(request, "organizing/my_tasks.html", {
-        "items": items,
-        "tasks": [i.obj for i in items],
-        "overdue_count": sum(1 for i in items if i.is_overdue),
-        "current_status": status,
-        "view": view,
-        "counts": counts,
-        "claimable": claimable,
-        "can_assign": can_assign,
+        "items": page_obj, "page_obj": page_obj, "querystring": querystring, "tasks": [i.obj for i in page_obj],
+        "overdue_count": sum(1 for i in items if i.is_overdue), "current_status": status, "view": view,
+        "tabs": tabs, "title": next(t["label"] for t in tabs if t["key"] == view), "empty": EMPTY_WORK[view],
+        "counts": counts, "claimable": claimable, "can_assign": _can_assign(user),
     })
 
 

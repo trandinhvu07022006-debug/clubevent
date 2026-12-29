@@ -508,3 +508,4 @@ body.is-public > main.landing .container,
 .cal-casting, .cal-duty { border-left: 3px solid var(--accent); }
 .cal-task { border-left: 3px solid var(--bs-danger); }
 .approval-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--kmg-layout-gap); align-items: start; }
+.home-practice-image{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:.75rem}

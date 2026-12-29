@@ -18,7 +18,21 @@ from .models import ClubTask, TaskWorkflowStatus
 
 CLOSED = (TaskWorkflowStatus.APPROVED, TaskWorkflowStatus.REJECTED, TaskWorkflowStatus.CANCELLED)
 HIDDEN = (TaskWorkflowStatus.DRAFT, TaskWorkflowStatus.CANCELLED)
+WAITING = (TaskWorkflowStatus.SUBMITTED, TaskWorkflowStatus.UNDER_REVIEW)
 MIGRATED_PREFIX = "legacy_task:"
+# Sáu trạng thái hiển thị chung cho hai nguồn. Trạng thái chi tiết vẫn có ở trang của từng việc.
+STATUS_LABELS = {
+    "TODO": "Chưa bắt đầu", "DOING": "Đang thực hiện", "DONE": "Hoàn thành",
+    TaskWorkflowStatus.ASSIGNED: "Chưa bắt đầu",
+    TaskWorkflowStatus.ACCEPTED: "Đang thực hiện",
+    TaskWorkflowStatus.IN_PROGRESS: "Đang thực hiện",
+    TaskWorkflowStatus.SUBMITTED: "Chờ nghiệm thu",
+    TaskWorkflowStatus.UNDER_REVIEW: "Chờ nghiệm thu",
+    TaskWorkflowStatus.REVISION_REQUESTED: "Yêu cầu chỉnh sửa",
+    TaskWorkflowStatus.APPROVED: "Hoàn thành",
+    TaskWorkflowStatus.REJECTED: "Đã kết thúc",
+    TaskWorkflowStatus.CANCELLED: "Đã kết thúc",
+}
 _RANK = {"URGENT": 0, "HIGH": 1}
 
 
@@ -75,7 +89,7 @@ def _club_item(task) -> WorkItem:
         state = "DONE"
     else:
         state = "TODO" if task.workflow_status == TaskWorkflowStatus.ASSIGNED else "DOING"
-    return WorkItem(task, True, task.title, state, task.get_workflow_status_display(),
+    return WorkItem(task, True, task.title, state, STATUS_LABELS[task.workflow_status],
                     task.deadline, task.priority, task.event.name if task.event else "",
                     task.department.name, reverse("operations:task_detail", args=[task.pk]))
 
@@ -83,7 +97,7 @@ def _club_item(task) -> WorkItem:
 def _legacy_item(task) -> WorkItem:
     from django.urls import reverse
 
-    return WorkItem(task, False, task.title, task.status, task.get_status_display(),
+    return WorkItem(task, False, task.title, task.status, STATUS_LABELS[task.status],
                     task.deadline, task.priority, task.event.name if task.event else "",
                     task.department.name if task.department else "",
                     f"{reverse('organizing:my_tasks')}#viec-{task.pk}")
@@ -95,23 +109,33 @@ def _between(qs, start, end):
     return qs.filter(deadline__lt=end) if end else qs
 
 
+def _items(club, legacy, *, start=None, end=None, include_done=True) -> list[WorkItem]:
+    if not include_done:
+        club, legacy = club.exclude(workflow_status__in=CLOSED), legacy.exclude(status="DONE")
+    club = _between(club, start, end).select_related("department", "event").distinct()
+    legacy = _between(legacy, start, end).select_related("department", "event", "assignee", "created_by")
+    return sorted([_club_item(t) for t in club] + [_legacy_item(t) for t in legacy], key=lambda i: i.sort_key)
+
+
 def my_work(user, *, include_done=False, start=None, end=None) -> list[WorkItem]:
     """Việc được giao cho người dùng ở cả hai nguồn, việc gấp và sắp đến hạn lên trước."""
-    club = club_tasks().filter(assignees__user=user, assignees__is_active=True)
-    legacy = legacy_tasks().filter(assignee=user)
-    if not include_done:
-        club = club.exclude(workflow_status__in=CLOSED)
-        legacy = legacy.exclude(status="DONE")
-    club = _between(club, start, end).select_related("department", "event").distinct()
-    legacy = _between(legacy, start, end).select_related(
-        "department", "event", "assignee", "created_by")
-    items = [_club_item(t) for t in club] + [_legacy_item(t) for t in legacy]
-    return sorted(items, key=lambda i: i.sort_key)
+    return _items(club_tasks().filter(assignees__user=user, assignees__is_active=True),
+                  legacy_tasks().filter(assignee=user), start=start, end=end, include_done=include_done)
 
 
-def as_items(tasks) -> list[WorkItem]:
-    """Bọc danh sách `organizing.Task` có sẵn thành `WorkItem`, đã sắp xếp."""
-    return sorted((_legacy_item(t) for t in tasks), key=lambda i: i.sort_key)
+def assigned_work(user) -> list[WorkItem]:
+    """Việc người này đã giao cho người khác."""
+    return _items(club_tasks().filter(created_by=user), legacy_tasks().filter(created_by=user))
+
+
+def review_work(user, departments) -> list[WorkItem]:
+    """Bài đã nộp đang chờ: của chính người này, hoặc của các Ban người này nghiệm thu."""
+    return _items(club_tasks().filter(workflow_status__in=WAITING).filter(
+        Q(assignees__user=user, assignees__is_active=True) | Q(department__in=departments)), legacy_tasks().none())
+
+
+def events_work(events) -> list[WorkItem]:
+    return _items(club_tasks().filter(event__in=events), legacy_tasks().filter(event__in=events), include_done=False)
 
 
 def work_counts(items) -> dict:
@@ -160,17 +184,10 @@ def event_progress(event_ids) -> dict:
 
 
 def event_work(event) -> list[WorkItem]:
-    club = club_tasks().filter(event=event).select_related("department", "event")
-    legacy = legacy_tasks().filter(event=event).select_related("department", "event")
-    items = [_club_item(t) for t in club] + [_legacy_item(t) for t in legacy]
-    return sorted(items, key=lambda i: i.sort_key)
+    return _items(club_tasks().filter(event=event), legacy_tasks().filter(event=event))
 
 
 def department_work(department, *, start=None, end=None) -> list[WorkItem]:
     """Mọi việc của một Ban chính thức, gồm cả việc trên bảng sự kiện của Ban cũ tương ứng."""
-    club = club_tasks().filter(department=department)
-    legacy = legacy_tasks().filter(department__canonical=department)
-    items = [_club_item(t) for t in _between(club, start, end).select_related("department", "event")]
-    items += [_legacy_item(t) for t in _between(legacy, start, end).select_related("department", "event")]
-    return sorted(items, key=lambda i: i.sort_key)
-
+    return _items(club_tasks().filter(department=department),
+                  legacy_tasks().filter(department__canonical=department), start=start, end=end)

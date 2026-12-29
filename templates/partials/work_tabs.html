@@ -1,0 +1,3 @@
+<nav class="segmented work-tabs mb-3" aria-label="Phân loại công việc">
+  {% for tab in tabs %}<a href="{{ tab.url }}" class="segmented-item{% if tab.active %} active{% endif %}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a>{% endfor %}
+</nav>

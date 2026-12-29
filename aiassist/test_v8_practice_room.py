@@ -81,8 +81,15 @@ class PracticeRoomTests(TestCase):
         cls.other = User.objects.create_user("khac", password="x", role=Role.GUEST)
         cls.url = reverse("aiassist:practice_room")
 
-    def test_login_required(self):
-        self.assertEqual(self.client.get(self.url).status_code, 302)
+    def test_visitors_get_the_tools_but_not_a_log(self):
+        page = self.client.get(self.url)
+        self.assertContains(page, "Lên dây guitar")
+        self.assertContains(page, f"{reverse('accounts:login')}?next={self.url}")
+        self.assertNotIn("form", page.context)
+        saved = self.client.post(self.url, {"focus_topic": "Đổi C sang G", "duration_minutes": 20, "self_rating": 3})
+        self.assertRedirects(saved, f"{reverse('accounts:login')}?next={self.url}", fetch_redirect_response=False)
+        self.assertEqual(self.client.post(reverse("aiassist:practice_log_delete", args=[1])).status_code, 302)
+        self.assertFalse(MusicPracticeLog.objects.exists())
 
     def test_page_shows_eight_chords(self):
         self.client.force_login(self.user)

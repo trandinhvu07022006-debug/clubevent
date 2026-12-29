@@ -5,6 +5,7 @@ from datetime import timedelta
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -66,9 +67,13 @@ def practice_summary(logs):
             "next_chord": next((name for name in CHORDS if name not in chords), "")}
 
 
-@login_required
 @require_http_methods(["GET", "POST"])
 def practice_room(request):
+    """Công cụ luyện tập chạy trong trình duyệt nên ai cũng dùng được; nhật ký cần đăng nhập."""
+    if not request.user.is_authenticated:
+        if request.method == "POST":
+            return redirect_to_login(request.path)
+        return render(request, "aiassist/practice_room.html", {"chords": chord_diagrams(), "strings_x": STRING_X})
     form = PracticeLogForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         profile, _ = MusicLearningProfile.objects.get_or_create(user=request.user)

@@ -776,6 +776,15 @@ class PermissionEngine:
         }
 
     @classmethod
+    def departments_where(cls, user, code: str, *, _preloaded=None) -> list[Department]:
+        """Các Ban đang hoạt động mà người này có quyền `code`. Người điều phối toàn CLB có mọi Ban."""
+        preloaded = _preloaded if _preloaded is not None else cls.preload_actor_permissions(user)
+        departments = Department.objects.filter(is_active=True)
+        if cls.authorize(user, "club.dept.supervise_ops", _preloaded=preloaded):
+            return list(departments)
+        return [d for d in departments if cls.authorize(user, code, department=d, _preloaded=preloaded)]
+
+    @classmethod
     def summarize_actor_context(cls, user, *, _preloaded=None) -> dict:
         """Tổng hợp toàn bộ tư cách, chức vụ, ban và quyền hiệu lực để hiển thị UI & `/api/v1/auth/me/`."""
         preloaded = _preloaded if _preloaded is not None else cls.preload_actor_permissions(user)

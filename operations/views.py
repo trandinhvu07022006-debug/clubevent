@@ -110,6 +110,8 @@ def task_list(request):
     - Trưởng ban / Phó ban có gói `BUNDLE_TASK_OPS` / Phó CN `PORTFOLIO_OPS` / Chủ nhiệm xem & giao nhiệm vụ trong phạm vi quyền.
     - Cố vấn thuần tuý (`INV-04` / Ma trận dòng 2) không truy cập danh sách nhiệm vụ cá nhân mà dùng Cổng Giám sát tổng hợp.
     """
+    from organizing.views import work_tabs
+
     actor = request.user
     ctx = PermissionEngine.summarize_actor_context(actor)
     if ctx["is_advisor"] and not ctx["departments"] and not ctx["can_access_club_governance"]:
@@ -117,19 +119,9 @@ def task_list(request):
             "Cố vấn chỉ được xem tiến độ tổng hợp tại Cổng Giám sát. Bạn không có quyền xem nhiệm vụ cá nhân."
         )
 
-    all_depts = list(Department.objects.filter(is_active=True))
-    assignable_depts = [
-        d
-        for d in all_depts
-        if PermissionEngine.authorize(actor, "dept.task.assign", department=d)
-        or PermissionEngine.authorize(actor, "club.dept.supervise_ops")
-    ]
-    view_all_dept_ids = [
-        d.id
-        for d in all_depts
-        if PermissionEngine.authorize(actor, "dept.task.view_all", department=d)
-        or PermissionEngine.authorize(actor, "club.dept.supervise_ops")
-    ]
+    preloaded = PermissionEngine.preload_actor_permissions(actor)
+    assignable_depts = PermissionEngine.departments_where(actor, "dept.task.assign", _preloaded=preloaded)
+    view_all_dept_ids = [d.id for d in PermissionEngine.departments_where(actor, "dept.task.view_all", _preloaded=preloaded)]
 
     if request.method == "POST" and request.POST.get("action") == "create_task":
         dept = get_object_or_404(Department, pk=request.POST.get("department_id"), is_active=True)
@@ -245,6 +237,7 @@ def task_list(request):
         "operations/task_list.html",
         {
             "my_tasks": my_tasks,
+            "tabs": work_tabs(actor, "department", preloaded=preloaded),
             "managed_tasks": managed_tasks,
             "reassignment_tasks": reassignment_tasks,
             "assignable_depts": assignable_depts,

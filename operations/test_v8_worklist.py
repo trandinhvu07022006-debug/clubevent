@@ -7,14 +7,15 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Role, User
-from events.models import Event, EventStatus, TicketType
+from events.models import Event, EventDuty, EventStaff, EventStatus, TicketType
 from events.services import budget_summary
 from feedback.services import event_statistics
 from finance.models import FinancialTransaction, FundCategory
 from finance.services import bootstrap_finance_categories
 from operations.models import ClubEventProfile, ClubTask, ClubTaskAssignee, TaskWorkflowStatus
 from operations.worklist import event_progress, my_work, work_counts
-from organization.services import bootstrap_organization_catalog
+from organization.models import PositionCode
+from organization.services import appoint_officer, approve_club_member, bootstrap_organization_catalog
 from organizing.models import Expense, Task, TaskStatus
 from organizing.services import event_report_stats
 from registrations.models import RefundReason, RefundRequest, RefundStatus, Ticket, TicketStatus
@@ -76,7 +77,9 @@ class WorklistTests(UnifiedBase):
         self.assertContains(board, "Ban đang làm")
         page = self.client.get(reverse("organizing:my_tasks"))
         self.assertContains(page, "Ban đang làm")
-        self.assertEqual(page.context["counts"]["all"], 4)
+        self.assertEqual(page.context["counts"]["all"], 2)
+        archive = self.client.get(reverse("organizing:my_tasks") + "?view=archive")
+        self.assertEqual({i.title for i in archive.context["items"]}, {"Xong", "Ban xong"})
         self.assertEqual(page.context["my_tasks_count"], 2)
 
     def test_progress_query_count_does_not_grow_with_events(self):
@@ -126,3 +129,64 @@ class EventMoneyTests(UnifiedBase):
         self.assertEqual((money["ticket_income"], money["other_income"]), (300, 500))
         self.assertEqual((money["spent"], money["balance"]), (100, 700))
         self.assertEqual((money["pending_income"], money["refund_pending"]), (100, 100))
+
+
+class WorkTabTests(TestCase):
+    """Sáu tab Công việc đọc đúng nguồn, đúng người."""
+
+    def setUp(self):
+        cache.clear()
+        catalog = bootstrap_organization_catalog()
+        self.dept, other = catalog["departments"]["SPECIALTY"], catalog["departments"]["MEDIA_EVENT"]
+        make = User.objects.create_user
+        self.admin = make("tab_admin", password="x", role=Role.ADMIN)
+        self.chair, self.head, self.member, self.other = (make(f"tab_{n}", password="x") for n in "abcd")
+        appoint_officer(self.admin, self.chair, catalog["positions"][PositionCode.CHAIRMAN])
+        self.chair = User.objects.get(pk=self.chair.pk)
+        appoint_officer(self.chair, self.head, catalog["positions"][PositionCode.DEPT_HEAD], department=self.dept)
+        self.head = User.objects.get(pk=self.head.pk)
+        approve_club_member(self.chair, self.member, departments=[self.dept])
+        approve_club_member(self.chair, self.other, departments=[other])
+        self.task = self.club_task("Phối bài mở màn", self.member)
+
+    def club_task(self, title, user, **kw):
+        task = ClubTask.objects.create(title=title, department=self.dept, created_by=self.head,
+                                       deadline=timezone.now() + timedelta(days=2), **{"workflow_status": "ASSIGNED", **kw})
+        ClubTaskAssignee.objects.create(task=task, user=user)
+        return task
+
+    def tab(self, user, view="", **params):
+        self.client.force_login(user)
+        response = self.client.get(reverse("organizing:my_tasks"), {"view": view, **params})
+        return response.context["view"], [i.title for i in response.context["items"]], response
+
+    def test_each_tab_lists_its_own_work(self):
+        self.assertEqual(self.tab(self.member)[:2], ("mine", ["Phối bài mở màn"]))
+        self.assertEqual(self.tab(self.head, "assigned")[:2], ("assigned", ["Phối bài mở màn"]))
+        self.assertEqual(self.tab(self.head, "review")[1], [])
+        ClubTask.objects.filter(pk=self.task.pk).update(workflow_status="SUBMITTED")
+        self.assertEqual(self.tab(self.head, "review")[1], ["Phối bài mở màn"])
+        self.assertEqual(self.tab(self.member, "review")[1], ["Phối bài mở màn"])
+        self.assertEqual(self.tab(self.other, "review")[1], [])
+        self.assertContains(self.tab(self.member)[2], "Chờ nghiệm thu</span>")
+        ClubTask.objects.filter(pk=self.task.pk).update(workflow_status="APPROVED")
+        self.assertEqual(self.tab(self.member)[1], [])
+        self.assertEqual(self.tab(self.member, "archive")[1], ["Phối bài mở màn"])
+        self.assertEqual(self.tab(self.head, "archive")[1], ["Phối bài mở màn"])
+
+    def test_event_tab_belongs_to_event_managers(self):
+        event = Event.objects.create(name="Đêm nhạc", starts_at=timezone.now() + timedelta(days=5), location="A",
+                                     register_deadline=timezone.now() + timedelta(days=4), created_by=self.chair)
+        Task.objects.create(title="Thuê loa", event=event)
+        self.club_task("Tập tiết mục", self.member, event=event)
+        self.assertEqual(self.tab(self.member, "events")[0], "mine")
+        EventStaff.objects.create(event=event, user=self.other, duty=EventDuty.MANAGER)
+        view, titles, _ = self.tab(self.other, "events")
+        self.assertEqual((view, sorted(titles)), ("events", ["Thuê loa", "Tập tiết mục"]))
+
+    def test_tabs_offered_match_what_opens(self):
+        for user in (self.member, self.head, self.chair, self.admin, self.other):
+            for tab in self.tab(user)[2].context["tabs"]:
+                response = self.client.get(tab["url"])
+                self.assertEqual(response.status_code, 200, (user.username, tab["key"]))
+                self.assertEqual([t["key"] for t in response.context["tabs"] if t["active"]], [tab["key"]])

@@ -733,13 +733,13 @@ def system_status(user, query):
                      ("Mở AI Studio", "aiassist:studio"))
     if re.search(r"\b(?:sao luu|backup|scheduler|lich chay|tac vu dinh ky)\b", query.text):
         return reply("Trang web không đọc trực tiếp trạng thái sao lưu và tác vụ định kỳ. "
-                     "Hãy chạy CHECK_KMG_DEMO trên máy chủ để xem lần chạy gần nhất.")
+                     "Hãy chạy CHECK_KMG_HEALTH trên máy chủ để xem lần chạy gần nhất.")
     users = get_user_model().objects
     locked = users.filter(Q(account_status=AccountStatus.LOCKED) | Q(is_locked=True)).count()
     if "tai khoan" in query.text:
         return reply(f"Có {locked} tài khoản đang bị khóa trên tổng số {users.count()} tài khoản.")
     return reply(f"Máy chủ web và cơ sở dữ liệu đang trả lời. Có {users.count()} tài khoản, {locked} đang bị khóa. "
-                 "Để kiểm tra Redis, đường truyền và sao lưu, hãy chạy CHECK_KMG_DEMO trên máy chủ.")
+                 "Để kiểm tra Redis, đường truyền và sao lưu, hãy chạy CHECK_KMG_HEALTH trên máy chủ.")
 
 
 # --- Hướng dẫn thao tác --------------------------------------------------------------
