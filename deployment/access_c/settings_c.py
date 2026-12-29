@@ -30,10 +30,12 @@ from pathlib import Path
 from django.core.validators import validate_email
 
 KMG_APPROVED_RECIPIENTS = frozenset()
-if os.environ.get("KMG_GMAIL_ACCEPTANCE") == "1":
-    EMAIL_HOST_USER = os.environ["KMG_GMAIL_SENDER"].strip().casefold()
+from deployment.access_c.local_mail import stored_mail
+saved_mail = stored_mail(HOME.parent / "full-demo-kmg-c" / "checkpoint-v7365")
+if saved_mail or os.environ.get("KMG_GMAIL_ACCEPTANCE") == "1":
+    EMAIL_HOST_USER = saved_mail[0] if saved_mail else os.environ["KMG_GMAIL_SENDER"].strip().casefold()
     validate_email(EMAIL_HOST_USER)
-    KMG_APPROVED_RECIPIENTS = frozenset(
+    KMG_APPROVED_RECIPIENTS = frozenset([EMAIL_HOST_USER]) if saved_mail else frozenset(
         addr.strip().casefold() for addr in os.environ["KMG_GMAIL_RECIPIENTS"].split(",") if addr.strip()
     )
     if not KMG_APPROVED_RECIPIENTS:
@@ -41,7 +43,8 @@ if os.environ.get("KMG_GMAIL_ACCEPTANCE") == "1":
     for addr in KMG_APPROVED_RECIPIENTS:
         validate_email(addr)
     from deployment.access_c.local_mail import app_password
-    EMAIL_HOST_PASSWORD = app_password(os.environ)
+    EMAIL_HOST_PASSWORD = saved_mail[1] if saved_mail else app_password(os.environ)
+    del saved_mail
     EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS, EMAIL_USE_SSL = "smtp.gmail.com", 587, True, False
     EMAIL_TIMEOUT = 8
     EMAIL_BACKEND = "deployment.access_c.gmail.GmailAcceptanceBackend"
@@ -67,7 +70,7 @@ templates={}
 KMG_DEMO_EMAIL_ONLY = True
 notice = (
     '<div class="alert alert-info" role="note">'
-    'Dùng email dạng ten@example.invalid để nhận thư trong hộp thư thử nghiệm trên máy chủ. '
+    'Thư thử nghiệm dùng ten@example.invalid và được lưu trên máy chủ. '
     + ('Email cá nhân cần được chủ demo duyệt trước.' if KMG_APPROVED_RECIPIENTS
        else 'Gửi thư tới email cá nhân đang tắt.')
     + '</div>'
