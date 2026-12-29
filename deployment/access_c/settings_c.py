@@ -53,6 +53,7 @@ if os.environ.get("KMG_GMAIL_ACCEPTANCE") == "1":
 # A verified receiver is provisioned by the owner separately for each profile.
 import json
 import re
+BANK_BIN = BANK_ACCOUNT = BANK_ACCOUNT_NAME = BANK_NAME = ""
 recipient_path = HOME / "payment-recipient.json"
 if recipient_path.exists():
     receiver = json.loads(recipient_path.read_text("utf-8-sig"))
