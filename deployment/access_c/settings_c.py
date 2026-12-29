@@ -31,17 +31,24 @@ from django.core.validators import validate_email
 
 KMG_APPROVED_RECIPIENTS = frozenset()
 from deployment.access_c.local_mail import stored_mail
-saved_mail = stored_mail(HOME.parent / "full-demo-kmg-c" / "checkpoint-v7365")
-if saved_mail or os.environ.get("KMG_GMAIL_ACCEPTANCE") == "1":
+KMG_EMAIL_MODE = os.environ.get("KMG_EMAIL_MODE", "restricted").strip()
+if KMG_EMAIL_MODE not in {"mock", "restricted", "public"} or (PROFILE != "online" and KMG_EMAIL_MODE == "public"):
+    raise RuntimeError("Invalid demo email mode")
+KMG_PUBLIC_LEDGER = HOME / "public-mail.sqlite3"
+KMG_MAIL_PAUSE = HOME / "public-mail.paused"
+saved_mail = KMG_EMAIL_MODE != "mock" and stored_mail(HOME.parent / "full-demo-kmg-c" / "checkpoint-v7365")
+if KMG_EMAIL_MODE == "public" and not saved_mail:
+    raise RuntimeError("Missing protected Gmail configuration")
+if saved_mail or (KMG_EMAIL_MODE == "restricted" and os.environ.get("KMG_GMAIL_ACCEPTANCE") == "1"):
     EMAIL_HOST_USER = saved_mail[0] if saved_mail else os.environ["KMG_GMAIL_SENDER"].strip().casefold()
     validate_email(EMAIL_HOST_USER)
-    KMG_APPROVED_RECIPIENTS = frozenset([EMAIL_HOST_USER]) if saved_mail else frozenset(
-        addr.strip().casefold() for addr in os.environ["KMG_GMAIL_RECIPIENTS"].split(",") if addr.strip()
-    )
-    if not KMG_APPROVED_RECIPIENTS:
-        raise RuntimeError("Missing approved recipients")
-    for addr in KMG_APPROVED_RECIPIENTS:
-        validate_email(addr)
+    if KMG_EMAIL_MODE == "restricted":
+        recipients = os.environ.get("KMG_GMAIL_RECIPIENTS", EMAIL_HOST_USER if saved_mail else "")
+        KMG_APPROVED_RECIPIENTS = frozenset(addr.strip().casefold() for addr in recipients.split(",") if addr.strip())
+        if not KMG_APPROVED_RECIPIENTS:
+            raise RuntimeError("Missing approved recipients")
+        for addr in KMG_APPROVED_RECIPIENTS:
+            validate_email(addr)
     from deployment.access_c.local_mail import app_password
     EMAIL_HOST_PASSWORD = saved_mail[1] if saved_mail else app_password(os.environ)
     del saved_mail
@@ -81,6 +88,10 @@ notice = (
        else 'Gửi thư tới email cá nhân đang tắt.')
     + '</div>'
 )
+if KMG_EMAIL_MODE == "public":
+    MIDDLEWARE.append("deployment.access_c.public_mail.AccountSource")
+    EMAIL_BACKEND = "deployment.access_c.public_mail.ClosedBackend"
+    notice = '<p role="note">Nhập địa chỉ email của bạn để nhận thư xác minh. Kiểm tra cả mục thư rác.</p>'
 for name in ("accounts/register.html","accounts/password_reset_form.html","pages/home.html","pages/about.html","events/detail.html"):
     source=(BASE_DIR/"templates"/name).read_text("utf8")
     if name.startswith("accounts/"):

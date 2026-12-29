@@ -89,6 +89,9 @@ class AffiliationMixin:
 
 
 def validate_demo_email(email):
+    if getattr(settings, "KMG_EMAIL_MODE", "") == "public":
+        from deployment.access_c.public_mail import validate_address
+        return validate_address(email)
     if not getattr(settings, "KMG_DEMO_EMAIL_ONLY", False):
         return
     address = email.strip().casefold()
@@ -177,11 +180,15 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if getattr(settings, "KMG_EMAIL_MODE", "") == "public":
+            from django.core import signing
+            import secrets
+            self.registration_nonce = signing.dumps(secrets.token_hex(16), salt="register68")
         if getattr(settings, "KMG_DEMO_EMAIL_ONLY", False):
             self.fields.pop("phone")
             self.fields.pop("otp_channel")
             self.fields["email"].required = True
-            self.fields["email"].widget.attrs["placeholder"] = "ten@example.invalid"
+            self.fields["email"].widget.attrs["placeholder"] = "Email của bạn" if getattr(settings, "KMG_EMAIL_MODE", "") == "public" else "ten@example.invalid"
             self.fields["username"].widget.attrs.pop("autofocus", None)
             if self.is_bound:
                 self.fields["email"].widget.attrs["autofocus"] = True
@@ -231,6 +238,16 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
         cleaned = super().clean()
         email = cleaned.get("email") or ""
         phone = cleaned.get("phone") or ""
+        if hasattr(self, "registration_nonce"):
+            from django.core import signing
+            from django.core.cache import cache
+            try:
+                key = signing.loads(self.data.get("registration_nonce", ""), salt="register68", max_age=1800)
+                available = not self.data.get("contact_website") and cache.add("registration68:" + key, 1, 1801)
+            except Exception:
+                available = False
+            if not available:
+                raise forms.ValidationError("Phiên đăng ký đã hết hạn hoặc biểu mẫu đã gửi. Hãy kiểm tra lại và thử lại.")
         channel_pref = (cleaned.get("otp_channel") or "AUTO").upper()
 
         # Chỉ báo lỗi thiếu cả Email & SĐT nếu không phải do bản thân trường email/phone đang sai định dạng
@@ -450,6 +467,19 @@ class RoleForm(forms.ModelForm):
 
 
 class AppPasswordResetForm(PasswordResetForm):
+    def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email,
+                  html_email_template_name=None):
+        if getattr(settings, "KMG_EMAIL_MODE", "") != "public":
+            return super().send_mail(subject_template_name, email_template_name, context, from_email,
+                                     to_email, html_email_template_name)
+        from deployment.access_c.public_mail import send_account
+        try:
+            send_account(context["user"], reset=context["token"])
+        except Exception:
+            # Identical recovery response for unknown, limited and unavailable accounts.
+            import logging
+            logging.getLogger(__name__).warning("Account recovery mail unavailable")
+
     def clean_email(self):
         email = self.cleaned_data["email"]
         validate_demo_email(email)

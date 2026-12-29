@@ -10,3 +10,11 @@ Khôi phục bằng phiên bản Worker và VPC Service của bản chạy đã 
 
 
 V7.3.6.6 dùng lại dữ liệu demo C khi đặt KMG_DEMO_PROFILE=online. Kiểm tra marker KMG_C_DEMO và SHA trước khi chuyển. Khôi phục bằng cách dừng đúng tiến trình 19867, mở MO_KMG_ONLINE.cmd của V7364 và khôi phục phiên bản Worker đã ghi trước khi chuyển. Không cần thay đổi schema.
+
+## V7368
+
+KMG_EMAIL_MODE defaults to restricted. The former five-message acceptance ledger is only used in restricted mode.
+Set mock for synthetic local QA. Public requires the online profile and validated DPAPI. Account mail uses only
+the active challenge or a Django recovery token. Generic notifications are blocked. The independent SQLite
+rolling ledger is private to the demo host. Creating public-mail.paused in the online runtime suspends delivery.
+Do not remove the ledger on restart. Back up the existing runtime before changing versions.

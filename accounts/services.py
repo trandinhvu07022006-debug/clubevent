@@ -239,19 +239,23 @@ def issue_otp_challenge(
 
     try:
         if chosen_channel == OtpChannel.EMAIL:
-            delivered = send_mail(
-                subject="[KMG Club] Mã xác minh tài khoản",
-                message=(
-                    f"Xin chào {user.public_name},\n\n"
-                    f"Mã xác minh OTP tài khoản KMG Club của bạn là: {raw_code}\n"
-                    f"Mã có hiệu lực trong {ttl_seconds} giây. Tuyệt đối không chia sẻ mã này.\n\n"
-                    "Lưu ý: Sau khi xác minh OTP, tài khoản mặc định ở chế độ Khách (Guest). "
-                    "Các chức năng Thành viên nội bộ sẽ mở khi được Chủ nhiệm / Phó chủ nhiệm nâng role và phân Ban."
-                ),
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[user.email or destination],
-                fail_silently=False,
-            ) == 1
+            if getattr(settings, "KMG_EMAIL_MODE", "") == "public":
+                from deployment.access_c.public_mail import send_account
+                delivered = send_account(user, otp=raw_code)
+            else:
+                delivered = send_mail(
+                    subject="[KMG Club] Mã xác minh tài khoản",
+                    message=(
+                        f"Xin chào {user.public_name},\n\n"
+                        f"Mã xác minh OTP tài khoản KMG Club của bạn là: {raw_code}\n"
+                        f"Mã có hiệu lực trong {ttl_seconds} giây. Tuyệt đối không chia sẻ mã này.\n\n"
+                        "Lưu ý: Sau khi xác minh OTP, tài khoản mặc định ở chế độ Khách (Guest). "
+                        "Các chức năng Thành viên nội bộ sẽ mở khi được Chủ nhiệm / Phó chủ nhiệm nâng role và phân Ban."
+                    ),
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[user.email or destination],
+                    fail_silently=False,
+                ) == 1
         else:
             delivered = send_sms_otp(user.phone or destination, raw_code, user=user)
     except Exception as exc:
@@ -695,13 +699,17 @@ def send_email_otp(user: User, *, resend=False):
     ttl = settings.OTP_TTL_SECONDS
     title = "Mã xác minh email"
     try:
-        accepted = send_templated_email("registration_otp", {
-            "user": user, "code": code, "resend": resend, "site_url": settings.SITE_URL, "title": title,
-            "message": f"Mã xác minh của bạn là {code}. Mã có hiệu lực trong {ttl} giây.",
-            "details": [("Mã xác minh", code)],
-            "note": "Không chia sẻ mã này cho bất kỳ ai, kể cả người xưng là BTC. "
-                    "Nếu bạn không tạo tài khoản KMG Club, hãy bỏ qua email này.",
-        }, [user.email])
+        if getattr(settings, "KMG_EMAIL_MODE", "") == "public":
+            from deployment.access_c.public_mail import send_account
+            accepted = send_account(user, otp=code)
+        else:
+            accepted = send_templated_email("registration_otp", {
+                "user": user, "code": code, "resend": resend, "site_url": settings.SITE_URL, "title": title,
+                "message": f"Mã xác minh của bạn là {code}. Mã có hiệu lực trong {ttl} giây.",
+                "details": [("Mã xác minh", code)],
+                "note": "Không chia sẻ mã này cho bất kỳ ai, kể cả người xưng là BTC. "
+                        "Nếu bạn không tạo tài khoản KMG Club, hãy bỏ qua email này.",
+            }, [user.email])
         if accepted != 1:
             raise OSError("provider did not accept the message")
     except Exception:

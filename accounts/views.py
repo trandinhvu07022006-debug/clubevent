@@ -118,7 +118,7 @@ def register(request):
     if request.method == "POST" and is_rate_limited(
         request,
         scope="auth_register",
-        limit=10,
+        limit=40 if getattr(settings, "KMG_EMAIL_MODE", "") == "public" else 10,
         window_seconds=600,
     ):
         form = RegisterForm()

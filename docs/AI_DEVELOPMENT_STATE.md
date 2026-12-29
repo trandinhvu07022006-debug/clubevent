@@ -314,3 +314,6 @@ Codex · Đã giải phóng khóa sửa V7.3.6.4. Kết quả kiểm thử, back
 ## V7.3.6.5 · Kiểm thử trình diễn
 
 Codex | demo/v7.3.6.5-final-presentation | deployment/access_c, accounts, registrations, aiassist, templates, tests và tài liệu | Đang thực hiện.
+
+
+V7.3.6.8 · Tách gửi thư giao dịch công khai khỏi chế độ nghiệm thu. Không đổi bộ định tuyến AI. Kết quả hồi quy nằm trong gói nghiệm thu V7368.

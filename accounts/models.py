@@ -83,7 +83,8 @@ def canonical_email(email: str) -> str:
     if "@" not in email:
         return email
     local, domain = email.rsplit("@", 1)
-    local = local.split("+", 1)[0]
+    if domain in GMAIL_DOMAINS or domain == "kma.edu.vn":
+        local = local.split("+", 1)[0]
     if domain in GMAIL_DOMAINS:
         local = local.replace(".", "")
         domain = "gmail.com"

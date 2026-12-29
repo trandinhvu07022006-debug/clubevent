@@ -59,15 +59,20 @@ class GmailAcceptanceBackend(SMTPBackend):
             if self.host != SMTP_HOST or self.port != SMTP_PORT or not self.use_tls or self.use_ssl:
                 raise RuntimeError("Invalid acceptance SMTP configuration")
             reserve_message(settings.KMG_MAIL_LEDGER)
-            token = _trusted_addresses.set(frozenset())
-            try:
-                records = socket.getaddrinfo(SMTP_HOST, SMTP_PORT, type=socket.SOCK_STREAM)
-                addresses = frozenset((r[4][0], SMTP_PORT) for r in records if ipaddress.ip_address(r[4][0]).is_global)
-                if not addresses:
-                    raise RuntimeError("No public Gmail SMTP endpoint")
-                _trusted_addresses.set(addresses)
-                total += super().send_messages([message])
-            finally:
-                _trusted_addresses.reset(token)
+            total += deliver(self, message)
         return total
 
+
+def deliver(backend, message):
+    if backend.host != SMTP_HOST or backend.port != SMTP_PORT or not backend.use_tls or backend.use_ssl:
+        raise RuntimeError("Invalid Gmail transport")
+    token = _trusted_addresses.set(frozenset())
+    try:
+        records = socket.getaddrinfo(SMTP_HOST, SMTP_PORT, type=socket.SOCK_STREAM)
+        addresses = frozenset((r[4][0], SMTP_PORT) for r in records if ipaddress.ip_address(r[4][0]).is_global)
+        if not addresses:
+            raise RuntimeError("No public Gmail SMTP endpoint")
+        _trusted_addresses.set(addresses)
+        return super(GmailAcceptanceBackend, backend).send_messages([message]) if isinstance(backend, GmailAcceptanceBackend) else backend.send_messages([message])
+    finally:
+        _trusted_addresses.reset(token)
