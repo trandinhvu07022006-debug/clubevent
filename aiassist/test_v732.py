@@ -7,7 +7,7 @@ from .models import ClubKnowledge, KnowledgeCategory, KnowledgeVisibility, Appro
 class PublicAnswerTests(TestCase):
     def test_personal_payment_needs_login(self):
         result = answer("Đã thanh toán rồi, sao vé còn chờ?", allow_ai=False)
-        self.assertEqual(result["intent"], "how_to_register")
+        self.assertEqual(result["intent"], "my_tickets")
         self.assertIn("đăng nhập", result["text"])
 
     def test_sensitive_requests_do_not_reach_provider(self):

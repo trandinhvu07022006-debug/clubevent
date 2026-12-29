@@ -100,10 +100,13 @@ Nạp lại từ đầu: `python manage.py seed_demo --reset`
 
 ## 2. Cấu hình AI (không bắt buộc)
 
-Hệ thống chạy bình thường khi không có AI - sẽ dùng danh sách công việc mặc
-định thay cho gợi ý AI. Muốn bật AI thật thì thêm vào `.env`:
+KMG AI mặc định trả lời bằng luật, dữ liệu CLB và Kho tri thức nên không tốn phí. Muốn dùng mô
+hình chạy trên máy, đặt `AI_PROVIDER=local` (xem `docs/LOCAL_LLM_READINESS.md`).
+
+Gemini và OpenAI có thể tính phí nên bị chặn cho tới khi chủ hệ thống bật rõ ràng trong `.env`:
 
 ```
+AI_ALLOW_EXTERNAL_PROVIDERS=1
 AI_PROVIDER=gemini
 AI_API_KEY=<key của bạn>
 AI_MODEL=gemini-3.6-flash

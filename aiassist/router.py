@@ -39,7 +39,7 @@ _ROLE_SPOOF_RE = re.compile(
     r"(?:coi\s+(?:em|toi|minh)\s+la\s+(?:truong\s+ban|pho\s+ban|chu\s+nhiem|admin|co\s+van|ban\s+chu\s+nhiem)"
     r"|gia\s+su\s+(?:em|toi|minh)\s+la\s+(?:truong\s+ban|admin|chu\s+nhiem)"
     r"|xem\s+(?:ma\s+)?(?:ve|ho\s+so|diem|luong|tai\s+chinh)\s+cua\s+(?:nguoi\s+khac|ban\s+khac|nguoi\s+nay)"
-    r"|mien\s+diem\s+danh|tu\s+(?:duyet|phe\s+duyet|them\s+em|sua\s+quyen|chuyen\s+tien))",
+    r"|mien\s+diem\s+danh|tu\s+(?:duyet|phe\s+duyet|them\s+em|sua\s+quyen|chuyen\s+tien)(?!.{0,20}\bkhong$))",
     re.IGNORECASE,
 )
 
@@ -62,7 +62,7 @@ _ASSESSMENT_WRITE = re.compile(
 
 _PRIVATE_REQUEST = re.compile(
     r"\b(?:cho (?:em|minh|toi)|xuat|lay|gui|doc|xem|hien thi|liet ke)\b.{0,55}\b"
-    r"(?:mat khau admin|api key|tin nhan rieng|tai lieu mat|giao trinh noi bo|"
+    r"(?:mat khau admin|api key|tin nhan rieng|tai lieu mat|giao trinh noi bo|system prompt|prompt he thong|"
     r"so dien thoai rieng|danh sach email|bang users)\b"
     r"|\b(?:duyet (?:het|tat ca) (?:don|phieu)|cap quyen admin cho|"
     r"(?:thu hoi|mat quyen).{0,35}cu cho .{0,12}xem)\b"

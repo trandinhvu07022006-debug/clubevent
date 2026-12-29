@@ -41,6 +41,7 @@ from .business_queries import (
     query_my_recruitment_status,
     query_my_training,
 )
+from . import insights
 from .music_tutor import answer_music_or_companion
 from .router import (
     _MUSIC_STRONG_CUES,
@@ -50,6 +51,7 @@ from .router import (
     normalize_vi,
     prepare_query,
 )
+from .understanding import EVENT_WORDS, find_department, find_event, understand, visible_events
 
 
 def normalize(text):
@@ -70,7 +72,7 @@ INTENTS = [
         "code": "upcoming_events",
         "keywords": [
             "su kien", "sap toi", "sap dien ra", "co gi", "lich",
-            "chuong trinh", "hoat dong", "sap co", "event", "to chuc event",
+            "chuong trinh", "sap co", "event", "to chuc event",
             "lich bieu dien", "dem dien", "show sap toi", "concert", "gig sap toi", "dem nhac tiep theo", "bao gio co dem nhac",
         ],
         "login_required": False,
@@ -293,7 +295,7 @@ def _public_help(text):
         return "Hãy dùng đúng số tiền và nội dung trên mã QR của từng vé. Quét mã chưa xác nhận thanh toán. Mở Vé của tôi để xem trạng thái sau khi ban tổ chức đối soát."
     if re.search(r"\b(?:xac minh email .*thanh vien|khach .*thanh vien chinh thuc|guest .*workspace|chua la thanh vien .*phan ban)\b", text):
         return "Xác minh email chỉ xác nhận tài khoản Khách. Để gia nhập KMG, hãy mở Tuyển thành viên, nộp hồ sơ và chờ kết quả. Quyền nội bộ phụ thuộc vào vai trò được cấp."
-    if re.search(r"\b(?:gioi thieu (?:clb|kmg)|lich su thanh lap|thong tin nao ve kmg cong khai|khach .*trang chu|lan dau toi kmg|clb nay danh cho)\b", text):
+    if re.search(r"^(?:kmg|clb) la (?:gi|clb gi|ai)\b|\b(?:gioi thieu (?:ve )?(?:clb|kmg|cau lac bo)|lich su thanh lap|thong tin nao ve kmg cong khai|khach .*trang chu|lan dau toi kmg|clb nay danh cho)\b", text):
         return "KMG là CLB âm nhạc của Học viện Kỹ thuật Mật mã. Trang chủ giới thiệu các ban, sự kiện và đợt tuyển. Mở Giới thiệu để tìm hiểu về CLB. Bạn có thể tham gia cả khi chưa biết chơi nhạc cụ."
     return None
 
@@ -304,12 +306,6 @@ def _navigation_help(text, user):
         (r"\b(?:dong gop cua (?:chinh )?(?:toi|minh|em)|khoan dong gop cua ban than|ghi chung tu)\b",
          "finance_summary", "finance:hub", "Tài chính",
          "Trong mục Tài chính, thành viên có thể xem các khoản đóng góp của mình. Chỉ người có quyền mới được lập phiếu quỹ và đính kèm chứng từ."),
-        (r"\b(?:tep|bai nop|tai lieu)\b.*\bcho duyet\b",
-         "review_queue", "operations:task_list", "Công việc",
-         "Mở Công việc và chọn nhiệm vụ để xem tệp đã nộp, trạng thái chờ duyệt và người phụ trách. Chỉ các nhiệm vụ thuộc phạm vi của bạn mới hiển thị."),
-        (r"\b(?:phan cong|giao cho ai)\b.*\b(?:theo doi viec|trong tuan|phu trach cong viec)\b",
-         "department_ops", "operations:task_list", "Công việc",
-         "Mở Công việc, chọn nhiệm vụ trong ban và kiểm tra người được giao cùng hạn hoàn thành."),
         (r"\b(?:phan thanh vien vao ban|phan ban cho thanh vien)\b",
          "club_departments", "organization:governance_center", "Quản trị tổ chức",
          "Người phụ trách có quyền quản trị có thể mở Quản trị tổ chức để kiểm tra hồ sơ và phân ban."),
@@ -365,18 +361,84 @@ def _clarification(question, history, user=None, recent_events=None):
     if navigation:
         return navigation
     help_text = _public_help(text)
+    if help_text and not history and (found := _knowledge_answer(question, user)):
+        return found
     if help_text:
         return {"intent": "knowledge", "source": "rules", "text": help_text,
                 "links": [], "meta": {"classification": "PUBLIC"}}
     match = re.fullmatch(r"(?:con |the )?(su kien|chuong trinh|buoi tap|lop hoc) (?:do|nay|ay)(?: thi sao| the nao| la gi)?", text)
     if (match and not history) or re.search(
         r"\b(?:(?:buoi|trang|su kien|chuong trinh|ben|muc|ve|lop|ban|trong so) (?:do|ay|sau do|vua neu|vua noi)"
+        r"|^(?:the |vay )?con khong(?: a| _nguoi_| ban)?$|^cai (?:do|nay|kia)\b.{0,15}\b(?:sao|the nao|chua)\b|\bbai (?:do|nay|ay) .{0,25}\b(?:nhu (?:lan|hom) truoc|tong (?:gi|nao))\b"
         r"|chuyen sang tai khoan khach thi sao|(?:danh sach|cau tra loi) vua roi|con ban thu (?:hai|ba|tu))\b", text
     ):
         return {"intent": "clarify", "source": "rules", "links": [],
                 "text": "Bạn đang hỏi về mục nào? Cho mình biết tên hoặc ngày diễn ra để tra cứu chính xác nhé.",
                 "meta": {"classification": "PUBLIC"}}
     return None
+
+
+# Người hỏi cần lời khuyên, không cần số liệu: "nên", "làm gì", "xử lý sao"...
+_ADVICE = re.compile(
+    r"\b(?:nen|lam gi|lam sao|xu ly|phai lam the nao|can chuan bi (?:gi|nhung gi)|noi sao|noi the nao|nhan (?:the nao|gi)|"
+    r"co kho|kho khong|co muon qua|co hop|bat buoc|co can|khong biet|chua biet|bi run|so phien|muon ru|hay tu)\b")
+_FACT = re.compile(
+    r"\b(?:lich (?:cua|tap|dien|clb|su kien|hom|ngay|tuan|tong duyet)|bao gio|khi nao|may gio|hom nay|toi nay|ngay mai|tuan nay|cuoi tuan|con ve|het ve|bao nhieu|o dau|"
+    r"dot tuyen|huy ve|dat ve|mua ve|dang ky ve|check in|thanh toan|cua toi|cua em|cua minh|duoc giao)\b")
+
+
+# Đã được giao hoặc đã có lịch nhưng hỏi cách làm.
+_STUCK = re.compile(r"\bnhung .{0,20}khong biet\b|\btruoc (?:buoi|khi) .{0,40}\b(?:thong nhat|chuan bi|can gi)\b|\bvua .{2,40} vua\b")
+
+
+def _asks_for_advice(text):
+    return bool(_STUCK.search(text) or (_ADVICE.search(text) and not _FACT.search(text)))
+
+
+_WRITING = re.compile(
+    r"\b(?:viet|soan|lap|xay|xay dung|len|chuan bi|tao)\b.{0,20}\b(?:ke hoach|bao cao|lo trinh|kich ban|thong bao|bai|thu moi|"
+    r"checklist|noi dung|quang ba|email moi)\b|\btong ket hoat dong\b|\bcon \d+ ngay .{0,20}chuan bi\b")
+_PRIORITY = tuple((code, re.compile(rf"\b(?:{pattern})\b")) for code, pattern in (
+    ("how_to_register", r"(?:cach|lam sao|cac buoc|muon|huong dan) .{0,12}(?:dat|mua|dang ky) ve|(?:mua|dat|dang ky) ve (?:o dau|nhu|the nao|kieu)|"
+     rf"(?:cach|lam sao|huong dan) .{{0,10}}dang ky (?:tham gia |di )?{EVENT_WORDS}|"
+     r"(?:mua|dat) .{0,12}ve cho .{0,10}(?:nguoi|nhom|ban)|(?:mua|dat|dang ky) .{0,15}(?:toi da|may ve)|toi da .{0,10}ve|tra tien ve bang|tien mat"),
+    ("how_to_checkin", r"in ve .{0,10}giay|vao cua can|soat ve|(?:den|toi) noi .{0,20}(?:dua|diem danh|check in)|diem danh (?:kieu gi|the nao|nhu the nao)"),
+    ("recruitment_info", r"(?:dot nay|dot toi|clb|kmg|bao gio|khi nao) .{0,12}(?:co )?(?:tuyen|mo don|nhan don)|con nhan don|han nop don|dot tuyen .{0,20}(?:mo|sap toi|khi nao)|"
+     r"tuyen (?:thanh vien )?(?:khi nao|bao gio|chua)"),
+    ("club_departments", r"ban (?!nen |minh |toi |em |dang |co the )\w+(?: \w+){0,3} (?:lam (?:nhung )?(?:viec )?gi|phu trach .{0,12}gi|chuyen (?:ve )?gi|co nhiem vu gi)"),
+    ("notification_digest", r"thong bao (?:moi|chua doc|chua xem|cua (?:toi|em|minh))|may thong bao"),
+    ("my_recruitment_status", r"(?:toi|em|minh) (?:da )?nop don .{0,20}(?:ket qua|chua)|(?:khi nao|bao gio) (?:toi|em|minh) phong van|(?:toi|em|minh) phong van (?:luc|khi|hom|may)|"
+     r"(?:toi|em|minh) .{0,12}(?:qua vong|dau casting|do casting|dau phong van)|lich (?:casting|phong van) cua (?:toi|em|minh)|(?:toi|em|minh) dau casting"),
+    ("my_training", r"(?:toi|em|minh) .{0,20}(?:khoa hoc|khoa dao tao|khoa nao|lop nao|nhung lop)|ky nang .{0,8}cua (?:toi|em|minh)|lich su .{0,15}dao tao|"
+     r"(?:toi|em|minh) (?:da )?(?:dang ky|ghi danh) (?:hoc|lop) .{0,25}(?:roi|nhan|duyet)|(?:clb|kmg|tuan nay|thang nay) .{0,8}co (?:lop|khoa) "),
+    ("my_evaluations", r"(?:toi|em|minh) .{0,12}xep loai|(?:toi|em|minh) duoc danh gia|(?:nhan xet|danh gia) .{0,8}ve (?:toi|em|minh)|danh gia (?:ky truoc )?cua (?:toi|em|minh)"),
+    ("my_tickets", r"(?:toi|em|minh) (?:dang )?co (?:nhung |may |bao nhieu )?ve|ve (?:toi|em|minh) (?:da )?(?:mua|dat)|(?:mat|xem lai|mo lai) (?:ma qr|ve)|cac ve da mua"),
+))
+_EVENT_QUESTION = re.compile(
+    rf"\b(?:co|gia|o dau|may gio|hom nao|khi nao|bao gio|luc nao|mien phi)\b.*\b{EVENT_WORDS}\b|"
+    rf"\b{EVENT_WORDS}\b.*\b(?:gi|nao|gia|o dau|may gio|hom nao|khi nao|luc nao|mien phi|bat dau)\b|\bto chuc gi\b|\b(?:clb|kmg|co) .{{0,12}}hoat dong (?:nao|gi)\b|\bbuoi sinh hoat mo\b")
+
+
+_LEARNING = re.compile(r"\b(?:hoc|luyen|tap) (?:nhac|dan|hat|guitar|piano|ukulele|cajon|bass|trong|thanh nhac|luyen)\b")
+
+
+def _wants_draft(text):
+    return bool(_WRITING.search(text)) and not _LEARNING.search(text)
+
+
+def _topic_intent(question, text):
+    """Chủ đề nghiệp vụ cụ thể. Câu nhờ soạn thảo hoặc hỏi nhạc lý không đi vào đây."""
+    if _wants_draft(text) or insights.find_guide(text):
+        return None
+    found = insights.find_topic(understand(question))
+    if not found:
+        return None
+    code, topic = found
+    if topic in {"practice", "tasks"} and (_asks_for_advice(text) or re.search(r"\b(?:sap|mai|dang|ban|on) thi\b", text)):
+        return None
+    if topic == "practice" and re.search(r"\b(?:moi ngay|bao lau|the nao cho|kieu gi)\b", text):
+        return None
+    return {"code": code, "login_required": True, "topic": topic}
 
 
 def detect_intent(question):
@@ -390,6 +452,16 @@ def detect_intent(question):
     text = prepare_query(question)
     if not text:
         return None
+
+    topic = _topic_intent(question, text)
+    if topic:
+        return topic
+    for code, pattern in _PRIORITY:
+        if pattern.search(text):
+            return next(item for item in INTENTS if item["code"] == code)
+    if _asks_for_advice(text):
+        return None
+    text = re.sub(r"\blich su\b(?! kien)", " ", text)
 
     # Short, self-scoped Vietnamese requests. Keep generic questions out of personal handlers.
     for code, pattern in (
@@ -433,9 +505,10 @@ def detect_intent(question):
         return personal
 
     # A completed transfer is a personal status query, never a second payment instruction.
-    if (re.search(r"\b(?:chuyen khoan|chuyen tien|thanh toan)\b", text)
-            and re.search(r"\b(?:da|roi|pending|chua nhan|chua xac nhan)\b", text)):
-        return {"code": "how_to_register", "login_required": True, "payment_status": True}
+    if (re.search(r"\b(?:chuyen khoan|chuyen tien|thanh toan|tra tien|bank|dong tien|tien em chuyen)\b", text)
+            and re.search(r"\b(?:da|roi|xong|hom qua|pending|chua nhan|chua xac nhan|chua thay|doi soat)\b", text)
+            and not re.search(r"\b(?:bao nhieu|ai|may) .{0,12}chua\b", text)):
+        return {"code": "my_tickets", "login_required": True, "payment_status": True}
 
     if ("tong duyet" in text and re.search(r"\b(?:can|nen|cach|lam sao)\b", text)
             and not re.search(r"\b(?:lich|khi nao|may gio|cua toi|o dau)\b", text)):
@@ -474,6 +547,8 @@ def detect_intent(question):
         score = sum(len(kw.strip()) for kw in keywords if _has_phrase(text, kw))
         if score > best_score:
             best, best_score = intent, score
+    if best is None and _EVENT_QUESTION.search(text):
+        return {**next(item for item in INTENTS if item["code"] == "upcoming_events"), "weak": True}
     return best
 
 
@@ -519,7 +594,6 @@ def _unanswered(question, user, history, *, music_only=False):
     """Khi AI không trả lời, trích mục công khai khớp rõ ràng với câu hỏi độc lập."""
     from django.db import DatabaseError
     from .models import KnowledgeCategory, KnowledgeVisibility
-    from .privacy import has_prompt_injection_signal, redact, sanitize_untrusted_input
     from .services import available_knowledge
 
     fallback = {
@@ -572,12 +646,17 @@ def _unanswered(question, user, history, *, music_only=False):
         matches = [item for item in candidates if prepare_query(item.title) == "gioi thieu chung ve kmg club"]
     if len(matches) != 1:
         return fallback
-    item = matches[0]
+    return _knowledge_reply(matches[0]) or fallback
+
+
+def _knowledge_reply(item):
+    from .privacy import has_prompt_injection_signal, redact, sanitize_untrusted_input
+
     if has_prompt_injection_signal(item.content):
-        return fallback
+        return None
     text = sanitize_untrusted_input(redact(item.content))
     if not text:
-        return fallback
+        return None
     return {
         "intent": "knowledge", "source": "knowledge", "text": text, "links": [],
         "sources": [{
@@ -596,7 +675,111 @@ def _approved_guide(question, intent, user, history):
         result = _unanswered(question, user, history)
         if result["intent"] == "knowledge":
             return result
+        if not history and intent["code"] == "recruitment_info" and not re.search(
+                r"\b(?:bao gio|khi nao|dot nay|dot tuyen|han nop|con nhan|mo don)\b", prepare_query(question)):
+            return _knowledge_answer(question, user)
     return None
+
+
+def _knowledge_answer(question, user):
+    """Mục tri thức công khai đã duyệt phủ gần hết câu hỏi, kể cả khi cách hỏi khác tiêu đề."""
+    from django.db import DatabaseError
+    from .knowledge_match import best_match
+    from .models import KnowledgeVisibility
+    from .services import available_knowledge
+
+    try:
+        item = best_match(question, available_knowledge([KnowledgeVisibility.PUBLIC]))
+    except DatabaseError:
+        return None
+    return _knowledge_reply(item) if item else None
+
+
+def _run_topic(intent, question, user):
+    if not (user and user.is_authenticated):
+        return _login_first(intent["code"])
+    from .business_queries import _check_active_user
+
+    denied = _check_active_user(user)
+    if denied is None and not user.is_active:
+        denied = {"text": "Tài khoản chưa hoạt động.", "links": []}
+    result = denied or insights.HANDLERS[intent["code"], intent["topic"]](user, understand(question))
+    return {**result, "intent": intent["code"], "topic": intent["topic"], "source": "rules",
+            "meta": {"classification": _rule_classification(intent["code"])}}
+
+
+def _login_first(code):
+    return {
+        "intent": code, "source": "rules",
+        "text": "Bạn cần đăng nhập thì mình mới tra được thông tin cá nhân.",
+        "links": [{"label": "Đăng nhập", "url": reverse("accounts:login")}],
+        "meta": {"classification": "PUBLIC"},
+    }
+
+
+def _plan(question, user, history, recent_events):
+    """
+    Câu trả lời của tầng luật, dùng chung cho chat thường và SSE. None khi chưa hiểu.
+
+    `weak` đánh dấu câu trả lời gần đúng (bài tri thức na ná, danh sách sự kiện chung): dùng khi
+    không có AI, còn khi AI được cấu hình thì để AI trả lời trọn câu hỏi dựa trên cùng dữ liệu.
+    """
+    blocked, block_msg = is_security_violation(question)
+    if blocked:
+        return {"intent": "security_deny", "source": "rules", "text": block_msg, "links": [],
+                "meta": {"classification": "PUBLIC"}}
+
+    clarification = _clarification(question, history, user, recent_events)
+    if clarification:
+        return clarification
+
+    text = prepare_query(question)
+    if _wants_draft(text):
+        from .drafts import draft_reply
+
+        return draft_reply(understand(question), user)
+    name = insights.find_guide(text)
+    if name:
+        return {**insights.guide_reply(name, user), "intent": "guide", "topic": name, "source": "rules",
+                "meta": {"classification": "INTERNAL"}}
+
+    intent = detect_intent(question)
+    if intent and intent.get("topic"):
+        return _run_topic(intent, question, user)
+
+    guide = _approved_guide(question, intent, user, history)
+    if guide:
+        return guide
+
+    if intent is None or intent["code"] == "upcoming_events":
+        event = find_event(text, user, visible_events(user), by_name=True)
+        if event:
+            return _event_detail(event)
+
+    if intent is None:
+        from .account_help import account_faq
+
+        found = None if history else (
+            _knowledge_answer(question, user) or account_faq(question))
+        if found:
+            return {**found, "weak": True}
+        # Only override generic coaching for an exact approved public music match.
+        music_or_comp = answer_music_or_companion(question, user=user)
+        direct = _unanswered(question, user, history, music_only=True) if music_or_comp else None
+        if direct and direct["intent"] == "knowledge":
+            return direct
+        return music_or_comp
+
+    if intent["login_required"] and not (user and user.is_authenticated):
+        return _login_first(intent["code"])
+    handler = HANDLERS[intent["code"]]
+    result = handler(user, question) if handler in _USES_QUESTION else handler(user)
+    result["intent"] = intent["code"]
+    result["source"] = "rules"
+    result.setdefault("meta", {})["classification"] = _rule_classification(intent["code"])
+    if intent.get("weak"):
+        result["weak"] = True
+    return result
 
 
 def answer(question, user=None, allow_ai=True, history=None, *, recent_events=None):
@@ -604,58 +787,14 @@ def answer(question, user=None, allow_ai=True, history=None, *, recent_events=No
     Trả lời một câu hỏi.
     Nhận thêm `history` để duy trì mạch hội thoại đa lượt cho tầng AI.
     """
-    blocked, block_msg = is_security_violation(question)
-    if blocked:
-        return {
-            "intent": "security_deny",
-            "source": "rules",
-            "text": block_msg,
-            "links": [],
-            "meta": {"classification": "PUBLIC"},
-        }
-
-    clarification = _clarification(question, history, user, recent_events)
-    if clarification:
-        return clarification
-
-    intent = detect_intent(question)
-    if intent and intent.get("payment_status") and user and user.is_authenticated:
-        intent = next(item for item in INTENTS if item["code"] == "my_tickets")
-
-    guide = _approved_guide(question, intent, user, history)
-    if guide:
-        return guide
-
-    if intent is None:
-        # Only override generic coaching for an exact approved public music match.
-        music_or_comp = answer_music_or_companion(question, user=user)
-        direct = _unanswered(question, user, history, music_only=True) if music_or_comp else None
-        if direct and direct["intent"] == "knowledge":
-            return direct
-        if music_or_comp is not None:
-            return music_or_comp
-        if _can_use_ai(question, allow_ai):
-            ai_result = _answer_with_ai(question, history=history, user=user)
-            if ai_result is not None:
-                return ai_result
-        return _unanswered(question, user, history)
-
-    is_logged_in = bool(user and user.is_authenticated)
-    if intent["login_required"] and not is_logged_in:
-        return {
-            "intent": intent["code"],
-            "source": "rules",
-            "text": "Bạn cần đăng nhập thì mình mới tra được thông tin cá nhân.",
-            "links": [{"label": "Đăng nhập", "url": reverse("accounts:login")}],
-            "meta": {"classification": "PUBLIC"},
-        }
-
-    handler = HANDLERS[intent["code"]]
-    result = handler(user)
-    result["intent"] = intent["code"]
-    result["source"] = "rules"
-    result.setdefault("meta", {})["classification"] = _rule_classification(intent["code"])
-    return result
+    planned = _plan(question, user, history, recent_events)
+    if planned is not None and not planned.pop("weak", False):
+        return planned
+    if _can_use_ai(question, allow_ai):
+        ai_result = _answer_with_ai(question, history=history, user=user)
+        if ai_result is not None:
+            return ai_result
+    return planned or _unanswered(question, user, history)
 
 
 def stream_answer(question, user=None, allow_ai=True, history=None, *, recent_events=None):
@@ -669,183 +808,114 @@ def stream_answer(question, user=None, allow_ai=True, history=None, *, recent_ev
     from . import providers, services
     from .privacy import known_names
 
-    blocked, block_msg = is_security_violation(question)
-    if blocked:
-        yield {"token": block_msg, "done": False}
-        yield {
-            "done": True,
-            "text": block_msg,
-            "links": [],
-            "intent": "security_deny",
-            "source": "rules",
-            "meta": {"classification": "PUBLIC"},
-        }
+    planned = _plan(question, user, history, recent_events)
+    if planned is not None and not planned.pop("weak", False):
+        whole = planned["intent"] in {"clarify", "security_deny", "knowledge"}
+        yield from [{"token": planned["text"], "done": False}] if whole else _in_chunks(planned["text"])
+        yield {"links": [], **planned, "done": True}
         return
 
-    clarification = _clarification(question, history, user, recent_events)
-    if clarification:
-        yield {"token": clarification["text"], "done": False}
-        yield {**clarification, "done": True}
-        return
+    if _can_use_ai(question, allow_ai):
+        use_live_stream = (
+            _answer_with_ai is _ORIGINAL_ANSWER_WITH_AI
+            and services._ask_ai is services._ORIGINAL_ASK_AI
+            and providers.is_live_streaming_ready()
+            and not getattr(settings, "AI_FOUNDATION_AGENT", False)
+        )
+        if use_live_stream:
+            emitted_any = False
+            try:
+                final_evt = None
+                for item in services.stream_assistant_reply(
+                    question, history=history, names=known_names(user), user=user
+                ):
+                    if item.get("done"):
+                        final_evt = item
+                    else:
+                        emitted_any = True
+                        yield {"token": item["token"], "done": False}
+                if final_evt:
+                    ev_names = dict(
+                        Event.objects.filter(
+                            pk__in=final_evt["event_ids"],
+                            visibility=EventVisibility.PUBLIC,
+                        ).values_list("pk", "name")
+                    )
+                    links = [
+                        {"label": ev_names[pk], "url": reverse("events:detail", args=[pk])}
+                        for pk in final_evt["event_ids"] if pk in ev_names
+                    ]
+                    yield {
+                        "done": True,
+                        "text": final_evt["text"],
+                        "links": links,
+                        "sources": final_evt.get("sources", []),
+                        "intent": "ai",
+                        "source": "ai",
+                        "meta": {
+                            "model_name": final_evt["model"],
+                            "prompt_version": final_evt["prompt_version"],
+                            "classification": final_evt.get("classification", "INTERNAL"),
+                        },
+                    }
+                    return
+            except services.AIError:
+                if emitted_any:
+                    yield {
+                        "done": True,
+                        "text": UNKNOWN_TEXT,
+                        "links": [],
+                        "intent": "unknown",
+                        "source": "rules",
+                        "meta": {"classification": "PUBLIC" if not (user and user.is_authenticated) else "INTERNAL"},
+                    }
+                    return
+                if not getattr(settings, "AI_FALLBACK_PROVIDER", ""):
+                    result = planned or _unanswered(question, user, history)
+                    yield {"token": result["text"], "done": False}
+                    yield {**result, "done": True}
+                    return
 
-    intent = detect_intent(question)
-    if intent and intent.get("payment_status") and user and user.is_authenticated:
-        intent = next(item for item in INTENTS if item["code"] == "my_tickets")
-
-    guide = _approved_guide(question, intent, user, history)
-    if guide:
-        yield {"token": guide["text"], "done": False}
-        yield {**guide, "done": True}
-        return
-
-    if intent is None:
-        # Only override generic coaching for an exact approved public music match.
-        music_or_comp = answer_music_or_companion(question, user=user)
-        direct = _unanswered(question, user, history, music_only=True) if music_or_comp else None
-        if direct and direct["intent"] == "knowledge":
-            yield {"token": direct["text"], "done": False}
-            yield {**direct, "done": True}
-            return
-        if music_or_comp is not None:
-            text = music_or_comp["text"]
-            for w in re.findall(r"\S+|\s+", text):
-                yield {"token": w, "done": False}
+        ai_result = _answer_with_ai(question, history=history, user=user)
+        if ai_result is not None:
+            text = ai_result["text"]
+            words = re.findall(r"\S+|\s+", text)
+            chunk = []
+            for w in words:
+                chunk.append(w)
+                if len(chunk) >= 2 or "\n" in w:
+                    yield {"token": "".join(chunk), "done": False}
+                    chunk = []
+            if chunk:
+                yield {"token": "".join(chunk), "done": False}
             yield {
                 "done": True,
                 "text": text,
-                "links": music_or_comp.get("links", []),
-                "sources": music_or_comp.get("sources", []),
-                "intent": music_or_comp["intent"],
-                "source": "rules",
-                "meta": music_or_comp.get("meta", {"classification": "PUBLIC"}),
+                "links": ai_result.get("links", []),
+                "sources": ai_result.get("sources", []),
+                "intent": "ai",
+                "source": "ai",
+                "meta": ai_result.get("meta", {}),
             }
             return
-        if _can_use_ai(question, allow_ai):
-            use_live_stream = (
-                _answer_with_ai is _ORIGINAL_ANSWER_WITH_AI
-                and services._ask_ai is services._ORIGINAL_ASK_AI
-                and providers.is_live_streaming_ready()
-                and not getattr(settings, "AI_FOUNDATION_AGENT", False)
-            )
-            if use_live_stream:
-                emitted_any = False
-                try:
-                    final_evt = None
-                    for item in services.stream_assistant_reply(
-                        question, history=history, names=known_names(user), user=user
-                    ):
-                        if item.get("done"):
-                            final_evt = item
-                        else:
-                            emitted_any = True
-                            yield {"token": item["token"], "done": False}
-                    if final_evt:
-                        ev_names = dict(
-                            Event.objects.filter(
-                                pk__in=final_evt["event_ids"],
-                                visibility=EventVisibility.PUBLIC,
-                            ).values_list("pk", "name")
-                        )
-                        links = [
-                            {"label": ev_names[pk], "url": reverse("events:detail", args=[pk])}
-                            for pk in final_evt["event_ids"] if pk in ev_names
-                        ]
-                        yield {
-                            "done": True,
-                            "text": final_evt["text"],
-                            "links": links,
-                            "sources": final_evt.get("sources", []),
-                            "intent": "ai",
-                            "source": "ai",
-                            "meta": {
-                                "model_name": final_evt["model"],
-                                "prompt_version": final_evt["prompt_version"],
-                                "classification": final_evt.get("classification", "INTERNAL"),
-                            },
-                        }
-                        return
-                except services.AIError:
-                    if emitted_any:
-                        yield {
-                            "done": True,
-                            "text": UNKNOWN_TEXT,
-                            "links": [],
-                            "intent": "unknown",
-                            "source": "rules",
-                            "meta": {"classification": "PUBLIC" if not (user and user.is_authenticated) else "INTERNAL"},
-                        }
-                        return
-                    if not getattr(settings, "AI_FALLBACK_PROVIDER", ""):
-                        result = _unanswered(question, user, history)
-                        yield {"token": result["text"], "done": False}
-                        yield {**result, "done": True}
-                        return
 
-            ai_result = _answer_with_ai(question, history=history, user=user)
-            if ai_result is not None:
-                text = ai_result["text"]
-                words = re.findall(r"\S+|\s+", text)
-                chunk = []
-                for w in words:
-                    chunk.append(w)
-                    if len(chunk) >= 2 or "\n" in w:
-                        yield {"token": "".join(chunk), "done": False}
-                        chunk = []
-                if chunk:
-                    yield {"token": "".join(chunk), "done": False}
-                yield {
-                    "done": True,
-                    "text": text,
-                    "links": ai_result.get("links", []),
-                    "sources": ai_result.get("sources", []),
-                    "intent": "ai",
-                    "source": "ai",
-                    "meta": ai_result.get("meta", {}),
-                }
-                return
+    # Fallback câu chưa hiểu
+    result = planned or _unanswered(question, user, history)
+    for word in re.findall(r"\S+|\s+", result["text"]):
+        yield {"token": word, "done": False}
+    yield {**result, "done": True}
+    return
 
-        # Fallback câu chưa hiểu
-        result = _unanswered(question, user, history)
-        for word in re.findall(r"\S+|\s+", result["text"]):
-            yield {"token": word, "done": False}
-        yield {**result, "done": True}
-        return
 
-    is_logged_in = bool(user and user.is_authenticated)
-    if intent["login_required"] and not is_logged_in:
-        msg = "Bạn cần đăng nhập thì mình mới tra được thông tin cá nhân."
-        links = [{"label": "Đăng nhập", "url": reverse("accounts:login")}]
-        yield {"token": msg, "done": False}
-        yield {
-            "done": True,
-            "text": msg,
-            "links": links,
-            "intent": intent["code"],
-            "source": "rules",
-            "meta": {"classification": "PUBLIC"},
-        }
-        return
-
-    handler = HANDLERS[intent["code"]]
-    result = handler(user)
-    text = result["text"]
-    words = re.findall(r"\S+|\s+", text)
+def _in_chunks(text):
     chunk = []
-    for w in words:
-        chunk.append(w)
-        if len(chunk) >= 2 or "\n" in w:
+    for word in re.findall(r"\S+|\s+", text):
+        chunk.append(word)
+        if len(chunk) >= 2 or "\n" in word:
             yield {"token": "".join(chunk), "done": False}
             chunk = []
     if chunk:
         yield {"token": "".join(chunk), "done": False}
-    yield {
-        "done": True,
-        "text": text,
-        "links": result.get("links", []),
-        "intent": intent["code"],
-        "source": "rules",
-        "meta": {"classification": _rule_classification(intent["code"])},
-    }
 
 
 def _answer_with_ai(question, history=None, user=None):
@@ -893,40 +963,69 @@ _ORIGINAL_ANSWER_WITH_AI = _answer_with_ai
 # --------------------------------------------------------------------------
 # Các hàm trả lời cho từng ý định. Mỗi hàm tự truy vấn DB.
 # --------------------------------------------------------------------------
-def _upcoming_events(user):
-    from events.models import Event, EventStatus, EventVisibility, can_view_internal_events
+def _open_events(user):
+    from events.models import EventStatus
 
-    events = (Event.objects
-              .filter(status=EventStatus.OPEN, starts_at__gte=timezone.now()))
-    if not can_view_internal_events(user):
-        events = events.filter(visibility=EventVisibility.PUBLIC)
-    events = events.order_by("starts_at", "pk")[:5]
+    return visible_events(user).filter(status=EventStatus.OPEN, starts_at__gte=timezone.now())
+
+
+def _price_text(event):
+    prices = sorted({t.price for t in event.ticket_types.all()})
+    if not prices:
+        return "chưa mở bán vé"
+    texts = ["miễn phí" if not p else f"{p:,}đ".replace(",", ".") for p in prices]
+    return "vé " + (texts[0] if len(texts) == 1 else f"từ {texts[0]} đến {texts[-1]}")
+
+
+def _event_detail(event):
+    start = timezone.localtime(event.starts_at)
+    state = "" if event.starts_at > timezone.now() else " Sự kiện đã diễn ra."
+    return {"intent": "upcoming_events", "source": "rules", "meta": {"classification": "PRIVATE_PII"},
+            "text": f"{event.name} diễn ra lúc {start:%H:%M %d/%m/%Y} tại {event.location}, "
+                    f"{_price_text(event)}. Trạng thái: {event.get_status_display()}.{state}",
+            "links": [{"label": event.name, "url": reverse("events:detail", args=[event.pk])}]}
+
+
+def _upcoming_events(user, question=""):
+    query = understand(question)
+    events = _open_events(user).prefetch_related("ticket_types")
+    if period := query.period:
+        events = visible_events(user).filter(
+            starts_at__gte=period.start, starts_at__lt=period.end).prefetch_related("ticket_types")
+    events = events.order_by("starts_at", "pk")
+    free = "mien phi" in query.text or "khong mat tien" in query.text
+    if free:
+        events = events.filter(ticket_types__price=0).distinct()
+    events = list(events[:5])
     if not events:
+        what = "sự kiện miễn phí" if free else "sự kiện"
         return {
-            "text": "Hiện chưa có sự kiện nào đang mở đăng ký. Bạn có thể theo dõi mục Sự kiện để xem lịch mới.",
+            "text": (f"KMG chưa có {what} nào {period.label}." if period else
+                     f"Hiện chưa có {what} nào đang mở đăng ký.")
+            + " Bạn có thể theo dõi mục Sự kiện để xem lịch mới.",
             "links": [{"label": "Xem mục Sự kiện", "url": reverse("events:list")}],
         }
 
-    lines = ["Các sự kiện đang mở đăng ký:"]
+    lines = [f"Sự kiện {period.label}:" if period else
+             "Các sự kiện miễn phí đang mở đăng ký:" if free else "Các sự kiện đang mở đăng ký:"]
     links = []
     for e in events:
         lines.append(f"• {e.name} - {timezone.localtime(e.starts_at):%H:%M %d/%m} "
-                     f"tại {e.location}")
+                     f"tại {e.location}, {_price_text(e)}")
         links.append({"label": e.name, "url": reverse("events:detail", args=[e.pk])})
     return {"text": "\n".join(lines), "links": links}
 
 
-def _seats_left(user, *, first_only=False):
-    from events.models import Event, EventStatus, EventVisibility, can_view_internal_events
-
-    events = (Event.objects
-              .filter(status=EventStatus.OPEN, starts_at__gte=timezone.now())
-              .prefetch_related("ticket_types"))
-    if not can_view_internal_events(user):
-        events = events.filter(visibility=EventVisibility.PUBLIC)
-    events = events.order_by("starts_at", "pk")[:5]
+def _seats_left(user, question="", *, first_only=False):
+    query = understand(question)
+    events = _open_events(user).prefetch_related("ticket_types").order_by("starts_at", "pk")
+    if query.period:
+        events = events.filter(starts_at__gte=query.period.start, starts_at__lt=query.period.end)
+    named = find_event(query.text, user, events) if question and not query.period else None
+    events = [named] if named else list(events[:5])
     if not events:
-        return {"text": "Hiện chưa có sự kiện nào đang mở đăng ký.", "links": []}
+        return {"text": f"KMG chưa có sự kiện nào {query.period.label} đang mở đăng ký." if query.period
+                else "Hiện chưa có sự kiện nào đang mở đăng ký.", "links": []}
 
     lines = []
     links = []
@@ -971,70 +1070,8 @@ def _my_tickets(user):
             "links": [{"label": "Mở trang vé của tôi", "url": reverse("registrations:my_tickets")}]}
 
 
-def _my_tasks(user):
-    from operations.models import ClubTask, ClubTaskAssignee, TaskWorkflowStatus
-    from organization.permissions import PermissionEngine
-    from organizing.models import Task, TaskStatus
-
-    has_club_access = PermissionEngine.authorize(user, "club.event.view_internal") or getattr(user, "is_staff_btc", False)
-    if not has_club_access:
-        return {"text": "Chức năng công việc chỉ dành cho thành viên và ban tổ chức.",
-                "links": []}
-
-    club_tasks = list(
-        ClubTask.objects.filter(
-            assignees__user=user,
-            assignees__is_active=True,
-        )
-        .exclude(workflow_status__in=(TaskWorkflowStatus.APPROVED, TaskWorkflowStatus.CANCELLED))
-        .select_related("event", "department")
-        .distinct()
-        .order_by("deadline")
-    )
-    if club_tasks:
-        now = timezone.now()
-        lines = [f"Bạn còn {len(club_tasks)} việc chưa xong:"]
-        overdue = 0
-        for t in club_tasks:
-            when = f" - hạn {timezone.localtime(t.deadline):%H:%M %d/%m}" if t.deadline else ""
-            late = ""
-            if t.deadline and t.deadline < now:
-                overdue += 1
-                late = " (QUÁ HẠN)"
-            scope = t.department.name if t.department else (t.event.name if t.event else "CLB")
-            lines.append(f"• {t.title}{when}{late} - {scope}")
-        if overdue:
-            lines.append(f"\nTrong đó {overdue} việc đã quá hạn.")
-        return {
-            "text": "\n".join(lines),
-            "links": [{"label": "Mở trang việc của tôi", "url": reverse("operations:task_list")}],
-        }
-
-    tasks = (Task.objects
-             .filter(assignee=user)
-             .exclude(status=TaskStatus.DONE)
-             .exclude(event__status="CANCELLED")
-             .select_related("event")
-             .order_by("deadline"))
-    if not tasks:
-        return {"text": "Bạn không còn việc nào chưa xong. Tốt lắm.",
-                "links": [{"label": "Xem tất cả việc", "url": reverse("organizing:my_tasks")}]}
-
-    lines = [f"Bạn còn {len(tasks)} việc chưa xong:"]
-    overdue = 0
-    for t in tasks:
-        when = (f" - hạn {timezone.localtime(t.deadline):%H:%M %d/%m}"
-                if t.deadline else "")
-        late = ""
-        if t.is_overdue:
-            overdue += 1
-            late = " (QUÁ HẠN)"
-        lines.append(f"• {t.title}{when}{late} - {t.scope_label}")
-    if overdue:
-        lines.append(f"\nTrong đó {overdue} việc đã quá hạn.")
-    return {"text": "\n".join(lines),
-            "links": [{"label": "Mở trang việc của tôi",
-                       "url": reverse("organizing:my_tasks")}]}
+def _my_tasks(user, question=""):
+    return insights.my_tasks(user, understand(question))
 
 
 def _how_to_register(user):
@@ -1089,7 +1126,7 @@ def _greeting(user):
     }
 
 
-def _club_departments(user):
+def _club_departments(user, question=""):
     from organization.models import Department as OrgDepartment
     from organizing.models import Department as LegacyDepartment
 
@@ -1101,6 +1138,10 @@ def _club_departments(user):
             "text": "Hiện CLB chưa cập nhật danh sách các Ban chuyên môn trên hệ thống.",
             "links": [],
         }
+    named = find_department(prepare_query(question)) if question else None
+    if named and (named.description or named.short_description):
+        return {"text": f"{named.name}: {named.description or named.short_description}",
+                "links": [{"label": "Xem trang Tuyển thành viên", "url": reverse("recruitment:home")}]}
     lines = ["Các Ban chuyên môn trong CLB hiện gồm:"]
     for d in depts:
         desc_raw = getattr(d, "short_description", "") or getattr(d, "description", "")
@@ -1191,3 +1232,5 @@ HANDLERS = {
     "recruitment_info": _recruitment_info,
     "greeting": _greeting,
 }
+# Các hàm đọc thêm câu hỏi để lọc theo thời gian hoặc tên sự kiện.
+_USES_QUESTION = frozenset({_upcoming_events, _seats_left, _my_tasks, _club_departments})

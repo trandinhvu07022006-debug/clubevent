@@ -1,5 +1,11 @@
 """Public registration and ticket instructions. No user records or OTP values."""
+import re
+
 from django.conf import settings
+
+from accounts.services import otp_ttl_text
+
+from .router import prepare_query
 
 GUIDES = {
     'làm sao tạo tài khoản': (
@@ -15,7 +21,7 @@ GUIDES = {
         'Kiểm tra địa chỉ và thư rác. Sau ít nhất 60 giây có thể chọn gửi lại nếu còn hạn mức. Nếu nhập nhầm địa chỉ, chọn sửa email.'
     ),
     'otp có hiệu lực bao lâu': (
-        'Mã xác minh có hiệu lực 120 giây. Khi mã hết hạn, yêu cầu mã mới trên trang xác minh.'
+        f'Mã xác minh có hiệu lực trong {otp_ttl_text()}. Khi mã hết hạn, yêu cầu mã mới trên trang xác minh.'
     ),
     'tôi nhập sai otp': (
         'Mỗi mã cho phép tối đa 5 lần nhập sai. Có giới hạn cộng dồn cho tài khoản. Không chia sẻ mã với người khác.'
@@ -44,12 +50,33 @@ GUIDES = {
 }
 
 
+# Cách hỏi thường gặp, viết theo dạng đã bỏ dấu của `prepare_query`.
+PATTERNS = (
+    (r"(?:quen|mat|dat lai|khoi phuc) (?:mat khau|pass|password)", "quên mật khẩu làm thế nào"),
+    (r"(?:khong|chua) (?:nhan|thay|co) (?:duoc )?(?:ma )?(?:otp|ma xac minh)", "tôi chưa nhận được otp"),
+    (r"(?:otp|ma xac minh) .{0,15}(?:bao lau|het han|hieu luc)", "otp có hiệu lực bao lâu"),
+    (r"(?:nhap )?sai (?:ma )?otp", "tôi nhập sai otp"),
+    (r"gui lai (?:ma )?otp", "tôi muốn gửi lại otp"),
+    (r"(?:dang ky|tao) tai khoan .{0,15}(?:thanh|la) thanh vien", "đăng ký xong có trở thành thành viên clb không"),
+    (r"(?:lam sao|cach|muon) (?:de )?(?:tao|dang ky|lap) (?:tai khoan|nick)", "làm sao tạo tài khoản"),
+)
+
+
+def _guide(name):
+    return {"intent": "knowledge", "source": "rules", "text": GUIDES[name],
+            "links": [], "meta": {"classification": "PUBLIC"}}
+
+
 def account_help(question):
     if getattr(settings, "KMG_EMAIL_MODE", "") != "public":
         return None
     key = " ".join(question.casefold().split()).rstrip("?.!")
-    text = GUIDES.get(key)
-    if text:
-        return {"intent": "knowledge", "source": "rules", "text": text,
-                "links": [], "meta": {"classification": "PUBLIC"}}
-    return None
+    return _guide(key) if key in GUIDES else None
+
+
+def account_faq(question):
+    """Cách hỏi tự do, chỉ dùng khi Kho tri thức không có mục phù hợp."""
+    text = prepare_query(question)
+    if "nguoi khac" in text:
+        return None
+    return next((_guide(name) for pattern, name in PATTERNS if re.search(rf"\b(?:{pattern})\b", text)), None)

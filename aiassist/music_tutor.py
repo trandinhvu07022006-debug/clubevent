@@ -200,6 +200,38 @@ _STUDENT_COMPANION_CASES: list[tuple[tuple[str, ...], str]] = [
 
 
 _GUIDANCE = (
+    ("student_companion", ("qua suc", "tu choi", "khong dong y nhan"),
+     "Bạn có quyền từ chối phần việc quá sức. Hãy nói sớm, nêu phần bạn làm được và đề xuất người hoặc cách thay thế, ví dụ nhận bè hai thay vì hát chính."),
+    ("student_companion", ("treu", "dang clip", "che gieu", "noi xau", "gop y nang loi", "hoi buon"),
+     "Cảm giác khó chịu của bạn là có lý do. Hãy nhắn riêng người đó, nói rõ điều bạn muốn họ gỡ hoặc dừng. Nếu vẫn tiếp diễn, báo Trưởng ban hoặc dùng nút báo cáo tin nhắn."),
+    ("student_companion", ("so phien", "ru moi nguoi", "nhan the nao", "nhan cho em", "ngai noi chuyen"),
+     "Nhắn ngắn gọn: bạn muốn làm gì, khi nào, mất bao lâu, và nói rõ người kia có thể từ chối. Ví dụ: Tối thứ Năm mình tập một bài khoảng 45 phút, ai rảnh thì qua nhé."),
+    ("student_companion", ("khong chiu lam", "khong lam viec", "tu doi lich", "den muon", "khong thuoc bai", "tre gio"),
+     "Hỏi riêng nguyên nhân trước, rồi chốt lại một thỏa thuận cụ thể: giờ có mặt, phần phải thuộc và ai báo khi có thay đổi. Nếu lặp lại, nhờ người phụ trách buổi tập hoặc Trưởng ban phân lại việc."),
+    ("student_companion", ("chua quen ai", "moi vao", "khong than ai"),
+     "Bạn có thể bắt đầu với một người ngồi gần trong buổi sinh hoạt: hỏi họ chơi gì và rủ tập chung một bài ngắn. Nếu ngại, nhờ Trưởng ban ghép bạn vào một nhóm nhỏ."),
+    ("student_companion", ("bi run", "quen bai", "do run", "hoi hop"),
+     "Dừng một nhịp thở, nói ngắn rằng bạn bắt đầu lại từ đoạn vừa rồi, rồi chơi tiếp. Trước đó hãy tập chỗ vào lại ở ba điểm khác nhau của bài để không phải quay về đầu."),
+    ("music_tutor", ("phut co tien bo", "tap 15 phut", "moi ngay tap", "phut moi ngay", "10 phut", "15 phut"),
+     "Có, nếu mỗi buổi chỉ nhắm một việc. Ví dụ 3 phút khởi động, 9 phút tập một chỗ khó ở tốc độ chậm, 3 phút ghép vào bài. Ghi lại một câu sau mỗi buổi để thấy thay đổi theo tuần."),
+    ("student_companion", ("uu tien gi", "vua hoc vua", "di hoc ca ngay", "hoc va clb", "nghi tap"),
+     "Việc học có hạn cố định nên xếp trước. Chọn hai khung ngắn trong tuần cho CLB, mỗi khung 20 đến 30 phút, và báo sớm phần bạn không kịp nhận."),
+    ("music_tutor", ("mc", "dan chuong trinh", "goi nham ten"),
+     "Chuẩn bị thẻ ghi tên tiết mục, nghệ sĩ và một câu dẫn dự phòng. Nếu gọi nhầm, đính chính ngắn, đọc lại tên đúng rồi đi tiếp. Giữa hai tiết mục, nhắc tiết mục vừa xong và nói một chi tiết về bài kế tiếp."),
+    ("music_tutor", ("nhan xet tiet muc", "sau show", "nghe lai ban thu", "thu lai"),
+     "Nghe lại bản thu cùng nhau trong hai ngày. Mỗi người nêu một điểm giữ lại và một điểm sửa, kèm phút cụ thể, rồi chốt tối đa ba việc cho buổi tập sau."),
+    ("music_tutor", ("solo", "gioi han thoi gian", "keo dai bai"),
+     "Tính thời lượng bằng số ô nhịp và BPM. Với giới hạn chặt, để solo 8 hoặc 16 ô và thống nhất câu nhạc báo kết. Bản dài có thể giữ cho buổi jam."),
+    ("music_tutor", ("acoustic", "phoi lai", "phoi mot bai", "phoi bai"),
+     "Giữ giai điệu và vòng hợp âm, bỏ bớt lớp nhạc cụ. Hạ tempo khoảng 10 đến 20 BPM, chuyển nhịp trống sang cajon hoặc quạt chả, rồi thử lại tông cho giọng hát. Thêm từng lớp ở điệp khúc cuối."),
+    ("music_tutor", ("playlist", "chu de", "setlist"),
+     "Chọn một cảm xúc chính và mở bằng bài dễ nghe, dồn bài mạnh vào hai phần ba chương trình rồi kết ấm. Tránh ba bài cùng tông hoặc cùng tempo liền nhau, và kiểm tra thời gian đổi nhạc cụ."),
+    ("music_tutor", ("rap",),
+     "Chọn beat hoặc vòng hợp âm 80 đến 95 BPM, đọc lời theo phách trước khi thêm nhạc. Để guitar đánh thưa ở đoạn rap và dày hơn ở điệp khúc hát."),
+    ("music_tutor", ("vong hop am", "vong hoa am", "vong c g am f"),
+     "Vòng I V vi IV, ở giọng C là C G Am F, rất phổ biến nhưng không phải bài nào cũng dùng. Hãy nghe nốt bass đổi ở đâu để đoán hợp âm gốc, sau đó thử I IV V và ii V I."),
+    ("music_tutor", ("bao lau thi", "hoc dan", "luyen dan", "choi dan", "dem duoc", "day so", "len day"),
+     "Dây guitar chuẩn từ dày đến mỏng là E A D G B E. Nếu tập đều 15 đến 20 phút mỗi ngày, nhiều người đệm được một bài ba hợp âm sau vài tuần, nhưng tốc độ khác nhau ở mỗi người. Chọn một bài chậm và ghi lại mỗi tuần để so sánh."),
     ("student_companion", ("nhut nhat", "khong quen ai", "gioi thieu ban than", "lam quen", "hoa nhap"),
      "Bạn có thể bắt đầu với một người cùng sở thích. Hãy giới thiệu tên, dòng nhạc bạn thích và hỏi xem có phần việc nhỏ nào mình có thể làm cùng không."),
     ("student_companion", ("lam phien", "quay roi", "bat nat", "bi xuc pham"),
@@ -227,6 +259,85 @@ _GUIDANCE = (
     ("music_tutor", ("vocal", "giong hat", "micro", "mic", "hat", "am luong"),
      "Thử một câu ngắn ở âm lượng thoải mái, nghe lại và chỉ thay đổi một yếu tố mỗi lần. Khi dùng micro, nhờ kỹ thuật viên kiểm tra mức nghe trước khi tăng lực hát."),
 )
+
+
+_GLOSSARY = {
+    "syncopation": "Đảo phách: nhấn vào phách yếu hoặc giữa hai phách thay vì phách mạnh, tạo cảm giác lửng và thúc nhịp.",
+    "arpeggio": "Hợp âm rải: đánh lần lượt từng nốt của hợp âm thay vì đánh cùng lúc.",
+    "clipping": "Tín hiệu thu quá lớn nên bị cắt đỉnh, nghe rè. Hạ gain để mức cao nhất còn cách 0 dB khoảng 6 dB rồi thu lại, vì phần đã méo không phục hồi được.",
+    "legato": "Chơi liền tiếng, nốt sau nối ngay nốt trước.",
+    "staccato": "Chơi ngắt tiếng, mỗi nốt ngắn và tách rời.",
+    "riff": "Câu nhạc ngắn lặp lại, thường làm điểm nhận ra của bài.",
+    "bridge": "Đoạn chuyển, khác vần nhịp hoặc hòa âm với phần còn lại, thường đứng trước điệp khúc cuối.",
+    "verse": "Phiên khúc, phần kể chuyện của bài, thường đổi lời mỗi lần xuất hiện.",
+    "chorus": "Điệp khúc, phần được lặp lại và dễ nhớ nhất.",
+    "reverb": "Tiếng vang mô phỏng không gian. Dùng ít khi hát lời nhanh để không bị nhòe chữ.",
+    "delay": "Tiếng lặp lại sau một khoảng ngắn, thường chỉnh theo tempo của bài.",
+    "compressor": "Bộ nén làm giảm chênh lệch giữa đoạn to và đoạn nhỏ.",
+    "sustain": "Độ ngân của nốt. Trên piano, pedal sustain giữ tiếng sau khi nhả phím.",
+    "vibrato": "Độ rung nhẹ của cao độ. Tập giữ nốt thẳng ổn định trước khi thêm rung.",
+    "falsetto": "Giọng giả thanh, nhẹ và cao hơn giọng thật. Dừng lại nếu thấy đau.",
+    "ad lib": "Phần thêm ngẫu hứng, thường ở cuối điệp khúc.",
+    "jam": "Chơi ngẫu hứng cùng nhau trên một vòng hợp âm đã thống nhất.",
+    "bpm": "Số phách mỗi phút, đo tốc độ của bài.",
+}
+_NOTES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+_FLATS = {"Db": "C#", "Eb": "D#", "Gb": "F#", "Ab": "G#", "Bb": "A#"}
+_CHORD_KINDS = {
+    "": ("trưởng", (0, 4, 7)), "m": ("thứ", (0, 3, 7)), "7": ("bảy", (0, 4, 7, 10)),
+    "m7": ("thứ bảy", (0, 3, 7, 10)), "maj7": ("trưởng bảy", (0, 4, 7, 11)),
+    "sus4": ("treo bốn", (0, 5, 7)), "sus2": ("treo hai", (0, 2, 7)), "dim": ("giảm", (0, 3, 6)),
+}
+_CHORD = re.compile(r"\b([A-Ga-g][#b]?)(maj7|m7|sus[24]|dim|m|7)?(?![\w#])")
+
+
+def _chords_in(question: str) -> list[tuple[str, str]]:
+    """Tên hợp âm viết sau chữ "hợp âm". Chữ thường chỉ nhận ở vị trí này để không nhầm "em", "a"."""
+    match = re.search(r"(?:[Hh]ợp âm|[Hh]op am|[Cc]hord)\s+((?:[A-Ga-g][#b]?(?:maj7|m7|sus[24]|dim|m|7)?(?![\w#])[\s,\-]*)+)", question)
+    found = []
+    for root, kind in _CHORD.findall(match[1]) if match else ():
+        root = root[0].upper() + root[1:]
+        found.append((_FLATS.get(root, root), kind))
+    return found[:4]
+
+
+def _chord_answer(question: str) -> dict | None:
+    from django.urls import reverse
+
+    from .music_coach.engine import CHORDS
+
+    chords = _chords_in(question)
+    if not chords:
+        return None
+    lines, coached = [], []
+    for root, kind in chords:
+        label, steps = _CHORD_KINDS[kind]
+        name = root + kind
+        notes = " ".join(_NOTES[(_NOTES.index(root) + step) % 12] for step in steps)
+        line = f"• {name} ({root} {label}) gồm các nốt {notes}."
+        if shape := CHORDS.get(name):
+            frets = ", ".join(f"dây {6 - i} {'không đánh' if fret < 0 else 'buông' if not fret else f'ngăn {fret}'}"
+                              for i, fret in enumerate(shape))
+            line += f" Thế bấm mở: {frets}."
+            coached.append(name)
+        lines.append(line)
+    if len(chords) > 1:
+        lines.append("Đổi qua lại hai hợp âm một, mỗi hợp âm bốn phách ở 50 đến 60 BPM. Tăng tốc khi đổi được tám lần liền không vấp.")
+    else:
+        lines.append("Bấm chậm, gảy từng dây để tìm dây bị tịt, nhả tay rồi bấm lại 10 lần. Sau đó ghép với một hợp âm quen ở 50 BPM.")
+    links = [{"label": "Luyện trong Music Coach", "url": reverse("aiassist:music_coach")}] if coached else []
+    return {"intent": "music_tutor", "source": "rules", "text": "\n".join(lines), "links": links,
+            "sources": [{"title": "Cấu tạo và thế bấm hợp âm", "category": "Kiến thức âm nhạc"}],
+            "meta": {"classification": "PUBLIC"}}
+
+
+def _glossary_answer(norm: str) -> dict | None:
+    for term, meaning in _GLOSSARY.items():
+        if re.search(rf"\b{term}\b", norm) and re.search(r"\b(?:la gi|nghia|la sao|bi|dang|nhu the nao)\b", norm):
+            return {"intent": "music_tutor", "source": "rules", "text": f"{term.capitalize()}: {meaning}", "links": [],
+                    "sources": [{"title": "Từ điển thuật ngữ", "category": "Kiến thức âm nhạc"}],
+                    "meta": {"classification": "PUBLIC"}}
+    return None
 
 
 def answer_music_or_companion(question: str, user=None) -> dict | None:
@@ -262,13 +373,9 @@ def answer_music_or_companion(question: str, user=None) -> dict | None:
     if any(k in norm for k in ("tien do hoc nhac", "nhat ky luyen tap", "ho so hoc nhac")):
         return get_music_progress_response(user)
 
-    if re.search(r"\b(?:viet|soan|lap|xay|tong ket)\b", norm) and re.search(
-            r"\b(?:ke hoach|bao cao|lo trinh|tong ket|kich ban|thong bao|bai viet)\b", norm):
-        return {"intent": "draft", "source": "rules", "links": [], "meta": {"classification": "PUBLIC"},
-                "text": "Khung bản nháp để bạn điền và kiểm tra trước khi gửi\n"
-                        "1. Mục tiêu, đối tượng và thời gian\n2. Hoạt động, người phụ trách, mốc thực hiện\n"
-                        "3. Kết quả hoặc tiêu chí đo lường và nguồn đối chiếu\n4. Khó khăn và việc tiếp theo. "
-                        "Bạn muốn soạn cho nhóm nào và trong khoảng thời gian nào?"}
+    specific = _chord_answer(question) or _glossary_answer(norm)
+    if specific:
+        return specific
 
     # 3. Student companion (check before general music so emotional/study-life issues get empathy)
     for cues, reply in _STUDENT_COMPANION_CASES:

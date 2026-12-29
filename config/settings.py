@@ -476,7 +476,10 @@ TRANSFER_BEFORE_HOURS = 3            # chỉ chuyển được trước giờ di
 MAX_TRANSFERS_PER_TICKET = 1         # mỗi vé chỉ chuyển 1 lần, chặn phe vé xoay vòng
 
 # --- Tích hợp AI ---
-AI_PROVIDER = env("AI_PROVIDER", "gemini")   # gemini | openai | local | ollama | mock
+# Mặc định chỉ dùng luật, dữ liệu CLB và Kho tri thức nên không phát sinh phí. "local" gọi mô hình
+# chạy trên máy (Ollama, vLLM). Nhà cung cấp bên ngoài chỉ bật khi chủ hệ thống đồng ý rõ ràng.
+AI_PROVIDER = env("AI_PROVIDER", "mock")     # mock | local | ollama | gemini | openai
+AI_ALLOW_EXTERNAL_PROVIDERS = env_bool("AI_ALLOW_EXTERNAL_PROVIDERS", False)
 AI_API_KEY = env("AI_API_KEY", "")           # để trong .env, không commit
 AI_MODEL = env("AI_MODEL", "gemini-3.6-flash")
 # Model riêng cho trợ lý chat (hỏi nhiều, câu ngắn -> dùng bản lite nhanh hơn).
@@ -489,6 +492,11 @@ AI_FOUNDATION_AGENT = env_bool("AI_FOUNDATION_AGENT", False)
 AI_LOCAL_BASE_URL = env("AI_LOCAL_BASE_URL", "http://127.0.0.1:11434/v1")
 AI_LOCAL_MODEL = env("AI_LOCAL_MODEL", "qwen2.5:3b")
 AI_FALLBACK_PROVIDER = env("AI_FALLBACK_PROVIDER", "")
+if not AI_ALLOW_EXTERNAL_PROVIDERS:
+    _LOCAL_PROVIDERS = {"mock", "local", "ollama"}
+    AI_PROVIDER = AI_PROVIDER if AI_PROVIDER.strip().lower() in _LOCAL_PROVIDERS else "mock"
+    AI_FALLBACK_PROVIDER = (AI_FALLBACK_PROVIDER
+                            if AI_FALLBACK_PROVIDER.strip().lower() in _LOCAL_PROVIDERS else "")
 AI_CIRCUIT_BREAKER_THRESHOLD = int(env("AI_CIRCUIT_BREAKER_THRESHOLD", "5"))
 AI_CIRCUIT_BREAKER_COOLDOWN = int(env("AI_CIRCUIT_BREAKER_COOLDOWN", "60"))
 AI_DAILY_CHAR_BUDGET = int(env("AI_DAILY_CHAR_BUDGET", "500000"))
