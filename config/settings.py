@@ -450,7 +450,10 @@ LOGOUT_REDIRECT_URL = "pages:home"
 
 # --- Quy tắc nghiệp vụ (đưa ra đây để dễ sửa và dễ test) ---
 MAX_TICKETS_PER_USER_PER_EVENT = 4   # F4.1 - tối đa 4 vé/người/sự kiện
-PAYMENT_DEADLINE_HOURS = 24          # F4.5 - vé chờ thanh toán quá 24h thì huỷ
+PAYMENT_HOLD_MINUTES = 15            # giữ chỗ vé có phí; đổi được theo từng sự kiện
+WAITLIST_HOLD_MINUTES = 120          # người được gọi từ danh sách chờ có thể không online
+PAYMENT_DEADLINE_HOURS = 24          # sau khi báo đã chuyển khoản: thời gian BTC đối soát
+TRANSFER_OFFER_HOURS = 24            # người nhận vé phải đồng ý trong thời gian này
 CANCEL_BEFORE_HOURS = 24             # F4.3 - huỷ vé trước giờ diễn ra 24h
 FEEDBACK_WINDOW_DAYS = 7             # F6.1 - gửi đánh giá trong 7 ngày
 

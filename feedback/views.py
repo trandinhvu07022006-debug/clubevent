@@ -4,9 +4,9 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from accounts.permissions import lead_required
 from aiassist.services import summarize_feedback
-from events.models import Event
+from events.access import event_duty_required
+from events.models import Event, EventDuty
 
 from .forms import FeedbackForm
 from .models import Feedback
@@ -38,7 +38,7 @@ def send_feedback(request, event_id):
     return render(request, "feedback/form.html", {"form": form, "event": event})
 
 
-@lead_required
+@event_duty_required(EventDuty.MANAGER, "event_id")
 def feedback_list(request, event_id):
     """F6.2 + F6.3 - Xem phản hồi và thống kê của một sự kiện."""
     event = get_object_or_404(Event, pk=event_id)
@@ -60,7 +60,7 @@ def feedback_list(request, event_id):
 
 
 @require_POST
-@lead_required
+@event_duty_required(EventDuty.MANAGER, "event_id")
 def ai_summarize(request, event_id):
     """
     Tích hợp AI - tóm tắt phản hồi.

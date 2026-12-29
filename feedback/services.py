@@ -39,7 +39,10 @@ def can_submit_feedback(user: User, event: Event) -> tuple[bool, str]:
         return False, "Chỉ người đã check-in sự kiện mới được gửi đánh giá."
 
     days = settings.FEEDBACK_WINDOW_DAYS
-    if timezone.now() > event.starts_at + timezone.timedelta(days=days):
+    now = timezone.now()
+    if now < event.effective_ends_at and event.status != "DONE":
+        return False, "Sự kiện chưa kết thúc. Bạn gửi đánh giá sau khi chương trình kết thúc nhé."
+    if now > event.effective_ends_at + timezone.timedelta(days=days):
         return False, f"Đã quá thời hạn gửi đánh giá ({days} ngày sau sự kiện)."
 
     if Feedback.objects.filter(user=user, event=event).exists():
@@ -116,7 +119,7 @@ def event_statistics(event: Event) -> dict:
     }
 
 
-def semester_overview() -> list[dict]:
+def semester_overview(events=None) -> list[dict]:
     """
     F6.4 - So sánh các sự kiện: số người tham gia và điểm đánh giá.
 
@@ -130,7 +133,7 @@ def semester_overview() -> list[dict]:
     """
     from events.models import Event, EventStatus
 
-    events = list(Event.objects.exclude(status=EventStatus.DRAFT).order_by("starts_at"))
+    events = list((Event.objects.all() if events is None else events).exclude(status=EventStatus.DRAFT).order_by("starts_at"))
     ids = [e.pk for e in events]
 
     paid = [TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN]

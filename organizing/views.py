@@ -5,6 +5,7 @@ import re
 
 from django import forms
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Case, Count, IntegerField, Q, Value, When
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
@@ -17,12 +18,13 @@ from django.views.decorators.http import require_POST
 
 from accounts.models import AuditLog
 from accounts.selectors import btc_members, club_members
-from accounts.permissions import lead_required, member_required, staff_required
+from accounts.permissions import executive_required, member_required, staff_required
 from aiassist.services import generate_event_postmortem, suggest_tasks
 from core import once
 from core.images import shrink_image
 from core.security import safe_csv_row
-from events.models import Event, EventStatus
+from events.access import event_duty_required, require_duty
+from events.models import Event, EventDuty, EventStatus
 from events.services import budget_summary
 
 from .models import (Department, EventPostMortem, Expense, Task, TaskPriority,
@@ -88,7 +90,7 @@ class AssignForm(TaskForm):
         self.fields["event"].required = False
         self.fields["assignee"].empty_label = "- Để Ban tự nhận -"
 
-        if actor is not None and not actor.is_lead:
+        if actor is not None and not actor.is_club_executive:
             led = Department.objects.filter(lead=actor)
             self.fields["department"].queryset = led
             self.fields["department"].required = True
@@ -103,7 +105,7 @@ class AssignForm(TaskForm):
         if not assignee and not dept:
             raise forms.ValidationError(
                 "Chọn người nhận, hoặc chọn Ban để thành viên Ban tự nhận việc.")
-        restricted = self.actor is not None and not self.actor.is_lead
+        restricted = self.actor is not None and not self.actor.is_club_executive
         if restricted and assignee and dept and not dept.has_member(assignee):
             self.add_error("assignee", f"{assignee.full_name or assignee.username} "
                                        f"không thuộc {dept.name}.")
@@ -168,7 +170,17 @@ def vn_slugify(text: str) -> str:
 
 def _can_assign(user) -> bool:
     """Ban chủ nhiệm, hoặc Trưởng của ít nhất một Ban."""
-    return user.is_lead or Department.objects.filter(lead=user).exists()
+    return user.is_club_executive or Department.objects.filter(lead=user).exists()
+
+
+def _require_task_manager(user, task) -> None:
+    """Sửa / xoá việc: Ban chủ nhiệm, Trưởng ban phụ trách, hoặc người quản lý sự kiện."""
+    if user.is_club_executive or (task.department_id and task.department.lead_id == user.pk):
+        return
+    if task.event_id:
+        require_duty(user, task.event, EventDuty.MANAGER)
+        return
+    raise PermissionDenied("Bạn không quản lý công việc này.")
 
 
 def _back_to_task_list(task):
@@ -209,7 +221,7 @@ class ExpenseForm(forms.ModelForm):
         return shrink_image(receipt, 2000, quality=85)
 
 
-@lead_required
+@event_duty_required(EventDuty.MANAGER, "event_id")
 def task_board(request, event_id):
     """F3.5 - Bảng công việc của một sự kiện, kèm % tiến độ."""
     event = get_object_or_404(Event, pk=event_id)
@@ -223,7 +235,7 @@ def task_board(request, event_id):
     })
 
 
-@lead_required
+@event_duty_required(EventDuty.MANAGER, "event_id")
 def task_create(request, event_id):
     """F3.1 - Trưởng BTC tạo công việc và giao người."""
     event = get_object_or_404(Event, pk=event_id)
@@ -241,10 +253,11 @@ def task_create(request, event_id):
     return render(request, "organizing/form.html", {"form": form, "event": event})
 
 
-@lead_required
+@login_required
 def task_update(request, pk):
     """F3.2 - Sửa công việc hoặc giao lại cho người khác."""
     task = get_object_or_404(Task, pk=pk)
+    _require_task_manager(request.user, task)
     old = (task.assignee_id, task.department_id, task.deadline)
     # Việc chung (không thuộc sự kiện) sửa bằng form giao việc để giữ ô Sự kiện
     form_class = TaskForm if task.event_id else AssignForm
@@ -259,10 +272,11 @@ def task_update(request, pk):
 
 
 @require_POST
-@lead_required
+@login_required
 def task_delete(request, pk):
     """F3.2 - Xoá công việc. Task đã Xong thì không xoá được. Bắt buộc POST."""
     task = get_object_or_404(Task, pk=pk)
+    _require_task_manager(request.user, task)
     if task.status == TaskStatus.DONE:
         messages.error(request, "Công việc đã hoàn thành, không xoá được.")
     else:
@@ -451,7 +465,7 @@ def department_detail(request, slug):
     })
 
 
-@lead_required
+@executive_required
 def department_create(request):
     form = DepartmentForm(request.POST or None)
     if request.method == "POST" and not once.consume(request):
@@ -465,7 +479,7 @@ def department_create(request):
     return render(request, "organizing/department_form.html", {"form": form})
 
 
-@lead_required
+@executive_required
 def department_update(request, slug):
     dept = get_object_or_404(Department, slug=slug)
     form = DepartmentForm(request.POST or None, instance=dept)
@@ -479,7 +493,7 @@ def department_update(request, slug):
 
 
 @require_POST
-@lead_required
+@executive_required
 def department_delete(request, slug):
     """Xoá Ban. Công việc của Ban VẪN GIỮ (chỉ bỏ gắn Ban), không mất dữ liệu."""
     dept = get_object_or_404(Department, slug=slug)
@@ -535,7 +549,7 @@ def task_set_status(request, pk):
     return redirect("organizing:my_tasks")
 
 
-@lead_required
+@event_duty_required(EventDuty.MANAGER, "event_id")
 def ai_suggest(request, event_id):
     """
     Tích hợp AI - gợi ý công việc.
@@ -623,7 +637,7 @@ def ai_suggest(request, event_id):
 # ---------------------------------------------------------------------------
 # NGÂN SÁCH SỰ KIỆN - chỉ Trưởng BTC trở lên (dữ liệu tài chính)
 # ---------------------------------------------------------------------------
-@lead_required
+@event_duty_required(EventDuty.MANAGER, "event_id")
 def budget(request, event_id):
     """Tổng quan thu - chi - lãi/lỗ và danh sách khoản chi của sự kiện."""
     event = get_object_or_404(Event, pk=event_id)
@@ -635,7 +649,7 @@ def budget(request, event_id):
     })
 
 
-@lead_required
+@event_duty_required(EventDuty.MANAGER, "event_id")
 def expense_create(request, event_id):
     event = get_object_or_404(Event, pk=event_id)
     form = ExpenseForm(request.POST or None, request.FILES or None,
@@ -654,9 +668,10 @@ def expense_create(request, event_id):
                   {"form": form, "event": event})
 
 
-@lead_required
+@login_required
 def expense_update(request, pk):
     expense = get_object_or_404(Expense.objects.select_related("event"), pk=pk)
+    require_duty(request.user, expense.event, EventDuty.MANAGER)
     form = ExpenseForm(request.POST or None, request.FILES or None, instance=expense)
     if request.method == "POST" and form.is_valid():
         save_expense(request.user, form.save(commit=False), is_new=False)
@@ -667,17 +682,22 @@ def expense_update(request, pk):
 
 
 @require_POST
-@lead_required
+@login_required
 def expense_delete(request, pk):
     expense = get_object_or_404(Expense.objects.select_related("event"), pk=pk)
+    require_duty(request.user, expense.event, EventDuty.MANAGER)
     event_id = expense.event_id
     delete_expense(request.user, expense)
     messages.success(request, "Đã xoá khoản chi.")
     return redirect("organizing:budget", event_id=event_id)
 
 
-def _serve_expense_receipt(expense: Expense):
+def _serve_expense_receipt(user, expense: Expense):
     """Phục vụ tệp hóa đơn từ kho lưu trữ mật (SEC-01)."""
+    from organization.permissions import PermissionEngine
+
+    if not PermissionEngine.authorize(user, "club.finance.view_summary"):
+        require_duty(user, expense.event, EventDuty.MANAGER)
     if not expense.receipt:
         raise Http404("Khoản chi này không có ảnh hoá đơn.")
     try:
@@ -694,23 +714,23 @@ def _serve_expense_receipt(expense: Expense):
     return response
 
 
-@lead_required
+@login_required
 def expense_receipt(request, pk):
     """SEC-01 - Chỉ Trưởng BTC / người có quyền tài chính mới xem được hoá đơn."""
     expense = get_object_or_404(Expense, pk=pk)
-    return _serve_expense_receipt(expense)
+    return _serve_expense_receipt(request.user, expense)
 
 
-@lead_required
+@login_required
 def private_vault_receipt(request, rel_path):
     """SEC-01 - Chặn truy cập trực tiếp đường dẫn từ widget form nếu không đủ quyền."""
     expense = Expense.objects.filter(receipt=rel_path).first()
     if expense is None:
         raise Http404("Không tìm thấy chứng từ.")
-    return _serve_expense_receipt(expense)
+    return _serve_expense_receipt(request.user, expense)
 
 
-@lead_required
+@event_duty_required(EventDuty.MANAGER, "event_id")
 def budget_csv(request, event_id):
     """Xuất bảng chi tiêu ra CSV để nộp quyết toán (SEC-02: chống CSV Injection)."""
     event = get_object_or_404(Event, pk=event_id)
@@ -737,7 +757,7 @@ def budget_csv(request, event_id):
     return response
 
 
-@lead_required
+@event_duty_required(EventDuty.MANAGER, "event_id")
 def event_report(request, event_id):
     """F3.6 - Trang Dashboard Báo cáo Tổng kết Sự kiện (Post-Mortem Executive Report)."""
     event = get_object_or_404(Event, pk=event_id)
@@ -788,7 +808,7 @@ def event_report(request, event_id):
 
 
 @require_POST
-@lead_required
+@event_duty_required(EventDuty.MANAGER, "event_id")
 def event_report_generate(request, event_id):
     """F3.6 - Kích hoạt AI tổng hợp báo cáo tổng kết sự kiện từ 4 nguồn dữ liệu."""
     from core.security import is_rate_limited
@@ -821,7 +841,7 @@ def event_report_generate(request, event_id):
     return redirect("organizing:report", event_id=event.pk)
 
 
-@lead_required
+@event_duty_required(EventDuty.MANAGER, "event_id")
 def event_report_markdown(request, event_id):
     """F3.6 - Tải về văn bản Báo cáo Tổng kết Sự kiện dạng Markdown (.md)."""
     event = get_object_or_404(Event, pk=event_id)

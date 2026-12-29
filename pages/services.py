@@ -10,7 +10,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import AuditLog, Role, User
-from events.models import (Event, EventStatus, EventVisibility,
+from events.access import events_for_duty
+from events.models import (Event, EventDuty, EventStatus, EventVisibility,
                            can_view_internal_events)
 from events.services import upcoming_for_user
 from feedback.models import Feedback
@@ -189,17 +190,18 @@ def org_space(user):
         "task_counts": task_counts,
         "my_departments": departments_with_stats(my_depts_qs),
         "claimable_count": claimable,
-        "pending_payments": Ticket.objects.filter(status=TicketStatus.PENDING)
+        "pending_payments": Ticket.objects.filter(
+            status=TicketStatus.PENDING, event__in=events_for_duty(user, EventDuty.PAYMENT))
                                   .values("booking_ref").distinct().count(),
         # Lọc theo KHOẢNG giờ của hôm nay, không dùng starts_at__date: trên MySQL
         # lookup theo ngày cần bảng múi giờ (xem events_for_calendar).
-        "checkin_today": list(Event.objects.filter(
+        "checkin_today": list(events_for_duty(user, EventDuty.CHECKIN).filter(
             status__in=[EventStatus.OPEN, EventStatus.CLOSED],
             starts_at__gte=_today_start(), starts_at__lt=_today_start()
             + timezone.timedelta(days=1)).order_by("starts_at")[:3]),
     }
 
-    if user.is_lead:
+    if user.is_club_executive:
         active = list(Event.objects.filter(
             status__in=[EventStatus.DRAFT, EventStatus.OPEN, EventStatus.CLOSED],
         ).prefetch_related("tasks", "ticket_types").order_by("starts_at")[:6])

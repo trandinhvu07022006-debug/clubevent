@@ -127,7 +127,7 @@
 
     <div class="d-flex flex-column gap-2 pb-4">
       <a href="{% url 'events:detail' event.pk %}" class="btn btn-outline-secondary w-100 py-2 fw-medium">{% nhip_icon "arrow-left" "sm" %} Quay lại trang sự kiện</a>
-      {% if user.is_lead %}
+      {% if can_manage %}
         <a href="{% url 'registrations:participants' event.pk %}" class="btn btn-outline-secondary w-100 py-2 fw-medium">{% nhip_icon "users" "sm" %} Danh sách người tham gia</a>
       {% endif %}
     </div>

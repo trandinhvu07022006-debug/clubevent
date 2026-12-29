@@ -37,5 +37,8 @@ staff_required = _guard(lambda u: u.is_staff_btc)
 # Trưởng BTC trở lên: tạo sự kiện, phân công công việc, xem thống kê
 lead_required = _guard(lambda u: u.is_lead)
 
+# Ban chủ nhiệm: việc toàn CLB như cơ cấu Ban, đợt tuyển. Không gồm Trưởng ban.
+executive_required = _guard(lambda u: u.is_club_executive)
+
 # Chỉ Admin: quản lý tài khoản, gán role
 admin_required = _guard(lambda u: u.is_admin_role)

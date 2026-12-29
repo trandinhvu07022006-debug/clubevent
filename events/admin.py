@@ -2,7 +2,7 @@ from django.contrib import admin
 
 from core.admin_dates import DateNavigationAdmin
 
-from .models import Event, TicketType
+from .models import Event, EventStaff, TicketType
 
 
 class TicketTypeInline(admin.TabularInline):
@@ -24,3 +24,9 @@ class EventAdmin(DateNavigationAdmin):
 class TicketTypeAdmin(admin.ModelAdmin):
     list_display = ("name", "event", "price", "quota", "sold")
     list_filter = ("event",)
+
+
+@admin.register(EventStaff)
+class EventStaffAdmin(admin.ModelAdmin):
+    list_display = ("event", "user", "duty", "assigned_by", "created_at")
+    list_filter = ("duty", "event")

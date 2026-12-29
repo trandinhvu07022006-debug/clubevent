@@ -14,7 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from accounts.permissions import lead_required, staff_required
+from accounts.permissions import executive_required, staff_required
 from core import once
 from core.pagination import paginate
 from organizing.models import Department
@@ -156,7 +156,7 @@ def review_detail(request, pk):
     })
 
 
-@lead_required
+@executive_required
 def round_form(request, pk=None):
     rnd = get_object_or_404(RecruitmentRound, pk=pk) if pk else None
     form = RoundForm(request.POST or None, instance=rnd)

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Hoàn tiền vé{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <h1 class="h3 fw-bold mb-1">Hoàn tiền vé</h1>
+  <p class="text-muted small mb-0">Kiểm tra, duyệt độc lập, rồi người giữ tài khoản CLB tự chuyển lại vào tài khoản đã thanh toán và ghi mã giao dịch. Hệ thống không tự chuyển tiền.</p>
+</header>
+
+<nav class="segmented mb-3" aria-label="Chế độ xem">
+  <a href="?" class="segmented-item {% if not show_closed %}active{% endif %}">Đang xử lý</a>
+  <a href="?view=closed" class="segmented-item {% if show_closed %}active{% endif %}">Đã đóng</a>
+</nav>
+
+<div class="card shadow-sm">
+  <ul class="list-group list-group-flush">
+    {% for r in refunds %}
+      <li class="list-group-item py-3">
+        <div class="d-flex flex-wrap justify-content-between gap-3">
+          <div>
+            <strong>{{ r.amount|vnd }}đ</strong>
+            <span class="badge {% if r.status == 'DONE' %}bg-success{% elif r.status == 'REJECTED' %}bg-secondary{% else %}bg-warning-subtle text-warning-emphasis{% endif %}">{{ r.get_status_display }}</span>
+            <div class="small">{% if r.user %}{{ r.user.full_name|default:r.user.username }}{% else %}Chưa rõ người chuyển{% endif %}{% if r.event %} · {{ r.event.name }}{% endif %}</div>
+            <div class="small text-muted">{{ r.get_reason_display }}{% if r.ticket %} · vé {{ r.ticket.code }} · KMG {{ r.ticket.booking_ref }}{% elif r.payment %} · {{ r.payment.content|default:r.payment.booking_ref }}{% endif %} · {{ r.created_at|date:"d/m/Y" }}</div>
+            <div class="small text-muted">{% if r.checked_by %}Kiểm tra: {{ r.checked_by.full_name|default:r.checked_by.username }}{% endif %}{% if r.approved_by %} · Duyệt: {{ r.approved_by.full_name|default:r.approved_by.username }}{% endif %}{% if r.executed_by %} · Chuyển: {{ r.executed_by.full_name|default:r.executed_by.username }} ({{ r.transfer_reference }}){% endif %}</div>
+            {% if r.note %}<div class="small">Ghi chú: {{ r.note }}</div>{% endif %}
+          </div>
+          {% if r.actions %}
+            <form method="post" action="{% url 'registrations:refund_advance' r.pk %}" class="d-flex flex-wrap gap-2 align-items-center">
+              {% csrf_token %}
+              {% if 'execute' in r.actions %}
+                <input name="reference" class="form-control form-control-sm w-auto" placeholder="Mã giao dịch chuyển hoàn" aria-label="Mã giao dịch chuyển hoàn" maxlength="64" required>
+                <button name="action" value="execute" class="btn btn-sm btn-success">Đã chuyển tiền</button>
+              {% else %}
+                <input name="note" class="form-control form-control-sm w-auto" placeholder="Ghi chú" aria-label="Ghi chú" maxlength="255">
+                {% if 'check' in r.actions %}<button name="action" value="check" class="btn btn-sm btn-primary">Đã kiểm tra</button>{% endif %}
+                {% if 'approve' in r.actions %}<button name="action" value="approve" class="btn btn-sm btn-primary">Duyệt hoàn</button>{% endif %}
+                <button name="action" value="reject" class="btn btn-sm btn-outline-danger">Không hoàn</button>
+              {% endif %}
+            </form>
+          {% elif not show_closed %}
+            <span class="small text-muted">Chờ người có thẩm quyền khác</span>
+          {% endif %}
+        </div>
+      </li>
+    {% empty %}
+      <li class="list-group-item text-center text-muted py-4">{% if show_closed %}Chưa có yêu cầu nào đã đóng.{% else %}Không có yêu cầu hoàn tiền nào đang chờ.{% endif %}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% include "partials/pagination.html" %}
+{% endblock %}

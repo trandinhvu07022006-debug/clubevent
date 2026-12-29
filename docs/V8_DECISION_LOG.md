@@ -16,3 +16,12 @@ Ghi cách từng quyết định đã duyệt được đưa vào mã nguồn, v
 | — | `organization.*` là nguồn chính thức; Ban cũ là bản phản chiếu | `organization/sync.py`, `organizing.Department.canonical` | Không xoá bảng cũ, không phải nhập tay hai nơi |
 | 42 | Thu hồi quyền thất bại thì huỷ cả thao tác | `best_effort` chỉ dùng cho việc thêm vào nhóm chat và gắn cờ bàn giao; có ghi log | Thay cho `except Exception: pass` |
 | 21–23 | Giữ mạng xã hội, chat, chia sẻ nhạc và Music Coach | Hai tài liệu phân tích đề nghị xoá; chỉ thị V8 giữ lại nên theo chỉ thị | Hai tài liệu được dùng làm danh sách lỗi |
+| 02 | BTC theo từng sự kiện | `EventStaff` (Quản lý, Check-in, Đối soát), `events/access.py`. Vai trò Trưởng BTC / TV BTC do Admin gán có phạm vi toàn CLB; Trưởng ban chỉ quản sự kiện mình tạo hoặc Ban mình chủ trì | Trước đây Trưởng ban xem và sửa được ngân sách, công việc của mọi sự kiện |
+| 02 | Việc toàn CLB (cơ cấu Ban, đợt tuyển) dành cho Ban chủ nhiệm | `User.is_club_executive`, `executive_required` | `is_lead` bao gồm cả Trưởng ban nên quá rộng cho các việc này |
+| — | Điều kiện chuyển trạng thái sự kiện | `Event.status_block_reason`, `change_event_status`; `run_periodic` tự đóng đăng ký và đánh dấu đã diễn ra | Trước đây mở đăng ký được khi chưa có vé, và đánh dấu đã diễn ra trước ngày tổ chức |
+| 44 | Tối đa 4 vé mỗi người, đổi được theo sự kiện | `Event.max_tickets_per_user` | |
+| 45 | Giữ chỗ vé có phí 15 phút, đổi được theo sự kiện | `Ticket.hold_until`, kiểm tra lúc xác nhận chứ không chờ chu trình dọn vé | Người được gọi từ danh sách chờ có 120 phút vì có thể không đang mở web |
+| 45 | "Tôi đã chuyển khoản" giữ chỗ thêm 24 giờ | `claim_payment`, chỉ bấm được khi còn hạn và một lần mỗi lượt đặt | BTC đối soát thủ công không thể xong trong 15 phút |
+| 46 | Đối soát thiếu, thừa, trùng, muộn, sai nội dung | `PaymentRecord`; giờ ngân hàng ghi nhận quyết định tiền có muộn hay không | Webhook gọi lại nhiều lần không ghi trùng nhờ mã giao dịch duy nhất |
+| 47 | Người nhận phải đồng ý thì vé mới đổi chủ | `TicketTransfer.status`; lời mời có hạn 24 giờ, từ chối hoặc rút lại không tính là một lần chuyển | |
+| 48 | Hoàn tiền: kiểm tra, duyệt, chuyển thủ công | `RefundRequest`, `advance_refund`; người duyệt khác người kiểm tra và khác người chuyển, không ai xử lý tiền của mình | Tiền hoàn về tài khoản đã thanh toán nên không lưu số tài khoản người mua |

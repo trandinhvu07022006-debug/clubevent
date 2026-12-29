@@ -964,8 +964,9 @@ def _my_tickets(user):
         lines.append(f"• {t.event.name} - mã {t.code} - {t.get_status_display()}")
     pending = sum(1 for t in tickets if t.status == TicketStatus.PENDING)
     if pending:
-        lines.append(f"\nCó {pending} vé chờ thanh toán. Thanh toán xong báo BTC "
-                     f"xác nhận, quá 24h vé sẽ tự huỷ.")
+        lines.append(f"\nCó {pending} vé chờ thanh toán. Hạn giữ chỗ gần nhất: "
+                     f"{timezone.localtime(min(t.payment_deadline for t in tickets if t.status == TicketStatus.PENDING)):%H:%M %d/%m}. "
+                     f"Chuyển khoản xong, bấm 'Tôi đã chuyển khoản' trong Vé của tôi.")
     return {"text": "\n".join(lines),
             "links": [{"label": "Mở trang vé của tôi", "url": reverse("registrations:my_tickets")}]}
 
@@ -1046,9 +1047,9 @@ def _how_to_register(user):
             "2. Chọn loại vé và số lượng rồi bấm Đăng ký.\n"
             f"3. Mỗi người đăng ký tối đa "
             f"{settings.MAX_TICKETS_PER_USER_PER_EVENT} vé cho một sự kiện.\n"
-            "4. Vé miễn phí có hiệu lực ngay. Vé có phí thì chuyển khoản rồi "
-            f"báo ban tổ chức xác nhận, quá "
-            f"{settings.PAYMENT_DEADLINE_HOURS}h chưa xác nhận là vé tự huỷ.\n"
+            "4. Vé miễn phí có hiệu lực ngay. Vé có phí thì chuyển khoản "
+            f"trong thời gian giữ chỗ (thường {settings.PAYMENT_HOLD_MINUTES} phút) rồi bấm "
+            f"'Tôi đã chuyển khoản'; quá hạn thì vé tự huỷ.\n"
             "5. Vé và mã QR nằm ở mục Vé của tôi."
         ),
         "links": [{"label": "Xem sự kiện đang mở", "url": reverse("events:list")}],

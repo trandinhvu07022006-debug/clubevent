@@ -13,11 +13,12 @@ import logging
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from events.services import send_event_reminders
+from events.services import advance_event_statuses, send_event_reminders
 from notifications.models import Notification
 from organization.services import close_expired_appointments, send_term_reminders
 from organizing.services import send_task_reminders
-from registrations.services import expire_waitlists, release_expired_tickets
+from registrations.services import (expire_transfer_offers, expire_waitlists,
+                                    release_expired_tickets)
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +32,8 @@ def purge_old_notifications(days=90):
 
 STEPS = [
     ("Huỷ vé quá hạn thanh toán", release_expired_tickets, "vé"),
+    ("Đóng lời mời nhận vé quá hạn", expire_transfer_offers, "lời mời"),
+    ("Cập nhật trạng thái sự kiện", advance_event_statuses, "sự kiện"),
     ("Dọn danh sách chờ hết hạn", expire_waitlists, "lượt chờ"),
     ("Nhắc lịch trước 24h", send_event_reminders, "sự kiện"),
     ("Nhắc hạn / báo quá hạn công việc", send_task_reminders, "việc"),

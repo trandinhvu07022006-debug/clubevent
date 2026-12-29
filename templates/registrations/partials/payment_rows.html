@@ -19,15 +19,16 @@
     <td class="text-end fw-semibold">{{ g.total|vnd }}đ</td>
     <td class="small {% if g.is_expired %}text-danger{% endif %}">
       {{ g.deadline|date:"H:i d/m" }}
-      {% if g.is_expired %}<br>quá hạn{% endif %}
+      {% if g.is_expired %}<br>quá hạn{% elif g.claimed_at %}<br><span class="badge bg-info-subtle text-info-emphasis">Báo đã chuyển {{ g.claimed_at|date:"H:i d/m" }}</span>{% endif %}
     </td>
     <td class="text-end">
       <form method="post" data-confirm-payment action="{% url 'registrations:payment_confirm_booking' g.ref %}"
-            data-confirm="Xác nhận đã nhận {{ g.total|vnd }}đ cho {{ g.tickets|length }} vé của giao dịch {{ g.ref }}?"
+            data-confirm="{% if g.is_expired %}Vé đã quá hạn giữ chỗ. {% endif %}Xác nhận đã nhận {{ g.total|vnd }}đ cho {{ g.tickets|length }} vé của giao dịch {{ g.ref }}?"
             onsubmit="return confirm(this.dataset.confirm)">
         {% csrf_token %}
         <input type="hidden" name="q" value="{{ keyword }}">
-        <button data-nhip-confirm class="btn btn-sm btn-success text-nowrap">{% kmg_icon "check" "sm" %} Đã nhận tiền</button>
+        {% if g.is_expired %}<input type="hidden" name="accept_late" value="1">{% endif %}
+        <button data-nhip-confirm class="btn btn-sm {% if g.is_expired %}btn-outline-warning{% else %}btn-success{% endif %} text-nowrap">{% kmg_icon "check" "sm" %} {% if g.is_expired %}Nhận dù quá hạn{% else %}Đã nhận tiền{% endif %}</button>
       </form>
     </td>
   </tr>

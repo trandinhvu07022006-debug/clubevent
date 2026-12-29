@@ -98,6 +98,12 @@ class TicketFlowTests(BookingTestBase):
         self.client.force_login(self.member)
         self.assertEqual(self.client.post(transfer, {"recipient": self.staff.username}).status_code, 302)
         ticket.refresh_from_db()
+        self.assertEqual(ticket.user_id, self.member.pk)  # V8: chờ người nhận đồng ý
+        self.client.force_login(self.staff)
+        self.client.post(reverse("registrations:transfer_answer", args=[ticket.transfers.get().pk]),
+                         {"answer": "accept"})
+        self.client.force_login(self.member)
+        ticket.refresh_from_db()
         self.assertEqual(ticket.user_id, self.staff.pk)
         self.assertNotEqual(ticket.code, original)
         self.assertEqual(self.client.get(page).status_code, 404)

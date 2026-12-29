@@ -2,11 +2,13 @@
 import csv
 import hmac
 import json
+from datetime import datetime
 from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -15,20 +17,27 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from accounts.permissions import lead_required, staff_required
 from accounts.services import OTPError, send_email_otp
 from core import once
 from core.pagination import paginate
 from core.qr import qr_data_uri
 from core.security import safe_csv_row
-from events.models import (Event, EventStatus, EventVisibility, TicketType,
+from events.access import (can_do, event_duty_required, events_for_duty,
+                           has_club_wide_duty, require_duty)
+from events.models import (Event, EventDuty, EventStatus, EventVisibility, TicketType,
                            can_view_internal_events)
 
-from .models import Ticket, TicketStatus, WaitlistEntry, WaitlistStatus
+from .models import (PaymentState, Ticket, TicketStatus, TicketTransfer,
+                     TransferStatus, WaitlistEntry, WaitlistStatus)
+from .payments import (PaymentError, advance_refund, can_approve_refunds,
+                       can_execute_refunds, payments_for, refund_actions,
+                       refund_payment, refunds_for, reissue_late_payment,
+                       resolve_payment)
 from .services import (CHECKIN_OK, CHECKIN_USED, CHECKIN_VERIFY, BookingError,
-                       EmailNotVerified, auto_confirm_transfer, book_tickets,
-                       cancel_ticket, check_in, checkin_progress_data,
-                       confirm_booking, confirm_payment, event_waitlist,
+                       EmailNotVerified, accept_transfer, auto_confirm_transfer,
+                       book_tickets, cancel_ticket, check_in,
+                       checkin_progress_data, claim_payment, confirm_booking,
+                       confirm_payment, decline_transfer, event_waitlist,
                        join_waitlist, leave_waitlist, participants,
                        pending_bookings, reject_id_check,
                        transfer_block_reason, transfer_ticket)
@@ -51,7 +60,8 @@ def _require_event_visible(user, event: Event) -> None:
     """Chặn người dùng không đủ quyền truy cập sự kiện nội bộ hoặc bản nháp."""
     if event.visibility == EventVisibility.INTERNAL and not can_view_internal_events(user):
         raise Http404
-    if event.status == EventStatus.DRAFT and not (user.is_authenticated and user.is_staff_btc):
+    if event.status == EventStatus.DRAFT and not (user.is_authenticated and user.is_staff_btc) \
+            and not can_do(user, event, EventDuty.CHECKIN):
         raise Http404
 
 
@@ -91,8 +101,9 @@ def book(request, event_id):
                          f"Mã vé đã có trong mục 'Vé của tôi'.")
     else:
         messages.success(request,
-                         f"Đã giữ {len(tickets)} vé. Vui lòng thanh toán trong 24h, "
-                         f"sau đó BTC sẽ xác nhận.")
+                         f"Đã giữ {len(tickets)} vé đến "
+                         f"{timezone.localtime(first.payment_deadline):%H:%M %d/%m}. "
+                         f"Hãy chuyển khoản rồi bấm 'Tôi đã chuyển khoản'.")
     return redirect("registrations:my_tickets")
 
 
@@ -107,8 +118,13 @@ def my_tickets(request):
     tab = request.GET.get("tab", "active")
     tickets = list(Ticket.objects
                    .filter(user=request.user)
-                   .select_related("event", "ticket_type")
+                   .select_related("event", "ticket_type", "refund")
                    .order_by("event__starts_at", "created_at"))
+    # Lời mời chuyển vé còn hạn: gửi cho mình, và mình đang gửi đi
+    offers = (TicketTransfer.objects.filter(status=TransferStatus.PENDING,
+                                            expires_at__gt=timezone.now())
+              .select_related("ticket__event", "ticket__ticket_type", "from_user", "to_user"))
+    outgoing = {o.ticket_id: o for o in offers.filter(from_user=request.user)}
 
     active, history = [], []
     for ticket in tickets:
@@ -126,8 +142,9 @@ def my_tickets(request):
         ticket.qr = (qr_data_uri(ticket.code)
                      if ticket.is_active and ticket.status != TicketStatus.PENDING
                      else None)
+        ticket.offer = outgoing.get(ticket.pk)
         ticket.can_transfer = (ticket.status == TicketStatus.CONFIRMED
-                               and not transfer_block_reason(ticket))
+                               and ticket.offer is None and not transfer_block_reason(ticket))
 
     # F4.7 - nhóm vé chờ thanh toán theo mã giao dịch
     payments = {}
@@ -136,7 +153,8 @@ def my_tickets(request):
             continue
         p = payments.setdefault(t.booking_ref, {
             "ref": t.booking_ref, "event": t.event, "count": 0, "total": 0,
-            "deadline": t.payment_deadline,
+            "deadline": t.payment_deadline, "claimed": t.payment_claimed_at,
+            "expired": t.is_payment_expired,
             "content": transfer_content(t.booking_ref),
         })
         p["count"] += 1
@@ -153,6 +171,8 @@ def my_tickets(request):
         "active_count": len(active),
         "history_count": len(history),
         "payments": list(payments.values()),
+        "incoming_offers": offers.filter(to_user=request.user),
+        "refunds": request.user.refunds.select_related("event"),
         "waitlist": waitlist,
     })
 
@@ -179,9 +199,11 @@ def transfer(request, pk):
         if not once.consume(request):
             return redirect("registrations:my_tickets")
         try:
-            t = transfer_ticket(request.user, ticket.pk, request.POST.get("recipient", ""))
-            messages.success(request, f"Đã chuyển vé cho {t.user.full_name or t.user.username}. "
-                                      f"Mã vé cũ {ticket.code} không còn hiệu lực.")
+            offer = transfer_ticket(request.user, ticket.pk, request.POST.get("recipient", ""))
+            messages.success(
+                request,
+                f"Đã gửi lời mời cho {offer.to_user.full_name or offer.to_user.username}. "
+                f"Vé vẫn là của bạn cho tới khi họ đồng ý.")
             return redirect("registrations:my_tickets")
         except BookingError as e:
             messages.error(request, str(e))
@@ -191,6 +213,34 @@ def transfer(request, pk):
         "recipient": request.POST.get("recipient", ""),
         "before_hours": settings.TRANSFER_BEFORE_HOURS,
     })
+
+
+@require_POST
+@login_required
+def transfer_answer(request, pk):
+    """Người nhận đồng ý / từ chối, hoặc người gửi rút lại lời mời."""
+    try:
+        if request.POST.get("answer") == "accept":
+            ticket = accept_transfer(request.user, pk)
+            messages.success(request, f"Vé đã là của bạn. Mã vé mới: {ticket.code}.")
+        else:
+            decline_transfer(request.user, pk)
+            messages.success(request, "Đã đóng lời mời chuyển vé.")
+    except BookingError as e:
+        messages.error(request, str(e))
+    return redirect("registrations:my_tickets")
+
+
+@require_POST
+@login_required
+def payment_claim(request, ref):
+    """Người mua báo đã chuyển khoản để giữ chỗ trong lúc BTC đối soát."""
+    try:
+        claim_payment(request.user, ref)
+        messages.success(request, "Đã ghi nhận. Chỗ của bạn được giữ trong lúc BTC đối soát.")
+    except BookingError as e:
+        messages.error(request, str(e))
+    return redirect("registrations:my_tickets")
 
 
 @require_POST
@@ -240,30 +290,49 @@ def cancel(request, pk):
     return redirect("registrations:my_tickets")
 
 
-@staff_required
+def _payment_events(user):
+    """Sự kiện mà người này đối soát tiền vé; không có sự kiện nào thì chặn 403."""
+    events = events_for_duty(user, EventDuty.PAYMENT)
+    if not has_club_wide_duty(user, EventDuty.PAYMENT) and not events.exists():
+        raise PermissionDenied("Bạn không được phân công đối soát thanh toán.")
+    return events
+
+
+@login_required
 def payment_list(request):
     """
     F4.4 + F4.7 - Vé chờ xác nhận thanh toán, gom theo mã giao dịch.
     Tìm theo nội dung chuyển khoản ("KMG ABCD2345"), mã vé, tên hoặc MSSV.
     """
     keyword = request.GET.get("q", "").strip()
-    groups = pending_bookings(keyword)
+    groups = pending_bookings(keyword, events=_payment_events(request.user))
     return render(request, "registrations/payment_list.html", {
         "groups": groups,
         "keyword": keyword,
         "total_amount": sum(g["total"] for g in groups),
         "ticket_count": sum(len(g["tickets"]) for g in groups),
+        "issues": payments_for(request.user).exclude(
+            state__in=[PaymentState.MATCHED, PaymentState.RESOLVED])[:50],
+        "can_record": has_club_wide_duty(request.user, EventDuty.PAYMENT),
+        "open_refunds": refunds_for(request.user).exclude(
+            status__in=["DONE", "REJECTED"]).count(),
     })
 
 
 @require_POST
-@staff_required
+@login_required
 def payment_confirm_booking(request, ref):
     """F4.7 - Xác nhận cả nhóm vé cùng mã giao dịch."""
+    events = _payment_events(request.user)
     keyword = request.POST.get("q", "")
     wants_json = request.headers.get("Accept") == "application/json"
+    waiting = (Ticket.objects.filter(booking_ref=ref.upper(), status=TicketStatus.PENDING)
+               .select_related("event").first())
+    if waiting:
+        require_duty(request.user, waiting.event, EventDuty.PAYMENT)
     try:
-        tickets = confirm_booking(request.user, ref)
+        tickets = confirm_booking(request.user, ref,
+                                  accept_late=request.POST.get("accept_late") == "1")
     except BookingError as exc:
         if wants_json:
             return JsonResponse({"error": str(exc)}, status=400)
@@ -271,7 +340,7 @@ def payment_confirm_booking(request, ref):
     else:
         message = f"Đã xác nhận {len(tickets)} vé của giao dịch {ref}."
         if wants_json:
-            groups = pending_bookings(keyword.strip())
+            groups = pending_bookings(keyword.strip(), events=events)
             return JsonResponse({
                 "confirmed": True,
                 "message": message,
@@ -288,6 +357,90 @@ def payment_confirm_booking(request, ref):
     # Giữ lại từ khoá tìm kiếm để BTC xác nhận tiếp các giao dịch khác
     url = reverse("registrations:payment_list")
     return redirect(f"{url}?{urlencode({'q': keyword})}" if keyword else url)
+
+
+@require_POST
+@login_required
+def payment_record_create(request):
+    """Nhập một khoản tiền từ sao kê khi không có webhook. Dùng chung quy tắc khớp tiền."""
+    if not has_club_wide_duty(request.user, EventDuty.PAYMENT):
+        raise PermissionDenied("Bạn không được phân công đối soát toàn CLB.")
+    bank_ref = request.POST.get("external_id", "").strip()
+    paid_at = _bank_time(request.POST.get("paid_at", ""))
+    try:
+        amount = int(request.POST.get("amount", ""))
+    except ValueError:
+        amount = 0
+    if not bank_ref or paid_at is None or amount <= 0:
+        messages.error(request, "Nhập đủ số tiền, giờ nhận và mã giao dịch ngân hàng trên sao kê.")
+        return redirect("registrations:payment_list")
+    ok, message = auto_confirm_transfer(
+        request.POST.get("content", ""), amount, settings.BANK_ACCOUNT, bank_ref,
+        paid_at=paid_at, staff=request.user)
+    (messages.success if ok else messages.warning)(request, message)
+    return redirect("registrations:payment_list")
+
+
+@require_POST
+@login_required
+def payment_issue(request, pk):
+    """Xử lý khoản tiền thiếu, thừa, trùng, muộn hoặc sai nội dung."""
+    action = request.POST.get("action", "")
+    try:
+        if action == "refund":
+            refund_payment(request.user, pk)
+            messages.success(request, "Đã tạo yêu cầu hoàn tiền.")
+        elif action == "reissue":
+            tickets = reissue_late_payment(request.user, pk)
+            messages.success(request, f"Đã cấp lại {len(tickets)} vé.")
+        else:
+            resolve_payment(request.user, pk, request.POST.get("note", ""))
+            messages.success(request, "Đã đóng khoản tiền này.")
+    except (PaymentError, BookingError) as exc:
+        messages.error(request, str(exc))
+    return redirect("registrations:payment_list")
+
+
+@login_required
+def refund_list(request):
+    """Yêu cầu hoàn tiền vé: kiểm tra, duyệt, ghi nhận đã chuyển."""
+    if not (can_approve_refunds(request.user) or can_execute_refunds(request.user)):
+        _payment_events(request.user)
+    show_closed = request.GET.get("view") == "closed"
+    closed = ["DONE", "REJECTED"]
+    rows = refunds_for(request.user)
+    rows = rows.filter(status__in=closed) if show_closed else rows.exclude(status__in=closed)
+    page_obj, querystring = paginate(request, rows, per_page=25)
+    for refund in page_obj:
+        refund.actions = refund_actions(request.user, refund)
+    return render(request, "registrations/refund_list.html", {
+        "refunds": page_obj, "page_obj": page_obj, "querystring": querystring,
+        "show_closed": show_closed,
+    })
+
+
+@require_POST
+@login_required
+def refund_advance(request, pk):
+    try:
+        refund = advance_refund(
+            request.user, pk, request.POST.get("action", ""),
+            note=request.POST.get("note", ""), reference=request.POST.get("reference", ""))
+        messages.success(request, f"Yêu cầu hoàn tiền: {refund.get_status_display()}.")
+    except PaymentError as exc:
+        messages.error(request, str(exc))
+    return redirect("registrations:refund_list")
+
+
+def _bank_time(value):
+    """Giờ ngân hàng ghi nhận, theo giờ Việt Nam. Sai định dạng hoặc ở tương lai -> None."""
+    try:
+        moment = datetime.fromisoformat(str(value or "").strip())
+    except ValueError:
+        return None
+    if timezone.is_naive(moment):
+        moment = timezone.make_aware(moment)
+    return moment if moment <= timezone.now() + timezone.timedelta(minutes=5) else None
 
 
 @csrf_exempt
@@ -313,14 +466,20 @@ def sepay_webhook(request):
     if data.get("transferType") != "in":
         return JsonResponse({"success": True, "message": "Bỏ qua tiền ra."})
     ok, message = auto_confirm_transfer(data.get("content", ""), amount,
-                                        str(data.get("accountNumber") or ""))
+                                        str(data.get("accountNumber") or ""),
+                                        external_id=str(data.get("id") or ""),
+                                        paid_at=_bank_time(data.get("transactionDate")))
     return JsonResponse({"success": True, "confirmed": ok, "message": message})
 
 
 @require_POST
-@staff_required
+@login_required
 def payment_confirm(request, pk):
     """F4.4 - Xác nhận một vé đã thanh toán."""
+    _payment_events(request.user)
+    waiting = Ticket.objects.select_related("event").filter(pk=pk).first()
+    if waiting:
+        require_duty(request.user, waiting.event, EventDuty.PAYMENT)
     try:
         ticket = confirm_payment(request.user, pk)
         messages.success(request, f"Đã xác nhận thanh toán vé {ticket.code}.")
@@ -332,7 +491,7 @@ def payment_confirm(request, pk):
 CSS_CLASS = {CHECKIN_OK: "success", CHECKIN_USED: "warning", CHECKIN_VERIFY: "info"}
 
 
-@staff_required
+@event_duty_required(EventDuty.CHECKIN, "event_id")
 def checkin(request, event_id):
     """
     F5.1 + F5.2 - Trang check-in.
@@ -357,13 +516,14 @@ def checkin(request, event_id):
         "result": result,
         "ticket": ticket,
         "note": note,
+        "can_manage": can_do(request.user, event, EventDuty.MANAGER),
         "css_class": CSS_CLASS.get(result, "danger"),
         **progress,
     })
 
 
 
-@staff_required
+@event_duty_required(EventDuty.CHECKIN, "event_id")
 @require_POST
 def checkin_scan(request, event_id):
     """F5.3 - API quét QR bằng camera."""
@@ -406,14 +566,14 @@ def checkin_scan(request, event_id):
     })
 
 
-@staff_required
+@event_duty_required(EventDuty.CHECKIN, "event_id")
 def checkin_progress(request, event_id):
     """F5.4 - API lấy tiến độ điểm danh (cập nhật liên tục)."""
     event = get_object_or_404(Event, pk=event_id)
     return JsonResponse(checkin_progress_data(event))
 
 
-@lead_required
+@event_duty_required(EventDuty.MANAGER, "event_id")
 def participant_list(request, event_id):
     """F4.6 - Danh sách người tham gia, lọc theo trạng thái."""
     event = get_object_or_404(Event, pk=event_id)
@@ -434,7 +594,7 @@ def participant_list(request, event_id):
     })
 
 
-@lead_required
+@event_duty_required(EventDuty.MANAGER, "event_id")
 def participant_csv(request, event_id):
     """F4.6 - Xuất danh sách người tham gia ra CSV (Excel mở được)."""
     event = get_object_or_404(Event, pk=event_id)

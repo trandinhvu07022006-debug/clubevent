@@ -7,6 +7,7 @@ Event có máy trạng thái hữu hạn (FSM):
 Xem state diagram trong docs/.
 """
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
@@ -70,7 +71,7 @@ CATEGORY_ICONS = {
 # để không có trường hợp nhảy trạng thái sai (ví dụ Đã huỷ -> Mở đăng ký).
 ALLOWED_TRANSITIONS = {
     EventStatus.DRAFT: [EventStatus.OPEN, EventStatus.CANCELLED],
-    EventStatus.OPEN: [EventStatus.CLOSED, EventStatus.CANCELLED],
+    EventStatus.OPEN: [EventStatus.CLOSED, EventStatus.DONE, EventStatus.CANCELLED],
     EventStatus.CLOSED: [EventStatus.DONE, EventStatus.OPEN, EventStatus.CANCELLED],
     EventStatus.DONE: [],
     EventStatus.CANCELLED: [],
@@ -112,6 +113,14 @@ class Event(models.Model):
         "Vé ghi danh - đối chiếu giấy tờ khi check-in", default=False,
         help_text="Nên bật cho show đông, dễ bị phe vé. Người tham gia phải mang "
                   "thẻ sinh viên hoặc CCCD trùng tên trên vé.")
+    max_tickets_per_user = models.PositiveSmallIntegerField(
+        "Số vé tối đa mỗi người", null=True, blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(20)],
+        help_text="Để trống thì dùng mức chung của CLB.")
+    payment_hold_minutes = models.PositiveSmallIntegerField(
+        "Thời gian giữ vé chờ thanh toán (phút)", null=True, blank=True,
+        validators=[MinValueValidator(5), MaxValueValidator(1440)],
+        help_text="Để trống thì dùng mức chung của CLB.")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -125,14 +134,42 @@ class Event(models.Model):
     def get_absolute_url(self):
         return reverse("events:detail", args=[self.pk])
 
+    @property
+    def ticket_limit(self):
+        return self.max_tickets_per_user or settings.MAX_TICKETS_PER_USER_PER_EVENT
+
+    @property
+    def hold_minutes(self):
+        return self.payment_hold_minutes or settings.PAYMENT_HOLD_MINUTES
+
     # --- Máy trạng thái ---
     def can_change_to(self, new_status):
         """Kiểm tra chuyển trạng thái có hợp lệ không."""
         return new_status in ALLOWED_TRANSITIONS.get(self.status, [])
 
+    def status_block_reason(self, new_status):
+        """Lý do chưa chuyển được sang trạng thái mới; chuỗi rỗng là chuyển được."""
+        if not self.can_change_to(new_status):
+            return f"Không thể chuyển từ '{self.get_status_display()}' sang trạng thái này."
+        now = timezone.now()
+        if new_status == EventStatus.OPEN:
+            if not any(t.quota > 0 for t in self.ticket_types.all()):
+                return "Hãy thêm ít nhất một loại vé có số lượng trước khi mở đăng ký."
+            if self.effective_ends_at <= now:
+                return "Sự kiện đã kết thúc, không mở đăng ký được."
+            if self.register_deadline <= now:
+                return "Hạn đăng ký đã qua. Hãy sửa hạn đăng ký trước khi mở."
+            profile = getattr(self, "club_profile", None)
+            if profile and profile.approval_status not in ("PUBLISHED", "ONGOING"):
+                return "Sự kiện cần được phê duyệt và ban hành trước khi mở đăng ký."
+        if new_status == EventStatus.DONE and self.starts_at > now:
+            return "Sự kiện chưa diễn ra nên chưa thể đánh dấu là đã diễn ra."
+        return ""
+
     def next_statuses(self):
-        """Các trạng thái có thể chuyển tới, dùng để render nút trên giao diện."""
-        return [(s, EventStatus(s).label) for s in ALLOWED_TRANSITIONS.get(self.status, [])]
+        """Các trạng thái chuyển tới được ngay lúc này, dùng để hiện nút trên giao diện."""
+        return [(s, EventStatus(s).label) for s in ALLOWED_TRANSITIONS.get(self.status, [])
+                if not self.status_block_reason(s)]
 
     # --- Thuộc tính suy diễn ---
     @property
@@ -243,3 +280,32 @@ class TicketType(models.Model):
     @property
     def is_sold_out(self):
         return self.remaining == 0
+
+
+class EventDuty(models.TextChoices):
+    MANAGER = "MANAGER", "Quản lý sự kiện"
+    CHECKIN = "CHECKIN", "Check-in"
+    PAYMENT = "PAYMENT", "Đối soát thanh toán"
+
+
+class EventStaff(models.Model):
+    """Phân công BTC cho đúng một sự kiện, không kèm quyền ở sự kiện khác."""
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE,
+                              related_name="staff", verbose_name="Sự kiện")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name="event_duties", verbose_name="Người phụ trách")
+    duty = models.CharField("Nhiệm vụ", max_length=10, choices=EventDuty.choices)
+    assigned_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                    null=True, related_name="+", verbose_name="Người phân công")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Phân công BTC sự kiện"
+        verbose_name_plural = "Phân công BTC sự kiện"
+        ordering = ["duty", "user__full_name"]
+        constraints = [models.UniqueConstraint(
+            fields=["event", "user", "duty"], name="uniq_event_staff_duty")]
+
+    def __str__(self):
+        return f"{self.user} · {self.get_duty_display()} · {self.event}"

@@ -1,10 +1,12 @@
 """Form cho M2 - Sự kiện."""
 from django import forms
+from django.conf import settings
 from django.utils import timezone
 
+from accounts.selectors import club_members
 from core.images import shrink_image
 
-from .models import Event, TicketType
+from .models import Event, EventStaff, TicketType
 
 CTRL = {"class": "form-control"}
 DT = {"class": "form-control", "type": "datetime-local"}
@@ -17,7 +19,7 @@ class EventForm(forms.ModelForm):
         model = Event
         fields = ("name", "category", "description", "location", "starts_at",
                   "ends_at", "register_deadline", "capacity", "budget", "cover",
-                  "require_id_check")
+                  "max_tickets_per_user", "payment_hold_minutes", "require_id_check")
         widgets = {
             "name": forms.TextInput(attrs=CTRL),
             "category": forms.Select(attrs={"class": "form-select"}),
@@ -28,9 +30,17 @@ class EventForm(forms.ModelForm):
             "register_deadline": forms.DateTimeInput(attrs=DT, format="%Y-%m-%dT%H:%M"),
             "capacity": forms.NumberInput(attrs={**CTRL, "min": 1}),
             "budget": forms.NumberInput(attrs={**CTRL, "min": 0, "step": 10000}),
+            "max_tickets_per_user": forms.NumberInput(attrs={**CTRL, "min": 1, "max": 20}),
+            "payment_hold_minutes": forms.NumberInput(attrs={**CTRL, "min": 5, "max": 1440}),
             "cover": forms.ClearableFileInput(attrs={"class": "form-control"}),
             "require_id_check": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name, default in (("max_tickets_per_user", settings.MAX_TICKETS_PER_USER_PER_EVENT),
+                              ("payment_hold_minutes", settings.PAYMENT_HOLD_MINUTES)):
+            self.fields[name].widget.attrs["placeholder"] = f"Mặc định {default}"
 
     def clean_cover(self):
         cover = self.cleaned_data.get("cover")
@@ -61,6 +71,21 @@ class EventForm(forms.ModelForm):
         if starts_at and not self.instance.pk and starts_at < timezone.now():
             self.add_error("starts_at", "Thời gian diễn ra phải ở tương lai.")
         return data
+
+
+class EventStaffForm(forms.ModelForm):
+    """Phân công một thành viên vào một nhiệm vụ của sự kiện."""
+
+    class Meta:
+        model = EventStaff
+        fields = ("user", "duty")
+        widgets = {"user": forms.Select(attrs={"class": "form-select"}),
+                   "duty": forms.Select(attrs={"class": "form-select"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["user"].queryset = club_members().order_by("full_name", "username")
+        self.fields["user"].label_from_instance = lambda u: u.full_name or u.username
 
 
 class TicketTypeForm(forms.ModelForm):

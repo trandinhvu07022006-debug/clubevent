@@ -28,8 +28,10 @@ from events.models import (EventStatus, EventVisibility, TicketType,
 from notifications.models import NotificationKind
 from notifications.services import notify_on_commit
 
-from .models import (Ticket, TicketStatus, TicketTransfer, WaitlistEntry,
+from .models import (PaymentRecord, PaymentState, RefundReason, Ticket,
+                     TicketStatus, TicketTransfer, TransferStatus, WaitlistEntry,
                      WaitlistStatus, make_booking_ref, make_ticket_code)
+from .payments import open_partial_total, open_ticket_refund, record_payment
 from .vietqr import payment_info, transfer_content
 
 if TYPE_CHECKING:
@@ -169,8 +171,9 @@ def _notify_issued(user, event, tickets, kind, title, lead):
             details += [("Ngân hàng", bank["bank_name"]),
                         ("Số tài khoản", bank["account"]),
                         ("Chủ tài khoản", bank["account_name"])]
-        note = ("Ghi đúng nội dung chuyển khoản để BTC đối chiếu. Vé chỉ có hiệu "
-                "lực sau khi BTC xác nhận; quá hạn thanh toán vé sẽ tự huỷ.")
+        note = ("Ghi đúng nội dung chuyển khoản. Chuyển xong, bấm \"Tôi đã chuyển khoản\" "
+                "trong mục Vé của tôi để giữ chỗ trong lúc BTC đối chiếu; quá hạn mà "
+                "chưa báo thì vé tự huỷ.")
     notify_on_commit(
         user, kind, title, lead, url=my_tickets_url, email_template="notice",
         context={"title": title, "message": lead, "details": details,
@@ -199,7 +202,8 @@ def _notify_confirmed(user, event, tickets):
 # ---------------------------------------------------------------------------
 # F4.1 - ĐẶT VÉ
 # ---------------------------------------------------------------------------
-def _issue_tickets(user, ticket_type, quantity, booking_ref) -> list[Ticket]:
+def _issue_tickets(user, ticket_type, quantity, booking_ref,
+                   hold_minutes=None) -> list[Ticket]:
     """
     Trừ sold + tạo vé. Dùng chung cho đặt vé và cấp vé từ danh sách chờ.
     GIẢ ĐỊNH ticket_type ĐÃ bị select_for_update ở nơi gọi.
@@ -210,6 +214,7 @@ def _issue_tickets(user, ticket_type, quantity, booking_ref) -> list[Ticket]:
     # Vé miễn phí xác nhận luôn, vé có phí phải chờ BTC xác nhận thanh toán
     is_free = ticket_type.is_free
     now = timezone.now()
+    hold = now + timezone.timedelta(minutes=hold_minutes or ticket_type.event.hold_minutes)
     # Tạo TỪNG vé thay vì bulk_create: trên MySQL bulk_create không trả về id,
     # vé không có id thì không gắn được vào lượt chờ (WaitlistEntry.ticket).
     # Mỗi lần tối đa MAX_TICKETS_PER_USER_PER_EVENT vé nên không đáng kể.
@@ -222,6 +227,7 @@ def _issue_tickets(user, ticket_type, quantity, booking_ref) -> list[Ticket]:
             booking_ref=booking_ref,
             status=TicketStatus.CONFIRMED if is_free else TicketStatus.PENDING,
             confirmed_at=now if is_free else None,
+            hold_until=None if is_free else hold,
         )
         for _ in range(quantity)
     ]
@@ -256,7 +262,7 @@ def book_tickets(user: User, ticket_type_id: int, quantity: int,
         if timezone.now() > event.register_deadline or event.is_past:
             raise BookingError("Đã quá hạn đăng ký sự kiện này.")
 
-        limit = settings.MAX_TICKETS_PER_USER_PER_EVENT
+        limit = event.ticket_limit
         owned = _active_count(user, event)
         if owned + quantity > limit:
             raise BookingError(
@@ -280,7 +286,7 @@ def book_tickets(user: User, ticket_type_id: int, quantity: int,
             _notify_issued(user, event, tickets, NotificationKind.TICKET_PENDING,
                            f"Giữ chỗ thành công: {event.name}",
                            f"Bạn đã giữ {len(tickets)} vé cho sự kiện {event.name}. "
-                           f"Vui lòng chuyển khoản để BTC xác nhận.")
+                           f"Vui lòng chuyển khoản trước {_local(tickets[0].payment_deadline)}.")
         return tickets
 
     return _run_atomic_with_retry(_op)
@@ -321,8 +327,15 @@ def cancel_ticket(user: User, ticket_id: int) -> Ticket:
             TicketType.objects.select_for_update().select_related("event")
             .get(pk=ticket.ticket_type_id)
         )
+        was_paid = ticket.status == TicketStatus.CONFIRMED and ticket.price > 0
         ticket.status = TicketStatus.CANCELLED
         ticket.save(update_fields=["status"])
+        ticket.transfers.filter(status=TransferStatus.PENDING).update(
+            status=TransferStatus.CANCELLED, responded_at=timezone.now())
+        if was_paid:
+            open_ticket_refund(ticket, RefundReason.BUYER_CANCEL)
+        AuditLog.write(user, "Huỷ vé", ticket.code,
+                       f"{ticket.event.name}" + (" - chờ hoàn tiền" if was_paid else ""))
         ticket_type.sold = max(ticket_type.sold - 1, 0)
         ticket_type.save(update_fields=["sold"])
         promote_from_waitlist(ticket_type)
@@ -334,6 +347,39 @@ def cancel_ticket(user: User, ticket_id: int) -> Ticket:
 # ---------------------------------------------------------------------------
 # F4.4 + F4.7 - XÁC NHẬN THANH TOÁN
 # ---------------------------------------------------------------------------
+EXPIRED_HOLD = ("Đã quá hạn giữ chỗ. Nếu sao kê cho thấy tiền đã về, hãy chọn "
+                "\"Nhận dù quá hạn\" để ghi nhận ngoại lệ.")
+
+
+def claim_payment(user: User, booking_ref: str) -> list[Ticket]:
+    """
+    Người mua báo đã chuyển khoản: giữ chỗ thêm trong lúc BTC đối soát.
+
+    Chỉ báo được khi còn hạn và chỉ một lần cho mỗi lần đặt, nên không thể dùng để
+    giữ vé vô thời hạn.
+    """
+    def _op():
+        _lock_users(user.pk)
+        tickets = list(Ticket.objects.select_for_update().select_related("event")
+                       .filter(user=user, booking_ref=booking_ref, status=TicketStatus.PENDING))
+        if not tickets:
+            raise BookingError("Không có vé nào đang chờ thanh toán với mã giao dịch này.")
+        if tickets[0].payment_claimed_at:
+            raise BookingError("Bạn đã báo chuyển khoản. BTC đang đối soát.")
+        if tickets[0].is_payment_expired:
+            raise BookingError("Đã hết thời gian giữ chỗ. Nếu tiền đã trừ, hãy liên hệ BTC "
+                               "kèm mã giao dịch để được cấp lại vé hoặc hoàn tiền.")
+        now = timezone.now()
+        for ticket in tickets:
+            ticket.payment_claimed_at = now
+            ticket.hold_until = now + timezone.timedelta(hours=settings.PAYMENT_DEADLINE_HOURS)
+            ticket.save(update_fields=["payment_claimed_at", "hold_until"])
+        AuditLog.write(user, "Báo đã chuyển khoản", booking_ref, tickets[0].event.name)
+        return tickets
+
+    return _run_atomic_with_retry(_op)
+
+
 def confirm_payment(staff: User, ticket_id: int) -> Ticket:
     """
     BTC đánh dấu vé đã thanh toán: Chờ thanh toán -> Đã xác nhận (thứ tự khóa chuẩn).
@@ -360,9 +406,13 @@ def confirm_payment(staff: User, ticket_id: int) -> Ticket:
                 f"không cần xác nhận thanh toán."
             )
 
+        if ticket.is_payment_expired:
+            raise BookingError(EXPIRED_HOLD)
         ticket.status = TicketStatus.CONFIRMED
         ticket.confirmed_at = timezone.now()
         ticket.save(update_fields=["status", "confirmed_at"])
+        record_payment(tickets=[ticket], amount=ticket.price, expected=ticket.price,
+                       state=PaymentState.MATCHED, ref=ticket.booking_ref, staff=staff)
         AuditLog.write(staff, "Xác nhận thanh toán", ticket.code,
                        f"{ticket.user} - {ticket.event.name}")
         _notify_confirmed(ticket.user, ticket.event, [ticket])
@@ -371,9 +421,13 @@ def confirm_payment(staff: User, ticket_id: int) -> Ticket:
     return _run_atomic_with_retry(_op)
 
 
-def confirm_booking(staff: User, booking_ref: str) -> list[Ticket]:
+def confirm_booking(staff: User | None, booking_ref: str, *, accept_late: bool = False,
+                    paid_at=None) -> list[Ticket]:
     """
     F4.7 - Xác nhận cả nhóm vé cùng mã giao dịch theo thứ tự User -> TicketType -> Ticket.
+
+    Hạn giữ chỗ được kiểm tra ngay lúc xác nhận, không phụ thuộc chu trình dọn vé đã chạy
+    hay chưa. `paid_at` là giờ ngân hàng ghi nhận; `accept_late` là ngoại lệ do BTC chọn.
     """
     booking_ref = (booking_ref or "").strip().upper()
 
@@ -395,13 +449,27 @@ def confirm_booking(staff: User, booking_ref: str) -> list[Ticket]:
         if not tickets:
             raise BookingError("Không có vé nào đang chờ thanh toán với mã giao dịch này.")
         now = timezone.now()
+        late = (paid_at or now) > tickets[0].payment_deadline
+        if late and not accept_late:
+            raise BookingError(EXPIRED_HOLD)
         for t in tickets:
             t.status = TicketStatus.CONFIRMED
             t.confirmed_at = now
         Ticket.objects.bulk_update(tickets, ["status", "confirmed_at"])
         first = tickets[0]
+        if staff is not None:
+            total = sum(t.price for t in tickets)
+            # Đủ tiền rồi thì các khoản chuyển thiếu trước đó của mã này coi như đã gộp.
+            PaymentRecord.objects.filter(
+                booking_ref=booking_ref, state=PaymentState.UNDERPAID
+            ).update(state=PaymentState.RESOLVED, resolved_by=staff, resolved_at=now,
+                     note="Gộp vào lần BTC xác nhận đủ tiền")
+            record_payment(tickets=tickets, amount=total, expected=total,
+                           state=PaymentState.MATCHED, ref=booking_ref, staff=staff,
+                           note="BTC nhận dù quá hạn" if late else "BTC đối chiếu sao kê")
         AuditLog.write(staff, "Xác nhận thanh toán", booking_ref,
-                       f"{len(tickets)} vé - {first.user} - {first.event.name}")
+                       f"{len(tickets)} vé - {first.user} - {first.event.name}"
+                       + (" - nhận dù quá hạn" if late else ""))
         _notify_confirmed(first.user, first.event, tickets)
         return tickets
 
@@ -414,52 +482,81 @@ def confirm_booking(staff: User, booking_ref: str) -> list[Ticket]:
 TRANSFER_REF_RE = re.compile(r"KMG\s*([2-9A-HJKMNP-Z]{8})")
 
 
-def auto_confirm_transfer(content: str, amount: int,
-                          account: str = "") -> tuple[bool, str]:
+def auto_confirm_transfer(content: str, amount: int, account: str = "",
+                          external_id: str = "", paid_at=None,
+                          staff: User | None = None) -> tuple[bool, str]:
     """
-    Tự xác nhận nhóm vé khi webhook ngân hàng báo có tiền vào.
+    Ghi nhận tiền vào từ webhook hoặc sao kê ngân hàng và tự xác nhận khi khớp hoàn toàn.
 
-    Trả (đã xác nhận?, lý do). Chuyển thiếu tiền thì KHÔNG xác nhận mà ghi
-    nhật ký để BTC xử lý tay; webhook gọi lại nhiều lần cũng an toàn vì
-    confirm_booking chỉ đụng vé còn Chờ thanh toán.
+    Khoản thiếu, thừa, trùng, muộn hoặc sai nội dung được lưu lại để BTC quyết định.
+    Webhook gọi lại nhiều lần an toàn nhờ `external_id` duy nhất.
     """
     if settings.BANK_ACCOUNT and (account or "").strip() != settings.BANK_ACCOUNT:
         return False, "Không phải tài khoản nhận tiền của CLB."
+    if amount <= 0:
+        return False, "Số tiền không hợp lệ."
+    external_id = (external_id or "").strip()[:64]
     match = TRANSFER_REF_RE.search((content or "").upper())
-    if not match:
-        return False, "Nội dung không có mã KMG."
-    ref = match.group(1)
+    ref = match.group(1) if match else ""
+
     def _op():
-        meta_rows = list(
-            Ticket.objects.filter(booking_ref=ref, status=TicketStatus.PENDING)
-            .values("pk", "user_id", "ticket_type_id", "price")
-        )
-        if not meta_rows:
-            return False, f"Mã {ref} không còn vé chờ thanh toán."
-        _lock_users(*(r["user_id"] for r in meta_rows))
-        _lock_ticket_types(*(r["ticket_type_id"] for r in meta_rows))
-        total = (
-            Ticket.objects.select_for_update()
-            .filter(booking_ref=ref, status=TicketStatus.PENDING)
-            .order_by("pk")
-            .aggregate(s=Sum("price"))["s"]
-        )
-        if total is None:
-            return False, f"Mã {ref} không còn vé chờ thanh toán."
-        if amount < total:
-            AuditLog.write(None, "Chuyển khoản thiếu", ref,
-                           f"Nhận {_money(amount)}đ / cần {_money(total)}đ")
+        rows = list(Ticket.objects.filter(booking_ref=ref).values(
+            "pk", "user_id", "ticket_type_id")) if ref else []
+        _lock_users(*(r["user_id"] for r in rows))
+        _lock_ticket_types(*(r["ticket_type_id"] for r in rows))
+        if external_id:
+            seen = PaymentRecord.objects.filter(external_id=external_id).first()
+            if seen:
+                return False, "Giao dịch này đã được ghi nhận trước đó."
+        tickets = list(Ticket.objects.select_for_update().select_related("event", "user")
+                       .filter(pk__in=[r["pk"] for r in rows]).order_by("pk"))
+        pending = [t for t in tickets if t.status == TicketStatus.PENDING]
+
+        def save(state, expected=0):
+            record_payment(tickets=pending or tickets, amount=amount, expected=expected,
+                           state=state, ref=ref, content=content or "",
+                           external_id=external_id, received_at=paid_at, staff=staff)
+            if state != PaymentState.MATCHED:
+                AuditLog.write(staff, f"Tiền vé cần đối soát: {state.label}", ref or "không có mã",
+                               f"Nhận {_money(amount)} / cần {_money(expected)}")
+
+        if not tickets:
+            save(PaymentState.UNMATCHED)
+            return False, "Nội dung không khớp vé nào. BTC sẽ đối soát."
+        if not pending:
+            paid = any(t.is_active for t in tickets)
+            save(PaymentState.DUPLICATE if paid else PaymentState.LATE)
+            if paid:
+                return False, f"Mã {ref} đã được thanh toán trước đó."
+            return False, f"Mã {ref} đã hết hạn giữ chỗ."
+
+        total = sum(t.price for t in pending)
+        received = open_partial_total(ref) + amount
+        if received < total:
+            save(PaymentState.UNDERPAID, total)
+            notify_on_commit(
+                pending[0].user, NotificationKind.TICKET_PENDING,
+                f"Chuyển khoản còn thiếu: {pending[0].event.name}",
+                f"BTC đã nhận {_money(received)}, còn thiếu {_money(total - received)}. "
+                f"Hãy chuyển thêm với cùng nội dung KMG {ref}.",
+                url=reverse("registrations:my_tickets"))
             return False, f"Mã {ref} chuyển thiếu tiền."
         try:
-            tickets = confirm_booking(None, ref)
-        except BookingError as e:
-            return False, str(e)
-        return True, f"Đã xác nhận {len(tickets)} vé mã {ref}."
+            confirmed = confirm_booking(None, ref, paid_at=paid_at)
+        except BookingError:
+            save(PaymentState.LATE, total)
+            return False, f"Mã {ref} đã hết hạn giữ chỗ."
+        PaymentRecord.objects.filter(booking_ref=ref, state=PaymentState.UNDERPAID).update(
+            state=PaymentState.RESOLVED, resolved_at=timezone.now(), note="Đã chuyển bù đủ")
+        # Phần còn phải thu của lần chuyển này sau khi trừ các khoản đã chuyển thiếu trước đó
+        due = total - (received - amount)
+        save(PaymentState.OVERPAID if amount > due else PaymentState.MATCHED, due)
+        return True, f"Đã xác nhận {len(confirmed)} vé mã {ref}."
 
     return _run_atomic_with_retry(_op)
 
 
-def pending_bookings(keyword: str = "") -> list[dict]:
+def pending_bookings(keyword: str = "", events=None) -> list[dict]:
     """
     F4.7 - Vé chờ thanh toán gom theo mã giao dịch, cho trang Xác nhận TT.
     Tìm được theo mã giao dịch (có hoặc không có tiền tố "KMG"), mã vé,
@@ -468,6 +565,8 @@ def pending_bookings(keyword: str = "") -> list[dict]:
     qs = (Ticket.objects.filter(status=TicketStatus.PENDING)
           .select_related("event", "ticket_type", "user")
           .order_by("created_at", "id"))
+    if events is not None:
+        qs = qs.filter(event__in=events)
     keyword = (keyword or "").strip()
     if keyword:
         ref = keyword.upper().removeprefix("KMG").strip()
@@ -492,6 +591,7 @@ def pending_bookings(keyword: str = "") -> list[dict]:
         first = g["tickets"][0]
         g["deadline"] = first.payment_deadline
         g["is_expired"] = first.is_payment_expired
+        g["claimed_at"] = first.payment_claimed_at
         g["content"] = transfer_content(g["ref"])
     return list(groups.values())
 
@@ -537,7 +637,7 @@ def check_in(staff: User, code: str, event: Event | None = None,
     except Ticket.DoesNotExist:
         # F4.10 - mã cũ của vé đã chuyển nhượng: báo rõ để BTC biết đây có
         # thể là vé mua lại qua ảnh QR
-        if TicketTransfer.objects.filter(old_code=code).exists():
+        if TicketTransfer.objects.filter(old_code=code, status=TransferStatus.ACCEPTED).exists():
             return (CHECKIN_INVALID, None,
                     f"Mã {code} đã hết hiệu lực vì vé đã được chuyển nhượng "
                     f"cho người khác. Người giữ vé mới có mã khác.")
@@ -630,9 +730,15 @@ def transfer_block_reason(ticket: Ticket) -> str:
     if timezone.now() >= limit:
         return (f"Chỉ chuyển được vé trước giờ diễn ra ít nhất "
                 f"{settings.TRANSFER_BEFORE_HOURS} giờ.")
-    if ticket.transfers.count() >= settings.MAX_TRANSFERS_PER_TICKET:
+    if (ticket.transfers.filter(status=TransferStatus.ACCEPTED).count()
+            >= settings.MAX_TRANSFERS_PER_TICKET):
         return "Vé này đã được chuyển nhượng, không chuyển tiếp được nữa."
     return ""
+
+
+def pending_offer(ticket: Ticket) -> TicketTransfer | None:
+    offer = ticket.transfers.filter(status=TransferStatus.PENDING).select_related("to_user").first()
+    return offer if offer and offer.is_open else None
 
 
 def _find_recipient(identifier: str):
@@ -648,100 +754,153 @@ def _find_recipient(identifier: str):
     return UserModel.objects.filter(username__iexact=identifier).first()
 
 
-def transfer_ticket(user: User, ticket_id: int, recipient: str) -> Ticket:
+def _recipient_block_reason(to_user, event) -> str:
+    if to_user.is_locked:
+        return "Tài khoản người nhận đang bị khoá."
+    if to_user.needs_email_verification:
+        return ("Người nhận chưa xác minh email. Nhờ họ đăng nhập và "
+                "xác minh email trước rồi chuyển lại.")
+    if event.visibility == EventVisibility.INTERNAL and not can_view_internal_events(to_user):
+        return "Sự kiện nội bộ chỉ dành cho thành viên CLB."
+    if _active_count(to_user, event) + 1 > event.ticket_limit:
+        return f"Người nhận đã có đủ {event.ticket_limit} vé cho sự kiện này."
+    return ""
+
+
+def _own_ticket_for_update(user, ticket_id, *others):
+    """Khoá theo thứ tự chuẩn User (pk tăng dần) -> TicketType -> Ticket."""
+    meta = Ticket.objects.filter(pk=ticket_id, user=user).values("ticket_type_id").first()
+    if meta is None:
+        raise BookingError("Không tìm thấy vé của bạn.")
+    _lock_users(user.pk, *others)
+    _lock_ticket_types(meta["ticket_type_id"])
+    ticket = (Ticket.objects.select_for_update().select_related("event", "ticket_type", "user")
+              .filter(pk=ticket_id, user=user).first())
+    if ticket is None:
+        raise BookingError("Không tìm thấy vé của bạn.")
+    return ticket
+
+
+def transfer_ticket(user: User, ticket_id: int, recipient: str) -> TicketTransfer:
     """
-    Chủ vé chuyển 1 vé cho tài khoản khác theo thứ tự khóa chuẩn:
-    User (pk tăng dần) -> TicketType -> Ticket -> WaitlistEntry.
+    Gửi lời mời nhận vé. Vé chỉ đổi chủ khi người nhận đồng ý (`accept_transfer`).
     """
     def _op():
-        pre_meta = (
-            Ticket.objects.filter(pk=ticket_id, user=user)
-            .values("user_id", "ticket_type_id")
-            .first()
-        )
-        if pre_meta is None:
-            raise BookingError("Không tìm thấy vé của bạn.")
-
-        to_user_cand = _find_recipient(recipient)
-        if to_user_cand is None:
+        to_user = _find_recipient(recipient)
+        if to_user is None:
             raise BookingError("Không tìm thấy tài khoản người nhận. Kiểm tra lại "
                                "tên đăng nhập hoặc email.")
-        if to_user_cand.pk == user.pk:
+        if to_user.pk == user.pk:
             raise BookingError("Không thể chuyển vé cho chính mình.")
-
-        # Thứ tự khóa chuẩn toàn cục: khóa cả 2 User theo pk tăng dần trước TicketType/Ticket
-        _lock_users(user.pk, to_user_cand.pk)
-        _lock_ticket_types(pre_meta["ticket_type_id"])
-        try:
-            ticket = (
-                Ticket.objects.select_for_update()
-                .select_related("event", "ticket_type")
-                .get(pk=ticket_id, user=user)
-            )
-        except Ticket.DoesNotExist:
-            raise BookingError("Không tìm thấy vé của bạn.")
-
-        reason = transfer_block_reason(ticket)
+        ticket = _own_ticket_for_update(user, ticket_id, to_user.pk)
+        event = ticket.event
+        reason = transfer_block_reason(ticket) or _recipient_block_reason(to_user, event)
         if reason:
             raise BookingError(reason)
-
-        to_user = UserModel.objects.select_for_update().get(pk=to_user_cand.pk)
-        if to_user.is_locked:
-            raise BookingError("Tài khoản người nhận đang bị khoá.")
-        if to_user.needs_email_verification:
-            raise BookingError("Người nhận chưa xác minh email. Nhờ họ đăng nhập và "
-                               "xác minh email trước rồi chuyển lại.")
-        event = ticket.event
-        limit = settings.MAX_TICKETS_PER_USER_PER_EVENT
-        if _active_count(to_user, event) + 1 > limit:
-            raise BookingError(f"Người nhận đã có đủ {limit} vé cho sự kiện này.")
-
-        old_code = ticket.code
-        ticket.user = to_user
-        ticket.code = make_ticket_code()
-        ticket.save(update_fields=["user", "code"])
-        TicketTransfer.objects.create(ticket=ticket, from_user=user, to_user=to_user,
-                                      old_code=old_code)
-        AuditLog.write(user, "Chuyển nhượng vé", old_code,
-                       f"{user} -> {to_user} - {event.name} - mã mới {ticket.code}")
-
-        waiting_entry = (WaitlistEntry.objects
-                         .select_for_update()
-                         .filter(ticket_type__event=event, user=to_user,
-                                 status=WaitlistStatus.WAITING)
-                         .order_by("created_at", "id")
-                         .first())
-        if waiting_entry:
-            waiting_entry.status = WaitlistStatus.CANCELLED
-            waiting_entry.resolved_at = timezone.now()
-            waiting_entry.save(update_fields=["status", "resolved_at"])
-
-        my_tickets_url = reverse("registrations:my_tickets")
+        if pending_offer(ticket):
+            raise BookingError("Vé này đang chờ một người khác trả lời. Hãy rút lại lời mời trước.")
+        now = timezone.now()
+        latest = event.starts_at - timezone.timedelta(hours=settings.TRANSFER_BEFORE_HOURS)
+        offer = TicketTransfer.objects.create(
+            ticket=ticket, from_user=user, to_user=to_user, old_code=ticket.code,
+            status=TransferStatus.PENDING,
+            expires_at=min(now + timezone.timedelta(hours=settings.TRANSFER_OFFER_HOURS), latest))
+        AuditLog.write(user, "Mời nhận vé", ticket.code, f"{user} -> {to_user} - {event.name}")
+        url = reverse("registrations:my_tickets")
         giver = user.full_name or user.username
-        taker = to_user.full_name or to_user.username
-        title = f"Bạn được chuyển 1 vé: {event.name}"
-        lead = f"{giver} đã chuyển cho bạn 1 vé sự kiện {event.name}."
+        title = f"{giver} muốn chuyển cho bạn 1 vé"
+        lead = f"Vé sự kiện {event.name}. Hãy đồng ý hoặc từ chối trước {_local(offer.expires_at)}."
         notify_on_commit(
-            to_user, NotificationKind.TICKET_TRANSFER, title, lead,
-            url=my_tickets_url, email_template="notice",
+            to_user, NotificationKind.TICKET_TRANSFER, title, lead, url=url,
+            email_template="notice",
             context={"title": title, "message": lead,
                      "details": [("Sự kiện", event.name),
                                  ("Thời gian", _local(event.starts_at)),
                                  ("Địa điểm", event.location),
-                                 ("Loại vé", ticket.ticket_type.name),
-                                 ("Mã vé", ticket.code)],
+                                 ("Loại vé", ticket.ticket_type.name)],
                      "note": ("Sự kiện có đối chiếu giấy tờ: mang thẻ sinh viên hoặc "
                               "CCCD đúng tên tài khoản của bạn.")
                              if event.require_id_check else "",
-                     "cta_url": my_tickets_url, "cta_label": "Xem vé của tôi"},
-        )
+                     "cta_url": url, "cta_label": "Xem lời mời"})
+        return offer
+
+    return _run_atomic_with_retry(_op)
+
+
+def _offer_for_update(offer_id: int, **who) -> tuple[TicketTransfer, Ticket]:
+    offer = TicketTransfer.objects.filter(pk=offer_id, **who).select_related("from_user").first()
+    if offer is None:
+        raise BookingError("Không tìm thấy lời mời nhận vé.")
+    ticket = _own_ticket_for_update(offer.from_user, offer.ticket_id, offer.to_user_id)
+    offer = TicketTransfer.objects.select_for_update().get(pk=offer.pk)
+    if not offer.is_open:
+        raise BookingError("Lời mời này đã được trả lời hoặc đã hết hạn.")
+    return offer, ticket
+
+
+def _answer(offer, status):
+    offer.status, offer.responded_at = status, timezone.now()
+    offer.save(update_fields=["status", "responded_at"])
+
+
+def accept_transfer(user: User, offer_id: int) -> Ticket:
+    """Người nhận đồng ý: kiểm tra lại mọi điều kiện rồi đổi chủ và cấp mã vé mới."""
+    def _op():
+        offer, ticket = _offer_for_update(offer_id, to_user=user)
+        event, giver = ticket.event, ticket.user
+        reason = transfer_block_reason(ticket) or _recipient_block_reason(user, event)
+        if reason:
+            raise BookingError(reason)
+        old_code = ticket.code
+        ticket.user = user
+        ticket.code = make_ticket_code()
+        ticket.save(update_fields=["user", "code"])
+        offer.old_code = old_code
+        offer.save(update_fields=["old_code"])
+        _answer(offer, TransferStatus.ACCEPTED)
+        AuditLog.write(user, "Chuyển nhượng vé", old_code,
+                       f"{giver} -> {user} - {event.name} - mã mới {ticket.code}")
+        waiting_entry = (WaitlistEntry.objects.select_for_update()
+                         .filter(ticket_type__event=event, user=user,
+                                 status=WaitlistStatus.WAITING)
+                         .order_by("created_at", "id").first())
+        if waiting_entry:
+            waiting_entry.status = WaitlistStatus.CANCELLED
+            waiting_entry.resolved_at = timezone.now()
+            waiting_entry.save(update_fields=["status", "resolved_at"])
+        taker = user.full_name or user.username
         notify_on_commit(
-            user, NotificationKind.TICKET_TRANSFER, f"Đã chuyển vé: {event.name}",
-            f"Bạn đã chuyển vé {old_code} cho {taker}. Mã vé cũ không còn hiệu lực.",
-            url=my_tickets_url)
+            giver, NotificationKind.TICKET_TRANSFER, f"Đã chuyển vé: {event.name}",
+            f"{taker} đã nhận vé {old_code}. Mã vé cũ không còn hiệu lực.",
+            url=reverse("registrations:my_tickets"))
         return ticket
 
     return _run_atomic_with_retry(_op)
+
+
+def decline_transfer(user: User, offer_id: int) -> None:
+    """Người nhận từ chối, hoặc người gửi rút lại. Vé giữ nguyên chủ và mã."""
+    def _op():
+        mine = TicketTransfer.objects.filter(pk=offer_id, from_user=user).exists()
+        offer, ticket = _offer_for_update(
+            offer_id, **({"from_user": user} if mine else {"to_user": user}))
+        _answer(offer, TransferStatus.CANCELLED if mine else TransferStatus.DECLINED)
+        if not mine:
+            notify_on_commit(
+                ticket.user, NotificationKind.TICKET_TRANSFER,
+                f"Vé chưa được nhận: {ticket.event.name}",
+                f"{user.full_name or user.username} đã từ chối. Vé vẫn thuộc về bạn.",
+                url=reverse("registrations:my_tickets"))
+
+    _run_atomic_with_retry(_op)
+
+
+def expire_transfer_offers() -> int:
+    """Đóng lời mời quá hạn trả lời."""
+    now = timezone.now()
+    return TicketTransfer.objects.filter(
+        status=TransferStatus.PENDING, expires_at__lte=now
+    ).update(status=TransferStatus.EXPIRED, responded_at=now)
 
 
 # ---------------------------------------------------------------------------
@@ -752,12 +911,12 @@ def release_expired_tickets() -> int:
     Huỷ các vé Chờ thanh toán quá hạn theo thứ tự khóa chuẩn User -> TicketType -> Ticket.
     """
     def _op():
-        limit_time = timezone.now() - timezone.timedelta(
-            hours=settings.PAYMENT_DEADLINE_HOURS)
         now = timezone.now()
+        limit_time = now - timezone.timedelta(hours=settings.PAYMENT_DEADLINE_HOURS)
         meta_rows = list(
             Ticket.objects.filter(status=TicketStatus.PENDING)
-            .filter(Q(created_at__lt=limit_time) | Q(event__starts_at__lt=now))
+            .filter(Q(hold_until__lt=now) | Q(event__starts_at__lt=now)
+                    | Q(hold_until__isnull=True, created_at__lt=limit_time))
             .values("pk", "user_id", "ticket_type_id")
         )
         if not meta_rows:
@@ -775,6 +934,9 @@ def release_expired_tickets() -> int:
         per_user = defaultdict(list)
         freed_types = set()
         for ticket in expired:
+            # Người mua có thể vừa báo đã chuyển khoản trong lúc chờ khoá
+            if not ticket.is_payment_expired:
+                continue
             ticket_type = locked_types.get(ticket.ticket_type_id) or (
                 TicketType.objects.select_for_update().select_related("event")
                 .get(pk=ticket.ticket_type_id)
@@ -845,7 +1007,7 @@ def join_waitlist(user: User, ticket_type_id: int) -> WaitlistEntry:
             raise BookingError("Bạn đã ở trong danh sách chờ của loại vé này.")
         owned = _active_count(user, ev)
         waiting = _waiting_count(user, ev)
-        if owned + waiting + 1 > settings.MAX_TICKETS_PER_USER_PER_EVENT:
+        if owned + waiting + 1 > ev.ticket_limit:
             raise BookingError(
                 "Bạn đã đạt giới hạn vé cho sự kiện này (tính cả lượt chờ).")
         return WaitlistEntry.objects.create(ticket_type=tt, user=user)
@@ -883,7 +1045,6 @@ def promote_from_waitlist(ticket_type: TicketType) -> list[WaitlistEntry]:
     đều phải khoá dòng TicketType trước, giao dịch sau đọc được kết quả
     của giao dịch trước.
 
-    TODO: nếu sau này có chức năng tăng quota loại vé, gọi hàm này sau khi tăng.
     """
     ev = ticket_type.event
     if not ev.is_registerable:
@@ -899,10 +1060,11 @@ def promote_from_waitlist(ticket_type: TicketType) -> list[WaitlistEntry]:
         if u.is_locked:
             _resolve(entry, WaitlistStatus.SKIPPED, "Tài khoản bị khoá")
             continue
-        if _active_count(u, ev) + 1 > settings.MAX_TICKETS_PER_USER_PER_EVENT:
+        if _active_count(u, ev) + 1 > ev.ticket_limit:
             _resolve(entry, WaitlistStatus.SKIPPED, "Đã đủ số vé tối đa")
             continue
-        [ticket] = _issue_tickets(u, ticket_type, 1, _new_booking_ref())
+        [ticket] = _issue_tickets(u, ticket_type, 1, _new_booking_ref(),
+                                  settings.WAITLIST_HOLD_MINUTES)
         entry.ticket = ticket
         _resolve(entry, WaitlistStatus.PROMOTED)
         promoted.append(entry)

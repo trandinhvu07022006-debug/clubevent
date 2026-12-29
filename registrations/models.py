@@ -67,6 +67,9 @@ class Ticket(models.Model):
                                    db_index=True)
     price = models.PositiveIntegerField("Giá lúc đặt (VNĐ)", default=0)
     created_at = models.DateTimeField("Ngày đặt", auto_now_add=True)
+    hold_until = models.DateTimeField("Giữ chỗ đến", null=True, blank=True, db_index=True)
+    payment_claimed_at = models.DateTimeField("Người mua báo đã chuyển khoản lúc",
+                                              null=True, blank=True)
     confirmed_at = models.DateTimeField("Xác nhận lúc", null=True, blank=True)
     checked_in_at = models.DateTimeField("Check-in lúc", null=True, blank=True)
     checked_in_by = models.ForeignKey(settings.AUTH_USER_MODEL,
@@ -92,13 +95,12 @@ class Ticket(models.Model):
 
     @property
     def payment_deadline(self):
-        """F4.5 - hạn thanh toán, 24h sau khi đặt. Không vượt quá giờ diễn ra."""
+        """F4.5 - hết thời gian giữ chỗ. Vé đặt trước V8 chưa có `hold_until` thì tính 24h."""
         if self.status != TicketStatus.PENDING:
             return None
-        return min(
-            self.created_at + timezone.timedelta(hours=settings.PAYMENT_DEADLINE_HOURS),
-            self.event.starts_at
-        )
+        hold = self.hold_until or (
+            self.created_at + timezone.timedelta(hours=settings.PAYMENT_DEADLINE_HOURS))
+        return min(hold, self.event.starts_at)
 
     @property
     def is_payment_expired(self):
@@ -167,11 +169,19 @@ class WaitlistEntry(models.Model):
         return ahead + 1
 
 
+class TransferStatus(models.TextChoices):
+    PENDING = "PENDING", "Chờ người nhận đồng ý"
+    ACCEPTED = "ACCEPTED", "Đã chuyển"
+    DECLINED = "DECLINED", "Người nhận từ chối"
+    CANCELLED = "CANCELLED", "Người gửi rút lại"
+    EXPIRED = "EXPIRED", "Quá hạn trả lời"
+
+
 class TicketTransfer(models.Model):
     """
-    F4.10 - Lịch sử chuyển nhượng vé.
+    F4.10 - Lời mời và lịch sử chuyển nhượng vé.
 
-    Mỗi lần chuyển, vé được cấp MÃ MỚI: ảnh QR cũ người bán đã gửi đi không
+    Vé chỉ đổi chủ khi người nhận đồng ý. Lúc đó vé được cấp MÃ MỚI: ảnh QR cũ người bán đã gửi đi không
     còn dùng được. Giữ lại mã cũ để quầy check-in báo đúng lý do khi có
     người mang mã cũ tới.
     """
@@ -181,6 +191,10 @@ class TicketTransfer(models.Model):
                                   related_name="tickets_given", verbose_name="Người chuyển")
     to_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
                                 related_name="tickets_received", verbose_name="Người nhận")
+    status = models.CharField("Trạng thái", max_length=10, choices=TransferStatus.choices,
+                              default=TransferStatus.ACCEPTED, db_index=True)
+    expires_at = models.DateTimeField("Hạn trả lời", null=True, blank=True)
+    responded_at = models.DateTimeField("Trả lời lúc", null=True, blank=True)
     old_code = models.CharField("Mã vé cũ", max_length=12, db_index=True)
     created_at = models.DateTimeField("Chuyển lúc", auto_now_add=True)
 
@@ -191,3 +205,115 @@ class TicketTransfer(models.Model):
 
     def __str__(self):
         return f"{self.old_code}: {self.from_user} -> {self.to_user}"
+
+    @property
+    def is_open(self):
+        return (self.status == TransferStatus.PENDING
+                and (self.expires_at is None or timezone.now() < self.expires_at))
+
+
+class PaymentState(models.TextChoices):
+    MATCHED = "MATCHED", "Khớp"
+    UNDERPAID = "UNDERPAID", "Chuyển thiếu"
+    OVERPAID = "OVERPAID", "Chuyển thừa"
+    DUPLICATE = "DUPLICATE", "Chuyển trùng"
+    LATE = "LATE", "Chuyển muộn"
+    UNMATCHED = "UNMATCHED", "Sai nội dung"
+    RESOLVED = "RESOLVED", "Đã xử lý"
+
+
+class PaymentRecord(models.Model):
+    """Một khoản tiền vào, kể cả khoản không khớp vé nào. Không xoá, chỉ đổi trạng thái đối soát."""
+
+    booking_ref = models.CharField("Mã giao dịch", max_length=8, blank=True, db_index=True)
+    event = models.ForeignKey(Event, on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="payments", verbose_name="Sự kiện")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                             null=True, blank=True, related_name="ticket_payments",
+                             verbose_name="Người mua")
+    external_id = models.CharField("Mã giao dịch ngân hàng", max_length=64,
+                                   unique=True, null=True, blank=True)
+    amount = models.PositiveIntegerField("Số tiền nhận (VNĐ)")
+    expected = models.PositiveIntegerField("Số tiền cần (VNĐ)", default=0)
+    content = models.CharField("Nội dung chuyển khoản", max_length=160, blank=True)
+    state = models.CharField("Đối soát", max_length=10, choices=PaymentState.choices, db_index=True)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                    null=True, blank=True, related_name="+",
+                                    verbose_name="Người xác nhận")
+    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                    null=True, blank=True, related_name="+",
+                                    verbose_name="Người xử lý")
+    note = models.CharField("Ghi chú xử lý", max_length=255, blank=True)
+    received_at = models.DateTimeField("Nhận lúc", default=timezone.now)
+    resolved_at = models.DateTimeField("Xử lý lúc", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Khoản tiền vé"
+        verbose_name_plural = "Khoản tiền vé"
+        ordering = ["-received_at", "-id"]
+
+    def __str__(self):
+        return f"{self.booking_ref or 'không rõ mã'} · {self.amount} · {self.get_state_display()}"
+
+    @property
+    def needs_action(self):
+        return self.state not in (PaymentState.MATCHED, PaymentState.RESOLVED)
+
+
+class RefundStatus(models.TextChoices):
+    REQUESTED = "REQUESTED", "Chờ kiểm tra"
+    CHECKED = "CHECKED", "Chờ duyệt"
+    APPROVED = "APPROVED", "Chờ chuyển tiền"
+    DONE = "DONE", "Đã hoàn tiền"
+    REJECTED = "REJECTED", "Không hoàn"
+
+
+class RefundReason(models.TextChoices):
+    BUYER_CANCEL = "BUYER", "Người mua huỷ vé"
+    EVENT_CANCEL = "EVENT", "Sự kiện bị huỷ"
+    EXCESS = "EXCESS", "Chuyển thừa, trùng hoặc muộn"
+
+
+class RefundRequest(models.Model):
+    """
+    Yêu cầu hoàn tiền: kiểm tra, duyệt độc lập, rồi ghi nhận việc chuyển tiền thủ công.
+
+    Hệ thống không tự chuyển tiền. Tiền hoàn về tài khoản đã chuyển đến nên không cần
+    thu thập và lưu số tài khoản của người mua.
+    """
+
+    ticket = models.OneToOneField(Ticket, on_delete=models.PROTECT, null=True, blank=True,
+                                  related_name="refund", verbose_name="Vé")
+    payment = models.OneToOneField(PaymentRecord, on_delete=models.PROTECT, null=True, blank=True,
+                                   related_name="refund", verbose_name="Khoản tiền")
+    event = models.ForeignKey(Event, on_delete=models.PROTECT, null=True, blank=True,
+                              related_name="refunds", verbose_name="Sự kiện")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                             null=True, blank=True, related_name="refunds",
+                             verbose_name="Người nhận")
+    amount = models.PositiveIntegerField("Số tiền hoàn (VNĐ)")
+    reason = models.CharField("Lý do", max_length=8, choices=RefundReason.choices)
+    status = models.CharField("Trạng thái", max_length=10, choices=RefundStatus.choices,
+                              default=RefundStatus.REQUESTED, db_index=True)
+    checked_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name="+",
+                                   verbose_name="Người kiểm tra")
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                    null=True, blank=True, related_name="+",
+                                    verbose_name="Người duyệt")
+    executed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                    null=True, blank=True, related_name="+",
+                                    verbose_name="Người chuyển tiền")
+    transfer_reference = models.CharField("Mã giao dịch chuyển hoàn", max_length=64, blank=True)
+    note = models.CharField("Ghi chú", max_length=255, blank=True)
+    created_at = models.DateTimeField("Yêu cầu lúc", auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    executed_at = models.DateTimeField("Chuyển lúc", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Yêu cầu hoàn tiền"
+        verbose_name_plural = "Yêu cầu hoàn tiền"
+        ordering = ["status", "created_at"]
+
+    def __str__(self):
+        return f"Hoàn {self.amount} · {self.get_status_display()}"

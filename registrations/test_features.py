@@ -229,7 +229,7 @@ class BusinessNotificationTests(Base):
 
     def test_t7_1_4_expired_grouped_per_user(self):
         self.book(self.a, self.paid, 3)
-        Ticket.objects.update(created_at=timezone.now() - timezone.timedelta(hours=30))
+        Ticket.objects.update(hold_until=timezone.now() - timezone.timedelta(minutes=1))
         mail.outbox.clear()
         with self.captureOnCommitCallbacks(execute=True):
             self.assertEqual(release_expired_tickets(), 3)
@@ -314,7 +314,7 @@ class WaitlistTests(Base):
         self.assertEqual(len(ta.booking_ref), 8)
         # Vé của A quá hạn thanh toán -> B tự động được cấp
         Ticket.objects.filter(pk=ta.pk).update(
-            created_at=timezone.now() - timezone.timedelta(hours=30))
+            hold_until=timezone.now() - timezone.timedelta(minutes=1))
         with self.captureOnCommitCallbacks(execute=True):
             release_expired_tickets()
         ta.refresh_from_db()

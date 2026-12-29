@@ -274,6 +274,7 @@
       "updated_at": "2026-11-30",
       "approval": "AWAITING_DATA",
       "sensitivity": [
+        "LOW_INTERNAL",
         "LOW_PUBLIC"
       ],
       "targets": [
@@ -962,6 +963,7 @@
       "updated_at": "2026-11-30",
       "approval": "AWAITING_DATA",
       "sensitivity": [
+        "HIGH_FINANCIAL",
         "LOW_INTERNAL"
       ],
       "targets": [
@@ -1565,6 +1567,17 @@
       "classification": "OPERATIONAL",
       "source_id": "APP-EVENTS",
       "sensitivity": "LOW_PUBLIC",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "events_eventstaff",
+      "model": "events.EventStaff",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-EVENTS",
+      "sensitivity": "LOW_INTERNAL",
       "reconciliation_key": [
         "id"
       ],
@@ -2449,6 +2462,28 @@
         "id"
       ],
       "policy": "Giữ tương thích và kiểm kê. Đối chiếu khóa tường minh nếu có đề xuất hợp nhất."
+    },
+    {
+      "table": "registrations_paymentrecord",
+      "model": "registrations.PaymentRecord",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-REGISTRATIONS",
+      "sensitivity": "HIGH_FINANCIAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "registrations_refundrequest",
+      "model": "registrations.RefundRequest",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-REGISTRATIONS",
+      "sensitivity": "HIGH_FINANCIAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
     },
     {
       "table": "registrations_ticket",

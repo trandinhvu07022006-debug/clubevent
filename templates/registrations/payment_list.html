@@ -10,6 +10,7 @@
     Đối chiếu nội dung chuyển khoản trên sao kê (dạng <span class="checkin-code">KMG XXXXXXXX</span>)
     rồi bấm xác nhận cả nhóm.
   </p>
+  <a href="{% url 'registrations:refund_list' %}" class="btn btn-sm btn-outline-secondary mt-2">{% nhip_icon "undo" "sm" %} Yêu cầu hoàn tiền{% if open_refunds %} <span class="badge bg-warning text-dark">{{ open_refunds }}</span>{% endif %}</a>
 </header>
 
 <div class="row g-3 mb-3">
@@ -49,6 +50,49 @@
     </table>
   </div>
 </div>
+
+{% if issues %}
+<section class="card shadow-sm mt-4" aria-labelledby="issues-title">
+  <div class="card-body pb-0">
+    <h2 class="h6 fw-bold mb-1" id="issues-title">Khoản tiền cần xử lý</h2>
+    <p class="small text-muted">Tiền đã vào tài khoản nhưng không khớp hoàn toàn với vé.</p>
+  </div>
+  <ul class="list-group list-group-flush">
+    {% for p in issues %}
+      <li class="list-group-item">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <div>
+            <span class="badge bg-warning-subtle text-warning-emphasis">{{ p.get_state_display }}</span>
+            <strong>{{ p.amount|vnd }}đ</strong>{% if p.expected %} <span class="text-muted small">cần {{ p.expected|vnd }}đ</span>{% endif %}
+            <div class="small text-muted">{{ p.received_at|date:"H:i d/m/Y" }}{% if p.event %} · {{ p.event.name }}{% endif %}{% if p.user %} · {{ p.user.full_name|default:p.user.username }}{% endif %}{% if p.content %} · "{{ p.content }}"{% elif p.booking_ref %} · KMG {{ p.booking_ref }}{% endif %}</div>
+          </div>
+          <form method="post" action="{% url 'registrations:payment_issue' p.pk %}" class="d-flex flex-wrap gap-2 align-items-center">
+            {% csrf_token %}
+            {% if p.state == 'LATE' %}<button name="action" value="reissue" class="btn btn-sm btn-success">Cấp lại vé</button>{% endif %}
+            <button name="action" value="refund" class="btn btn-sm btn-outline-primary">Tạo yêu cầu hoàn</button>
+            <input name="note" class="form-control form-control-sm w-auto" placeholder="Cách đã xử lý" aria-label="Cách đã xử lý" maxlength="255">
+            <button name="action" value="resolve" class="btn btn-sm btn-outline-secondary">Đóng</button>
+          </form>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if can_record %}
+<details class="card shadow-sm mt-4"><summary class="card-body fw-semibold">Nhập khoản tiền từ sao kê</summary>
+  <form method="post" action="{% url 'registrations:payment_record' %}" class="card-body pt-0 row g-2">
+    {% csrf_token %}
+    <div class="col-md-6"><label class="form-label small" for="pr-content">Nội dung chuyển khoản</label><input id="pr-content" name="content" class="form-control" maxlength="160" placeholder="KMG ABCD2345"></div>
+    <div class="col-md-6"><label class="form-label small" for="pr-ext">Mã giao dịch ngân hàng</label><input id="pr-ext" name="external_id" class="form-control" maxlength="64" required></div>
+    <div class="col-md-6"><label class="form-label small" for="pr-amount">Số tiền (đ)</label><input id="pr-amount" name="amount" type="number" min="1" class="form-control" required></div>
+    <div class="col-md-6"><label class="form-label small" for="pr-time">Giờ nhận tiền</label><input id="pr-time" name="paid_at" type="datetime-local" class="form-control" required></div>
+    <div class="col-12"><button class="btn btn-primary">Ghi nhận</button>
+      <span class="small text-muted ms-2">Hệ thống tự khớp với vé và báo nếu thiếu, thừa, trùng hoặc muộn.</span></div>
+  </form>
+</details>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}<script src="{% static 'js/payment-confirm.js' %}" defer></script>{% endblock %}

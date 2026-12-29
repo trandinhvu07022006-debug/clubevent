@@ -16,12 +16,91 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import AuditLog, User
-from events.models import (Event, EventStatus, EventVisibility,
-                           can_view_internal_events)
+from events.models import (Event, EventStaff, EventStatus, EventVisibility,
+                           TicketType, can_view_internal_events)
 from notifications.models import NotificationKind
-from notifications.services import notify_many
-from registrations.models import (Ticket, TicketStatus, WaitlistEntry,
+from notifications.services import notify_many, notify_on_commit
+from registrations.models import (RefundReason, Ticket, TicketStatus,
+                                  TicketTransfer, TransferStatus, WaitlistEntry,
                                   WaitlistStatus)
+
+
+class EventError(Exception):
+    """Lỗi nghiệp vụ sự kiện, view hiện thông điệp này cho người dùng."""
+
+
+@transaction.atomic
+def change_event_status(user: User, event: Event, new_status: str) -> Event:
+    """Cửa duy nhất để đổi trạng thái sự kiện: kiểm tra điều kiện, ghi nhật ký."""
+    event = Event.objects.select_for_update().get(pk=event.pk)
+    reason = event.status_block_reason(new_status)
+    if reason:
+        raise EventError(reason)
+    if new_status == EventStatus.CANCELLED:
+        cancel_event(user, event)
+        return event
+    old = event.get_status_display()
+    event.status = new_status
+    event.save(update_fields=["status"])
+    AuditLog.write(user, "Đổi trạng thái sự kiện", event.name,
+                   f"{old} -> {event.get_status_display()}")
+    return event
+
+
+@transaction.atomic
+def save_ticket_type(actor, pk: int, *, name: str, price: int, quota: int) -> int:
+    """Lưu loại vé rồi cấp chỗ mới cho người đang chờ. Trả về số người được cấp vé."""
+    from registrations.services import promote_from_waitlist
+
+    ticket_type = (TicketType.objects.select_for_update(of=("self",))
+                   .select_related("event").get(pk=pk))
+    if quota < ticket_type.sold:
+        raise EventError(f"Đã có {ticket_type.sold} vé được giữ, số lượng không được nhỏ hơn.")
+    old = f"{ticket_type.price}đ x {ticket_type.quota}"
+    ticket_type.name, ticket_type.price, ticket_type.quota = name, price, quota
+    ticket_type.save(update_fields=["name", "price", "quota"])
+    AuditLog.write(actor, "Sửa loại vé", f"{ticket_type.event.name} - {name}",
+                   f"{old} -> {price}đ x {quota}")
+    return len(promote_from_waitlist(ticket_type))
+
+
+def assign_event_staff(actor, event: Event, user, duty: str) -> EventStaff:
+    row, created = EventStaff.objects.get_or_create(
+        event=event, user=user, duty=duty, defaults={"assigned_by": actor})
+    if created:
+        AuditLog.write(actor, "Phân công sự kiện", event.name,
+                       f"{user} - {row.get_duty_display()}")
+        notify_on_commit(
+            user, NotificationKind.TASK_ASSIGNED, f"Bạn được phân công: {event.name}",
+            f"Nhiệm vụ: {row.get_duty_display()}.", url=event.get_absolute_url())
+    return row
+
+
+def remove_event_staff(actor, row: EventStaff) -> None:
+    AuditLog.write(actor, "Thu hồi phân công sự kiện", row.event.name,
+                   f"{row.user} - {row.get_duty_display()}")
+    row.delete()
+
+
+def advance_event_statuses() -> int:
+    """Tự đóng đăng ký khi quá hạn và đánh dấu đã diễn ra khi sự kiện kết thúc."""
+    now = timezone.now()
+    changed = 0
+    for event in Event.objects.filter(
+            status__in=[EventStatus.OPEN, EventStatus.CLOSED]).filter(
+            Q(register_deadline__lte=now) | Q(starts_at__lte=now)):
+        if event.effective_ends_at <= now:
+            target = EventStatus.DONE
+        elif event.status == EventStatus.OPEN and event.register_deadline <= now:
+            target = EventStatus.CLOSED
+        else:
+            continue
+        try:
+            change_event_status(None, event, target)
+            changed += 1
+        except EventError:
+            continue
+    return changed
 
 
 # ---------------------------------------------------------------------------
@@ -41,26 +120,34 @@ def cancel_event(user: User, event: Event):
                                            status=WaitlistStatus.WAITING)
     waiting_user_ids = set(waiting.values_list("user_id", flat=True))
 
-    # 2. Đổi trạng thái sự kiện (kiểm tra ALLOWED_TRANSITIONS ở view)
+    # 2. Khoá loại vé trước rồi mới đổi trạng thái, để không ai đặt chen vào lúc đang huỷ
+    list(event.ticket_types.select_for_update().order_by("pk"))
     event.status = EventStatus.CANCELLED
     event.save(update_fields=["status"])
-    # 3. Huỷ vé hàng loạt
+    # 3. Mỗi vé đã thu tiền để lại một yêu cầu hoàn, rồi huỷ vé hàng loạt
+    from registrations.payments import open_ticket_refund
+    for ticket in active.select_related("event", "user").filter(
+            price__gt=0, status__in=[TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN]):
+        open_ticket_refund(ticket, RefundReason.EVENT_CANCEL)
     active.update(status=TicketStatus.CANCELLED)
+    TicketTransfer.objects.filter(ticket__event=event, status=TransferStatus.PENDING).update(
+        status=TransferStatus.CANCELLED, responded_at=timezone.now())
     # 4. Trả sold về 0 cho mọi loại vé của sự kiện (sự kiện đã huỷ, cho số liệu nhất quán)
     event.ticket_types.update(sold=0)
     # 5. Huỷ mọi lượt chờ còn hiệu lực
     waiting.update(status=WaitlistStatus.CANCELLED, resolved_at=timezone.now())
     # 6. AuditLog
     AuditLog.write(user, "Huỷ sự kiện", event.name,
-                   f"{len(affected_user_ids)} người giữ vé")
+                   f"{len(affected_user_ids)} người giữ vé, "
+                   f"{len(refund_user_ids)} người chờ hoàn tiền")
 
     # 7. Báo MỖI NGƯỜI MỘT LẦN dù họ giữ 4 vé - chạy sau khi commit
     title = f"Sự kiện bị huỷ: {event.name}"
     base = f"Sự kiện {event.name} đã bị huỷ. Thành thật xin lỗi bạn."
     url = event.get_absolute_url()
     groups = [
-        (refund_user_ids, base + " Bạn có vé đã thanh toán, BTC sẽ liên hệ "
-                                 "hoàn tiền (hệ thống không tự hoàn tiền)."),
+        (refund_user_ids, base + " Yêu cầu hoàn tiền vé đã được tạo; theo dõi "
+                                 "tiến độ trong mục Vé của tôi."),
         (affected_user_ids - refund_user_ids, base),
         (waiting_user_ids - affected_user_ids,
          base + " Lượt chờ của bạn cũng đã được huỷ."),

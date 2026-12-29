@@ -263,11 +263,11 @@ class ExpiredTicketTests(BookingTestBase):
     """F4.5 - Tự huỷ vé quá hạn thanh toán."""
 
     def test_expired_pending_ticket_is_released(self):
-        """Vé chờ thanh toán quá 24h -> tự huỷ, trả lại chỗ."""
+        """Vé quá thời gian giữ chỗ -> tự huỷ, trả lại chỗ."""
         ticket = book_tickets(self.member, self.paid.id, 1)[0]
-        # Lùi thời điểm đặt về 25h trước (auto_now_add nên phải update trực tiếp)
-        old = timezone.now() - timezone.timedelta(hours=25)
-        Ticket.objects.filter(pk=ticket.pk).update(created_at=old)
+        self.assertEqual(release_expired_tickets(), 0)
+        old = timezone.now() - timezone.timedelta(minutes=1)
+        Ticket.objects.filter(pk=ticket.pk).update(hold_until=old)
 
         count = release_expired_tickets()
 

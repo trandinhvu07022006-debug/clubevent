@@ -23,6 +23,7 @@ from registrations.services import (
     CHECKIN_USED,
     BookingError,
     _run_atomic_with_retry,
+    accept_transfer,
     auto_confirm_transfer,
     book_tickets,
     cancel_ticket,
@@ -189,6 +190,12 @@ class RegistrationsConcurrencyTests(TransactionTestCase):
             lambda: transfer_ticket(user_b, t_b.pk, user_a.username),
         ])
         self.assertEqual([k for k, _ in results], ["ok", "ok"])
+        offers = [offer for _, offer in results]
+        results = self._run_parallel([
+            lambda: accept_transfer(user_b, offers[0].pk),
+            lambda: accept_transfer(user_a, offers[1].pk),
+        ])
+        self.assertEqual([k for k, _ in results], ["ok", "ok"])
         t_a.refresh_from_db()
         t_b.refresh_from_db()
         self.assertEqual(t_a.user_id, user_b.pk)
@@ -198,7 +205,7 @@ class RegistrationsConcurrencyTests(TransactionTestCase):
         old_time = timezone.now() - timezone.timedelta(hours=48)
         buyer = _verified_user("exp_buyer")
         tickets = book_tickets(buyer, self.tt_vip.pk, 2)
-        Ticket.objects.filter(pk__in=[t.pk for t in tickets]).update(created_at=old_time)
+        Ticket.objects.filter(pk__in=[t.pk for t in tickets]).update(hold_until=old_time)
 
         results = self._run_parallel([
             release_expired_tickets,

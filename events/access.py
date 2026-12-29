@@ -1,0 +1,86 @@
+"""Quyền thao tác trên từng sự kiện.
+
+BTC cấp CLB: Admin, người được Admin gán vai trò Trưởng BTC / TV BTC, Chủ nhiệm và Phó chủ
+nhiệm phụ trách mảng Sự kiện. Những người khác chỉ có quyền ở sự kiện mình tạo, sự kiện Ban
+mình chủ trì, hoặc sự kiện được phân công qua `EventStaff`.
+"""
+from functools import wraps
+
+from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import PermissionDenied
+from django.db.models import Q
+from django.shortcuts import get_object_or_404
+
+from accounts.models import CLOSED_CLUB_STATUSES, Role
+
+from .models import Event, EventDuty
+
+
+def _usable(user) -> bool:
+    if not getattr(user, "is_authenticated", False) or user.is_locked:
+        return False
+    return user.is_admin_role or user.club_status not in CLOSED_CLUB_STATUSES
+
+
+def has_club_wide_duty(user, duty: str) -> bool:
+    from organization.permissions import PermissionEngine
+
+    if not _usable(user):
+        return False
+    if user.is_admin_role or user.role == Role.LEAD:
+        return True
+    if duty != EventDuty.MANAGER and user.role == Role.STAFF:
+        return True
+    if PermissionEngine.authorize(user, "club.event.approve"):
+        return True
+    return duty == EventDuty.PAYMENT and PermissionEngine.authorize(user, "club.finance.reconcile")
+
+
+def events_for_duty(user, duty: str):
+    """Các sự kiện mà người dùng được làm nhiệm vụ này."""
+    from operations.models import EventDeptRoleType
+    from organization.models import PositionCode
+    from organization.permissions import PermissionEngine
+
+    if has_club_wide_duty(user, duty):
+        return Event.objects.all()
+    if not _usable(user):
+        return Event.objects.none()
+    scope = Q(pk__in=Event.objects.filter(
+        staff__user=user, staff__duty__in=[duty, EventDuty.MANAGER]).values("pk"))
+    if user.is_lead:
+        scope |= Q(created_by=user)
+    headed = [a.department_id for a in PermissionEngine.get_active_appointments(user)
+              if a.position.code == PositionCode.DEPT_HEAD]
+    if headed:
+        scope |= Q(pk__in=Event.objects.filter(
+            Q(club_profile__lead_department__in=headed)
+            | Q(club_profile__department_roles__department__in=headed,
+                club_profile__department_roles__role_type__in=[
+                    EventDeptRoleType.LEAD, EventDeptRoleType.CO_ORGANIZER])).values("pk"))
+    return Event.objects.filter(scope)
+
+
+def can_do(user, event, duty: str) -> bool:
+    return has_club_wide_duty(user, duty) or events_for_duty(user, duty).filter(pk=event.pk).exists()
+
+
+def require_duty(user, event, duty: str) -> None:
+    if not can_do(user, event, duty):
+        raise PermissionDenied("Bạn không được phân công nhiệm vụ này ở sự kiện.")
+
+
+def event_duty_required(duty: str, param: str = "pk"):
+    """Chặn ở máy chủ khi người dùng không phụ trách sự kiện trong URL."""
+
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapper(request, *args, **kwargs):
+            if not request.user.is_authenticated:
+                return redirect_to_login(request.get_full_path())
+            require_duty(request.user, get_object_or_404(Event, pk=kwargs[param]), duty)
+            return view_func(request, *args, **kwargs)
+
+        return wrapper
+
+    return decorator

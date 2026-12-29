@@ -3,6 +3,8 @@ from django.core.cache import cache
 from django.db.models import Q
 from django.utils import timezone
 
+from events.access import events_for_duty
+from events.models import EventDuty
 from organizing.models import Department, Task, TaskStatus
 from recruitment.models import Application, ApplicationStatus, RecruitmentRound
 from registrations.models import Ticket, TicketStatus
@@ -59,7 +61,7 @@ def user_badges(request):
         led = Department.objects.filter(lead=user)
         is_dept_lead = led.exists()
         apps = Application.objects.filter(status=ApplicationStatus.PENDING)
-        if not user.is_lead:
+        if not user.is_club_executive:
             apps = apps.filter(department__in=led)
         badges = {
             'my_tasks_count': Task.objects.filter(
@@ -67,7 +69,8 @@ def user_badges(request):
                 status__in=[TaskStatus.TODO, TaskStatus.DOING]
             ).count(),
             'pending_tickets_count': Ticket.objects.filter(
-                status=TicketStatus.PENDING
+                status=TicketStatus.PENDING,
+                event__in=events_for_duty(user, EventDuty.PAYMENT),
             ).values("booking_ref").distinct().count(),
             # Việc giao cho Ban mình mà chưa ai nhận
             'claimable_count': Task.objects.filter(
@@ -75,9 +78,9 @@ def user_badges(request):
                 status__in=[TaskStatus.TODO, TaskStatus.DOING]
             ).count(),
             # Trưởng ban (không phải Trưởng BTC) cũng giao việc + duyệt đơn Ban mình
-            'can_assign': user.is_lead or is_dept_lead,
-            'can_review': user.is_lead or is_dept_lead,
-            'pending_applications_count': apps.count() if (user.is_lead or is_dept_lead) else 0,
+            'can_assign': user.is_club_executive or is_dept_lead,
+            'can_review': user.is_club_executive or is_dept_lead,
+            'pending_applications_count': apps.count() if (user.is_club_executive or is_dept_lead) else 0,
         }
         cache.set(cache_key, badges, 60)
 

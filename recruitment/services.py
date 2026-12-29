@@ -23,7 +23,7 @@ class RecruitmentError(Exception):
 def reviewer_departments(user):
     """Ban mà user duyệt được đơn: Ban chủ nhiệm -> None (= tất cả)."""
     from organizing.models import Department
-    if user.is_lead:
+    if user.is_club_executive:
         return None
     return Department.objects.filter(lead=user)
 

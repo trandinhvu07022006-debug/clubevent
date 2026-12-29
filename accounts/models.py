@@ -332,6 +332,15 @@ class User(AbstractUser):
         )
 
     @property
+    def is_club_executive(self):
+        """Ban chủ nhiệm: phạm vi toàn CLB. Trưởng ban có `is_lead` nhưng chỉ quản Ban mình."""
+        return self.is_lead and (
+            self.is_admin_role
+            or self.role == Role.LEAD
+            or bool(self.effective_position_codes & {"CHAIRMAN", "VICE_CHAIRMAN"})
+        )
+
+    @property
     def is_admin_role(self):
         return bool(self.role == Role.ADMIN or self.is_superuser)
 

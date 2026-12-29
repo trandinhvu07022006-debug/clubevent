@@ -19,12 +19,14 @@ from core.qr import qr_data_uri
 from feedback.services import event_statistics
 from registrations.models import TicketStatus, WaitlistEntry, WaitlistStatus
 
-from .forms import EventForm, TicketTypeForm
-from .models import (CATEGORY_ICONS, Event, EventCategory, EventStatus,
-                     EventVisibility, can_view_internal_events)
-from .services import (cancel_event, cert_token, certificate_ticket, event_ics,
-                       events_for_calendar, mask_mssv, upcoming_for_user,
-                       verify_certificate)
+from .access import can_do, event_duty_required, events_for_duty, require_duty
+from .forms import EventForm, EventStaffForm, TicketTypeForm
+from .models import (CATEGORY_ICONS, Event, EventCategory, EventDuty, EventStaff,
+                     EventStatus, EventVisibility, TicketType,
+                     can_view_internal_events)
+from .services import (EventError, assign_event_staff, cert_token, certificate_ticket, change_event_status, event_ics,
+                       events_for_calendar, mask_mssv, remove_event_staff,
+                       save_ticket_type, upcoming_for_user, verify_certificate)
 
 
 def event_list(request):
@@ -88,7 +90,7 @@ def event_detail(request, pk):
         raise Http404
     # Bản nháp chỉ BTC xem được
     if event.status == EventStatus.DRAFT and not (
-            user.is_authenticated and user.is_staff_btc):
+            user.is_authenticated and user.is_staff_btc) and not can_do(user, event, EventDuty.CHECKIN):
         raise Http404
 
     # Số vé user đang giữ, để biết còn được đặt bao nhiêu
@@ -108,7 +110,8 @@ def event_detail(request, pk):
         tt.my_wait = my_waitlist.get(tt.pk)
 
     my_ticket_count = len(my_tickets)
-    limit = settings.MAX_TICKETS_PER_USER_PER_EVENT
+    limit = event.ticket_limit
+    can_manage = can_do(user, event, EventDuty.MANAGER)
     return render(request, "events/detail.html", {
         "event": event,
         "ticket_types": ticket_types,
@@ -118,8 +121,10 @@ def event_detail(request, pk):
         "can_book_more": max(limit - my_ticket_count - len(my_waitlist), 0),
         "can_certificate": can_certificate,
         "share_url": request.build_absolute_uri(event.get_absolute_url()),
-        "stat": event_statistics(event) if (
-            user.is_authenticated and user.is_lead) else None,
+        "can_manage": can_manage,
+        "can_checkin": can_do(user, event, EventDuty.CHECKIN),
+        "can_payment": can_do(user, event, EventDuty.PAYMENT),
+        "stat": event_statistics(event) if can_manage else None,
     })
 
 
@@ -140,7 +145,7 @@ def event_create(request):
     return render(request, "events/form.html", {"form": form, "is_new": True})
 
 
-@lead_required
+@event_duty_required(EventDuty.MANAGER)
 def event_update(request, pk):
     """F2.3 - Sửa sự kiện. Không sửa được sự kiện đã huỷ hoặc đã diễn ra."""
     event = get_object_or_404(Event, pk=pk)
@@ -158,7 +163,7 @@ def event_update(request, pk):
 
 
 @require_POST
-@lead_required
+@event_duty_required(EventDuty.MANAGER)
 def event_set_status(request, pk):
     """
     F2.4 - Chuyển trạng thái sự kiện, kiểm tra qua bảng ALLOWED_TRANSITIONS.
@@ -167,27 +172,17 @@ def event_set_status(request, pk):
     quay lại Mở đăng ký.
     """
     event = get_object_or_404(Event, pk=pk)
-    new_status = request.POST.get("status", "")
-
-    if not event.can_change_to(new_status):
-        messages.error(request,
-                       f"Không thể chuyển từ '{event.get_status_display()}' "
-                       f"sang trạng thái này.")
-        return redirect("events:detail", pk=pk)
-
     old = event.get_status_display()
-    # F2.3 - huỷ sự kiện thì huỷ luôn toàn bộ vé, lượt chờ và báo cho mọi người
-    if new_status == EventStatus.CANCELLED:
-        cancel_event(request.user, event)
+    try:
+        event = change_event_status(request.user, event, request.POST.get("status", ""))
+    except EventError as exc:
+        messages.error(request, str(exc))
     else:
-        event.status = new_status
-        event.save(update_fields=["status"])
-    messages.success(request,
-                     f"Trạng thái: {old} -> {event.get_status_display()}.")
+        messages.success(request, f"Trạng thái: {old} -> {event.get_status_display()}.")
     return redirect("events:detail", pk=pk)
 
 
-@lead_required
+@event_duty_required(EventDuty.MANAGER)
 def ticket_type_create(request, pk):
     """F2.2 - Thêm loại vé cho sự kiện."""
     event = get_object_or_404(Event, pk=pk)
@@ -206,14 +201,62 @@ def ticket_type_create(request, pk):
                   {"form": form, "event": event})
 
 
+@login_required
+def ticket_type_update(request, pk):
+    """Sửa loại vé. Tăng số lượng thì người đang chờ được cấp vé ngay."""
+    ticket_type = get_object_or_404(TicketType.objects.select_related("event"), pk=pk)
+    event = ticket_type.event
+    require_duty(request.user, event, EventDuty.MANAGER)
+    if event.status in (EventStatus.CANCELLED, EventStatus.DONE):
+        messages.error(request, "Không sửa loại vé của sự kiện đã huỷ hoặc đã diễn ra.")
+        return redirect("events:detail", pk=event.pk)
+    form = TicketTypeForm(request.POST or None, instance=ticket_type, event=event)
+    if request.method == "POST" and form.is_valid():
+        try:
+            promoted = save_ticket_type(request.user, pk, **form.cleaned_data)
+        except EventError as exc:
+            form.add_error("quota", str(exc))
+        else:
+            extra = f" Đã cấp vé cho {promoted} người trong danh sách chờ." if promoted else ""
+            messages.success(request, f"Đã lưu loại vé '{form.cleaned_data['name']}'.{extra}")
+            return redirect("events:detail", pk=event.pk)
+    return render(request, "events/ticket_type_form.html",
+                  {"form": form, "event": event, "ticket_type": ticket_type})
+
+
+@event_duty_required(EventDuty.MANAGER)
+def event_staff(request, pk):
+    """Phân công người phụ trách cho riêng sự kiện này."""
+    event = get_object_or_404(Event, pk=pk)
+    form = EventStaffForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        assign_event_staff(request.user, event, form.cleaned_data["user"],
+                           form.cleaned_data["duty"])
+        messages.success(request, "Đã phân công. Người này nhận được thông báo.")
+        return redirect("events:staff", pk=pk)
+    return render(request, "events/staff.html", {
+        "event": event, "form": form, "can_manage": True,
+        "staff": event.staff.select_related("user", "assigned_by"),
+    })
+
+
 @require_POST
-@lead_required
+@login_required
+def event_staff_remove(request, pk):
+    row = get_object_or_404(EventStaff.objects.select_related("event", "user"), pk=pk)
+    require_duty(request.user, row.event, EventDuty.MANAGER)
+    remove_event_staff(request.user, row)
+    messages.success(request, "Đã thu hồi phân công.")
+    return redirect("events:staff", pk=row.event_id)
+
+
+@require_POST
+@login_required
 def ticket_type_delete(request, pk):
     """Xoá loại vé. Không xoá được nếu đã có người đặt. Bắt buộc POST (chống CSRF qua link)."""
-    from .models import TicketType
-
-    ticket_type = get_object_or_404(TicketType, pk=pk)
+    ticket_type = get_object_or_404(TicketType.objects.select_related("event"), pk=pk)
     event_id = ticket_type.event_id
+    require_duty(request.user, ticket_type.event, EventDuty.MANAGER)
     if ticket_type.sold > 0:
         messages.error(request,
                        "Loại vé này đã có người đăng ký, không xoá được.")
@@ -228,7 +271,8 @@ def dashboard(request):
     """F6.3 + F6.4 - Trang thống kê tổng hợp cho Trưởng BTC."""
     from feedback.services import semester_overview
 
-    rows = semester_overview()
+    mine = events_for_duty(request.user, EventDuty.MANAGER)
+    rows = semester_overview(mine)
 
     # Tính KPI tổng quan
     total_sold = sum(r["sold"] for r in rows)
@@ -259,7 +303,7 @@ def dashboard(request):
         "rows": rows,
         "checkin_chart": checkin_chart,
         "rating_chart": rating_chart,
-        "upcoming": Event.objects.filter(
+        "upcoming": mine.filter(
             status=EventStatus.OPEN, starts_at__gt=timezone.now()).count(),
         "total_sold": total_sold,
         "total_revenue": total_revenue,
@@ -345,7 +389,7 @@ def certificate_verify(request, code, token):
     })
 
 
-@lead_required
+@event_duty_required(EventDuty.MANAGER)
 def event_media_ai(request, pk):
     """Trợ lý AI tạo nội dung truyền thông cho sự kiện (mô tả, kịch bản, fanpage)."""
     event = get_object_or_404(Event, pk=pk)

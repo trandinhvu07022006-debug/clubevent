@@ -73,7 +73,7 @@ class Department(models.Model):
 
     def is_managed_by(self, user):
         """Trưởng BTC/Admin quản mọi Ban; Trưởng ban quản Ban của mình."""
-        return user.is_authenticated and (user.is_lead or self.lead_id == user.pk)
+        return user.is_authenticated and (user.is_club_executive or self.lead_id == user.pk)
 
     def has_member(self, user):
         return (self.lead_id == user.pk
@@ -150,7 +150,7 @@ class Task(models.Model):
 
     def can_be_edited_by(self, user):
         """F3.4 - người phụ trách, Trưởng ban của Ban phụ trách, hoặc Trưởng BTC."""
-        if user.is_lead or self.assignee_id == user.id:
+        if user.is_club_executive or self.assignee_id == user.id:
             return True
         return bool(self.department_id and self.department.lead_id == user.id)
 

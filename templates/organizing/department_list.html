@@ -13,7 +13,7 @@
       {% if user.has_active_club_access %}
         <a href="{% url 'organization:workspace_home' %}" class="btn btn-outline-secondary">{% nhip_icon "layers" "sm" %} Không gian CLB</a>
       {% endif %}
-      {% if user.is_lead %}
+      {% if user.is_club_executive %}
         <a href="{% url 'organizing:department_create' %}" class="btn btn-primary">{% kmg_icon "plus" "sm" %} Tạo Ban</a>
       {% endif %}
     </div>
@@ -50,7 +50,7 @@
   {% empty %}
     <div class="col-12">
       <div class="card shadow-sm">
-        {% if user.is_lead %}
+        {% if user.is_club_executive %}
           {% url 'organizing:department_create' as create_url %}
           {% include "partials/empty_state.html" with icon="bi-diagram-3" title="CLB chưa có Ban nào" desc="Tạo các Ban như Truyền thông, Hậu cần, Đối ngoại… rồi thêm thành viên BTC vào từng Ban để giao việc theo Ban." action_url=create_url action_label="Tạo Ban đầu tiên" %}
         {% else %}

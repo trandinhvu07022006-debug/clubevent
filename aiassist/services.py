@@ -1319,9 +1319,10 @@ def build_assistant_context(
 def _assistant_rules() -> str:
     return (
         f"- Mỗi người được đăng ký tối đa {settings.MAX_TICKETS_PER_USER_PER_EVENT} vé cho một sự kiện.\n"
-        f"- Vé miễn phí được xác nhận ngay. Vé có phí phải thanh toán trong "
-        f"{settings.PAYMENT_DEADLINE_HOURS} giờ, ban tổ chức xác nhận thì vé mới có hiệu lực; "
-        f"quá hạn chưa thanh toán thì vé tự huỷ.\n"
+        f"- Vé miễn phí được xác nhận ngay. Vé có phí được giữ chỗ "
+        f"{settings.PAYMENT_HOLD_MINUTES} phút (từng sự kiện có thể khác); chuyển khoản xong bấm "
+        f"\"Tôi đã chuyển khoản\" để giữ chỗ trong lúc ban tổ chức đối soát. Ban tổ chức xác nhận "
+        f"thì vé mới có hiệu lực; quá hạn chưa thanh toán thì vé tự huỷ.\n"
         f"- Được huỷ vé trước giờ diễn ra ít nhất {settings.CANCEL_BEFORE_HOURS} giờ và khi chưa check-in.\n"
         f"- Khi tới sự kiện, xuất trình mã QR trong mục 'Vé của tôi' để ban tổ chức check-in.\n"
         f"- Sau sự kiện có {settings.FEEDBACK_WINDOW_DAYS} ngày để gửi đánh giá."

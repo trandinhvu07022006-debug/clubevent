@@ -11,7 +11,8 @@ from events.models import Event, EventStatus, TicketType
 
 from .models import Ticket, TicketStatus, TicketTransfer
 from .services import (CHECKIN_INVALID, CHECKIN_OK, CHECKIN_VERIFY, BookingError,
-                       check_in, reject_id_check, transfer_ticket)
+                       accept_transfer, check_in, reject_id_check,
+                       transfer_ticket)
 
 
 class Base(TestCase):
@@ -105,29 +106,35 @@ class IdCheckTests(Base):
 
 
 class TransferTests(Base):
+    def hand_over(self, recipient="binh"):
+        """V8: vé chỉ đổi chủ sau khi người nhận đồng ý."""
+        offer = transfer_ticket(self.owner, self.ticket.pk, recipient)
+        return accept_transfer(offer.to_user, offer.pk)
+
     def test_transfer_changes_owner_and_code(self):
         old = self.ticket.code
         with self.captureOnCommitCallbacks(execute=True):
-            t = transfer_ticket(self.owner, self.ticket.pk, "binh")
+            t = self.hand_over()
         self.assertEqual(t.user, self.friend)
         self.assertNotEqual(t.code, old)
         self.assertTrue(TicketTransfer.objects.filter(old_code=old, to_user=self.friend).exists())
-        self.assertEqual(mail.outbox[-1].to, ["binh.tran@gmail.com"])
-        self.assertIn(t.code, mail.outbox[-1].body)
+        invite = [m for m in mail.outbox if m.to == ["binh.tran@gmail.com"]]
+        self.assertEqual(len(invite), 1)
+        self.assertNotIn(old, invite[0].body)  # mã vé cũ không lộ cho người chưa nhận
 
     def test_old_code_rejected_at_door_with_reason(self):
         old = self.ticket.code
-        transfer_ticket(self.owner, self.ticket.pk, "binh")
+        self.hand_over()
         result, _, note = check_in(self.staff, old, event=self.event)
         self.assertEqual(result, CHECKIN_INVALID)
         self.assertIn("chuyển nhượng", note)
 
     def test_find_recipient_by_email_alias(self):
-        t = transfer_ticket(self.owner, self.ticket.pk, "BinhTran+ve@gmail.com")
+        t = self.hand_over("BinhTran+ve@gmail.com")
         self.assertEqual(t.user, self.friend)
 
     def test_only_one_transfer_per_ticket(self):
-        transfer_ticket(self.owner, self.ticket.pk, "binh")
+        self.hand_over()
         with self.assertRaisesMessage(BookingError, "đã được chuyển nhượng"):
             transfer_ticket(self.friend, self.ticket.pk, "an")
 
@@ -170,11 +177,18 @@ class TransferTests(Base):
         r = self.client.get(reverse("registrations:my_tickets"))
         url = reverse("registrations:transfer", args=[self.ticket.pk])
         self.assertContains(r, url)
-        self.assertContains(self.client.get(url), "Chuyển vé")
+        self.assertContains(self.client.get(url), "Gửi lời mời nhận vé")
         r = self.client.post(url, {"recipient": "binh"})
         self.assertRedirects(r, reverse("registrations:my_tickets"))
         self.ticket.refresh_from_db()
+        self.assertEqual(self.ticket.user, self.owner)
+        offer = self.ticket.transfers.get()
+        self.client.force_login(self.friend)
+        self.assertContains(self.client.get(reverse("registrations:my_tickets")), "Lời mời nhận vé")
+        self.client.post(reverse("registrations:transfer_answer", args=[offer.pk]), {"answer": "accept"})
+        self.ticket.refresh_from_db()
         self.assertEqual(self.ticket.user, self.friend)
+        self.client.force_login(self.owner)
         # Vé không còn của mình -> 404
         self.assertEqual(self.client.get(url).status_code, 404)
 
@@ -194,7 +208,7 @@ class TransferTests(Base):
         from registrations.models import WaitlistEntry, WaitlistStatus
         w = WaitlistEntry.objects.create(ticket_type=self.tt, user=self.friend,
                                          status=WaitlistStatus.WAITING)
-        transfer_ticket(self.owner, self.ticket.pk, "binh")
+        self.hand_over()
         w.refresh_from_db()
         self.assertEqual(w.status, WaitlistStatus.CANCELLED)
         self.assertIsNotNone(w.resolved_at)

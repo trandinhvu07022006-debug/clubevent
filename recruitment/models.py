@@ -138,5 +138,5 @@ class Application(models.Model):
         """Ban chủ nhiệm duyệt mọi đơn; Trưởng ban duyệt đơn vào Ban mình."""
         if not user.is_authenticated:
             return False
-        return user.is_lead or bool(self.department_id
-                                    and self.department.lead_id == user.pk)
+        return user.is_club_executive or bool(self.department_id
+                                              and self.department.lead_id == user.pk)
