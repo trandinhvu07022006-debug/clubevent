@@ -325,7 +325,7 @@ def _chord_answer(question: str) -> dict | None:
         lines.append("Đổi qua lại hai hợp âm một, mỗi hợp âm bốn phách ở 50 đến 60 BPM. Tăng tốc khi đổi được tám lần liền không vấp.")
     else:
         lines.append("Bấm chậm, gảy từng dây để tìm dây bị tịt, nhả tay rồi bấm lại 10 lần. Sau đó ghép với một hợp âm quen ở 50 BPM.")
-    links = [{"label": "Luyện trong Music Coach", "url": reverse("aiassist:music_coach")}] if coached else []
+    links = [{"label": "Mở Phòng luyện đàn", "url": reverse("aiassist:practice_room")}] if coached else []
     return {"intent": "music_tutor", "source": "rules", "text": "\n".join(lines), "links": links,
             "sources": [{"title": "Cấu tạo và thế bấm hợp âm", "category": "Kiến thức âm nhạc"}],
             "meta": {"classification": "PUBLIC"}}

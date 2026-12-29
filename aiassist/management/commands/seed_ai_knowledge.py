@@ -249,7 +249,7 @@ DEFAULT_KNOWLEDGE = [
         "category": KnowledgeCategory.MUSIC,
         "keywords": "tai lieu hop am, bai luyen, tai lieu cho nguoi moi, giao trinh cho nguoi moi",
         "content": (
-            "Mở Music Coach để xem thế bấm và luyện từng hợp âm. Thành viên có thể xem thêm tài liệu được chia sẻ trong mục Tài nguyên theo quyền của Ban."
+            "Mở Phòng luyện đàn để xem thế bấm tám hợp âm, lên dây và tập với máy đếm nhịp. Thành viên có thể xem thêm tài liệu được chia sẻ trong mục Tài nguyên theo quyền của Ban."
         ),
         "priority": 27,
     },

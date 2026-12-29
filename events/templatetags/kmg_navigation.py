@@ -45,7 +45,7 @@ def kmg_shell_layout(route):
     if namespace == "aiassist":
         if name.startswith(("research_", "studio")):
             return "research"
-        return "music" if name.startswith("music_coach") else "chat"
+        return "music" if name.startswith(("music_coach", "practice_")) else "chat"
     if namespace == "social":
         if name in {"feed", "post_detail"}:
             return "feed"
