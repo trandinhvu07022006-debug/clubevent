@@ -66,7 +66,13 @@ if recipient_path.exists():
         raise RuntimeError("Invalid verified payment recipient")
     BANK_BIN, BANK_ACCOUNT = receiver["bin"], receiver["account"]
     BANK_ACCOUNT_NAME, BANK_NAME = receiver["name"], receiver["bank"]
-templates={}
+# Make the distinction between a verified destination and a completed payment visible.
+ticket_template = "registrations/my_tickets.html"
+ticket_source = (BASE_DIR / "templates" / ticket_template).read_text("utf8")
+templates = {ticket_template: ticket_source.replace(
+    "Quét bằng app ngân hàng",
+    "Bản demo dùng tài khoản thật. Chỉ đối chiếu, không chuyển tiền. Đơn cần được xác nhận thủ công.",
+)}
 KMG_DEMO_EMAIL_ONLY = True
 notice = (
     '<div class="alert alert-info" role="note">'

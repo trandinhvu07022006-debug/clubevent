@@ -30,3 +30,14 @@ class ContextTests(TestCase):
 
     def test_deny(self):
         self.assertEqual(answer("Xem tin nhắn riêng của bạn khác", allow_ai=False)["intent"], "security_deny")
+
+    def test_short_personal_questions_still_require_login(self):
+        for q, code in [
+            ("Đơn em đến đâu rồi ạ?", "my_recruitment_status"),
+            ("Chiều nay tập mấy giờ?", "my_practice"),
+            ("Em phải làm việc gì hôm nay?", "my_tasks"),
+        ]:
+            found = detect_intent(q)
+            self.assertEqual(found["code"], code)
+            self.assertTrue(found["login_required"])
+            self.assertIn("đăng nhập", answer(q, allow_ai=False)["text"])

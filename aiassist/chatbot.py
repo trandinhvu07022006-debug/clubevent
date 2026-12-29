@@ -387,6 +387,14 @@ def detect_intent(question):
     if not text:
         return None
 
+    # Short, self-scoped Vietnamese requests. Keep generic questions out of personal handlers.
+    for code, pattern in (
+        ("my_recruitment_status", r"(?:don|ho so)(?: ung tuyen| casting)? (?:cua )?(?:e|em|minh|toi) (?:sao|the nao|den dau)(?: r| roi)?(?: a)?"),
+        ("my_practice", r"(?:toi nay|ngay mai|hom nay|chieu nay) (?:em |minh |toi )?tap (?:o dau|luc nao|may gio)(?: vay| a)?"),
+        ("my_tasks", r"(?:minh|toi|em) (?:can|phai) lam (?:nhung )?viec gi (?:hom nay|tuan nay)"),
+    ):
+        if re.fullmatch(pattern, text.strip(" .?!")):
+            return next(item for item in INTENTS if item["code"] == code)
     if re.search(r"\btra\s+lại\s+vé\b", question.casefold()):
         return next(item for item in INTENTS if item["code"] == "my_tickets")
 
