@@ -45,7 +45,32 @@ class MemberContribution {
   note : Char
   created_at : DateTime
 }
+class FundPeriod {
+  name : Char
+  standard_amount : PositiveBigInteger
+  starts_on : Date
+  due_on : Date
+  status : Char
+  note : Char
+  created_at : DateTime
+  updated_at : DateTime
+  --
+  is_open
+}
+class FundDue {
+  is_executive : Boolean
+  amount : PositiveBigInteger
+  is_exempt : Boolean
+  exempt_reason : Char
+  note : Char
+  created_at : DateTime
+  updated_at : DateTime
+  --
+  unit
+}
 FinancialTransaction "*" --> "1" FundCategory : category
 FinancialTransaction "*" --> "0..1" FinancialTransaction : adjusted_from
+MemberContribution "*" --> "0..1" FundPeriod : period
 MemberContribution "0..1" -- "0..1" FinancialTransaction : ledger_transaction
+FundDue "*" --> "1" FundPeriod : period
 @enduml

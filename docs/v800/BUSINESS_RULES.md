@@ -54,6 +54,9 @@ Cột cuối chỉ nơi quy tắc được thực thi. Con số cấu hình nằ
 | BR-34 | Người lập phiếu quỹ không duyệt phiếu đó | `review_financial_transaction` |
 | BR-35 | Phiếu đã ghi sổ không sửa, không xoá; sai thì lập bút toán điều chỉnh | `finance/models.py` |
 | BR-36 | Xem quỹ và xuất sổ là hai quyền khác nhau | `can_export_ledger` |
+| BR-37 | Mỗi thành viên có một mức phải nộp trong mỗi kỳ quỹ. Số đã nộp cộng từ phiếu thu đã duyệt và bút toán điều chỉnh, không gõ tay | `finance/dues.py` |
+| BR-38 | Người thu quỹ không được miễn quỹ hay đổi mức. Người có quyền duyệt làm việc đó kèm lý do, trừ cho chính mình. Đã nộp hoặc có phiếu chờ duyệt thì không miễn được | `set_exemption`, `set_amount` |
+| BR-39 | Còn phiếu chờ duyệt thì chưa chốt được kỳ quỹ. Kỳ đã chốt không ghi thêm, trừ khi mở lại | `set_open` |
 
 ## Công việc, chuyên cần, đánh giá
 

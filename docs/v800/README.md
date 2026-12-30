@@ -11,6 +11,7 @@ Mô tả hệ thống đúng như mã nguồn ở nhánh `feature/kmg-v8-system-
 | Chức năng theo use case | [USE_CASE_OVERVIEW.md](USE_CASE_OVERVIEW.md), [USE_CASE_DETAIL.md](USE_CASE_DETAIL.md) |
 | Luồng xử lý | [ACTIVITY_DIAGRAMS.md](ACTIVITY_DIAGRAMS.md), [SEQUENCE_DIAGRAMS.md](SEQUENCE_DIAGRAMS.md), [STATE_DIAGRAMS.md](STATE_DIAGRAMS.md) |
 | Dữ liệu | [DATABASE_ERD.md](DATABASE_ERD.md), [CLASS_DIAGRAMS.md](CLASS_DIAGRAMS.md), [DATA_DICTIONARY.md](DATA_DICTIONARY.md) |
+| Lược đồ SQL, truy vấn bảng theo dõi quỹ | [docs/sql](../sql/README.md) |
 | Đường dẫn và API | [API_CATALOG.md](API_CATALOG.md) |
 | KMG AI, Music Coach | [AI_ARCHITECTURE.md](AI_ARCHITECTURE.md), [MUSIC_COACH_ARCHITECTURE.md](MUSIC_COACH_ARCHITECTURE.md) |
 | Sao lưu, phát hành, quay lui | [BACKUP_RESTORE_GUIDE.md](BACKUP_RESTORE_GUIDE.md), [RELEASE_AND_ROLLBACK_GUIDE.md](RELEASE_AND_ROLLBACK_GUIDE.md) |

@@ -2,7 +2,7 @@
 
 # Từ điển dữ liệu
 
-117 bảng nghiệp vụ, chia theo 11 miền. Bảng của Django (phiên, quyền admin, lịch sử migration) không liệt kê. PK: khoá chính. FK: khoá ngoại. UQ: duy nhất. IX: có chỉ mục.
+119 bảng nghiệp vụ, chia theo 11 miền. Bảng của Django (phiên, quyền admin, lịch sử migration) không liệt kê. PK: khoá chính. FK: khoá ngoại. UQ: duy nhất. IX: có chỉ mục.
 
 - [Tài khoản và phiên đăng nhập](#tài-khoản-và-phiên-đăng-nhập)
 - [Tổ chức, chức vụ và quyền](#tổ-chức-chức-vụ-và-quyền)
@@ -1023,6 +1023,25 @@ Ràng buộc: `uniq_club_event_attendance_user`.
 | display_order | PositiveSmallInteger |  | không | Thứ tự |
 | created_at | DateTime |  | có | created at |
 
+### finance_fundperiod
+
+**Kỳ quỹ thành viên** (`finance.FundPeriod`). Một kỳ thu quỹ thành viên, ví dụ cả năm học hoặc một học kỳ, với mức quỹ quy định chung.
+
+| Cột | Kiểu | Khoá | Bỏ trống | Ý nghĩa |
+|---|---|---|---|---|
+| id | BigAuto | PK | có | ID |
+| name | Char(60) | UQ | không | Tên kỳ quỹ |
+| standard_amount | PositiveBigInteger |  | không | Mức quỹ quy định (VND) |
+| starts_on | Date |  | không | Bắt đầu thu |
+| due_on | Date |  | có | Hạn nộp |
+| status | Char(8) |  | không | Trạng thái Giá trị: OPEN, CLOSED. |
+| note | Char(255) |  | có | Ghi chú |
+| created_by_id | → accounts_user | FK | không | Người mở kỳ |
+| created_at | DateTime |  | có | created at |
+| updated_at | DateTime |  | có | updated at |
+
+Ràng buộc: `fin_period_amount_positive`, `fin_period_due_after_start`.
+
 ### finance_financialtransaction
 
 **Giao dịch Quỹ CLB** (`finance.FinancialTransaction`). Sổ cái Giao dịch Tài chính Bất biến (`WF22`, `INV-03`, `CM-03`, `SEC-01`).
@@ -1048,6 +1067,7 @@ Ràng buộc: `uniq_club_event_attendance_user`.
 | receipt_content_type | Char(120) |  | có | receipt content type |
 | receipt_checksum_sha256 | Char(64) |  | có | receipt checksum sha256 |
 | created_by_id | → accounts_user | FK | không | Người lập phiếu |
+| handled_by_id | → accounts_user | FK | có | Người phụ trách. Người trực tiếp thu hoặc chi khoản này, có thể khác người lập phiếu. |
 | approved_by_id | → accounts_user | FK | có | Người phê duyệt |
 | approved_at | DateTime |  | có | Thời điểm duyệt |
 | rejection_reason | Char(300) |  | có | Lý do từ chối |
@@ -1065,7 +1085,8 @@ Ràng buộc: `fin_confirmed_independent_checker`.
 | id | BigAuto | PK | có | ID |
 | member_id | → accounts_user | FK | không | Thành viên |
 | department_id | → organization_department | FK | có | Ban trực thuộc |
-| period_label | Char(60) |  | không | Kỳ quỹ |
+| period_id | → finance_fundperiod | FK | có | Kỳ quỹ. Để trống với khoản đóng góp ngoài kỳ quỹ và với dữ liệu có trước bảng kỳ quỹ. |
+| period_label | Char(60) |  | không | Tên kỳ ghi trên phiếu |
 | title | Char(200) |  | không | Khoản đóng góp |
 | amount | PositiveBigInteger |  | không | Số tiền (VND) |
 | status | Char(16) |  | không | Trạng thái Giá trị: PENDING, CONFIRMED, WAIVED, CANCELLED. |
@@ -1074,6 +1095,27 @@ Ràng buộc: `fin_confirmed_independent_checker`.
 | note | Char(255) |  | có | Ghi chú |
 | recorded_by_id | → accounts_user | FK | không | Người ghi nhận |
 | created_at | DateTime |  | có | created at |
+
+### finance_funddue
+
+**Mức quỹ của thành viên** (`finance.FundDue`). Mức quỹ một thành viên phải nộp trong một kỳ.
+
+| Cột | Kiểu | Khoá | Bỏ trống | Ý nghĩa |
+|---|---|---|---|---|
+| id | BigAuto | PK | có | ID |
+| period_id | → finance_fundperiod | FK | không | Kỳ quỹ |
+| member_id | → accounts_user | FK | không | Thành viên |
+| department_id | → organization_department | FK | có | Ban trong kỳ |
+| is_executive | Boolean |  | không | Thuộc Ban Chủ nhiệm |
+| amount | PositiveBigInteger |  | không | Mức phải nộp (VND) |
+| is_exempt | Boolean |  | không | Miễn quỹ |
+| exempt_reason | Char(255) |  | có | Lý do miễn |
+| exempted_by_id | → accounts_user | FK | có | Người duyệt miễn |
+| note | Char(255) |  | có | Ghi chú |
+| created_at | DateTime |  | có | created at |
+| updated_at | DateTime |  | có | updated at |
+
+Ràng buộc: `uniq_fin_due_period_member`, `fin_due_amount_positive`, `fin_due_exempt_has_reason`, `fin_due_no_self_exemption`.
 
 ## Tài liệu, đề xuất và đào tạo
 

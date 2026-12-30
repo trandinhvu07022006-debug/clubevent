@@ -2,7 +2,7 @@
 
 # Danh mục đường dẫn
 
-278 đường dẫn. Trang quản trị dữ liệu `/admin/` của Django không liệt kê. Cột Quyền là bộ kiểm tra đặt trước hàm xử lý; nhiều hàm còn kiểm tra thêm theo Ban, sự kiện hoặc bản ghi. Kết quả thử thật theo 21 vai trò nằm trong `PERMISSION_MATRIX.xlsx`.
+282 đường dẫn. Trang quản trị dữ liệu `/admin/` của Django không liệt kê. Cột Quyền là bộ kiểm tra đặt trước hàm xử lý; nhiều hàm còn kiểm tra thêm theo Ban, sự kiện hoặc bản ghi. Kết quả thử thật theo 21 vai trò nằm trong `PERMISSION_MATRIX.xlsx`.
 
 ## accounts
 
@@ -124,6 +124,10 @@
 | `/workspace/tai-chinh/` | GET, POST | thành viên đang sinh hoạt | finance_hub |  |
 | `/workspace/tai-chinh/phieu/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | transaction_detail |  |
 | `/workspace/tai-chinh/phieu/<int:pk>/chung-tu/` | GET, POST | thành viên đang sinh hoạt | transaction_receipt |  |
+| `/workspace/tai-chinh/ky-quy/` | GET, POST | thành viên đang sinh hoạt | periods |  |
+| `/workspace/tai-chinh/ky-quy/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | period |  |
+| `/workspace/tai-chinh/ky-quy/<int:pk>/theo-doi.csv` | GET, POST | thành viên đang sinh hoạt | period_csv |  |
+| `/workspace/tai-chinh/ky-quy/thanh-vien/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | due | Một thành viên trong một kỳ. Chính người đó xem được, người khác cần quyền xem quỹ. |
 | `/workspace/tai-chinh/so-cai.csv` | GET, POST | thành viên đang sinh hoạt | ledger_csv |  |
 | `/api/v1/finance/summary/` | GET | đã đăng nhập (API) | api_finance_summary |  |
 | `/api/v1/finance/transactions/` | GET, POST | đã đăng nhập (API) | api_finance_transactions |  |

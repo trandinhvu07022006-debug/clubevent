@@ -11,6 +11,10 @@ Mở `trinh-dien\BACKUP_KMG_DEMO.bat`. Kết quả gồm hai tệp trong `D:\KMG
 
 Trang web vẫn chạy trong lúc sao lưu. Lệnh đặt lại và khôi phục luôn tự sao lưu trước.
 
+Hồ sơ CLB (danh sách thành viên thật) sao lưu bằng `BACKUP_KMG_CLB.bat`, kết quả ở `D:\KMG\clb-v800\backups`. Tệp này có họ tên thật, không gửi ra ngoài. Hồ sơ CLB không có lệnh đặt lại.
+
+Bản sao lưu nằm cùng ổ D với dữ liệu. Thỉnh thoảng chép thư mục `backups` sang ổ cứng rời để phòng hỏng ổ đĩa.
+
 ## Khôi phục
 
 Mở `trinh-dien\RESTORE_KMG_DEMO.bat`, gõ `RESTORE DEMO`. Mặc định lấy bản mới nhất. Chọn bản khác:

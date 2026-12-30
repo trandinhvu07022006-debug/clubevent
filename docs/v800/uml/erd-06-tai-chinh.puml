@@ -27,6 +27,19 @@ entity "finance_fundcategory" as finance_fundcategory {
   * display_order : PositiveSmallInteger
   * created_at : DateTime
 }
+entity "finance_fundperiod" as finance_fundperiod {
+  * id : BigAuto <<PK>>
+  --
+  * created_by_id : → accounts_user <<FK>>
+  * name : Char(60) <<UQ>>
+  * standard_amount : PositiveBigInteger
+  * starts_on : Date
+    due_on : Date
+  * status : Char(8)
+  * note : Char(255)
+  * created_at : DateTime
+  .. còn 1 cột ..
+}
 entity "finance_financialtransaction" as finance_financialtransaction {
   * id : BigAuto <<PK>>
   --
@@ -36,6 +49,7 @@ entity "finance_financialtransaction" as finance_financialtransaction {
     legacy_expense_id : → organizing_expense <<FK, UQ>>
     adjusted_from_id : → finance_financialtransaction <<FK>>
   * created_by_id : → accounts_user <<FK>>
+    handled_by_id : → accounts_user <<FK>>
     approved_by_id : → accounts_user <<FK>>
   * tx_code : Char(32) <<UQ>>
   * tx_type : Char(16)
@@ -51,6 +65,7 @@ entity "finance_membercontribution" as finance_membercontribution {
   --
   * member_id : → accounts_user <<FK>>
     department_id : → organization_department <<FK>>
+    period_id : → finance_fundperiod <<FK>>
     ledger_transaction_id : → finance_financialtransaction <<FK, UQ>>
   * recorded_by_id : → accounts_user <<FK>>
   * period_label : Char(60)
@@ -61,15 +76,37 @@ entity "finance_membercontribution" as finance_membercontribution {
   * note : Char(255)
   * created_at : DateTime
 }
+entity "finance_funddue" as finance_funddue {
+  * id : BigAuto <<PK>>
+  --
+  * period_id : → finance_fundperiod <<FK>>
+  * member_id : → accounts_user <<FK>>
+    department_id : → organization_department <<FK>>
+    exempted_by_id : → accounts_user <<FK>>
+  * is_executive : Boolean
+  * amount : PositiveBigInteger
+  * is_exempt : Boolean
+  * exempt_reason : Char(255)
+  * note : Char(255)
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+finance_fundperiod }o--|| accounts_user : created_by
 finance_financialtransaction }o--|| finance_fundcategory : category
 finance_financialtransaction }o--o| organization_department : department
 finance_financialtransaction }o--o| operations_clubeventprofile : club_event
 finance_financialtransaction |o--o| organizing_expense : legacy_expense
 finance_financialtransaction }o--o| finance_financialtransaction : adjusted_from
 finance_financialtransaction }o--|| accounts_user : created_by
+finance_financialtransaction }o--o| accounts_user : handled_by
 finance_financialtransaction }o--o| accounts_user : approved_by
 finance_membercontribution }o--|| accounts_user : member
 finance_membercontribution }o--o| organization_department : department
+finance_membercontribution }o--o| finance_fundperiod : period
 finance_membercontribution |o--o| finance_financialtransaction : ledger_transaction
 finance_membercontribution }o--|| accounts_user : recorded_by
+finance_funddue }o--|| finance_fundperiod : period
+finance_funddue }o--|| accounts_user : member
+finance_funddue }o--o| organization_department : department
+finance_funddue }o--o| accounts_user : exempted_by
 @enduml

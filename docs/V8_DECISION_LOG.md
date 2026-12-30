@@ -52,3 +52,6 @@ Ghi cách từng quyết định đã duyệt được đưa vào mã nguồn, v
 | 46 | Trang vé đếm ngược thời hạn thanh toán theo giờ máy chủ | `templates/registrations/my_tickets.html` | Đồng hồ máy khách có thể lệch |
 | 22, 31 | Music Coach có cách tự chỉ đầu ngón | `assess(..., tips=...)`; chỉ gửi toạ độ | Máy không cài mô hình bàn tay thì trước đây trang chỉ báo lỗi 503 |
 | 22 | Bản trình diễn bật mô hình bàn tay MediaPipe chạy trên máy | `deployment/v800/demo.py`, `trinh-dien/_python.bat` | Miễn phí, không cần mạng sau lần cài đầu; thiếu thì trang tự chuyển sang cách tự chỉ |
+| — | Kỳ quỹ thành viên dựng trên sổ quỹ sẵn có | `FundPeriod`, `FundDue`, `finance/dues.py`. Bảng theo dõi tính từ phiếu đã duyệt, không lưu số đã nộp | Bảng tính của CLB cho gõ tay số đã nộp nên có thể lệch với sổ |
+| — | Danh sách thành viên thật nằm ở hồ sơ riêng, chỉ mở trên máy | Hồ sơ `CLUB` trong `deployment/v800/runtime.py`, lệnh `load_club_roster` chỉ nhận họ tên và Ban | Chủ dự án yêu cầu không đưa số tiền quỹ thật vào; tên thật không được lọt vào bản trình diễn hay Internet |
+| — | Dữ liệu chạy, công cụ và tệp tạm nằm ở `D:\KMG` | `BASE` trong `deployment/v800/runtime.py`, `trinh-dien/_python.bat`, `config/settings_test.py` | Chủ dự án yêu cầu không để gì của dự án ở ổ C |

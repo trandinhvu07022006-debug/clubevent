@@ -180,17 +180,20 @@ Luồng chính:
 
 Luồng thay thế:
 - Trưởng ban đề xuất chi cho Ban mình.
-- Ghi đóng góp của thành viên, sinh phiếu thu chờ duyệt.
+- Mở kỳ quỹ thành viên: hệ thống lập mức phải nộp cho từng người. Ghi nhận ai nộp thì sinh phiếu thu chờ duyệt; duyệt xong bảng theo dõi tự cập nhật đã nộp, còn thiếu.
+- Miễn quỹ hoặc đổi mức cho một người kèm lý do. Chốt kỳ khi thu xong.
+- Thành viên xem mức phải nộp và số đã nộp của mình.
 - Lập bút toán điều chỉnh cho phiếu sai.
 - Xuất sổ CSV khi có quyền xuất.
 
 Ngoại lệ:
-- Tự duyệt phiếu mình lập: từ chối.
+- Tự duyệt phiếu mình lập, tự miễn quỹ cho mình: từ chối.
+- Chốt kỳ khi còn phiếu chờ duyệt: từ chối, báo còn bao nhiêu phiếu.
 - Cố vấn lập hoặc duyệt phiếu: từ chối.
 - Chứng từ sai định dạng hoặc giả đuôi tệp: từ chối.
 
-**Quy tắc:** BR-33 đến BR-36. **Dữ liệu:** `finance_financialtransaction`, `finance_fundcategory`, `finance_membercontribution`.
-**Test case:** `finance/test_phase5_finance.py`, `finance/test_ledger_safety.py`, `finance/test_rc1_regressions.py`. Dùng thử: Tài chính.
+**Quy tắc:** BR-33 đến BR-39. **Dữ liệu:** `finance_financialtransaction`, `finance_fundcategory`, `finance_membercontribution`, `finance_fundperiod`, `finance_funddue`. Đối chiếu với bảng tính của CLB: [docs/sql](../sql/README.md).
+**Test case:** `finance/test_v8_dues.py`, `finance/test_phase5_finance.py`, `finance/test_ledger_safety.py`, `finance/test_rc1_regressions.py`. Dùng thử: Tài chính.
 
 ## UC08 Tài liệu và đào tạo
 

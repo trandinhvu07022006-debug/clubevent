@@ -4,10 +4,12 @@ import csv
 from io import StringIO
 import json
 from pathlib import Path
+import re
 import tempfile
 from unittest.mock import patch
 import zipfile
 
+from django.apps import apps
 from django.core.management import call_command, CommandError
 from django.db import connection, IntegrityError
 from django.test import TestCase, override_settings
@@ -233,6 +235,17 @@ class OperationalDataReadinessTests(TestCase):
             self.assertEqual(report.errors, [{"row": 3, "field": "username", "code": "DUPLICATE"}])
             self.assertFalse(report.approval_token)
             self.assertFalse(User.objects.filter(username__startswith="syn_l").exists())
+
+    def test_published_schema_file_has_every_table_and_column(self):
+        text = Path("docs/sql/KMG_V8_SCHEMA.sql").read_text(encoding="utf-8")
+        published = {
+            name: set(re.findall(r"^  `(\w+)`", body, re.M))
+            for name, body in re.findall(r"^CREATE TABLE `(\w+)` \(\n(.*?)^\)", text, re.M | re.S)
+        }
+        self.assertEqual(len(published), 135)
+        for model in apps.get_models(include_auto_created=True):
+            columns = {field.column for field in model._meta.local_concrete_fields}
+            self.assertEqual(columns, published[model._meta.db_table], model._meta.db_table)
 
     def test_reads_email_aliases_and_rejects_source_canonical_collision(self):
         headers = ["username", "full_name", "email", "joined_at"]

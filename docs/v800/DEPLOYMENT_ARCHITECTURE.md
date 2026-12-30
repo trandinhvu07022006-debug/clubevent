@@ -12,12 +12,26 @@ Trên máy của chủ dự án có ba bản tách rời. Mỗi bản có cổng
 | Redis | riêng | cổng 18970 | riêng |
 | Dữ liệu | mẫu | mẫu, đặt lại được | thật |
 
-Bản V8 có thêm hai hồ sơ cùng mã nguồn, mỗi hồ sơ có thư mục, cơ sở dữ liệu mẫu và mật khẩu riêng:
+Bản V8 có thêm ba hồ sơ cùng mã nguồn, mỗi hồ sơ có thư mục, cơ sở dữ liệu và mật khẩu riêng:
 
 | Hồ sơ | Cổng web, MySQL, Redis | Dùng để |
 |---|---|---|
 | Tập dượt | 18801, 18981, 18971 | Thử sao lưu, khôi phục và kiểm thử trình duyệt mà không đụng bản sắp trình bày |
 | Trên Internet | 18802, 18982, 18972 | Phục vụ `https://kmg-v8.vudz.workers.dev`. Người lạ thao tác không ảnh hưởng bản localhost |
+| CLB | 18803, 18983, 18973 | Danh sách thành viên thật (họ tên và Ban). Không có dữ liệu mẫu, không có lệnh đặt lại, không mở ra Internet |
+
+## Nơi lưu trên máy
+
+Mọi thứ của dự án nằm ở ổ D. Mã nguồn ở `D:\clubevent`. Dữ liệu chạy ở `D:\KMG`, chỉ tài khoản Windows của chủ máy và hệ thống đọc được, tách khỏi mã nguồn để không lọt vào Git:
+
+| Trong `D:\KMG` | Chứa |
+|---|---|
+| `demo-v800`, `demo-v800-rehearsal`, `demo-v800-online`, `clb-v800` | Bốn hồ sơ V8: cơ sở dữ liệu, tệp đính kèm, bản sao lưu, mật khẩu |
+| `demo-v800-python`, `tools` | Thư viện Python, Redis, mô hình tìm bàn tay |
+| `presentation-v7351`, `full-demo-*` | Dữ liệu bản V7.3.6 |
+| `tmp` | Tệp tạm khi chạy và khi kiểm thử |
+
+Nơi lưu do `deployment/v800/runtime.py` quyết định: thư mục `KMG` ở gốc ổ đĩa chứa mã nguồn. Trên ổ C chỉ còn các chương trình cài sẵn (Python, MySQL Server, Chrome) và phần của bản dùng thật chưa chuyển.
 
 ## Bản V8 trình diễn
 
