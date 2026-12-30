@@ -84,7 +84,7 @@ class Flow:
         page.wait_for_load_state("networkidle")
 
     def shot(self, page, name, full=False):
-        page.screenshot(path=str(self.out / f"{name}.jpg"), type="jpeg", quality=80, full_page=full, mask=private(page))
+        page.screenshot(path=str(self.out / f"{name}.jpg"), type="jpeg", quality=80, full_page=full, mask=private(page), mask_color="#c9d3e2")
 
     def otp(self, address, seen=()):
         """Mã trong thư mới nhất gửi tới địa chỉ này. Không in mã ra màn hình hay báo cáo."""

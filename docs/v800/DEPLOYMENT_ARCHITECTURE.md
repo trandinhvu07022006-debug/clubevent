@@ -42,7 +42,8 @@ Trang dùng thật và dữ liệu MySQL84 chuyển sang ổ D ngày 30/12/2026 
 - Tiến trình: Waitress (12 luồng, tối đa 450 kết nối), MySQL, Redis, bộ chạy định kỳ. Tất cả chỉ nghe ở `127.0.0.1`.
 - Tài khoản MySQL của trang web chỉ có quyền đọc, thêm, sửa, xoá dòng; tạo bảng dùng tài khoản khác.
 - Thư gửi đi lưu thành tệp, xem bằng `HOP_THU_KMG_DEMO.bat`. Muốn gửi thật, chủ dự án tự tạo `mail.json` trong thư mục riêng.
-- Mã QR chuyển khoản dùng mã ngân hàng `000000` không tồn tại nên không ai chuyển nhầm tiền.
+- Mã QR chuyển khoản đọc từ `D:\KMG\payment-recipient.json`, tệp riêng ngoài Git. Chỉ dùng khi `owner_verified` là `true`; thiếu tệp hoặc chưa xác nhận thì trang ẩn mã QR. Đây là tài khoản thật: tiền chuyển vào là tiền thật dù sự kiện là dữ liệu mẫu. Bản diễn tập và kiểm thử luôn dùng ngân hàng `000000` không tồn tại.
+- Music Coach trực tiếp cần bốn tệp ở `D:\KMG\tools\coach-live` (xem [MUSIC_COACH_ARCHITECTURE.md](MUSIC_COACH_ARCHITECTURE.md)). Thiếu một tệp thì chế độ này tự tắt.
 - KMG AI chạy trên máy, không gọi dịch vụ tính phí.
 
 ## Đường công khai

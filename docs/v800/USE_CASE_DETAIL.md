@@ -311,6 +311,8 @@ Luồng thay thế:
 - Hỏi quy định: trả lời từ kho tri thức kèm nguồn.
 - Music Coach: chọn hợp âm, ảnh, đặt góc cần đàn, nhận gợi ý.
 - Không có mô hình bàn tay hoặc máy nhận sai: người dùng tự chỉ đầu ngón.
+- Music Coach trực tiếp (thử nghiệm, tắt mặc định): bật camera, đánh dấu bốn điểm trên cần đàn, trang báo ngay ngón sai dây hoặc sai ngăn.
+- Lên dây: chọn kiểu dây, chỉnh từng dây nửa cung, đổi nốt La chuẩn.
 
 Ngoại lệ:
 - Hỏi thông tin người khác hoặc giả vai: từ chối.
@@ -318,4 +320,4 @@ Ngoại lệ:
 - Ảnh hỏng hoặc quá lớn: từ chối, nói cách chụp lại.
 
 **Quy tắc:** BR-54, BR-55. **Dữ liệu:** `aiassist_clubknowledge`, `aiassist_aiinteractionlog`, `aiassist_musicpracticelog`.
-**Test case:** `aiassist/test_v8_questions.py`, `aiassist/test_v8_dialogues.py`, `aiassist/test_v8_insights.py`, `aiassist/test_v8_practice_room.py`, `aiassist/music_coach/tests.py`. Dùng thử: Trợ lý.
+**Test case:** `aiassist/test_v8_questions.py`, `aiassist/test_v8_dialogues.py`, `aiassist/test_v8_insights.py`, `aiassist/test_v8_practice_room.py`, `aiassist/music_coach/tests.py`, `aiassist/music_coach/test_live.py`. Dùng thử: Trợ lý.

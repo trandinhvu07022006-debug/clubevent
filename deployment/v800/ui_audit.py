@@ -149,7 +149,7 @@ def audit(role, out_dir, limit, shots, axe):
                 if shots:
                     slug = re.sub(r"\W+", "_", path).strip("_") or "trang_chu"
                     page.screenshot(path=str(out_dir / "anh" / role / f"{slug[:70]}__{width}.jpg"), type="jpeg", quality=60, full_page=width < 600,
-                                    mask=private(page))
+                                    mask=private(page), mask_color="#c9d3e2")
                 if width < 600:
                     problems += [[path, width, text] for text in page.evaluate(COVERED)]
                 if axe and width in (360, 1366):

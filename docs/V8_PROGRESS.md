@@ -15,7 +15,7 @@ Cập nhật ngày 30/12/2026, nhánh `feature/kmg-v8-system-consolidation`.
 | 08 Đánh giá và kỷ luật | Xong | 7a54940 | |
 | 09 Tài chính | Xong, thêm kỳ quỹ thành viên theo bảng tính của CLB | 2b493e2, 5327248, d65c376 | Chủ dự án bổ nhiệm người thu và người duyệt trong hồ sơ CLB |
 | 10 KMG AI | Xong | 3ba578c, 90d3064 | Bộ 411 câu chưa đạt ngưỡng, xem B-02 |
-| 11 Music Coach | Xong phần hợp âm, lên dây, đếm nhịp, nhật ký tập | 237cc42, 9504894 | Phân tích âm thanh bài đàn; thử với ảnh bấm đàn thật |
+| 11 Music Coach | Xong phần hợp âm, lên dây chỉnh được, đếm nhịp, nhật ký tập. Chế độ trực tiếp ở mức thử nghiệm | 237cc42, 9504894, 8577a0c | Phân tích âm thanh bài đàn; đo độ chính xác với người đàn thật |
 | 12 Quyền riêng tư | Xong | 5744379 | |
 | 13 Bảo mật phòng vệ | Xong phần rà soát | 7a54940 | CVE của Pillow, xem B-01 |
 | 14 Windows và Cloudflare | Xong. Dữ liệu và công cụ đã chuyển hết sang ổ D | 021b39a, 575c0df, 1c325c1 | Máy bật lại thì phải mở lại bằng tay |

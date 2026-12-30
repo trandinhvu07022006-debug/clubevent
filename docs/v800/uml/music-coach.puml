@@ -2,6 +2,11 @@
 !include _style.puml
 title Hoạt động · Music Coach với một ảnh
 start
+note right
+  Chế độ trực tiếp (thử nghiệm) lặp lại
+  các bước này cho từng khung hình,
+  chạy hết trong trình duyệt.
+end note
 :Người dùng chọn hợp âm và ảnh hoặc camera;
 :Trình duyệt thu nhỏ ảnh, đổi sang JPEG;
 :Người dùng đặt bốn góc cần đàn;

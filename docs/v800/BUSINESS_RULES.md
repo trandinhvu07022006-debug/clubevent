@@ -79,5 +79,5 @@ Cột cuối chỉ nơi quy tắc được thực thi. Con số cấu hình nằ
 | BR-51 | Tố cáo tin nhắn chỉ gửi đúng tin bị tố cáo, có chữ ký chống sửa | `report_message_abuse` |
 | BR-52 | Thu hồi tin nhắn trong 15 phút | `recall_chat_message` |
 | BR-53 | Tài liệu năm mức; tài liệu mật không hiện cả tên với người không có quyền. Mở khẩn cấp phải ghi lý do và để lại dấu vết | `programs/services.py` |
-| BR-54 | Music Coach không lưu ảnh. Tự chỉ đầu ngón thì ảnh không được gửi đi | `aiassist/music_coach/` |
+| BR-54 | Music Coach không lưu ảnh. Tự chỉ đầu ngón hoặc xem trực tiếp thì ảnh không được gửi đi. Không chắc thì nói chưa thấy, không đoán | `aiassist/music_coach/`, `static/js/coach_core.js` |
 | BR-55 | KMG AI chỉ trả lời trong phạm vi quyền của người hỏi | `aiassist/insights.py` |
