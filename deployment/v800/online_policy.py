@@ -1,7 +1,7 @@
 """Phần siết thêm khi bản trình diễn V8 mở ra Internet. Mọi kiểm tra quyền của ứng dụng vẫn giữ nguyên."""
 from django.contrib import messages
 from django.contrib.auth import logout
-from django.http import HttpResponseNotFound
+from django.http import Http404
 from django.shortcuts import redirect
 
 # Trang quản trị Django, trang sức khoẻ hệ thống và webhook ngân hàng chỉ dùng trên máy chủ.
@@ -17,7 +17,7 @@ class OnlinePolicy:
 
     def __call__(self, request):
         if request.path_info.startswith(CLOSED):
-            return HttpResponseNotFound()
+            raise Http404
         if self.is_system_admin(request.user):
             return self.turn_away(request)
         response = self.get_response(request)

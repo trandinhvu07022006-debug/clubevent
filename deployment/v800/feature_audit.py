@@ -259,7 +259,7 @@ def sessions(users):
     if done.returncode:
         raise SystemExit(done.stderr[-1500:])
     name, cookies = json.loads(done.stdout.splitlines()[-1])
-    return {user: {"name": name, "value": value, "url": rt.URL} for user, value in cookies.items()}
+    return {user: {"name": name, "value": value, "url": f"https://{rt.HOST}/" if rt.ONLINE else rt.URL, "secure": rt.ONLINE} for user, value in cookies.items()}
 
 
 def run_area(area, out, cookies, channel):

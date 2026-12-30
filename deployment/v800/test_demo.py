@@ -157,9 +157,9 @@ class OnlineGuardTests(TestCase):
             with patch.multiple(online_policy, logout=MagicMock(), messages=MagicMock(), redirect=lambda name: name):
                 result = online_policy.OnlinePolicy(view)(MagicMock(path_info=path, user=user))
                 return result, view.called, online_policy.logout.called
-        with patch.object(online_policy, "HttpResponseNotFound", return_value="404"):
-            for path in online_policy.CLOSED:
-                self.assertEqual(visit(path), ("404", False, False))
+        for path in online_policy.CLOSED:
+            with self.assertRaises(online_policy.Http404):
+                visit(path)
         self.assertEqual(visit(), ("page", True, False))
         self.assertEqual(visit(is_superuser=True), ("accounts:login", False, True))
 
