@@ -5,7 +5,7 @@ Cập nhật ngày 30/12/2026, nhánh `feature/kmg-v8-system-consolidation`.
 | Giai đoạn | Trạng thái | Commit chính | Còn lại |
 |---|---|---|---|
 | 00 Kiểm toán | Xong | 5744379 | |
-| 01 Bản trình diễn an toàn | Nhánh đã đẩy lên GitHub | e61de0c | Đường công khai đang ngắt, xem B-04 |
+| 01 Bản trình diễn an toàn | Nhánh đã đẩy lên GitHub | e61de0c |  |
 | 02 Vai trò và phân quyền | Xong | 5744379, d1fd910, 9504894 | |
 | 03 Cơ cấu Ban | Xong | 5744379, d1fd910 | |
 | 04 Giao diện | Xong trên trình duyệt máy tính | cfe8134, 12829d9, 51acd9e | Chưa thử điện thoại thật |
@@ -18,7 +18,7 @@ Cập nhật ngày 30/12/2026, nhánh `feature/kmg-v8-system-consolidation`.
 | 11 Music Coach | Xong phần hợp âm, lên dây, đếm nhịp, nhật ký tập | 237cc42, 9504894 | Phân tích âm thanh bài đàn; thử với ảnh bấm đàn thật |
 | 12 Quyền riêng tư | Xong | 5744379 | |
 | 13 Bảo mật phòng vệ | Xong phần rà soát | 7a54940 | CVE của Pillow, xem B-01 |
-| 14 Windows và Cloudflare | Xong phần Windows | 021b39a | Chưa đưa V8 lên Cloudflare |
+| 14 Windows và Cloudflare | Xong | 021b39a, 575c0df | Máy bật lại thì phải mở lại bằng tay |
 | 15 Dữ liệu trình diễn | Xong | 80659e5 | |
 | 16, 17 Kiểm thử và cổng phát hành | Xem [V8_TEST_MATRIX.md](V8_TEST_MATRIX.md) | 7a54940, 59fa566, 51acd9e, 4541f7f | |
 | 18, 19 Tài liệu và kịch bản | Xong | 2367dfa, 59fa566 | |

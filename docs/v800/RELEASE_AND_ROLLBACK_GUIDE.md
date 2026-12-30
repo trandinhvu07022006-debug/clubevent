@@ -30,17 +30,23 @@ Lệnh khởi động tự chạy migration và gom tệp tĩnh.
 
 Migration của V8 chỉ thêm bảng và cột, không xoá bảng cũ. Khi quay về SHA cũ hơn, dùng bản sao lưu thay vì migrate ngược.
 
-## Đưa V8 lên đường công khai
+## V8 trên Internet
 
-**Chưa thực hiện.** Cần chủ dự án xác nhận. Các bước:
+V8 chạy tại `https://kmg-v8.vudz.workers.dev` từ ngày 30/12/2026, bằng hồ sơ riêng với dữ liệu mẫu. Địa chỉ cũ `https://kmg.vudz.workers.dev` vẫn phục vụ V7.3.6.
 
-1. Sinh lại danh sách đường dẫn cho Worker. Danh sách hiện tại viết cho V7.3.6.9, có tên tệp tĩnh kèm mã băm nên trang V8 sẽ bị chặn nếu dùng nguyên.
-2. Tạo hồ sơ chạy V8 riêng cho đường công khai, với tên miền trong `ALLOWED_HOSTS` và HTTPS bật. Hồ sơ trên máy chỉ nhận `localhost`.
-3. Cấu hình gửi thư thật hoặc ghi rõ trên trang là OTP không gửi ra ngoài.
-4. Thử Worker mới ở địa chỉ xem trước, chạy lại bài quét giao diện qua địa chỉ đó.
-5. Ghi phiên bản Worker và Tunnel hiện tại để quay lui, rồi mới chuyển.
+Cập nhật sau khi đổi mã:
 
-Quay lui đường công khai: khôi phục phiên bản Worker đã ghi ở bước 5. V7.3.6.9 vẫn chạy ở cổng riêng nên chuyển lại ngay được.
+```
+trinh-dien\STOP_KMG_ONLINE.bat
+trinh-dien\START_KMG_ONLINE.bat
+trinh-dien\CHECK_KMG_ONLINE.bat
+```
+
+Nếu đổi `deployment/v800/edge/worker.mjs`: chạy `node --test deployment/v800/edge/test_worker.mjs`, chép tệp sang `%LOCALAPPDATA%\KMG\demo-v800-online\edge` rồi `wrangler deploy` trong thư mục đó.
+
+Gỡ V8 khỏi Internet: `STOP_KMG_ONLINE.bat`. Trang báo "Tạm mất kết nối", bản localhost và địa chỉ cũ không bị ảnh hưởng.
+
+Chưa làm: chuyển địa chỉ cũ sang V8. Việc đó cần chủ dự án xác nhận riêng.
 
 ## Đưa V8 vào bản dùng thật
 

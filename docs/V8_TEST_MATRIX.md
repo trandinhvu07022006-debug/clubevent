@@ -35,4 +35,3 @@ Bài bỏ qua là bài dành riêng cho cơ sở dữ liệu còn lại hoặc c
 | Điện thoại, camera, micro, đàn thật và trình duyệt Edge | Không có thiết bị, máy không cài Edge, B-06 |
 | Ảnh người bấm đàn thật | Mới thử mô hình với 3 ảnh bàn tay người, không có đàn |
 | Nâng cấp trên bản sao dữ liệu thật | Cần chủ dự án cho phép |
-| V8 trên Cloudflare | Chưa đưa lên |

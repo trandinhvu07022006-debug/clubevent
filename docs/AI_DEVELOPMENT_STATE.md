@@ -327,7 +327,7 @@ Codex | feature/kmg-v8-system-consolidation | accounts/models.py, organization/m
 
 Trạng thái V8 ngày 30/12/2026:
 
-- Dùng được để trình diễn trên máy. Chưa đưa lên Cloudflare, chưa dùng dữ liệu thật, chưa gộp vào `main`.
+- Dùng được để trình diễn trên máy. V8 cũng chạy tại `https://kmg-v8.vudz.workers.dev` với dữ liệu mẫu. Chưa dùng dữ liệu thật, chưa gộp vào `main`.
 - Yêu cầu và kết quả: [truy vết](REQUIREMENTS_TRACEABILITY_MATRIX.csv), [kiểm thử](V8_TEST_MATRIX.md), [vướng mắc](V8_BLOCKERS.md), [tiến độ](V8_PROGRESS.md), [quyết định](V8_DECISION_LOG.md).
 - Tài liệu kỹ thuật: [docs/v800](v800/README.md). Công cụ kiểm thử và vận hành nằm ở `deployment/v800/`.
 - Ai làm tiếp cần ghi khóa mới vào bảng trên trước khi sửa.

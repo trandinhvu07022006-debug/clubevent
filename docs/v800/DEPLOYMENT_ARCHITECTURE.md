@@ -12,7 +12,12 @@ Trên máy của chủ dự án có ba bản tách rời. Mỗi bản có cổng
 | Redis | riêng | cổng 18970 | riêng |
 | Dữ liệu | mẫu | mẫu, đặt lại được | thật |
 
-Bản V8 có thêm hồ sơ tập dượt ở cổng 18801, 18981, 18971 để thử sao lưu, khôi phục và kiểm thử trình duyệt mà không đụng bản sắp trình bày.
+Bản V8 có thêm hai hồ sơ cùng mã nguồn, mỗi hồ sơ có thư mục, cơ sở dữ liệu mẫu và mật khẩu riêng:
+
+| Hồ sơ | Cổng web, MySQL, Redis | Dùng để |
+|---|---|---|
+| Tập dượt | 18801, 18981, 18971 | Thử sao lưu, khôi phục và kiểm thử trình duyệt mà không đụng bản sắp trình bày |
+| Trên Internet | 18802, 18982, 18972 | Phục vụ `https://kmg-v8.vudz.workers.dev`. Người lạ thao tác không ảnh hưởng bản localhost |
 
 ## Bản V8 trình diễn
 
@@ -25,7 +30,21 @@ Bản V8 có thêm hồ sơ tập dượt ở cổng 18801, 18981, 18971 để t
 
 ## Đường công khai
 
-Worker của Cloudflare chỉ chuyển tiếp những đường dẫn có trong danh sách `deployment/access_c/routes.json`, qua Tunnel về máy. Hiện Worker trỏ về V7.3.6.9. V8 chưa được đưa lên đường công khai; các bước nằm trong [RELEASE_AND_ROLLBACK_GUIDE.md](RELEASE_AND_ROLLBACK_GUIDE.md).
+Hai địa chỉ, hai Worker, dùng chung một Tunnel về máy này:
+
+| Địa chỉ | Worker | Bản | Mở bằng |
+|---|---|---|---|
+| `https://kmg-v8.vudz.workers.dev` | `kmg-v8`, mã ở `deployment/v800/edge/worker.mjs` | V8 | `START_KMG_ONLINE.bat` |
+| `https://kmg.vudz.workers.dev` | `kmg`, mã ở `deployment/access_c/worker.mjs` | V7.3.6 | `START_KMG_LINK_CU.bat` |
+
+Bản V8 trên Internet siết thêm so với bản localhost:
+
+- Chỉ HTTPS. Cookie có tiền tố `__Host-`. Worker chỉ chuyển cookie và header ứng dụng cần, tự gắn địa chỉ IP thật của khách để giới hạn số lần đăng nhập.
+- `/admin/`, `/health/` và webhook ngân hàng trả về 404. Tài khoản quản trị hệ thống bị từ chối, chỉ dùng trên máy.
+- Chưa gửi thư thật. Trang đăng ký và quên mật khẩu nói rõ điều đó. Người trình bày đọc mã bằng `HOP_THU_KMG_ONLINE.bat`.
+- Máy tìm kiếm được yêu cầu không lập chỉ mục.
+
+Cấu hình đẩy Worker nằm ngoài Git, ở `%LOCALAPPDATA%\KMG\demo-v800-online\edge`.
 
 ## Phần cứng và chi phí
 
