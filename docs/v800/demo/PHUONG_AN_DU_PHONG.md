@@ -13,4 +13,6 @@
 | Dữ liệu bị thao tác nhầm | | `RESTORE_KMG_DEMO.bat` với bản sao lưu lúc chuẩn bị, hoặc `RESET_KMG_DEMO.bat` nếu có một phút rưỡi | |
 | Đêm nhạc trong dữ liệu đã qua giờ | Không đặt vé được | `RESET_KMG_DEMO.bat` | |
 
+Trước giờ trình diễn, mở thử `https://kmg.vudz.workers.dev/`. Đường công khai chạy từ máy này: sau khi tắt rồi bật máy, nó báo "Tạm mất kết nối" cho đến khi máy chủ và Tunnel của bản cũ được mở lại. Khi đó `ROLLBACK_KMG_DEMO.bat` cũng không dùng được. Ghi nhận ngày 30/12/2026.
+
 Mang theo: ảnh chụp từng bước trong gói nghiệm thu, thư mục `14_PRESENTATION/ANH_12_BUOC`. Nếu máy hỏng hoàn toàn, trình bày bằng ảnh và nói rõ đây là ảnh chụp.

@@ -50,7 +50,7 @@
 49,"Hệ thống gắn cờ, con người quyết định",operations,Có,,,operations/services.py,operations.test_phase2_operations,Đạt,06_TESTS,P1,PASS
 50,Một sổ tài chính chính,finance,Sổ quỹ là chính; khoản chi BTC kết chuyển sang,Hai sổ rời nhau,budget_summary không đếm hai lần,organizing/services.py,operations.test_v8_worklist,Đạt,08_TICKETS_FINANCE,P0,PASS
 51,Lưu dữ liệu có kiểm soát,core,Có,,"Che thông tin trong nhật ký, không lưu ảnh",aiassist/privacy.py,aiassist.test_safety,Đạt,12_SECURITY,P1,PASS
-52,Di chuyển dữ liệu an toàn,database,"Migration chỉ thêm, chưa diễn tập nâng cấp",,"Diễn tập từ dữ liệu mẫu V7.3.6.9, đối chiếu trước và sau",core/migrations/,core.test_mysql_migration_matrix,Chưa diễn tập,05_DATABASE,P0,NOT_TESTED
+52,Di chuyển dữ liệu an toàn,database,Migration chỉ thêm cột và bảng,,"Diễn tập nâng cấp từ V7.3.6.9 trên hai bộ dữ liệu mẫu, so từng ô trước và sau, quay lui được",deployment/v800/upgrade_rehearsal.py,deployment/v800/upgrade_rehearsal.py,Đạt với dữ liệu mẫu. Chưa chạy trên bản sao dữ liệu thật,05_DATABASE,P0,PARTIAL
 L1A,Hai bảng Ban,organization,"Một nguồn, một bản phản chiếu",Ban lệch giữa các màn hình,organization/sync.py,organization/sync.py,organization.test_v8_departments,Đạt,06_TESTS,P0,PASS
 L1B,Hai hệ thống công việc,operations,Đọc chung,Số việc khác nhau,operations/worklist.py,operations/worklist.py,operations.test_v8_worklist,Đạt,06_TESTS,P0,PASS
 L1C,Hai luồng tuyển thành viên,recruitment,Chung một bước mở tư cách,Nhận đơn mà không có hồ sơ thành viên,activate_membership,organization/services.py,recruitment.tests,Đạt,06_TESTS,P0,PASS
