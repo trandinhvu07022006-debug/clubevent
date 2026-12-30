@@ -7,6 +7,7 @@ Dùng chung cho các AI và chủ dự án. Đọc cùng `AGENTS.md` trước kh
 | AI | Nhánh | Tệp phụ trách | Trạng thái |
 |---|---|---|---|
 | Claude | feature/kmg-v8-system-consolidation | Toàn bộ mã nguồn, migration, template, tài liệu V8 trong worktree kmg-v800 | Đã trả khóa tối 30/12/2026. Việc cuối: lên dây chỉnh được, Music Coach trực tiếp (thử nghiệm), QR nhận tiền của chủ dự án; mốc quay lại là 1a2730f |
+| Claude (dọn tệp thừa) | feature/kmg-v8-system-consolidation | `templates/full_demo/restricted.html` | Đã trả khóa tối 30/12/2026: gỡ mẫu trang không còn nơi nào dùng |
 
 Trạng thái V8 ngày 30/12/2026:
 
