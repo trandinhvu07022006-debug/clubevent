@@ -7,7 +7,7 @@ Nguồn yêu cầu gồm chỉ thị V8.0 (52 quyết định, 40 cổng phát h
 | Nhánh | Mục đích | Thư mục làm việc | Quy tắc |
 |---|---|---|---|
 | `release/kmg-v7369-presentation-safe` | Bản trình diễn an toàn | `kmg-v7369` | Không nhận tính năng mới. Luôn dùng lại được |
-| `feature/kmg-v8-system-consolidation` | Hợp nhất hệ thống V8.0 | `kmg-v800` | Mọi thay đổi V8. Không gộp vào `main` khi chưa được duyệt |
+| `feature/kmg-v8-system-consolidation` | Hợp nhất hệ thống V8.0 | `kmg-v800` | Mọi thay đổi V8. Đã được duyệt gộp vào `main` ngày 30/12/2026 |
 
 ## Thứ tự và điều kiện chuyển bước
 

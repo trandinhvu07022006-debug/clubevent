@@ -10,7 +10,7 @@ Dùng chung cho các AI và chủ dự án. Đọc cùng `AGENTS.md` trước kh
 
 Trạng thái V8 ngày 30/12/2026:
 
-- Dùng được để trình diễn trên máy. V8 cũng chạy tại `https://kmg-v8.vudz.workers.dev` với dữ liệu mẫu. Chưa dùng dữ liệu thật, chưa gộp vào `main`.
+- Dùng được để trình diễn trên máy. V8 cũng chạy tại `https://kmg-v8.vudz.workers.dev` với dữ liệu mẫu. Chưa dùng dữ liệu thật. Chủ dự án duyệt gộp V8 vào `main` trên GitHub ngày 30/12/2026.
 - Dữ liệu chạy, công cụ và tệp tạm nằm ở `D:\KMG`. Hồ sơ `clb-v800` chứa tên thành viên thật: chỉ mở trên máy, không đưa vào Git, ảnh chụp hay Internet.
 - Trang dùng thật và dữ liệu dịch vụ MySQL84 chỉ được chuyển hoặc dừng khi chủ dự án tự chạy kịch bản, xem [kiến trúc triển khai](v800/DEPLOYMENT_ARCHITECTURE.md).
 - Yêu cầu và kết quả: [truy vết](REQUIREMENTS_TRACEABILITY_MATRIX.csv), [kiểm thử](V8_TEST_MATRIX.md), [vướng mắc](V8_BLOCKERS.md), [tiến độ](V8_PROGRESS.md), [quyết định](V8_DECISION_LOG.md).
@@ -20,7 +20,7 @@ Trạng thái V8 ngày 30/12/2026:
 
 ## Trang dùng thật
 
-- Chạy trên máy Windows của chủ dự án tại cổng 8080 với Waitress, MySQL và Redis riêng, mã nhánh `main`. Tác vụ Windows khởi động web khi đăng nhập.
+- Chạy trên máy Windows của chủ dự án tại cổng 8080 với Waitress, MySQL và Redis riêng. Mã lấy từ thư mục `kmg-main` ở commit `5352430`, không tự đổi theo `main` trên GitHub. Tác vụ Windows khởi động web khi đăng nhập.
 - V8 chưa được đưa vào đây. Việc chuyển cần chủ dự án duyệt riêng, sau khi đã diễn tập trên bản sao dữ liệu thật.
 
 ## Quyết định còn hiệu lực từ các bản trước
