@@ -187,8 +187,8 @@
   <h2 class="h6 fw-bold mb-3">Đóng góp quỹ của tôi</h2>
   {% for row in my_dues %}
     <a href="{% url 'finance:due' row.due.pk %}" class="d-flex flex-wrap justify-content-between gap-2 border-bottom py-2 text-decoration-none text-body">
-      <span class="fw-semibold">Kỳ {{ row.due.period.name }}</span>
-      <span>{% if row.state != 'EXEMPT' %}{{ row.paid|vnd }}đ trên {{ row.due.amount|vnd }}đ {% endif %}{% include "finance/_due_state.html" %}</span>
+      <span class="fw-semibold">{{ row.due.period.name }}</span>
+      <span>{% if row.state != 'EXEMPT' %}{{ row.paid|vnd }}đ trên {{ row.due.amount|vnd }}đ{% if row.pending %}, chờ duyệt {{ row.pending|vnd }}đ{% endif %} {% endif %}{% include "finance/_due_state.html" %}</span>
     </a>
   {% endfor %}
   {% for c in my_contributions %}
@@ -197,7 +197,7 @@
       <span><strong>{{ c.amount|vnd }}đ</strong> <span class="badge text-bg-light border">{{ c.get_status_display }}</span></span>
     </div>
   {% empty %}
-    <p class="small text-body-secondary mb-0">Chưa có khoản đóng góp nào được ghi nhận.</p>
+    {% if not my_dues %}<p class="small text-body-secondary mb-0">Chưa có khoản đóng góp nào được ghi nhận.</p>{% endif %}
   {% endfor %}
 </div>
 {% endblock %}

@@ -115,7 +115,7 @@ def finance_hub(request):
 
     my_contributions = list(
         MemberContribution.objects.select_related("ledger_transaction", "department").filter(
-            member=actor
+            member=actor, period__isnull=True
         )[:20]
     )
     ctx = {
@@ -129,7 +129,8 @@ def finance_hub(request):
         "club_events": [],
         "my_contributions": my_contributions,
         "my_dues": dues.dues_of(actor),
-        "categories": list(FundCategory.objects.filter(is_active=True).exclude(tx_type="ADJUSTMENT")),
+        # Tiền quỹ thành viên có biểu mẫu riêng ghi rõ người nộp, nên không lập bằng phiếu thu chung.
+        "categories": list(FundCategory.objects.filter(is_active=True).exclude(tx_type="ADJUSTMENT").exclude(code="THU-QUY")),
         "tx_types": [(TransactionType.INCOME, "Phiếu thu"), (TransactionType.EXPENSE, "Phiếu chi")],
     }
     if can_view_club:

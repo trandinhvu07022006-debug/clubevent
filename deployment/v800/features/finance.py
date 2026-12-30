@@ -74,6 +74,67 @@ class Features(Area):
         self.sees(self.go("tv05", HUB), "100.000")
         return "Thủ quỹ ghi nhận, Phó chủ nhiệm duyệt, thành viên thấy khoản đóng của mình."
 
+    @feature("Kỳ quỹ: ghi nhận tiền nộp, duyệt và bảng theo dõi")
+    def board(self):
+        page = self.go("thuquy", f"{HUB}ky-quy/")
+        self.sees(page, "Kỳ quỹ thành viên")
+        self.period = page.locator("main a[href*='/ky-quy/']").first.get_attribute("href")
+        page = self.go("thuquy", f"{self.period}?q=anh tuan&trang-thai=UNPAID")
+        link = page.locator("main td a[href*='/thanh-vien/']")
+        assert link.count() == 1, "Tìm không dấu và lọc theo trạng thái không ra đúng một người"
+        self.due = link.first.get_attribute("href")
+        page = self.open(page, self.due)
+        assert not page.locator("[name=action][value=exempt]").count(), "Thủ quỹ tự miễn quỹ được"
+        self.send(self.fill(self.form(page, "pay"), amount=40000, receipt=self.pdf(), note=f"Lần một {self.stamp}"))
+        self.sees(page, "chờ duyệt")
+        self.sees(page, "Chưa nộp")
+        voucher = page.locator("main a[href*='/phieu/']").first.get_attribute("href")
+        self.send(self.form(self.go("phocn.nhansu", voucher), "approve"))
+        page = self.go("thuquy", f"{self.period}?q=anh tuan")
+        self.sees(page, "Nộp một phần")
+        self.sees(page, "60.000đ")
+        assert page.request.get(f"{self.base}{self.period}theo-doi.csv").text().count("\n") > 20, "Không tải được bảng theo dõi"
+        self.current = page
+        return "Tiền chỉ được tính sau khi người thứ hai duyệt; người nộp 40.000đ hiện Nộp một phần, còn thiếu 60.000đ."
+
+    @feature("Kỳ quỹ: miễn quỹ, đổi mức và quyền xem")
+    def exempt(self):
+        page = self.go("phocn.nhansu", self.due)
+        self.send(self.fill(self.form(page, "exempt"), reason="Thu vào quý sau"), says="lập bút toán hoàn lại", refused=True)
+        self.send(self.fill(self.form(page, "amount"), amount=40000, reason="Vào giữa kỳ"))
+        self.sees(page, "Đã nộp đủ")
+        page = self.go("phocn.nhansu", f"{self.period}?trang-thai=UNPAID")
+        self.open(page, page.locator("main td a[href*='/thanh-vien/']").last.get_attribute("href"))
+        self.send(self.fill(self.form(page, "exempt"), reason="Thu vào quý sau"))
+        self.sees(page, "Miễn quỹ: Thu vào quý sau")
+        self.send(self.form(page, "charge"))
+        self.sees(page, "Chưa nộp")
+        mine = self.go("thanhvien", HUB)
+        self.open(mine, mine.locator("main a[href*='/ky-quy/thanh-vien/']").first.get_attribute("href"))
+        assert not mine.locator("main form[method=post]").count(), "Thành viên sửa được quỹ của mình"
+        for address in (self.due, self.period, f"{self.period}theo-doi.csv"):
+            assert mine.request.get(self.base + address).status == 403, f"Thành viên mở được {address}"
+        self.current = mine
+        return "Người đã nộp không miễn được; miễn quỹ cần lý do; thành viên chỉ xem khoản của mình."
+
+    @feature("Mở kỳ quỹ mới, cập nhật danh sách, chốt và mở lại")
+    def periods(self):
+        page = self.go("thuquy", f"{HUB}ky-quy/")
+        self.send(self.fill(self.form(page, "open_period"), name=f"Kỳ {self.stamp}", standard_amount=30000))
+        self.sees(page, "Đã mở kỳ quỹ")
+        self.send(self.form(page, "sync"))
+        self.sees(page, "Đã thêm 0 thành viên")
+        self.send(self.form(page, "close"))
+        self.sees(page, "đã chốt")
+        self.open(page, page.locator("main td a[href*='/thanh-vien/']").first.get_attribute("href"))
+        assert not page.locator("main form[method=post]").count(), "Kỳ đã chốt vẫn ghi được tiền"
+        self.back = self.go("thuquy", f"{HUB}ky-quy/")
+        self.open(page, page.locator("main a[href*='/ky-quy/']").filter(has_text=self.stamp).first.get_attribute("href"))
+        self.send(self.form(page, "reopen"))
+        self.sees(page, "Đang thu")
+        self.send(self.form(page, "close"))
+        return "Mở kỳ cho mọi thành viên, cập nhật danh sách, chốt thì khóa mọi thao tác ghi, mở lại được."
+
     @feature("Trưởng ban đề xuất phiếu chi cho Ban")
     def propose(self):
         title = f"Thuê phông {self.stamp}"

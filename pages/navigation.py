@@ -131,6 +131,11 @@ def sections(access: Access, view_name: str = "") -> list[Section]:
             (user.is_admin_role, "Nhật ký thao tác", "accounts:audit_log", "audit"),
         ]),
     ]
+    routes = [route for *_, rows in groups for shown, _, route, _ in rows if shown]
+    if view_name and view_name not in routes:
+        # Trang con không có mục riêng: sáng mục của cả nhóm nếu nhóm đó chỉ có một mục trên thanh.
+        family = [route for route in routes if route.split(":")[0] == view_name.split(":")[0]]
+        view_name = family[0] if len(family) == 1 else view_name
     result = []
     for key, label, icon, rows in groups:
         links = [Link(text, route, keywords, current=route == view_name)

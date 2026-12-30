@@ -8,7 +8,7 @@
 
 <div class="kmg-card p-3 p-sm-4 mt-2 mb-4">
   <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
-    <div><h1 class="h4 fw-bold mb-1">{{ due.member.public_name }}</h1><p class="text-body-secondary mb-0">{{ due.unit }} · Kỳ {{ due.period.name }}{% if not due.period.is_open %} · {{ due.period.get_status_display }}{% endif %}</p></div>
+    <div><h1 class="h4 fw-bold mb-1">{{ due.member.public_name }}</h1><p class="text-body-secondary mb-0">{{ due.unit }} · {{ due.period.name }}{% if not due.period.is_open %} · {{ due.period.get_status_display }}{% endif %}</p></div>
     <div>{% include "finance/_due_state.html" %}</div>
   </div>
   <div class="row g-3">
