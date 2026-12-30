@@ -102,7 +102,10 @@ class Area(Flow):
         return self.current
 
     def open(self, page, path, status=200):
-        self.current = super().open(page, path, status)
+        before, self.current = self.current, page
+        super().open(page, path, status)
+        if status != 200 and before:
+            self.current = before           # Ảnh của tính năng là trang dùng được, không phải trang từ chối vừa kiểm tra.
         for word in RAW.findall(page.locator("body").inner_text()):
             self.raw.setdefault(word, urlsplit(page.url).path)
         return page
