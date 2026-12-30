@@ -1,6 +1,8 @@
 # V8 · Ma trận kiểm thử
 
-Kết quả ngày 30/12/2026 trên commit `e12b9bc`. Các commit sau đó chỉ đổi tài liệu. Mọi bài chạy với dữ liệu mẫu, cơ sở dữ liệu và cổng riêng.
+Kết quả ngày 30/12/2026 trên commit `e12b9bc`. Các commit sau đó tới `e857e22` chỉ đổi tài liệu. Mọi bài chạy với dữ liệu mẫu, cơ sở dữ liệu và cổng riêng.
+
+Đo lại trên commit `cfdbba0` (tên thật cho bản trình diễn): 1.145 bài SQLite đạt, trong đó 38 bài bỏ qua vì cần MySQL hoặc Redis; kịch bản 12 bước trên Chrome 12/12; dùng thử tính năng 126/126, 147/147 biểu mẫu. Chưa chạy lại Firefox, WebKit, quét giao diện, thao tác đồng thời và bộ kiểm thử trên MySQL.
 
 Bốn dòng KMG AI, dòng nâng cấp và dòng phụ thuộc đo trên commit `67d334b`. Từ đó đến `e12b9bc`, phần trả lời của KMG AI, migration và `requirements.txt` không đổi.
 
