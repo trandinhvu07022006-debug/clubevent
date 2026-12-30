@@ -64,6 +64,15 @@ def plain(text) -> str:
     return re.sub(r"[^a-z0-9]+", "-", "".join(c for c in text if not unicodedata.combining(c)).lower()).strip("-")
 
 
+# Biểu mẫu kèm tệp không cho đọc nội dung đã gửi, nên ghi lại ngay lúc gửi.
+SENT = """addEventListener('submit', e => {
+  const f = e.target, b = e.submitter, field = f.querySelector('input[name=action]');
+  if ((f.getAttribute('method') || '').toLowerCase() !== 'post') return;
+  kmgSent(new URL(b?.getAttribute('formaction') || f.getAttribute('action') || location.href, location.href).href,
+          field ? field.value : b?.name === 'action' ? b.value : '');
+}, true)"""
+
+
 class Area(Flow):
     """Một nhóm tính năng chạy lần lượt và dùng chung các phiên trình duyệt."""
 
@@ -79,6 +88,8 @@ class Area(Flow):
     # --- Theo dõi ---------------------------------------------------------------------------------
     def watch(self, page, user):
         super().watch(page, user)
+        page.expose_function("kmgSent", lambda url, action: self.posts.add(f"{shape(url).rstrip('?')} {action}".strip()))
+        page.add_init_script(SENT)
         page.on("request", self._sent)
         page.on("requestfinished", self._timed)
 
@@ -267,7 +278,10 @@ def report(out, runs, forms, channel):
     failed = [row for row in rows if row["status"] != "PASS"]
     errors = [error for run in runs for error in run.errors]
     sent = set().union(*(run.posts for run in runs))
-    untried = {name: info for name, info in forms.items() if name not in sent}
+    # Ba Ban dùng chung một trang nên biểu mẫu của Ban nào cũng tính là một.
+    same = lambda name: re.sub(r"(/ban/)[a-z-]+(?=/)", r"\1*", name)  # noqa: E731
+    done = {same(name) for name in sent}
+    untried = {name: info for name, info in forms.items() if same(name) not in done}
     times = sorted(ms for run in runs for _, ms in run.times)
     raw = {word: path for run in runs for word, path in run.raw.items()}
     p95 = times[int(len(times) * 0.95)] if times else 0

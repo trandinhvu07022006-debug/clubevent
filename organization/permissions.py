@@ -202,6 +202,12 @@ DEPUTY_HEAD_BUNDLE_PERMISSIONS: dict[str, frozenset[str]] = {
     }),
 }
 
+# Quyết định 12 (V8): thành viên nòng cốt hướng dẫn, phụ trách nhóm và nghiệm thu khi được Trưởng ban giao.
+CORE_MEMBER_BUNDLES: frozenset[str] = frozenset({
+    GrantBundleCode.BUNDLE_TASK_OPS,
+    GrantBundleCode.BUNDLE_TRAINING_CONTENT,
+})
+
 # Trần cứng của Phó ban (kể cả có tạo grant CUSTOM cũng bị chặn tuyệt đối)
 DEPUTY_HEAD_FORBIDDEN_PERMISSIONS: frozenset[str] = frozenset({
     "dept.deputy.appoint",
@@ -422,7 +428,7 @@ class PermissionEngine:
             perms -= DEPUTY_HEAD_FORBIDDEN_PERMISSIONS
         elif pos_code == PositionCode.VICE_CHAIRMAN:
             perms -= VICE_CHAIRMAN_FORBIDDEN_PERMISSIONS
-        else:
+        elif pos_code != PositionCode.CORE_MEMBER or grant.bundle_code not in CORE_MEMBER_BUNDLES:
             return set()
         return perms - UNIVERSAL_NEVER_GRANTED
 
@@ -483,10 +489,11 @@ class PermissionEngine:
                     ):
                         return "MANAGE"
 
-        if PositionCode.DEPUTY_HEAD in pos_codes_this_dept:
+        assistants = {PositionCode.DEPUTY_HEAD, PositionCode.CORE_MEMBER} & set(pos_codes_this_dept)
+        if assistants:
             for g in grants:
                 if (
-                    g.bound_appointment.position.code == PositionCode.DEPUTY_HEAD
+                    g.bound_appointment.position.code in assistants
                     and g.department_id == department.id
                     and g.bundle_code not in CLUB_DUTY_PERMISSIONS
                     and cls._grants_permissions_for_grant(g)
@@ -665,6 +672,15 @@ class PermissionEngine:
                             and permission_code in cls._grants_permissions_for_grant(g)
                         ):
                             return True
+
+            # Thành viên nòng cốt: chỉ những gói được giao, không có quyền mặc định thêm.
+            if PositionCode.CORE_MEMBER in dept_positions and any(
+                g.bound_appointment.position.code == PositionCode.CORE_MEMBER
+                and g.department_id == department.id
+                and permission_code in cls._grants_permissions_for_grant(g)
+                for g in grants
+            ):
+                return True
 
             # 4c. Thành viên đang ACTIVE tại Ban này (bao gồm cả Trưởng ban A đang làm TV thường ở Ban B)
             if department.id in active_dept_ids:

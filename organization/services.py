@@ -46,6 +46,7 @@ from .models import (
 from .permissions import (
     CLUB_DUTY_PERMISSIONS,
     CONFLICTING_DUTIES,
+    CORE_MEMBER_BUNDLES,
     DEPUTY_HEAD_BASELINE_PERMISSIONS,
     DEPUTY_HEAD_BUNDLE_PERMISSIONS,
     DEPT_HEAD_OWN_DEPT_PERMISSIONS,
@@ -1339,7 +1340,7 @@ def grant_delegated_permissions(
                     "Một người không được vừa lập phiếu vừa duyệt phiếu thu chi."
                 )
         scope_type, department = ScopeType.CLUB, None
-    elif pos_code == PositionCode.DEPUTY_HEAD:
+    elif pos_code in (PositionCode.DEPUTY_HEAD, PositionCode.CORE_MEMBER):
         target_dept = bound_appointment.department
         PermissionEngine.require(
             actor,
@@ -1347,8 +1348,10 @@ def grant_delegated_permissions(
             department=target_dept,
             target_user=grantee,
         )
-        valid_bundles = set(DEPUTY_HEAD_BUNDLE_PERMISSIONS.keys()) | {GrantBundleCode.CUSTOM}
-        if bundle_code not in valid_bundles:
+        if pos_code == PositionCode.CORE_MEMBER:
+            if bundle_code not in CORE_MEMBER_BUNDLES:
+                raise GovernanceError("Thành viên nòng cốt chỉ nhận gói công việc hoặc gói đào tạo.")
+        elif bundle_code not in set(DEPUTY_HEAD_BUNDLE_PERMISSIONS) | {GrantBundleCode.CUSTOM}:
             raise GovernanceError("Gói quyền này không dành cho chức vụ Phó ban.")
         scope_type = ScopeType.DEPARTMENT
         department = target_dept
@@ -1379,7 +1382,7 @@ def grant_delegated_permissions(
         scope_type = ScopeType.DEPARTMENT if department is not None else ScopeType.CLUB
     else:
         raise GovernanceError(
-            "Chỉ áp dụng cơ chế gói ủy quyền đối với Phó ban hoặc Phó chủ nhiệm."
+            "Chỉ giao gói quyền cho Phó ban, thành viên nòng cốt hoặc Phó chủ nhiệm."
         )
 
     if bound_appointment.ends_at and (
@@ -1431,7 +1434,7 @@ def revoke_permission_grant(
 ) -> PermissionGrant:
     """Thu hồi gói quyền ủy quyền ngay lập tức."""
     if (
-        grant.bound_appointment.position.code == PositionCode.DEPUTY_HEAD
+        grant.bound_appointment.position.code in (PositionCode.DEPUTY_HEAD, PositionCode.CORE_MEMBER)
         and grant.bundle_code not in CLUB_DUTY_PERMISSIONS
     ):
         PermissionEngine.require(

@@ -48,6 +48,8 @@ class Features(Area):
         self.send(self.fill(page.locator("#status-form"), status="OPEN"))
         page = self.book("khach02", self.event, "Vé thường", 3)
         self.ref = re.search(r"/ve/thanhtoan/(\w+)/da-chuyen/", page.content())[1]
+        clock = page.locator("[data-countdown]").first
+        clock.filter(has_text=re.compile(r"còn 1[45]:\d\d")).wait_for()
         self.sees(page, self.ref, "150.000")
         assert page.locator("img.pay-qr").first.evaluate("i => i.naturalWidth > 100"), "Không hiện VietQR"
         return "Ba vé được giữ, đúng số tiền 150.000đ, có mã VietQR."
@@ -86,6 +88,28 @@ class Features(Area):
         self.shot(page, "ve-khoan-khong-khop")
         self.send(self.fill(form, note="Đã liên hệ khách"), "Đóng")
         return "Khoản thiếu mã hoặc thiếu tiền nằm riêng để xử lý, đóng kèm ghi chú."
+
+    @feature("Chuyển thiếu tiền: tạo yêu cầu hoàn và từ chối hoàn")
+    def short(self):
+        page = self.book("khach05", self.event, "Vé thường", 1)
+        ref = re.search(r"/ve/thanhtoan/(\w+)/da-chuyen/", page.content())[1]
+        staff = self.go("quantri", "/ve/thanhtoan/")
+        form = staff.locator("form[action$='/ghinhan/']")
+        self.reveal(form)
+        self.send(self.fill(form, content=f"CK VE KMG {ref}", external_id=f"THIEU-{self.stamp}", amount=20000,
+                            paid_at=datetime.now().strftime("%Y-%m-%dT%H:%M")))
+        self.open(page, "/ve/cua-toi/")
+        assert not self.ticket(page, self.name).locator("img.qr-code-img").count(), "Chuyển thiếu mà vé vẫn được xác nhận"
+        self.open(staff, "/ve/thanhtoan/")
+        row = staff.locator("form[action*='/khoan/']").filter(has=staff.locator("button[value=refund]")).first
+        self.reveal(row)
+        self.submit(staff, row.locator("button[value=refund]"))
+        self.go("quantri", "/ve/hoantien/")
+        form = staff.locator("form").filter(has=staff.locator("button[value=reject]")).first
+        self.fill(form, note=f"Khách chuyển bù {self.stamp}")
+        self.submit(staff, form.locator("button[value=reject]"))
+        self.sees(self.go("quantri", "/ve/hoantien/?view=closed"), f"Khách chuyển bù {self.stamp}")
+        return "Chuyển thiếu thì vé chưa được xác nhận; tạo yêu cầu hoàn, từ chối kèm lý do và tra lại được."
 
     @feature("In vé")
     def printed(self):

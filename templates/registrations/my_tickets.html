@@ -256,7 +256,7 @@
             <div class="alert alert-warning d-flex align-items-center gap-2 py-2 px-3 mb-3 border-warning-subtle">
               <span class="fs-5">{% nhip_icon "clock" "md" %}</span>
               <div class="small">
-                {% if ticket.payment_claimed_at %}<strong>Đang chờ BTC đối soát</strong>{% else %}<strong>Vui lòng thanh toán trước {{ ticket.payment_deadline|date:"H:i d/m" }}</strong>{% endif %}<br>
+                {% if ticket.payment_claimed_at %}<strong>Đang chờ BTC đối soát</strong>{% else %}<strong>Vui lòng thanh toán trước {{ ticket.payment_deadline|date:"H:i d/m" }}</strong> <span data-countdown="{{ ticket.payment_deadline|date:"c" }}" data-now="{% now "c" %}"></span>{% endif %}<br>
                 Nội dung chuyển khoản: <span class="checkin-code">KMG {{ ticket.booking_ref }}</span>.{% if not ticket.payment_claimed_at %} Quá hạn vé sẽ tự huỷ.{% endif %}
               </div>
             </div>
@@ -344,6 +344,18 @@
 {% block scripts %}
 <template id="copy-confirmed">{% nhip_icon "approve" %}</template>
 <script>
+  // Đếm ngược theo giờ máy chủ, không phụ thuộc đồng hồ trên máy người xem.
+  document.querySelectorAll("[data-countdown]").forEach(function (el) {
+    const left = (Date.parse(el.dataset.countdown) - Date.parse(el.dataset.now)) / 1000;
+    const opened = performance.now();
+    function show() {
+      const s = Math.max(0, Math.floor(left - (performance.now() - opened) / 1000));
+      if (s >= 3600) return;
+      el.textContent = s ? "(còn " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + ")" : "(đã hết hạn, hãy tải lại trang)";
+    }
+    show();
+    setInterval(show, 1000);
+  });
   // Nút sao chép số tài khoản / số tiền / nội dung chuyển khoản
   document.querySelectorAll(".copy-btn").forEach(function (b) {
     const previous = b.querySelector("svg");

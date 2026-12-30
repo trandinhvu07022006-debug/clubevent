@@ -30,6 +30,7 @@ from organization.services import (
     extend_appointment,
     grant_delegated_permissions,
     restore_club_member,
+    revoke_permission_grant,
     send_term_reminders,
     set_primary_department,
     suspend_club_member,
@@ -105,6 +106,41 @@ class GovernanceV8Tests(ClubCase):
         self.assertNotIn(user, btc_members())
         restore_club_member(self.chair, user)
         self.assertTrue(fresh(user).is_lead)
+
+    def test_core_member_reviews_and_teaches_only_when_assigned(self):
+        head, _ = self.head_of(self.specialty)
+        core = self.user("v8_core")
+        approve_club_member(self.chair, core, [self.specialty])
+        appt = appoint_officer(head, core, self.pos[PositionCode.CORE_MEMBER], department=self.specialty)
+
+        def allowed(code, department=self.specialty):
+            return PermissionEngine.authorize(fresh(core), code, department=department)
+
+        self.assertFalse(allowed("dept.task.approve") or allowed("dept.training.manage"))
+        grant = grant_delegated_permissions(head, appt, GrantBundleCode.BUNDLE_TASK_OPS, "Phụ trách nhóm", department=self.specialty)
+        grant_delegated_permissions(head, appt, GrantBundleCode.BUNDLE_TRAINING_CONTENT, "Trợ giảng", department=self.specialty)
+        self.assertTrue(allowed("dept.task.approve") and allowed("dept.training.manage"))
+        self.assertFalse(allowed("dept.task.approve", self.media))
+        self.assertFalse(allowed("dept.member.manage") or allowed("dept.deputy.appoint"))
+        for bundle in (GrantBundleCode.BUNDLE_HR_SCREENING, GrantBundleCode.CUSTOM, GrantBundleCode.PORTFOLIO_HR):
+            with self.assertRaises(GovernanceError):
+                grant_delegated_permissions(head, appt, bundle, "Thử", department=self.specialty)
+        revoke_permission_grant(head, grant)
+        self.assertFalse(allowed("dept.task.approve"))
+        self.assertTrue(allowed("dept.training.manage"))
+
+    def test_department_page_appoints_core_member(self):
+        head, _ = self.head_of(self.specialty)
+        core = self.user("v8_core")
+        approve_club_member(self.chair, core, [self.specialty])
+        self.client.force_login(head)
+        url = reverse("organization:department_appoint_deputy", args=[self.specialty.slug])
+        self.client.post(url, {"user_id": core.pk, "position": "CORE_MEMBER"})
+        appt = Appointment.objects.get(user=core, is_active=True)
+        self.assertEqual(appt.position.code, PositionCode.CORE_MEMBER)
+        self.client.post(reverse("organization:department_grant_bundle", args=[self.specialty.slug]),
+                         {"appointment_id": appt.pk, "bundle_code": "BUNDLE_TASK_OPS"})
+        self.assertTrue(PermissionEngine.authorize(fresh(core), "dept.task.assign", department=self.specialty))
 
     # --- Thẩm quyền bổ nhiệm (Quyết định 09) ----------------------------------
     def test_chairman_appoints_vices_and_heads_but_not_chairman_or_advisor(self):

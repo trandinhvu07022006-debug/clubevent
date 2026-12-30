@@ -11,9 +11,9 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 from core.security import is_rate_limited
-from .detector import MAX_BYTES, DetectorUnavailable, decode_jpeg, detect
+from .detector import MAX_BYTES, DetectorUnavailable, decode_jpeg, detect, ready as detector_ready
 from .engine import CHORDS, assess
-from .geometry import Fretboard
+from .geometry import Fretboard, point
 
 MAX_BODY = 1_350_000
 
@@ -28,7 +28,7 @@ def enabled():
 def coach_page(request):
     if not enabled():
         raise Http404
-    return render(request,'aiassist/music_coach.html',{'chords':list(CHORDS)})
+    return render(request,'aiassist/music_coach.html',{'chords':list(CHORDS),'detector_ready':detector_ready(settings.MUSIC_COACH_MODEL_PATH)})
 
 
 @never_cache
@@ -57,6 +57,12 @@ def analyze(request):
         if not isinstance(chord,str) or chord not in CHORDS:
             raise ValueError
         Fretboard(corners)
+        tips=payload.get('fingers')
+        if tips is not None:
+            # Người dùng tự chỉ đầu ngón: chỉ cần tọa độ, ảnh không rời khỏi máy họ.
+            if not isinstance(tips,list) or not 1<=len(tips)<=4:
+                raise ValueError
+            return JsonResponse(assess(chord,corners,tips=[point(tip) for tip in tips]),json_dumps_params={'allow_nan':False})
         encoded=payload.get('image')
         if not isinstance(encoded,str) or len(encoded)>((MAX_BYTES+2)//3)*4:
             raise ValueError
@@ -68,5 +74,5 @@ def analyze(request):
     try:
         hands=detect(image,getattr(settings,'MUSIC_COACH_MODEL_PATH',''))
     except DetectorUnavailable:
-        return JsonResponse({'error':'Mô hình CV chưa sẵn sàng. Kiểm tra cấu hình máy chủ.'},status=503)
+        return JsonResponse({'error':'Máy chủ không nhận diện được bàn tay. Hãy bật “Tự chỉ đầu ngón” rồi phân tích lại.'},status=503)
     return JsonResponse(assess(chord,corners,hands),json_dumps_params={'allow_nan':False})

@@ -168,6 +168,17 @@ class Features(Area):
         self.send(self.fill(form, appointment_id="Phan Nhật Long"))
         return "Phó ban mới có trong danh sách cán bộ và nhận một gói quyền."
 
+    @feature("Thành viên nòng cốt được giao nghiệm thu")
+    def core_member(self):
+        board = "/workspace/cong-viec/"
+        giving = "form:has(select[name=assignee_ids])"
+        assert not self.go("nc.kythuat", board).locator(giving).count(), "Chưa được giao đã có quyền giao việc"
+        page = self.department("tb.kythuat", "Kỹ thuật")
+        form = page.locator("form").filter(has=page.locator("select[name=bundle_code]")).first
+        self.send(self.fill(form, appointment_id="Trịnh Công Thành", bundle_code="nghiệm thu"))
+        assert self.go("nc.kythuat", board).locator(giving).count(), "Đã được giao mà chưa giao việc được"
+        return "Trước khi được giao thì chỉ là thành viên; nhận gói Công việc rồi thì giao và nghiệm thu được trong Ban."
+
     def department(self, user, name):
         page = self.go(user, "/congviec/ban/")
         self.open(page, page.locator("a.dept-card").filter(has_text=name).first.get_attribute("href"))

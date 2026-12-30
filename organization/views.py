@@ -327,7 +327,7 @@ def department_detail(request, slug: str):
         (code, GrantBundleCode(code).label)
         for code in DEPUTY_HEAD_BUNDLE_PERMISSIONS.keys()
     ]
-    active_deputies = [a for a in officers if a.position.code == PositionCode.DEPUTY_HEAD]
+    active_deputies = [a for a in officers if a.position.code in (PositionCode.DEPUTY_HEAD, PositionCode.CORE_MEMBER)]
 
     # Phase 2 — Tiến độ công việc & sự kiện của Ban (khoá cứng READ_ONLY chéo Ban)
     from operations.models import (
@@ -558,7 +558,8 @@ def department_screen_application_view(request, slug: str, pk: int):
 def department_appoint_deputy_view(request, slug: str):
     dept = get_object_or_404(Department, slug=slug, is_active=True)
     target = get_object_or_404(User, pk=request.POST.get("user_id"))
-    pos = get_object_or_404(Position, code=PositionCode.DEPUTY_HEAD)
+    wanted = PositionCode.CORE_MEMBER if request.POST.get("position") == PositionCode.CORE_MEMBER else PositionCode.DEPUTY_HEAD
+    pos = get_object_or_404(Position, code=wanted)
     try:
         appoint_officer(
             actor=request.user,
@@ -569,7 +570,7 @@ def department_appoint_deputy_view(request, slug: str):
             title_note=request.POST.get("title_note", ""),
         )
         messages.success(
-            request, f"Đã bổ nhiệm {target.public_name} giữ chức Phó ban {dept.name}."
+            request, f"Đã bổ nhiệm {target.public_name} làm {pos.name} {dept.name}."
         )
     except GovernanceError as exc:
         messages.error(request, str(exc))

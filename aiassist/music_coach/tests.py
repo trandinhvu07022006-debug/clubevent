@@ -118,6 +118,30 @@ class CoachHttpTests(TestCase):
             self.endpoint, data=payload, content_type='application/json', REMOTE_ADDR=ip, **headers,
         )
 
+    @patch('aiassist.music_coach.views.detect')
+    def test_fingertips_pointed_by_hand_need_no_model_and_no_photo(self, detect):
+        # Ngăn 1, 2, 3 của hợp âm C: dây 2, dây 4, dây 5 (trục x là chiều dài ba ngăn, trục y là dây 6 đến dây 1).
+        def spot(string, fret):
+            edges = [(1 - 2 ** (-n / 12)) / (1 - 2 ** (-3 / 12)) for n in range(4)]
+            return [.1 + .8 * (edges[fret - 1] + edges[fret]) / 2, .1 + .7 * (6 - string) / 5]
+
+        right = [spot(2, 1), spot(4, 2), spot(5, 3)]
+        base = {'chord': 'C', 'corners': self.payload()['corners']}
+        for number, (fingers, status) in enumerate((
+                (right, 'position_match'), (right[:2], 'insufficient_evidence'),
+                ([spot(3, 1), *right[1:]], 'position_difference'), ([[.1, .1]], 'insufficient_evidence'))):
+            answer = self.post({**base, 'fingers': fingers}, f'192.0.2.{40 + number}')
+            self.assertEqual((answer.status_code, answer.json()['status']), (200, status))
+            self.assertEqual(answer.json()['source'], 'manual')
+        self.assertIn('đặt lại', answer.json()['message'])
+        for fingers in ([], right * 2, 'x', [[2, 2]], [[True, .5]]):
+            self.assertEqual(self.post({**base, 'fingers': fingers}, '192.0.2.50').status_code, 400)
+        detect.assert_not_called()
+
+    @override_settings(MUSIC_COACH_MODEL_PATH='')
+    def test_page_starts_in_manual_mode_without_a_model(self):
+        self.assertContains(self.client.get(reverse('aiassist:music_coach')), 'id="mc-manual" checked disabled')
+
     @patch('aiassist.music_coach.views.detect', return_value=[])
     def test_authentication_csrf_and_feature_flag(self, detect):
         payload = self.payload()

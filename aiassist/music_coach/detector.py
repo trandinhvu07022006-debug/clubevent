@@ -1,5 +1,6 @@
 """Optional local MediaPipe adapter. No automatic downloads, no external API."""
 import io
+from importlib.util import find_spec
 from pathlib import Path
 from PIL import Image, UnidentifiedImageError
 
@@ -8,6 +9,10 @@ MAX_PIXELS = 2_000_000
 
 class DetectorUnavailable(RuntimeError):
     pass
+
+
+def ready(model_path):
+    return bool(model_path) and Path(model_path).is_file() and find_spec('mediapipe') is not None
 
 
 def decode_jpeg(data):

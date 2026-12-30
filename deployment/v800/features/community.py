@@ -87,6 +87,26 @@ class Features(Area):
         assert bad not in self.go("tv05", FEED).locator("main").inner_text(), "Bài đã ẩn vẫn hiện"
         return "Thành viên báo cáo, Ban Chủ nhiệm ẩn bài, người khác không còn thấy."
 
+    @feature("Thao tác trong trang riêng của một bài")
+    def single(self):
+        self.write("tv03", f"Tìm người giữ nhịp {self.stamp}", visibility="CLUB")
+        link = self.post(self.page("tv03"), f"Tìm người giữ nhịp {self.stamp}").locator(f"a[href*='{FEED}bai/']").first.get_attribute("href")
+        page = self.go("tv05", link)
+        self.send(self.form(page, "react_post"))
+        for action, values in (("add_comment", {"content": f"Mình giữ nhịp {self.stamp}"}),
+                               ("share_post", {"content": f"Ai rảnh không {self.stamp}", "visibility": "CLUB"}),
+                               ("report_post", {"reason": "Thử nút báo cáo."})):
+            form = self.form(self.go("tv05", link), action)
+            self.reveal(form)
+            self.send(self.fill(form, **values))
+        self.sees(self.go("tv05", link), f"Mình giữ nhịp {self.stamp}")
+        boss = self.go("chunhiem", link)
+        form = self.form(boss, "moderate_post")
+        self.reveal(form)
+        self.send(self.fill(form, mod_action="ẩn", note="Thử kiểm duyệt."))
+        self.go("tv05", link, 403)
+        return "Thích, bình luận, chia sẻ, báo cáo và ẩn bài ngay tại trang của bài; ẩn rồi thì người khác không mở được."
+
     @feature("Xoá bài của mình")
     def delete(self):
         text = f"Viết nhầm {self.stamp}"

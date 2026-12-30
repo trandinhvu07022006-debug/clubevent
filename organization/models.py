@@ -684,15 +684,15 @@ class GrantBundleCode(models.TextChoices):
     """
 
     # Gói ủy quyền cấp Ban dành cho Phó ban
-    BUNDLE_TASK_OPS = "BUNDLE_TASK_OPS", "Phó ban · Gói Điều phối Công việc Ban"
+    BUNDLE_TASK_OPS = "BUNDLE_TASK_OPS", "Trong Ban · Giao và nghiệm thu công việc"
     BUNDLE_TRAINING_CONTENT = (
         "BUNDLE_TRAINING_CONTENT",
-        "Phó ban · Gói Đào tạo & Xác minh Kỹ năng",
+        "Trong Ban · Đào tạo và xác minh kỹ năng",
     )
-    BUNDLE_HR_SCREENING = "BUNDLE_HR_SCREENING", "Phó ban · Gói Sơ duyệt Nhân sự & Đánh giá"
+    BUNDLE_HR_SCREENING = "BUNDLE_HR_SCREENING", "Trong Ban · Sơ duyệt nhân sự và đánh giá"
     BUNDLE_RESOURCE_PROPOSAL = (
         "BUNDLE_RESOURCE_PROPOSAL",
-        "Phó ban · Gói Tài liệu, Sự kiện Ban & Đề xuất BCN",
+        "Trong Ban · Tài liệu, sự kiện và đề xuất",
     )
 
     # Mảng phụ trách cấp CLB dành cho Phó chủ nhiệm

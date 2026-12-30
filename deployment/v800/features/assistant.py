@@ -126,20 +126,33 @@ class Features(Area):
         page.set_input_files("#mc-file", self.photo())
         page.locator("#mc-canvas").wait_for()
         box = page.locator("#mc-canvas").bounding_box()
-        for i in range(12):
-            if page.locator("#mc-submit").is_enabled():
-                break
-            x, y = ((0.2, 0.3), (0.2, 0.7), (0.8, 0.3), (0.8, 0.7), (0.35, 0.4), (0.4, 0.5), (0.45, 0.6), (0.5, 0.5))[i % 8]
-            page.mouse.click(box["x"] + box["width"] * x, box["y"] + box["height"] * y)
-            page.wait_for_timeout(150)
-        step = page.locator("#mc-step").inner_text()
-        assert page.locator("#mc-submit").is_enabled(), f"Không phân tích được, trang hướng dẫn: {step}"
-        with page.expect_response(lambda r: r.request.method == "POST") as got:
+        edges = [(1 - 2 ** (-n / 12)) / (1 - 2 ** (-3 / 12)) for n in range(4)]
+
+        def mark(along, string):
+            page.mouse.click(box["x"] + box["width"] * (0.2 + 0.6 * along), box["y"] + box["height"] * (0.3 + 0.08 * (6 - string)))
+
+        def analyse(chord, *fingers):
+            for along, string in ((0, 6), (0, 1), (1, 1), (1, 6), *(((edges[f - 1] + edges[f]) / 2, s) for s, f in fingers)):
+                mark(along, string)
+            page.select_option("#mc-chord", chord)
             page.click("#mc-submit")
-        page.wait_for_timeout(800)
-        message = page.locator("#mc-message").inner_text()
-        assert got.value.status < 500 and message != "Chưa phân tích.", f"{got.value.status}: {message}"
-        return f"Tải ảnh, đặt mốc bằng tay, máy trả lời: “{message[:120]}”. Ảnh mẫu tự vẽ, chưa đo độ chính xác trên ảnh thật."
+            page.locator("#mc-message[data-state=complete]").wait_for()
+            text = page.locator("#mc-message").inner_text() + " " + page.locator("#mc-result").inner_text()
+            page.click("#mc-reset")
+            return text
+
+        found = ""
+        if page.locator("#mc-manual").is_enabled():
+            page.uncheck("#mc-manual")
+            answer = analyse("C")
+            assert "đúng một bàn tay" in answer, f"Ảnh không có tay mà trả lời: {answer}"
+            page.check("#mc-manual")
+            found = " Ảnh không có bàn tay thì mô hình nói cần chụp lại."
+        wrong = analyse("C", (3, 1), (4, 2), (5, 3))
+        assert "Khác mẫu: dây 3, ngăn 1" in wrong and "Chưa thấy: dây 2, ngăn 1" in wrong, wrong
+        right = analyse("C", (2, 1), (4, 2), (5, 3))
+        assert "khớp một thế bấm" in right and "Khác mẫu" not in right, right
+        return "Tự chỉ đầu ngón: thế bấm C đúng được báo khớp, sai một ngón được nêu đúng dây và ngăn. Ảnh mẫu tự vẽ, chưa đo với ảnh người thật." + found
 
     def photo(self):
         from PIL import Image, ImageDraw
@@ -153,6 +166,18 @@ class Features(Area):
         path = self.out / "can-dan-mau.png"
         image.save(path)
         return str(path)
+
+    @feature("AI Studio: cấu hình lời văn và kiểm định")
+    def studio_checks(self):
+        page = self.go("quantri", "/troly/huan-luyen/")
+        form = self.form(page, "save_profile")
+        self.reveal(form)
+        self.send(self.fill(form, extra_instructions=f"Xưng hô thân thiện {self.stamp}"))
+        assert f"Xưng hô thân thiện {self.stamp}" in page.content(), "Cấu hình không được lưu"
+        self.send(page.locator("form[action$='/kiem-dinh/']").first)
+        told = page.locator("main, .alert, .toast").all_inner_texts()
+        assert any("Eval" in text or "kiểm định" in text.lower() for text in told), "Không có kết quả kiểm định"
+        return "Lưu cấu hình và chạy bộ kiểm định ngay trên trang."
 
     @feature("AI Studio: thêm, duyệt, tắt, xoá tri thức")
     def studio(self):

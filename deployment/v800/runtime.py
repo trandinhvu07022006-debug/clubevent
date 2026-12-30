@@ -38,6 +38,7 @@ def environment(data: dict, *, admin=False) -> dict:
     """Biến môi trường cho Django. `admin` chỉ dùng khi tạo bảng và dựng dữ liệu."""
     secrets = read("private.json")
     folder = HOME / data["storage"]
+    hand_model = HOME / "hand_landmarker.task"
     return {
         "KMG_ENV_FILE": "", "KMG_V800_MARKER": MARKER, "DJANGO_SETTINGS_MODULE": "deployment.v800.settings",
         "KMG_ENV": "staging", "DEBUG": "0", "USE_HTTPS": "0", "TRUST_PROXY_HEADERS": "0", "ALLOW_DEMO_SEED": "0",
@@ -53,5 +54,5 @@ def environment(data: dict, *, admin=False) -> dict:
         # Mã ngân hàng không tồn tại: ứng dụng ngân hàng sẽ từ chối mã QR này, không ai chuyển nhầm tiền thật.
         "BANK_BIN": "000000", "BANK_NAME": "Ngân hàng trình diễn", "BANK_ACCOUNT": "DEMO000000",
         "BANK_ACCOUNT_NAME": "TAI KHOAN TRINH DIEN", "SEPAY_API_KEY": "",
-        "MUSIC_COACH_ENABLED": "1", "PYTHONUTF8": "1",
+        "MUSIC_COACH_ENABLED": "1", "MUSIC_COACH_MODEL_PATH": str(hand_model) if hand_model.exists() else "", "PYTHONUTF8": "1",
     }
