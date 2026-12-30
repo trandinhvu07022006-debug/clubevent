@@ -4,12 +4,16 @@ from datetime import datetime, timedelta
 
 from ..feature_audit import Area, feature
 from ..flow_audit import SHOW
+from ..runtime import ONLINE
+
+# Tài khoản quản trị hệ thống bị chặn trên Internet, nên ở đó Chủ nhiệm đối soát mọi sự kiện.
+CASHIER = "chunhiem" if ONLINE else "quantri"
 
 
 class Features(Area):
     title = "Vé"
     users = ("khach", "khach02", "khach03", "khach04", "khach10", "khach11", "khach12", "phocn.sukien", "phocn.nhansu", "thuquy",
-             "btc.checkin", "btc.thanhtoan", "quantri", "tv08", "tv09")
+             "btc.checkin", "btc.thanhtoan", CASHIER, "tv08", "tv09")
 
     def find(self, user, text, query=""):
         return self.event_id(self.go(user, f"/sukien/{query}"), text)
@@ -59,7 +63,7 @@ class Features(Area):
         page = self.page("khach02")
         self.submit(page, page.locator(f"form[action*='{self.ref}'] button").first)
         self.sees(page, "đang đối soát")
-        staff = self.go("quantri", f"/ve/thanhtoan/?q={self.ref}")
+        staff = self.go(CASHIER, f"/ve/thanhtoan/?q={self.ref}")
         staff.get_by_role("button", name="Đã nhận tiền").first.click()
         staff.locator("#payment-status", has_text="Đã xác nhận 3 vé").wait_for()
         self.shot(staff, "ve-doi-soat")
@@ -71,7 +75,7 @@ class Features(Area):
     def record(self):
         page = self.book("khach04", self.event, "Vé thường", 1)
         ref = re.search(r"/ve/thanhtoan/(\w+)/da-chuyen/", page.content())[1]
-        staff = self.go("quantri", "/ve/thanhtoan/")
+        staff = self.go(CASHIER, "/ve/thanhtoan/")
         form = staff.locator("form[action$='/ghinhan/']")
         self.reveal(form)
         now = datetime.now().strftime("%Y-%m-%dT%H:%M")
@@ -93,7 +97,7 @@ class Features(Area):
     def short(self):
         page = self.book("khach05", self.event, "Vé thường", 1)
         ref = re.search(r"/ve/thanhtoan/(\w+)/da-chuyen/", page.content())[1]
-        staff = self.go("quantri", "/ve/thanhtoan/")
+        staff = self.go(CASHIER, "/ve/thanhtoan/")
         form = staff.locator("form[action$='/ghinhan/']")
         self.reveal(form)
         self.send(self.fill(form, content=f"CK VE KMG {ref}", external_id=f"THIEU-{self.stamp}", amount=20000,
@@ -104,11 +108,11 @@ class Features(Area):
         row = staff.locator("form[action*='/khoan/']").filter(has=staff.locator("button[value=refund]")).first
         self.reveal(row)
         self.submit(staff, row.locator("button[value=refund]"))
-        self.go("quantri", "/ve/hoantien/")
+        self.go(CASHIER, "/ve/hoantien/")
         form = staff.locator("form").filter(has=staff.locator("button[value=reject]")).first
         self.fill(form, note=f"Khách chuyển bù {self.stamp}")
         self.submit(staff, form.locator("button[value=reject]"))
-        self.sees(self.go("quantri", "/ve/hoantien/?view=closed"), f"Khách chuyển bù {self.stamp}")
+        self.sees(self.go(CASHIER, "/ve/hoantien/?view=closed"), f"Khách chuyển bù {self.stamp}")
         return "Chuyển thiếu thì vé chưa được xác nhận; tạo yêu cầu hoàn, từ chối kèm lý do và tra lại được."
 
     @feature("In vé")
@@ -139,7 +143,7 @@ class Features(Area):
     def refund(self):
         page = self.go("khach02", "/ve/cua-toi/")
         self.send(self.ticket(page, self.name, "form[action$='/huy/']").locator("form[action$='/huy/']"))
-        for user, action, extra in (("quantri", "check", {}), ("phocn.nhansu", "approve", {}), ("thuquy", "execute", {"reference": f"HT-{self.stamp}"})):
+        for user, action, extra in ((CASHIER, "check", {}), ("phocn.nhansu", "approve", {}), ("thuquy", "execute", {"reference": f"HT-{self.stamp}"})):
             staff = self.go(user, "/ve/hoantien/")
             row = staff.locator("form[action*='/ve/hoantien/']").filter(has=staff.locator(f"button[value={action}]"))
             card = staff.locator("main :is(tr, article, .card, li)").filter(has_text="Nguyễn Văn Lộc").filter(has=staff.locator(f"button[value={action}]"))
