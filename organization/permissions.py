@@ -893,11 +893,18 @@ class PermissionEngine:
         }
 
 
+def position_title(appointment) -> str:
+    """Tên chức vụ kèm Ban, đọc như cách nói hằng ngày: "Trưởng ban Kỹ thuật", "Thành viên nòng cốt Ban Kỹ thuật"."""
+    name, department = appointment.position.name, appointment.department
+    if department is None or appointment.position.scope_type == ScopeType.CLUB:
+        return name
+    return f"{name} {department.name.removeprefix('Ban ') if name.endswith('ban') else department.name}"
+
+
 def position_label(user, appointments=None) -> str:
     """Tên chức vụ đang có hiệu lực; chưa giữ chức vụ thì dùng tư cách tài khoản."""
     appointments = PermissionEngine.get_active_appointments(user) if appointments is None else appointments
-    return ", ".join(a.position.name + (f" {a.department.name}" if a.department_id else "")
-                     for a in appointments) or user.get_role_display()
+    return ", ".join(map(position_title, appointments)) or user.get_role_display()
 
 
 def club_member_required(view_func):

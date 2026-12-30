@@ -17,6 +17,7 @@ from django.utils import timezone
 from core.context_processors import user_badges
 from core.icons import KMG_SOFT_ICONS, grouped_soft_icons
 from core.nhip_icons import NHIP_ICONS
+from evaluations.services import public_recognitions
 from events.templatetags.kmg_navigation import access_for
 from organization.permissions import PermissionEngine, position_label
 from organizing.services import departments_with_stats
@@ -24,9 +25,8 @@ from programs.services import _is_pure_advisor
 from recruitment.models import RecruitmentRound
 
 from .club_content import ACHIEVEMENTS, CLUB_PROFILE, HIGHLIGHTS
-from .models import ClubOfficer
 from .search import search
-from .services import club_numbers, has_duties, org_space, personal_space, public_events
+from .services import club_numbers, current_officers, has_duties, org_space, personal_space, public_events
 
 
 def _club_context():
@@ -35,8 +35,7 @@ def _club_context():
         "profile": CLUB_PROFILE,
         "highlights": HIGHLIGHTS,
         "achievements": ACHIEVEMENTS,
-        "officers": list(ClubOfficer.objects.filter(is_current=True)
-                          .select_related("department", "user")),
+        "officers": current_officers(),
         "recruit_round": RecruitmentRound.current(),
     }
 
@@ -70,6 +69,7 @@ def about(request):
         **_club_context(),
         "numbers": club_numbers(),
         "departments": departments_with_stats(),
+        "honors": public_recognitions(limit=6),
     })
 
 

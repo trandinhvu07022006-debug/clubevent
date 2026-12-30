@@ -18,12 +18,15 @@ from events.services import upcoming_for_user
 from feedback.models import Feedback
 from operations.approvals import queues
 from operations.worklist import my_work, work_counts
-from organization.models import PositionCode
+from organization.models import Appointment, PositionCode
+from organization.permissions import position_title
 from organizing.models import Department, Task, TaskStatus
 from organizing.services import departments_with_stats
 from recruitment.models import Application, RecruitmentRound
 from registrations.models import Ticket, TicketStatus
 from registrations.services import user_stats
+
+from .models import ClubOfficer
 
 
 # ---------------------------------------------------------------------------
@@ -37,6 +40,30 @@ def public_events(limit=3):
         starts_at__gt=now,
         status__in=[EventStatus.OPEN, EventStatus.CLOSED],
     ).prefetch_related("ticket_types").order_by("starts_at")[:limit])
+
+
+def current_officers() -> list[ClubOfficer]:
+    """Ban Quản trị trên trang công khai, theo chức vụ đang hiệu lực.
+
+    Bảng `ClubOfficer` nhập tay bổ sung ảnh và những người chưa có tài khoản. Ai đã thôi chức thì không còn hiện,
+    kể cả khi chưa có người sửa bảng đó.
+    """
+    now = timezone.now()
+    terms = Appointment.objects.filter(position__code__in=(
+        PositionCode.CHAIRMAN, PositionCode.VICE_CHAIRMAN, PositionCode.ADVISOR, PositionCode.DEPT_HEAD))
+    entered = list(ClubOfficer.objects.filter(is_current=True).select_related("user"))
+    rows, officers = {row.user_id: row for row in entered if row.user_id}, {}
+    for term in terms.filter(is_active=True, ended_at__isnull=True, started_at__lte=now).filter(
+            Q(ends_at__isnull=True) | Q(ends_at__gt=now)).select_related("user", "position", "department").order_by(
+            "position__rank_order", "department__display_order", "pk"):
+        title = position_title(term)
+        if term.user_id in officers:
+            officers[term.user_id].position += f", {title}"
+            continue
+        officer = officers[term.user_id] = rows.get(term.user_id) or ClubOfficer(user=term.user)
+        officer.name, officer.position, officer.term = term.user.public_name, title, term.term_label
+    held_office = set(terms.filter(user_id__in=rows).values_list("user_id", flat=True))
+    return [*officers.values(), *(row for row in entered if row.user_id not in held_office)]
 
 
 def club_numbers():

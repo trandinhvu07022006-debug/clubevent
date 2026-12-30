@@ -314,9 +314,9 @@ class Phase5EvaluationsTests(TestCase):
         rec.refresh_from_db()
         self.assertEqual(rec.status, RecognitionStatus.VERIFIED)
 
-        # Trang chủ công khai hiển thị vinh danh này
+        # Trang Giới thiệu công khai hiển thị vinh danh này
         c = Client()
-        resp_home = c.get(reverse("public_portal:home"))
+        resp_home = c.get(reverse("pages:about"))
         self.assertEqual(resp_home.status_code, 200)
         self.assertContains(resp_home, "Ngôi sao Sân khấu Trẻ")
         self.assertContains(resp_home, self.single_member.public_name)

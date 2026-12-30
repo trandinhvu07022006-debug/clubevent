@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Liên hệ{% endblock %}
+{% block meta_description %}Gửi lời nhắn cho {{ club.name }}: mời biểu diễn, tài trợ, hỏi về vé hoặc đợt tuyển thành viên.{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8 col-xl-7">
+  <header class="page-header"><h1 class="h3 fw-bold mb-1">Liên hệ</h1>
+    <p class="text-body-secondary mb-0">Mời biểu diễn, tài trợ, hỏi về vé hoặc đợt tuyển. CLB trả lời qua email bạn để lại{% if club.email %}, bạn cũng có thể viết thẳng tới <a href="mailto:{{ club.email }}">{{ club.email }}</a>{% endif %}.</p></header>
+  <form method="post" class="card card-body" novalidate>
+    {% csrf_token %}{{ form.website }}
+    {% if form.non_field_errors or form.website.errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors|first|default:"Không gửi được lời nhắn. Vui lòng thử lại." }}</div>{% endif %}
+    <div class="row g-3">
+      {% for field in form.visible_fields %}
+      <div class="{% if field.name == 'message' %}col-12{% else %}col-md-6{% endif %}">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="text-body-secondary">(không bắt buộc)</span>{% endif %}</label>
+        {{ field }}
+        {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|first }}</div>{% endif %}
+      </div>
+      {% endfor %}
+      <div class="col-12"><button class="btn btn-primary">{% nhip_icon "send" "sm" %} Gửi lời nhắn</button></div>
+    </div>
+  </form>
+</div></div>
+{% endblock %}

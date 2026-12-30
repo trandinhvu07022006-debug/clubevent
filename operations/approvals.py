@@ -208,6 +208,17 @@ def _money(r):
             f.user.public_name, f"{f.event.name if f.event else 'Vé'}, {f.get_status_display()}", url, f.created_at))
 
 
+def _contacts(r):
+    from public_portal.models import ContactStatus, ContactSubmission
+    from public_portal.services import can_answer
+
+    if can_answer(r.user, r.preloaded):
+        url = reverse("public_portal:inbox")
+        rows = ContactSubmission.objects.exclude(status=ContactStatus.RESOLVED).order_by("created_at")
+        yield _queue("contacts", "Tin liên hệ từ khách", url, rows, lambda m: Row(
+            m.full_name, m.get_topic_display(), url, m.created_at))
+
+
 def _people(r):
     from evaluations.models import EvaluationStatus, MemberEvaluation, MemberRecognition, RecognitionScope, RecognitionStatus
     from organization.models import SkillVerificationStatus, UserSkill
@@ -268,5 +279,5 @@ def queues(user, *, preloaded=None) -> list[Queue]:
     if user.is_locked or _is_pure_advisor(user):
         return []
     reviewer = _Reviewer(user, preloaded)
-    return [queue for part in (_applications, _transfers, _proposals, _events, _tasks, _money, _people, _terms)
+    return [queue for part in (_applications, _transfers, _proposals, _events, _tasks, _money, _people, _contacts, _terms)
             for queue in part(reviewer)]

@@ -310,7 +310,8 @@ def _reassign_work(source: Department, target: Department) -> int:
 
     documents = ConfidentialDocument.objects.filter(department=source).update(department=target)
     DocumentCategory.objects.filter(department=source).update(department=target)
-    shared = DocumentACLEntry.objects.filter(department=target).values("document")
+    # Đọc trước thành danh sách: MySQL không cho sửa một bảng trong lúc truy vấn con đang đọc chính bảng đó.
+    shared = list(DocumentACLEntry.objects.filter(department=target).values_list("document_id", flat=True))
     DocumentACLEntry.objects.filter(department=source).exclude(document__in=shared).update(department=target)
     for model in (DepartmentShowcaseItem, ResourceAccessRule, SkillCategory, SocialPost):
         model.objects.filter(department=source).update(department=target)

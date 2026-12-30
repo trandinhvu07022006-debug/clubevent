@@ -512,7 +512,7 @@ def run_audit(base_url: str, out_dir: Path, password: str, browser_executable: s
             flow_notes = _run_functional_flows(browser, base_url, password)
 
             role_routes: dict[str, tuple[str | None, Iterable[str], tuple[tuple[int, int], ...]]] = {
-                "guest": (None, ("/", "/portal/", "/sukien/", "/congviec/ban/", "/troly/"), VIEWPORTS_FULL),
+                "guest": (None, ("/", "/lien-he/", "/sukien/", "/congviec/ban/", "/troly/"), VIEWPORTS_FULL),
                 "member": (
                     "thanhvien_daban",
                     ("/tong-quan/", "/workspace/", "/ve/cua-toi/", "/workspace/dao-tao/", "/workspace/danh-gia/", "/troly/"),
@@ -526,7 +526,7 @@ def run_audit(base_url: str, out_dir: Path, password: str, browser_executable: s
             }
 
             screenshot_paths = {
-                "/", "/portal/", "/tong-quan/", "/workspace/", "/workspace/tai-chinh/",
+                "/", "/lien-he/", "/tong-quan/", "/workspace/", "/workspace/tai-chinh/",
                 "/workspace/quan-tri/", "/workspace/giam-sat/", "/troly/", "/dev/design-system/",
             }
 

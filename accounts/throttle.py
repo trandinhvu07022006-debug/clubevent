@@ -2,7 +2,8 @@
 Chống dò mật khẩu, dùng chung cho trang đăng nhập của web và /admin/login/.
 
 Hai lớp giới hạn:
-- Theo IP: chặn một máy thử liên tục.
+- Theo IP: chặn một máy thử liên tục. Lượt đăng nhập đúng được trả lại, vì cả lớp dùng chung Wi-Fi của trường
+  cũng chỉ hiện ra một địa chỉ.
 - Theo tài khoản (gộp mọi IP): chặn việc đổi IP để dò cùng một tài khoản.
 
 Đánh đổi: người khác cố tình nhập sai có thể làm tài khoản bị khoá tạm. Khoá tự
@@ -15,7 +16,7 @@ from django.contrib.auth.signals import user_logged_in
 from django.dispatch import receiver
 from django.http import HttpResponse
 
-from core.security import is_rate_limited, reset_global_rate_limit
+from core.security import is_rate_limited, refund_rate_event, reset_global_rate_limit
 
 from .models import User
 from .services import find_user_by_login_identifier
@@ -53,6 +54,7 @@ def login_blocked(request):
     if is_rate_limited(request, IP_SCOPE, IP_LIMIT, IP_WINDOW):
         request.login_retry_after = IP_WINDOW
         return True
+    request.login_counted = True
     bucket = _bucket_for_name(request.POST.get("username", ""))
     request.login_retry_after = ACCOUNT_WINDOW
     return bool(bucket) and is_rate_limited(
@@ -81,3 +83,6 @@ def throttle_login(view):
 def _reset_after_success(sender, request, user, **kwargs):
     # Đăng nhập đúng thì xoá bộ đếm, người gõ nhầm vài lần không bị phạt dồn
     reset_global_rate_limit(ACCOUNT_SCOPE, _bucket_for_user(user))
+    if getattr(request, "login_counted", False):
+        request.login_counted = False
+        refund_rate_event(request, IP_SCOPE)

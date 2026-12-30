@@ -59,7 +59,7 @@ from .services import (
     verify_otp_challenge,
 )
 from .sms import sms_available
-from .throttle import blocked_response, login_blocked
+from .throttle import login_blocked
 
 
 def _safe_next(request, default="pages:dashboard"):
@@ -80,11 +80,11 @@ class AppLoginView(LoginView):
 
     def post(self, request, *args, **kwargs):
         if login_blocked(request):
-            messages.error(
-                request,
-                "Bạn thử đăng nhập quá nhiều lần liên tiếp. Vui lòng chờ vài phút.",
-            )
-            return blocked_response(request)
+            seconds = request.login_retry_after
+            form = self.authentication_form(request, initial={"username": request.POST.get("username", "")[:254]})
+            return self.render_to_response(
+                self.get_context_data(form=form, wait_minutes=seconds // 60), status=429,
+                headers={"Retry-After": str(seconds), "Cache-Control": "no-store"})
         return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):

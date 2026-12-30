@@ -187,7 +187,7 @@
     <div class="row g-4 gy-xl-5">
       <div class="col-lg-4">
         <h2 class="lp-title mt-1" id="lien-he">Liên hệ và câu hỏi thường gặp</h2>
-        <p class="lp-sub">Chưa thấy câu trả lời? <a href="{% url 'public_portal:home' %}#lien-he">Gửi lời nhắn cho CLB</a>{% if club.email %} hoặc email tới <a href="mailto:{{ club.email }}">{{ club.email }}</a>{% endif %}.</p>
+        <p class="lp-sub">Chưa thấy câu trả lời? <a href="{% url 'public_portal:contact' %}">Gửi lời nhắn cho CLB</a>{% if club.email %} hoặc email tới <a href="mailto:{{ club.email }}">{{ club.email }}</a>{% endif %}.</p>
       </div>
       <div class="col-lg-8 faq">
         <details><summary>Tạo tài khoản có đồng nghĩa với việc gia nhập CLB không? {% nhip_icon "add" %}</summary><p>Chưa. Tài khoản tự tạo ở vai trò <strong>Khách</strong> - dùng để đặt vé và theo dõi sự kiện. Để trở thành thành viên, bạn nộp đơn trong đợt tuyển; khi được nhận, tài khoản tự chuyển sang Thành viên và vào Ban bạn chọn.</p></details>

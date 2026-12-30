@@ -12,7 +12,9 @@
     <div class="auth-card">
       <h1 class="h3 fw-bold mb-4">Đăng nhập</h1>
 
-      {% if form.non_field_errors %}
+      {% if wait_minutes %}
+        <div class="alert alert-warning py-2" role="alert">Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau {{ wait_minutes }} phút, hoặc đặt lại mật khẩu nếu bạn đã quên.</div>
+      {% elif form.non_field_errors %}
         <div class="alert alert-danger py-2">{{ form.non_field_errors|first }}</div>
       {% endif %}
 

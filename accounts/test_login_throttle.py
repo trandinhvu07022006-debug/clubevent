@@ -87,3 +87,26 @@ class LoginThrottleTests(TestCase):
         response = self._admin(password=PASSWORD)
         self.assertEqual(response.status_code, 302)
         self.assertIn("_auth_user_id", self.client.session)
+
+    def test_a_whole_class_on_one_network_can_sign_in(self):
+        """Wi-Fi của trường chỉ hiện ra một địa chỉ. Lượt đăng nhập đúng không tính vào giới hạn theo địa chỉ."""
+        for _ in range(25):
+            self.assertEqual(self._web(username="other", password=PASSWORD).status_code, 302)
+            self.client.logout()
+
+    def test_correct_sign_ins_do_not_buy_extra_guesses(self):
+        for i in range(20):
+            self.assertEqual(self._web(username=f"ma{i}").status_code, 200)
+            if i < 19:
+                self.assertEqual(self._web(username="other", password=PASSWORD).status_code, 302)
+                self.client.logout()
+        self.assertEqual(self._web(username="ma-cuoi").status_code, 429)
+
+    def test_a_blocked_person_still_sees_the_sign_in_page(self):
+        for _ in range(10):
+            self._web()
+        blocked = self._web()
+        self.assertContains(blocked, "thử lại sau 15 phút", status_code=429)
+        self.assertContains(blocked, 'value="boss"', status_code=429)
+        self.assertContains(blocked, reverse("accounts:password_reset"), status_code=429)
+        self.assertEqual(blocked["Retry-After"], "900")

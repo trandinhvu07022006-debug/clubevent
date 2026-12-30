@@ -206,12 +206,15 @@ def music_profile_api(request):
 
 
 def _is_rate_limited(request):
-    """Kiểm tra rate limit dựa trên Cache + IP."""
+    """Người đã đăng nhập có hạn mức riêng; khách vãng lai tính theo địa chỉ mạng."""
+    member = request.user.is_authenticated
     return is_rate_limited(
         request,
         scope="aiassist_chat",
         limit=RATE_LIMIT,
         window_seconds=RATE_WINDOW,
+        identifier=str(request.user.pk) if member else "",
+        per_ip=not member,
     )
 
 

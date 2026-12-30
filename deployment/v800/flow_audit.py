@@ -22,8 +22,9 @@ DENIED = "Không có quyền truy cập"
 
 
 class Flow:
-    def __init__(self, browser, out: Path):
+    def __init__(self, browser, out: Path, sessions=None):
         self.browser, self.out, self.steps = browser, out, []
+        self.sessions = sessions or {}
         self.base = f"http://localhost:{rt.WEB}"
         accounts = (rt.HOME / "TAI_KHOAN_TRINH_DIEN.txt").read_text(encoding="utf-8")
         self.password = re.search(r"^Mật khẩu chung: (\S+)$", accounts, re.M)[1]
@@ -36,19 +37,28 @@ class Flow:
         """Mỗi tài khoản một phiên trình duyệt riêng, như người trình bày mở nhiều cửa sổ."""
         if user in self.pages:
             return self.pages[user]
-        page = self.browser.new_context(viewport={"width": size[0], "height": size[1]}, locale="vi-VN").new_page()
+        context = self.browser.new_context(viewport={"width": size[0], "height": size[1]}, locale="vi-VN")
+        if user in self.sessions:
+            context.add_cookies([self.sessions[user]])
+        page = context.new_page()
         page.set_default_timeout(12000)
+        self.watch(page, user)
+        if user != "-" and user not in self.sessions:
+            self.login(page, user, password or (self.admin_password if user == "quantri" else self.password))
+        self.pages[user] = page
+        return page
+
+    def watch(self, page, user):
         page.on("dialog", lambda dialog: dialog.accept())
         page.on("pageerror", lambda error: self.errors.append(f"{user}: {error}"))
         page.on("response", lambda r: self.errors.append(f"{user}: HTTP {r.status} {r.url}") if r.status >= 500 else None)
-        if user != "-":
-            page.goto(f"{self.base}/taikhoan/dangnhap/")
-            page.fill("input[name=username]", user)
-            page.fill("input[name=password]", password or (self.admin_password if user == "quantri" else self.password))
-            page.press("input[name=password]", "Enter")
-            page.wait_for_url(lambda url: "dangnhap" not in url)
-        self.pages[user] = page
-        return page
+
+    def login(self, page, user, password):
+        page.goto(f"{self.base}/taikhoan/dangnhap/")
+        page.fill("input[name=username]", user)
+        page.fill("input[name=password]", password)
+        page.press("input[name=password]", "Enter")
+        page.wait_for_url(lambda url: "dangnhap" not in url)
 
     def open(self, page, path, status=200):
         response = page.goto(self.base + path, wait_until="networkidle")

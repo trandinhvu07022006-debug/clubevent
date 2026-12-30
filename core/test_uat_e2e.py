@@ -183,7 +183,7 @@ class SevenRoleAutomatedUATSuites(TestCase):
             reverse("pages:home"),
             reverse("events:list"),
             reverse("events:detail", args=[self.pub_event.pk]),
-            reverse("public_portal:home"),
+            reverse("public_portal:contact"),
             reverse("accounts:login"),
             reverse("aiassist:chat"),
         ):

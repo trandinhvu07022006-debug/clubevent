@@ -174,7 +174,7 @@
 {# ======================= KHÔNG GIAN TỔ CHỨC ======================= #}
 <details class="home-stats home-stats--org">
   <summary>Số liệu tổng quan <span class="home-stats-note">{{ task_counts.open }} việc đang mở{% if task_counts.overdue %} · {{ task_counts.overdue }} quá hạn{% endif %}</span></summary>
-  <p class="small mb-2 ps-2">{{ position_label }}{% for department in user.led_departments.all %} · Trưởng {{ department.name }}{% endfor %}</p>
+  <p class="small mb-2 ps-2">{{ position_label }}{% if not actor_permission_inputs.appointments %}{% for department in user.led_departments.all %} · Trưởng {{ department.name }}{% endfor %}{% endif %}</p>
   <div class="kpi-grid">
   <a class="kpi" href="{% url 'organizing:my_tasks' %}"><span><span class="num d-block">{{ task_counts.open }}</span><span class="lbl">việc đang mở của tôi</span></span></a>
   <a class="kpi {% if task_counts.overdue %}danger{% endif %}" href="{% url 'organizing:my_tasks' %}"><span><span class="num d-block">{{ task_counts.overdue }}</span><span class="lbl">việc quá hạn</span></span></a>

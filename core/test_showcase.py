@@ -76,7 +76,8 @@ class ShowcaseTests(TestCase):
         self.assertEqual(set(tickets.values_list("status", flat=True)), {"PENDING", "CONFIRMED", "CHECKED_IN", "CANCELLED"})
         self.assertTrue(TicketTransfer.objects.filter(ticket__event=self.show, status="ACCEPTED").exists())
         for ticket in tickets.filter(status="PENDING"):
-            self.assertGreater(ticket.payment_deadline, timezone.now() + timezone.timedelta(hours=12))
+            # Hạn giữ chỗ không vượt quá giờ diễn, nên dựng dữ liệu trong ngày diễn thì hạn chính là giờ diễn
+            self.assertGreaterEqual(ticket.payment_deadline, min(timezone.now() + timezone.timedelta(hours=12), ticket.event.starts_at))
         tasks = ClubTask.objects.filter(event=self.show)
         self.assertTrue(tasks.filter(workflow_status="SUBMITTED").exists())
         self.assertTrue(tasks.filter(deadline__lt=timezone.now()).exclude(workflow_status="APPROVED").exists())

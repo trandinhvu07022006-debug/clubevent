@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Tin liên hệ{% endblock %}
+{% block content %}
+<header class="page-header"><h1 class="h3 fw-bold mb-1">Tin liên hệ</h1>
+  <p class="text-body-secondary mb-0">{% if waiting %}{{ waiting }} tin chưa trả lời.{% else %}Đã trả lời hết.{% endif %}</p></header>
+<div class="vstack gap-3">
+  {% for m in page_obj %}
+  <article class="card card-body">
+    <div class="d-flex flex-wrap justify-content-between gap-2">
+      <div><h2 class="h6 fw-bold mb-0">{{ m.full_name }}</h2>
+        <div class="small text-body-secondary">{{ m.get_topic_display }} · {{ m.created_at|date:"H:i d/m/Y" }}</div></div>
+      <span class="badge {% if m.status == 'RESOLVED' %}text-bg-success{% else %}text-bg-warning{% endif %} align-self-start">{% if m.status == 'RESOLVED' %}Đã trả lời{% else %}Chưa trả lời{% endif %}</span>
+    </div>
+    <p class="my-3" style="white-space: pre-line">{{ m.message }}</p>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-sm btn-outline-primary" href="mailto:{{ m.email }}">{% nhip_icon "mail" "sm" %} {{ m.email }}</a>
+      {% if m.phone %}<a class="btn btn-sm btn-outline-secondary" href="tel:{{ m.phone }}">{{ m.phone }}</a>{% endif %}
+      {% if m.status != 'RESOLVED' %}<form method="post">{% csrf_token %}<input type="hidden" name="message" value="{{ m.pk }}">
+        <button class="btn btn-sm btn-primary">Đánh dấu đã trả lời</button></form>{% endif %}
+    </div>
+  </article>
+  {% empty %}{% include "partials/empty_state.html" with icon="bi-envelope" title="Chưa có tin liên hệ" desc="Lời nhắn gửi từ trang Liên hệ sẽ hiện ở đây." %}
+  {% endfor %}
+</div>
+{% include "partials/pagination.html" with page=page_obj %}
+{% endblock %}

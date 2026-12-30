@@ -2,7 +2,8 @@
 
     python -m deployment.v800.ui_audit --out-dir D:/bao-cao
 
-Chỉ mở trang, không gửi biểu mẫu nào ngoài đăng nhập. Cần gói `playwright` và Google Chrome.
+Chỉ mở trang, không gửi biểu mẫu nào ngoài đăng nhập. `BIEU_MAU.json` liệt kê mọi biểu mẫu nhìn thấy, để bài
+`feature_audit` biết còn tính năng nào chưa dùng thử. Cần gói `playwright` và Google Chrome.
 """
 import argparse
 import json
@@ -71,6 +72,13 @@ COVERED = """() => {
   return out;
 }"""
 
+# Mỗi nút gửi của mỗi biểu mẫu: đường dẫn nhận, giá trị `action`, chữ trên nút.
+FORMS = """() => [...document.querySelectorAll('form')].filter(f => f.method === 'post').flatMap(f => {
+  const fixed = f.querySelector('input[type=hidden][name=action]')?.value || '';
+  return [...f.elements].filter(e => e.type === 'submit').map(b => [
+    new URL(f.action).pathname, b.name === 'action' ? b.value : fixed, (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 50)]);
+})"""
+
 
 def password(username) -> str:
     text = (rt.HOME / "TAI_KHOAN_TRINH_DIEN.txt").read_text(encoding="utf-8")
@@ -87,7 +95,7 @@ def shape(path) -> str:
 def audit(role, out_dir, limit, shots):
     from playwright.sync_api import sync_playwright
 
-    base, pages, problems = rt.URL.rstrip("/"), 0, []
+    base, pages, problems, forms = rt.URL.rstrip("/"), 0, [], {}
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
         page = browser.new_context(viewport={"width": 1366, "height": 768}, reduced_motion="reduce").new_page()
@@ -123,6 +131,8 @@ def audit(role, out_dir, limit, shots):
                 if href.startswith(base + "/") and not SKIP.search(target) and shape(target) not in known:
                     known.add(shape(target))
                     queue.append(target)
+            for target, action, label in page.evaluate(FORMS):
+                forms.setdefault(f"{shape(target).rstrip('?')} {action}".strip(), [label, path])
             for width, height in SIZES:
                 page.set_viewport_size({"width": width, "height": height})
                 page.wait_for_timeout(60)
@@ -134,7 +144,7 @@ def audit(role, out_dir, limit, shots):
                     problems += [[path, width, text] for text in page.evaluate(COVERED)]
             problems += [[path, 0, text] for text in dict.fromkeys(noise)]
         browser.close()
-    return {"role": role, "pages": pages, "problems": problems}
+    return {"role": role, "pages": pages, "problems": problems, "forms": forms}
 
 
 def main():
@@ -159,17 +169,21 @@ def main():
         time.sleep(0.3)
         failed += [role for role, process in running if process.poll()]
         running = [(role, process) for role, process in running if process.poll() is None]
-    grouped, pages = {}, 0
+    grouped, forms, pages = {}, {}, 0
     for role in args.roles:
         if role in failed:
             continue
         result = json.loads((args.out_dir / f"{role}.json").read_text(encoding="utf-8"))
         pages += result["pages"]
+        for form, (label, path) in result["forms"].items():
+            forms.setdefault(form, {"button": label, "page": path, "roles": []})["roles"].append(role)
         for path, width, text in result["problems"]:
             grouped.setdefault((shape(path), text), [path, set(), set()])
             grouped[shape(path), text][1].add(role)
             grouped[shape(path), text][2].add(width)
-    lines = [f"Đã mở {pages} trang với {len(args.roles)} vai trò trong {time.time() - began:.0f} giây. {len(grouped)} vấn đề khác nhau."]
+    (args.out_dir / "BIEU_MAU.json").write_text(json.dumps(dict(sorted(forms.items())), ensure_ascii=False, indent=1), encoding="utf-8")
+    lines = [f"Đã mở {pages} trang với {len(args.roles)} vai trò trong {time.time() - began:.0f} giây. {len(grouped)} vấn đề khác nhau, "
+             f"{len(forms)} biểu mẫu khác nhau."]
     lines += [f"- {text} | {path} | {', '.join(sorted(roles)[:4])} | {sorted(widths)}" for (_, text), (path, roles, widths) in sorted(grouped.items(), key=lambda x: x[0][1])]
     lines += [f"- Vai trò {role} không quét được" for role in failed]
     (args.out_dir / "KET_QUA.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

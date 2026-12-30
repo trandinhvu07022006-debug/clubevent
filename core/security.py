@@ -170,6 +170,20 @@ def reset_global_rate_limit(scope: str, identifier: str) -> None:
         logger.warning("Rate reset unavailable: %s", type(exc).__name__)
 
 
+def refund_rate_event(request, scope: str) -> None:
+    """Trả lại lượt gần nhất của địa chỉ này, dùng khi lượt đã ghi hoá ra là hợp lệ."""
+    key = _rate_cache_key(scope, get_client_ip(request))
+    try:
+        backend = caches["default"]
+        if isinstance(backend, RedisCache):
+            redis_key = backend.make_and_validate_key(f"rl-v2:{key}")
+            backend._cache.get_client(redis_key, write=True).zpopmax(redis_key)
+        elif stamps := cache.get(key):
+            cache.set(key, stamps[:-1])
+    except Exception as exc:
+        logger.warning("Rate refund unavailable: %s", type(exc).__name__)
+
+
 def record_rate_event(
     request,
     scope: str,

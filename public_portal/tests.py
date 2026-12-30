@@ -107,19 +107,40 @@ class PublicPortalAndEventIsolationTests(TestCase):
             created_by=self.chair,
         )
 
-    def test_public_home_renders_editorial_sections_and_protects_privacy_and_internal_events(self):
-        """Trang chủ `/` hiển thị 3 Ban, sự kiện PUBLIC, ẩn sự kiện INTERNAL/DRAFT và ẩn SĐT cá nhân."""
-        resp = Client().get(reverse("public_portal:home"))
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Ban Truyền thông sự kiện")
-        self.assertContains(resp, "Ban Chuyên môn")
-        self.assertContains(resp, "Ban Kỹ thuật")
-        self.assertContains(resp, self.public_event.name)
-        self.assertNotContains(resp, self.internal_event.name)
-        self.assertNotContains(resp, self.draft_event.name)
-        # Tên hiển thị của thành viên tiêu biểu có xuất hiện, nhưng SĐT cá nhân tuyệt đối KHÔNG lộ
-        self.assertContains(resp, "Chủ nhiệm Minh Khôi")
-        self.assertNotContains(resp, "0911222333")
+    def test_old_portal_leads_to_the_only_home_page(self):
+        """`/portal/` từng là trang chủ thứ hai với số liệu lệch, nay đưa về `/`."""
+        self.assertRedirects(Client().get(reverse("public_portal:home")), reverse("pages:home"))
+
+    def test_public_pages_show_the_club_and_protect_privacy_and_internal_events(self):
+        """Trang chủ và trang Giới thiệu nêu Ban Quản trị, sự kiện công khai; ẩn sự kiện nội bộ, bản nháp và SĐT."""
+        home, about = Client().get(reverse("pages:home")), Client().get(reverse("pages:about"))
+        self.assertContains(home, self.public_event.name)
+        for page in (home, about):
+            self.assertContains(page, "Chủ nhiệm Minh Khôi")
+            self.assertNotContains(page, self.internal_event.name)
+            self.assertNotContains(page, self.draft_event.name)
+            self.assertNotContains(page, "0911222333")
+
+    def test_contact_message_reaches_the_people_in_charge(self):
+        url, inbox = reverse("public_portal:contact"), reverse("public_portal:inbox")
+        guest, chair = Client(), Client()
+        self.assertContains(guest.post(url, {"full_name": "", "email": "sai", "message": ""}), "text-danger")
+        with self.captureOnCommitCallbacks(execute=True):
+            sent = guest.post(url, {"full_name": "Lan Anh", "email": "lananh@example.com", "topic": "COLLABORATION",
+                                    "message": "Mời CLB diễn ở lễ khai giảng."})
+        self.assertRedirects(sent, url)
+        self.assertTrue(self.chair.notifications.filter(url=inbox, title__contains="Lan Anh").exists())
+        chair.force_login(self.chair)
+        self.assertContains(chair.get(reverse("operations:approvals")), 'id="q-contacts"')
+        self.assertContains(chair.get(inbox), "Mời CLB diễn ở lễ khai giảng.")
+        message = ContactSubmission.objects.get()
+        guest.force_login(self.guest)
+        self.assertEqual(guest.get(inbox).status_code, 403)
+        self.assertEqual(guest.post(inbox, {"message": message.pk}).status_code, 403)
+        self.assertRedirects(chair.post(inbox, {"message": message.pk}), inbox)
+        message.refresh_from_db()
+        self.assertEqual(message.status, "RESOLVED")
+        self.assertNotContains(chair.get(reverse("operations:approvals")), 'id="q-contacts"')
 
     def test_int01_internal_event_hidden_from_guest_and_chatbot_but_visible_to_active_member(self):
         """INT-01: Guest bị chặn xem sự kiện INTERNAL trên `/sukien/`, chi tiết, `.ics` và AI Chatbot."""
