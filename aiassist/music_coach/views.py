@@ -2,17 +2,19 @@
 import base64
 import binascii
 import json
+from pathlib import Path
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import RequestDataTooBig
 from django.http import Http404, JsonResponse
 from django.shortcuts import render
+from django.templatetags.static import static
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 from core.security import is_rate_limited
 from .detector import MAX_BYTES, DetectorUnavailable, decode_jpeg, detect, ready as detector_ready
-from .engine import CHORDS, assess
+from .engine import ALTERNATIVES, CHORDS, assess
 from .geometry import Fretboard, point
 
 MAX_BODY = 1_350_000
@@ -22,13 +24,48 @@ def enabled():
     return getattr(settings,'MUSIC_COACH_ENABLED',False) is True
 
 
+# Bộ nhận diện bàn tay chạy trong trình duyệt, để hình từ camera không rời khỏi máy người dùng.
+LIVE_FILES = {'bundle': 'vision_bundle.mjs', 'loader': 'vision_wasm_internal.js',
+              'wasm': 'vision_wasm_internal.wasm', 'model': 'hand_landmarker.task'}
+
+
+def live_enabled():
+    """Chế độ trực tiếp là bản thử nghiệm nên có công tắc riêng, tắt mặc định."""
+    return enabled() and getattr(settings,'MUSIC_COACH_LIVE_ENABLED',False) is True
+
+
+def live_files():
+    """Đường dẫn của bộ nhận diện; None khi máy chủ chưa cài đủ tệp."""
+    folder = getattr(settings,'MUSIC_COACH_LIVE_ASSETS','')
+    if not folder or not all((Path(folder)/name).is_file() for name in LIVE_FILES.values()):
+        return None
+    try:
+        return {key: static(f'coach-live/{name}') for key,name in LIVE_FILES.items()}
+    except ValueError:  # Chưa chạy collectstatic sau khi thêm tệp.
+        return None
+
+
+@never_cache
+@require_GET
+@login_required
+def live_page(request):
+    if not live_enabled():
+        raise Http404
+    files = live_files()
+    page = render(request,'aiassist/music_coach_live.html',{'chords':list(CHORDS),'live_ready':files is not None,
+        'live':{'files':files,'shapes':{name:[list(s) for s in (shape,*ALTERNATIVES.get(name,[]))] for name,shape in CHORDS.items()}}})
+    # Trình duyệt tự chặn mọi kết nối ra ngoài máy chủ này, kể cả khi thư viện nhận diện muốn gửi số liệu đi nơi khác.
+    page['Content-Security-Policy'] = "connect-src 'self'"
+    return page
+
+
 @never_cache
 @require_GET
 @login_required
 def coach_page(request):
     if not enabled():
         raise Http404
-    return render(request,'aiassist/music_coach.html',{'chords':list(CHORDS),'detector_ready':detector_ready(settings.MUSIC_COACH_MODEL_PATH)})
+    return render(request,'aiassist/music_coach.html',{'chords':list(CHORDS),'detector_ready':detector_ready(settings.MUSIC_COACH_MODEL_PATH),'live_enabled':live_enabled()})
 
 
 @never_cache

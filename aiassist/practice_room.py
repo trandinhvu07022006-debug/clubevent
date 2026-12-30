@@ -13,7 +13,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from .models import MusicLearningProfile, MusicPracticeLog
 from .music_coach.engine import CHORDS
-from .music_coach.views import enabled as camera_enabled
+from .music_coach.views import enabled as camera_enabled, live_enabled
 
 STRING_X = [14 + 14 * i for i in range(6)]
 # Ngón gợi ý theo thứ tự dây 6 đến dây 1: 1 trỏ, 2 giữa, 3 áp út, 4 út. Kèm lỗi người mới hay gặp.
@@ -84,7 +84,7 @@ def practice_room(request):
     logs = MusicPracticeLog.objects.filter(profile__user=request.user)
     return render(request, "aiassist/practice_room.html", {
         "chords": chord_diagrams(), "strings_x": STRING_X, "form": form, "logs": logs[:5],
-        "summary": practice_summary(logs), "camera_enabled": camera_enabled(),
+        "summary": practice_summary(logs), "camera_enabled": camera_enabled(), "live_enabled": live_enabled(),
     })
 
 

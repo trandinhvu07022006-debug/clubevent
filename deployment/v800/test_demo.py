@@ -20,8 +20,9 @@ class DemoGuardTests(TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.home = Path(folder.name)
-        for target in ("deployment.v800.demo.HOME", "deployment.v800.runtime.HOME"):
-            patcher = patch(target, self.home)
+        for target, value in (("deployment.v800.demo.HOME", self.home), ("deployment.v800.runtime.HOME", self.home),
+                              ("deployment.v800.runtime.RECIPIENT", self.home / "payment-recipient.json")):
+            patcher = patch(target, value)
             patcher.start()
             self.addCleanup(patcher.stop)
         silence = patch("deployment.v800.demo.say")
@@ -38,12 +39,39 @@ class DemoGuardTests(TestCase):
             with self.assertRaises(RuntimeError):
                 rt.active()
 
-    def test_children_get_no_paid_service_and_no_real_bank(self):
+    def test_children_get_no_paid_service_and_no_bank_link(self):
         env = rt.environment(GOOD)
         self.assertEqual((env["AI_PROVIDER"], env["AI_API_KEY"], env["AI_ALLOW_EXTERNAL_PROVIDERS"]), ("mock", "", "0"))
-        self.assertEqual((env["BANK_BIN"], env["SEPAY_API_KEY"], env["ALLOW_DEMO_SEED"]), ("000000", "", "0"))
+        self.assertEqual((env["BANK_BIN"], env["SEPAY_API_KEY"], env["ALLOW_DEMO_SEED"]), ("", "", "0"))
         self.assertEqual((env["DB_HOST"], env["DB_USER"]), ("127.0.0.1", GOOD["schema"]))
         self.assertEqual(rt.environment(GOOD, admin=True)["DB_USER"], "root")
+
+    def test_payment_code_uses_only_the_account_the_owner_confirmed(self):
+        keys = ("BANK_BIN", "BANK_NAME", "BANK_ACCOUNT", "BANK_ACCOUNT_NAME")
+        good = {"bank": "NH Mau", "bin": "970499", "account": "1234567890", "name": "NGUYEN VAN MAU", "owner_verified": True}
+        empty = dict.fromkeys(keys, "")
+        self.assertEqual(rt.recipient(), empty)
+        for text in ("", "[]", "{", json.dumps({k: v for k, v in good.items() if k != "name"})):
+            rt.RECIPIENT.write_text(text, encoding="utf-8")
+            self.assertEqual(rt.recipient(), empty, text)
+        for change in ({"owner_verified": False}, {"owner_verified": "true"}, {"bin": "97049"}, {"account": "12 34"}, {"name": " "}):
+            rt.write("payment-recipient.json", {**good, **change})
+            self.assertEqual(rt.recipient(), empty, change)
+        rt.write("payment-recipient.json", good)
+        self.assertEqual(tuple(rt.recipient().values()), ("970499", "NH Mau", "1234567890", "NGUYEN VAN MAU"))
+        self.assertEqual({k: rt.environment(GOOD)[k] for k in keys}, rt.recipient())
+        # Bản chạy kiểm thử tự động không bao giờ đọc tài khoản thật.
+        with patch.object(rt, "REHEARSAL", True):
+            self.assertEqual((rt.recipient()["BANK_BIN"], rt.recipient()["BANK_ACCOUNT"]), ("000000", "TEST000000"))
+
+    def test_screenshots_hide_the_real_account(self):
+        from deployment.v800.flow_audit import private
+
+        page = MagicMock()
+        self.assertEqual(private(page), [page.locator.return_value])
+        page.locator.assert_called_once_with("img.pay-qr, .pay-recipient")
+        with patch.object(rt, "REHEARSAL", True):
+            self.assertEqual(private(page), [])
 
     def test_foreign_mysql_on_the_port_is_refused(self):
         cursor = MagicMock()
@@ -158,11 +186,12 @@ class OnlineGuardTests(TestCase):
         self.assertEqual((seen, answer.call_args.args[0]), ({}, "400 Bad Request"))
 
     def test_online_profile_uses_https_and_its_own_name(self):
-        with tempfile.TemporaryDirectory() as folder, patch.multiple(rt, HOME=Path(folder), ONLINE=True):
+        with tempfile.TemporaryDirectory() as folder, patch.multiple(
+                rt, HOME=Path(folder), ONLINE=True, RECIPIENT=Path(folder) / "payment-recipient.json"):
             rt.write("private.json", {n: n * 8 for n in ("root", "cache", "secret", "cert", "chat")})
             env = rt.environment(GOOD)
         self.assertEqual((env["USE_HTTPS"], env["ALLOWED_HOSTS"], env["SITE_URL"]), ("1", rt.HOST, f"https://{rt.HOST}"))
-        self.assertEqual((env["BANK_BIN"], env["AI_ALLOW_EXTERNAL_PROVIDERS"], env["DEBUG"]), ("000000", "0", "0"))
+        self.assertEqual((env["BANK_BIN"], env["AI_ALLOW_EXTERNAL_PROVIDERS"], env["DEBUG"]), ("", "0", "0"))
 
     def test_server_pages_are_closed_and_system_admin_is_signed_out(self):
         from deployment.v800 import online_policy

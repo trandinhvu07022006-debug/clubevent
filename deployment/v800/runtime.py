@@ -32,6 +32,27 @@ SCHEMA = re.compile(r"kmg_v800_[0-9a-f]{12}")
 STORAGE = re.compile(r"data-[0-9a-f]{12}")
 
 
+# Tài khoản nhận tiền của chủ dự án, đặt ngoài Git: {"bank", "bin", "account", "name", "owner_verified": true}.
+RECIPIENT = BASE / "payment-recipient.json"
+
+
+def recipient() -> dict:
+    """Biến ngân hàng cho trang thanh toán. Thiếu hoặc sai tệp thì trang ẩn mã QR, không hiện mã giả."""
+    if REHEARSAL:  # Kiểm thử tự động chụp nhiều ảnh màn hình: dùng mã ngân hàng không tồn tại để không lộ tài khoản thật.
+        return {"BANK_BIN": "000000", "BANK_NAME": "Ngân hàng kiểm thử", "BANK_ACCOUNT": "TEST000000",
+                "BANK_ACCOUNT_NAME": "TAI KHOAN KIEM THU"}
+    try:
+        data = json.loads(RECIPIENT.read_text(encoding="utf-8-sig"))
+        found = {"BANK_BIN": data["bin"], "BANK_NAME": data["bank"], "BANK_ACCOUNT": data["account"],
+                 "BANK_ACCOUNT_NAME": data["name"]}
+        if (data["owner_verified"] is True and all(isinstance(v, str) and v.strip() for v in found.values())
+                and re.fullmatch(r"\d{6}", found["BANK_BIN"]) and re.fullmatch(r"[0-9A-Z]{6,19}", found["BANK_ACCOUNT"])):
+            return found
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return dict.fromkeys(("BANK_BIN", "BANK_NAME", "BANK_ACCOUNT", "BANK_ACCOUNT_NAME"), "")
+
+
 def read(name="runtime.json") -> dict:
     return json.loads((HOME / name).read_text(encoding="utf-8"))
 
@@ -68,8 +89,8 @@ def environment(data: dict, *, admin=False) -> dict:
         "CSRF_TRUSTED_ORIGINS": site, "SCHEDULER_STATUS_PATH": str(HOME / "scheduler.json"),
         # Trợ lý chạy hoàn toàn trên máy, không gọi dịch vụ tính phí.
         "AI_PROVIDER": "mock", "AI_API_KEY": "", "AI_FALLBACK_PROVIDER": "", "AI_ALLOW_EXTERNAL_PROVIDERS": "0",
-        # Mã ngân hàng không tồn tại: ứng dụng ngân hàng sẽ từ chối mã QR này, không ai chuyển nhầm tiền thật.
-        "BANK_BIN": "000000", "BANK_NAME": "Ngân hàng trình diễn", "BANK_ACCOUNT": "DEMO000000",
-        "BANK_ACCOUNT_NAME": "TAI KHOAN TRINH DIEN", "SEPAY_API_KEY": "",
+        # Không nối webhook ngân hàng: tiền vào tài khoản phải do người phụ trách đối chiếu sao kê rồi xác nhận.
+        **recipient(), "SEPAY_API_KEY": "",
+        "MUSIC_COACH_LIVE_ENABLED": "1", "MUSIC_COACH_LIVE_ASSETS": str(BASE / "tools/coach-live"),
         "MUSIC_COACH_ENABLED": "1", "MUSIC_COACH_MODEL_PATH": str(hand_model) if hand_model.exists() else "", "PYTHONUTF8": "1",
     }

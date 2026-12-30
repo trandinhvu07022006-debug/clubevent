@@ -23,10 +23,11 @@ echo Chuan bi thu vien Python lan dau, can Internet...
 echo ok> "%KMG_VENV%\ready.txt"
 :hand
 rem Tim ban tay trong anh cho Music Coach. Khong cai duoc thi trang dung cach tu chi dau ngon.
-if exist "%KMG_VENV%\mediapipe.txt" exit /b 0
+rem Dung dung ban 0.10.33: cac ban tu 0.10.35 tu gui so lieu su dung ve Google.
+if exist "%KMG_VENV%\mediapipe-0.10.33.txt" exit /b 0
 echo Cai them phan nhan dien ban tay, chi mot lan...
-"%KMG_PY%" -m pip install --quiet --no-cache-dir --disable-pip-version-check mediapipe
-echo da thu> "%KMG_VENV%\mediapipe.txt"
+"%KMG_PY%" -m pip install --quiet --no-cache-dir --disable-pip-version-check mediapipe==0.10.33
+echo da thu> "%KMG_VENV%\mediapipe-0.10.33.txt"
 exit /b 0
 :fail
 echo [LOI] Khong chuan bi duoc thu vien Python. Kiem tra Internet roi chay lai.

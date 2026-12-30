@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import runtime as rt
+from .flow_audit import private
 
 ROLES = ("khach-vang-lai", "quantri", "chunhiem", "phocn.sukien", "covan", "tb.chuyenmon", "pb.kythuat", "nc.truyenthong",
          "thuquy", "btc.checkin", "btc.thanhtoan", "thanhvien", "baoluu", "cuuthanhvien", "khach", "ungvien")
@@ -147,7 +148,8 @@ def audit(role, out_dir, limit, shots, axe):
                 problems += [[path, width, text] for text in page.evaluate(INSPECT)]
                 if shots:
                     slug = re.sub(r"\W+", "_", path).strip("_") or "trang_chu"
-                    page.screenshot(path=str(out_dir / "anh" / role / f"{slug[:70]}__{width}.jpg"), type="jpeg", quality=60, full_page=width < 600)
+                    page.screenshot(path=str(out_dir / "anh" / role / f"{slug[:70]}__{width}.jpg"), type="jpeg", quality=60, full_page=width < 600,
+                                    mask=private(page))
                 if width < 600:
                     problems += [[path, width, text] for text in page.evaluate(COVERED)]
                 if axe and width in (360, 1366):

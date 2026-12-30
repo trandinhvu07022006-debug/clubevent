@@ -10,26 +10,33 @@
   <div class="practice-grid">
     <section class="card p-3" data-pr="tuner" aria-labelledby="tuner-title">
       <h2 class="h5" id="tuner-title">Lên dây guitar</h2>
-      <output class="tuner-note" data-pr="note" aria-hidden="true">–</output>
-      <div class="tuner-scale" aria-hidden="true"><i data-pr="needle"></i></div>
-      <label class="small d-flex align-items-center gap-2 mb-1">Mức tín hiệu <meter data-pr="level" min="0" max="1" value="0"></meter></label>
-      <p class="small mb-1" data-pr="detail">Chưa có tín hiệu</p>
-      <p class="fw-semibold mb-2" data-pr="tuner-status" role="status"></p>
-      <fieldset class="tuner-strings" data-pr="strings">
-        <legend class="small">Chọn dây</legend>
-        <label><input type="radio" name="string" value="" checked> Tự nhận</label>
-        <label><input type="radio" name="string" value="6"> 6 E</label>
-        <label><input type="radio" name="string" value="5"> 5 A</label>
-        <label><input type="radio" name="string" value="4"> 4 D</label>
-        <label><input type="radio" name="string" value="3"> 3 G</label>
-        <label><input type="radio" name="string" value="2"> 2 B</label>
-        <label><input type="radio" name="string" value="1"> 1 E</label>
-      </fieldset>
-      <div class="d-flex gap-2 mt-3">
-        <button type="button" class="btn btn-primary" data-pr="tuner-toggle">Bật micro</button>
-        <button type="button" class="btn btn-outline-secondary" data-pr="reference">Nghe nốt mẫu</button>
+      <div class="tuner-body">
+        <div>
+          <output class="tuner-note" data-pr="note" aria-hidden="true">–</output>
+          <div class="tuner-scale" aria-hidden="true"><i data-pr="needle"></i></div>
+          <label class="small d-flex align-items-center gap-2 mb-1">Mức tín hiệu <meter data-pr="level" min="0" max="1" value="0"></meter></label>
+          <p class="small mb-1" data-pr="detail">Chưa có tín hiệu</p>
+          <p class="fw-semibold mb-2" data-pr="tuner-status" role="status"></p>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-primary" data-pr="tuner-toggle">Bật micro</button>
+            <button type="button" class="btn btn-outline-secondary" data-pr="reference">Nghe nốt mẫu</button>
+          </div>
+          <p class="small text-body-secondary mt-2 mb-0">Gảy từng dây ở nơi yên tĩnh. Dây lên đúng được đánh dấu ✓. Kiểu dây bạn chỉnh được nhớ trên máy này.</p>
+        </div>
+        <div>
+          <div class="tuner-setup">
+            <div><label class="form-label small mb-1" for="tuner-tuning">Kiểu dây</label>
+              <select class="form-select" id="tuner-tuning" data-pr="tuning"></select></div>
+            <div><label class="form-label small mb-1" for="tuner-a4">Nốt La chuẩn (Hz)</label>
+              <input class="form-control" type="number" id="tuner-a4" data-pr="a4" min="415" max="466" step="1" value="440" inputmode="numeric"></div>
+          </div>
+          <fieldset class="tuner-strings" data-pr="strings">
+            <legend class="small">Chọn dây để lên, bấm − hoặc + để đổi nốt của dây</legend>
+            <div></div>
+          </fieldset>
+          <button type="button" class="btn btn-sm btn-link align-self-start px-0" data-pr="tuning-reset">Về kiểu dây chuẩn</button>
+        </div>
       </div>
-      <p class="small text-body-secondary mt-3 mb-0">Gảy từng dây ở nơi yên tĩnh. Sai số hiển thị phụ thuộc micro và độ ngân của dây.</p>
     </section>
 
     <section class="card p-3" aria-labelledby="metro-title">
@@ -53,7 +60,8 @@
     <section class="card p-3 practice-wide" aria-labelledby="chord-title">
       <div class="d-flex justify-content-between align-items-baseline gap-2 flex-wrap">
         <h2 class="h5" id="chord-title">Tám hợp âm mở</h2>
-        {% if camera_enabled %}<a href="{% url 'aiassist:music_coach' %}">Kiểm tra vị trí ngón bằng camera (thử nghiệm)</a>{% endif %}
+        {% if live_enabled %}<a href="{% url 'aiassist:music_coach_live' %}">Kiểm tra vị trí ngón bằng camera trực tiếp (thử nghiệm)</a>
+        {% elif camera_enabled %}<a href="{% url 'aiassist:music_coach' %}">Kiểm tra vị trí ngón bằng ảnh chụp (thử nghiệm)</a>{% endif %}
       </div>
       <ul class="chord-list">
         {% for chord in chords %}

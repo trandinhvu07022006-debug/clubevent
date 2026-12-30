@@ -90,9 +90,10 @@
         <div class="pay-box shadow-sm">
           <div class="row g-0">
             {% if p.bank and p.bank.qr %}
-              <div class="col-md-auto p-3 d-flex flex-column align-items-center justify-content-center bg-body-tertiary">
+              <div class="col-md-auto p-3 p-md-4 d-flex flex-column align-items-center justify-content-center bg-body-tertiary">
                 <img src="{{ p.bank.qr }}" alt="Mã VietQR chuyển khoản {{ p.content }}" class="pay-qr">
-                <div class="small text-muted mt-2 text-center">Quét bằng app ngân hàng</div>
+                <div class="fw-bold mt-2 text-center pay-recipient">{{ p.bank.account_name }}</div>
+                <div class="small text-muted text-center">Quét bằng app ngân hàng, số tiền và nội dung được điền sẵn</div>
               </div>
             {% endif %}
             <div class="col p-3 p-md-4">
@@ -107,11 +108,11 @@
                 </div>
               </div>
               {% if p.bank %}
-                <div class="pay-row"><span>Ngân hàng</span><span class="value">{{ p.bank.bank_name }}</span></div>
-                <div class="pay-row"><span>Số tài khoản</span>
+                <div class="pay-row pay-recipient"><span>Ngân hàng</span><span class="value">{{ p.bank.bank_name }}</span></div>
+                <div class="pay-row pay-recipient"><span>Số tài khoản</span>
                   <span class="value">{{ p.bank.account }}
                     <button type="button" class="btn btn-link btn-sm p-0 ms-1 copy-btn" data-copy="{{ p.bank.account }}" aria-label="Sao chép số tài khoản">{% nhip_icon "copy" "md" %}</button></span></div>
-                <div class="pay-row"><span>Chủ tài khoản</span><span class="value">{{ p.bank.account_name }}</span></div>
+                <div class="pay-row pay-recipient"><span>Chủ tài khoản</span><span class="value">{{ p.bank.account_name }}</span></div>
               {% endif %}
               <div class="pay-row"><span>Số tiền</span>
                 <span class="value">{{ p.total|vnd }}đ

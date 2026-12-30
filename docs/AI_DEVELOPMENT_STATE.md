@@ -6,7 +6,7 @@ Dùng chung cho các AI và chủ dự án. Đọc cùng `AGENTS.md` trước kh
 
 | AI | Nhánh | Tệp phụ trách | Trạng thái |
 |---|---|---|---|
-| Claude | feature/kmg-v8-system-consolidation | Toàn bộ mã nguồn, migration, template, tài liệu V8 trong worktree kmg-v800 | Đã giải phóng khóa ngày 30/12/2026; mốc quay lại trước V8 là 939b8dc |
+| Claude | feature/kmg-v8-system-consolidation | Toàn bộ mã nguồn, migration, template, tài liệu V8 trong worktree kmg-v800 | Đang giữ khóa từ tối 30/12/2026: lên dây chỉnh được, Music Coach trực tiếp, QR nhận tiền; mốc quay lại là 1a2730f |
 
 Trạng thái V8 ngày 30/12/2026:
 

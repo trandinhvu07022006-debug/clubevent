@@ -1,11 +1,12 @@
-import {STRINGS, beatSeconds, detectPitch, isQuiet, level, median, reading} from "./tuner_core.js";
+import {PITCH, TUNINGS, beatSeconds, buildStrings, cleanSettings, detectPitch, isQuiet, level, median,
+  nearestString, reading, sameTuning, shiftNote} from "./tuner_core.js";
 
 const room = document.getElementById("practice-room");
 const get = name => room.querySelector(`[data-pr="${name}"]`);
 const Context = window.AudioContext || window.webkitAudioContext;
 
 // --- Lên dây ---
-const tuner = {stream: null, context: null, frame: 0, recent: [], target: null, silent: 0, session: 0};
+const tuner = {stream: null, context: null, frame: 0, recent: [], target: null, silent: 0, session: 0, steady: 0};
 const tunerStatus = get("tuner-status");
 
 function show({hz, target, cents, state, near}) {
@@ -15,6 +16,9 @@ function show({hz, target, cents, state, near}) {
   get("tuner").dataset.state = state;
   const turn = state === "low" ? "siết dây lên" : "nới dây xuống";
   say(state === "ok" ? "Đúng tông" : near ? `Gần chuẩn, ${turn} một chút` : `${state === "low" ? "Thấp" : "Cao"}, ${turn}`);
+  // Đúng liên tục khoảng nửa giây mới đánh dấu dây đó đã xong.
+  tuner.steady = state === "ok" ? tuner.steady + 1 : 0;
+  if (tuner.steady >= 7) get("strings").querySelector(`[data-string="${target.string}"]`)?.setAttribute("data-done", "");
 }
 
 function say(message) {
@@ -80,27 +84,108 @@ async function startTuner() {
     tuner.silent = 0;
     tuner.recent = [...tuner.recent, pitch.hz].slice(-5);
     const hz = median(tuner.recent);
-    show({hz, ...reading(hz, tuner.target || undefined)});
+    show({hz, ...reading(hz, tuner.target || nearestString(hz, tuning.strings))});
   };
   tuner.frame = requestAnimationFrame(loop);
 }
 
 get("tuner-toggle").addEventListener("click", () => tuner.stream ? stopTuner() : startTuner());
-get("strings").addEventListener("change", event => {
-  tuner.target = STRINGS.find(item => String(item.string) === event.target.value) || null;
+
+// --- Chỉnh kiểu dây ---
+const SAVED = "kmg-tuning", tuningSelect = get("tuning"), pitchInput = get("a4");
+const tuning = {notes: [], a4: PITCH.standard, strings: []};
+
+function loadTuning() {
+  try { return JSON.parse(localStorage.getItem(SAVED)); } catch { return null; }
+}
+
+// `chosen` là dây đang được chọn đích danh, giữ nguyên sau khi chỉnh.
+function applyTuning(settings, chosen = "") {
+  Object.assign(tuning, cleanSettings(settings));
+  tuning.strings = buildStrings(tuning.notes, tuning.a4);
+  tuner.target = tuning.strings.find(item => String(item.string) === chosen) || null;
   tuner.recent = [];
+  tuner.steady = 0;
+  tuningSelect.value = sameTuning(tuning.notes)?.id || "rieng";
+  pitchInput.value = tuning.a4;
+  drawStrings();
+  try { localStorage.setItem(SAVED, JSON.stringify({notes: tuning.notes, a4: tuning.a4})); } catch { /* Chế độ riêng tư: chỉ dùng trong lần mở này. */ }
+}
+
+function drawStrings() {
+  const box = get("strings");
+  const row = (value, text) => {
+    const label = document.createElement("label"), radio = document.createElement("input");
+    Object.assign(radio, {type: "radio", name: "string", value, checked: value === String(tuner.target?.string || "")});
+    label.append(radio, ` ${text}`);
+    return label;
+  };
+  const rows = tuning.strings.map(item => {
+    const line = document.createElement("div");
+    line.className = "tuner-string";
+    line.dataset.string = item.string;
+    const hz = document.createElement("span");
+    hz.className = "small text-body-secondary";
+    hz.textContent = `${item.hz.toFixed(1)} Hz`;
+    const step = (amount, sign, word) => {
+      const button = document.createElement("button");
+      Object.assign(button, {type: "button", className: "btn btn-outline-secondary btn-sm", textContent: sign});
+      button.dataset.step = amount;
+      button.setAttribute("aria-label", `Dây ${item.string}: ${word} nửa cung`);
+      button.disabled = shiftNote(item.midi, amount) === item.midi;
+      return button;
+    };
+    line.append(row(String(item.string), `Dây ${item.string}: ${item.name}`), hz, step(-1, "−", "hạ"), step(1, "+", "nâng"));
+    return line;
+  });
+  box.querySelector("div").replaceChildren(row("", "Tự nhận dây"), ...rows);
+}
+
+tuningSelect.replaceChildren(...TUNINGS.map(item => new Option(item.label, item.id)), new Option("Tự chỉnh", "rieng"));
+tuningSelect.addEventListener("change", () => {
+  const preset = TUNINGS.find(item => item.id === tuningSelect.value);
+  applyTuning({notes: preset ? preset.notes : tuning.notes, a4: tuning.a4});
 });
+pitchInput.addEventListener("change", () => applyTuning({notes: tuning.notes, a4: Number(pitchInput.value)}, String(tuner.target?.string || "")));
+get("tuning-reset").addEventListener("click", () => applyTuning(null));
+get("strings").addEventListener("change", event => {
+  tuner.target = tuning.strings.find(item => String(item.string) === event.target.value) || null;
+  tuner.recent = [];
+  tuner.steady = 0;
+});
+get("strings").addEventListener("click", event => {
+  const button = event.target.closest("[data-step]");
+  if (!button) return;
+  const string = button.closest("[data-string]").dataset.string, step = button.dataset.step;
+  applyTuning({a4: tuning.a4, notes: tuning.strings.map(item =>
+    String(item.string) === string ? shiftNote(item.midi, Number(step)) : item.midi)}, string);
+  // Vẽ lại danh sách làm mất nút vừa bấm; trả tiêu điểm về đúng chỗ cho người dùng bàn phím.
+  get("strings").querySelector(`[data-string="${string}"] [data-step="${step}"]:not(:disabled)`)?.focus();
+});
+applyTuning(loadTuning());
+
+// Chọn một dây thì nghe dây đó; để "Tự nhận" thì nghe lần lượt cả bộ dây.
+let reference = null;
 get("reference").addEventListener("click", () => {
   if (!Context) return;
-  const context = new Context(), tone = context.createOscillator(), gain = context.createGain();
-  tone.type = "triangle";
-  tone.frequency.value = (tuner.target || STRINGS[0]).hz;
-  gain.gain.setValueAtTime(.25, context.currentTime);
-  gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + 2);
-  tone.connect(gain).connect(context.destination);
-  tone.start();
-  tone.stop(context.currentTime + 2);
-  tone.onended = () => context.close();
+  reference?.close().catch(() => {});
+  const context = reference = new Context();
+  const list = tuner.target ? [tuner.target] : tuning.strings, gap = .6, ring = tuner.target ? 2 : 1.2;
+  list.forEach((item, i) => {
+    const tone = context.createOscillator(), gain = context.createGain(), at = context.currentTime + .02 + i * gap;
+    tone.type = "triangle";
+    tone.frequency.value = item.hz;
+    gain.gain.setValueAtTime(0, 0);
+    gain.gain.setValueAtTime(.25, at);
+    gain.gain.exponentialRampToValueAtTime(.001, at + ring);
+    tone.connect(gain).connect(context.destination);
+    tone.start(at);
+    tone.stop(at + ring);
+    if (i === list.length - 1) tone.onended = () => {
+      if (reference === context) reference = null;
+      context.close().catch(() => {});
+    };
+  });
 });
 
 // --- Đếm nhịp ---

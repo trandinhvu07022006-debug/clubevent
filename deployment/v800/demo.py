@@ -377,6 +377,10 @@ def check(_=None):
             raise RuntimeError(f"đã qua, hãy chạy RESET_KMG_{rt.TOOLS}")
         return when.strftime("%H:%M %d/%m/%Y")
 
+    def receiving():
+        if not rt.recipient()["BANK_ACCOUNT"]:
+            raise RuntimeError(f"chưa có tài khoản nhận tiền, trang thanh toán đang ẩn mã. Xem {rt.RECIPIENT}")
+
     def disk():
         free = shutil.disk_usage(HOME).free // 2**30
         if free < 3:
@@ -387,9 +391,9 @@ def check(_=None):
         raise Stop(f"[LỖI] {TITLE} chưa được cài. Hãy chạy START_KMG_{rt.TOOLS}.")
     probes = (("MySQL riêng", tables), ("Redis riêng", lambda: cache().ping() and None), ("Trang web", web),
               ("Trang chủ", home), ("Bảng dữ liệu đúng phiên bản", migrations), ("Tác vụ định kỳ", periodic),
-              ("Giờ đêm nhạc", show), ("Bản sao lưu", last_backup), ("Dung lượng đĩa", disk))
+              ("Giờ đêm nhạc", show), ("QR nhận tiền", receiving), ("Bản sao lưu", last_backup), ("Dung lượng đĩa", disk))
     for label, probe in probes:
-        if probe is not show or not rt.CLUB:
+        if probe not in (show, receiving) or not rt.CLUB:
             step(label, probe)
     if not all(results):
         raise Stop(1)

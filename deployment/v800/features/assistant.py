@@ -100,6 +100,52 @@ class Features(Area):
         page.locator("[data-pr=reference]").click()
         return "Bật tắt micro và nghe nốt mẫu không lỗi. Chưa đo độ chính xác bằng đàn thật."
 
+    @feature("Chỉnh kiểu dây, từng dây và nốt La chuẩn")
+    def tuning(self):
+        page = self.go("-", "/troly/luyen-dan/")
+
+        def note(string):
+            return page.locator(f"[data-pr=strings] [data-string='{string}'] label").inner_text().split(": ")[1].strip()
+
+        page.select_option("[data-pr=tuning]", "drop-d")
+        assert note(6) == "D2", note(6)
+        page.locator("[data-string='5'] [data-step='-1']").click()
+        page.locator("[data-string='5'] [data-step='-1']").click()
+        page.fill("[data-pr=a4]", "442")
+        page.press("[data-pr=a4]", "Tab")
+        assert note(5) == "G2" and page.input_value("[data-pr=tuning]") == "rieng", note(5)
+        page.reload(wait_until="networkidle")
+        assert (note(6), note(5), page.input_value("[data-pr=a4]")) == ("D2", "G2", "442"), "Tải lại trang thì mất phần đã chỉnh"
+        self.shot(page, "ai-kieu-day")
+        page.locator("[data-pr=tuning-reset]").click()
+        assert (note(6), note(5), page.input_value("[data-pr=tuning]")) == ("E2", "A2", "chuan"), "Không về được dây chuẩn"
+        return "Đổi sang Drop D, hạ dây 5 một cung, La 442 Hz; tải lại trang vẫn giữ; về dây chuẩn bằng một nút."
+
+    @feature("Music Coach trực tiếp: bật camera, đặt bốn mốc, nhận xét liên tục")
+    def live(self):
+        page = self.go("thanhvien", "/troly/music-coach/truc-tiep/")
+        self.sees(page, "Bản thử nghiệm, chưa đưa vào sử dụng thật")
+        if not page.locator("[data-lc=start]").count():
+            self.sees(page, "chưa cài bộ nhận diện")
+            return "Máy này chưa cài bộ nhận diện nên trang chỉ sang phần ảnh chụp. Chưa thử camera."
+        outside = []
+        page.on("request", lambda r: outside.append(r.url) if r.url.startswith("http") and not r.url.startswith(self.base) else None)
+        page.click("[data-lc=start]")
+        page.locator("[data-lc=stage][data-state=aim]").wait_for(timeout=60000)
+        page.click("[data-lc=mark]")
+        box = page.locator("[data-lc=canvas]").bounding_box()
+        for x, y in ((.7, .3), (.7, .7), (.3, .7), (.3, .3)):
+            page.mouse.click(box["x"] + box["width"] * x, box["y"] + box["height"] * y)
+        page.locator("[data-lc=stage][data-state=run]").wait_for()
+        page.locator("[data-lc=verdict]:not([data-status=idle])").wait_for()
+        status = page.locator("[data-lc=verdict]").get_attribute("data-status")
+        assert status in ("no_hand", "lost", "hold"), f"Hình mẫu không có bàn tay mà trả lời {status}"
+        self.shot(page, "ai-coach-truc-tiep")
+        page.click("[data-lc=stop]")
+        page.locator("[data-lc=stage][data-state=off]").wait_for()
+        assert not outside, f"Có kết nối ra ngoài: {outside[:3]}"
+        return "Camera mô phỏng không có bàn tay: máy nói chưa thấy tay, không bịa kết quả; tắt được camera; không có kết nối ra ngoài."
+
     @feature("Ghi và xoá buổi tập")
     def log(self):
         page = self.go("tv05", "/troly/luyen-dan/")
