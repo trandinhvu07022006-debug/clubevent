@@ -18,15 +18,21 @@ class OnlinePolicy:
     def __call__(self, request):
         if request.path_info.startswith(CLOSED):
             return HttpResponseNotFound()
-        if request.user.is_authenticated and (request.user.is_superuser or request.user.is_staff):
-            logout(request)
-            messages.error(request, "Tài khoản quản trị hệ thống chỉ dùng được trên máy trình diễn.")
-            return redirect("accounts:login")
+        if self.is_system_admin(request.user):
+            return self.turn_away(request)
         response = self.get_response(request)
-        # Lượt đăng nhập vừa thành công: cắt phiên ngay, không đợi tới yêu cầu sau.
-        if request.user.is_authenticated and (request.user.is_superuser or request.user.is_staff):
-            logout(request)
-        return response
+        # Kiểm tra lại sau khi xử lý: lượt đăng nhập vừa thành công cũng bị cắt ngay, không đợi tới yêu cầu sau.
+        return self.turn_away(request) if self.is_system_admin(request.user) else response
+
+    @staticmethod
+    def is_system_admin(user):
+        return user.is_authenticated and (user.is_superuser or user.is_staff)
+
+    @staticmethod
+    def turn_away(request):
+        logout(request)
+        messages.error(request, "Tài khoản quản trị hệ thống chỉ dùng được trên máy trình diễn.")
+        return redirect("accounts:login")
 
 
 def templates_with_notice(templates, folder):

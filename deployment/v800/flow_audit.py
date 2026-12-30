@@ -3,7 +3,7 @@
     python -m deployment.v800.flow_audit --out-dir D:/bao-cao
 
 Bài này tạo tài khoản, vé, công việc và phiếu chi mới trong dữ liệu trình diễn, nên chỉ chạy trên bản V8 trình
-diễn. Chạy RESET_KMG_DEMO sau khi xong. Cần gói `playwright` và Google Chrome.
+diễn. Đặt KMG_V800_ONLINE=1 để thử qua địa chỉ trên Internet. Chạy RESET_KMG_DEMO hoặc RESET_KMG_ONLINE sau khi xong. Cần gói `playwright` và Google Chrome.
 """
 import argparse
 import json
@@ -25,7 +25,7 @@ class Flow:
     def __init__(self, browser, out: Path, sessions=None):
         self.browser, self.out, self.steps = browser, out, []
         self.sessions = sessions or {}
-        self.base = f"http://localhost:{rt.WEB}"
+        self.base = f"https://{rt.HOST}" if rt.ONLINE else f"http://localhost:{rt.WEB}"
         accounts = (rt.HOME / "TAI_KHOAN_TRINH_DIEN.txt").read_text(encoding="utf-8")
         self.password = re.search(r"^Mật khẩu chung: (\S+)$", accounts, re.M)[1]
         self.admin_password = re.search(r"^Mật khẩu riêng của quantri: (\S+)$", accounts, re.M)[1]
@@ -33,7 +33,7 @@ class Flow:
         self.pages, self.errors, self.answer = {}, [], "Lý do thử"
 
     # --- Công cụ ---------------------------------------------------------------------------------
-    def page(self, user="-", *, password=None, size=(1366, 768)):
+    def page(self, user="-", *, password=None, size=(1366, 768), login=True):
         """Mỗi tài khoản một phiên trình duyệt riêng, như người trình bày mở nhiều cửa sổ."""
         if user in self.pages:
             return self.pages[user]
@@ -43,7 +43,7 @@ class Flow:
         page = context.new_page()
         page.set_default_timeout(12000)
         self.watch(page, user)
-        if user != "-" and user not in self.sessions:
+        if login and user != "-" and user not in self.sessions:
             self.login(page, user, password or (self.admin_password if user == "quantri" else self.password))
         self.pages[user] = page
         return page
@@ -338,6 +338,14 @@ class Flow:
             page = self.open(self.page(user), path, status)
             self.sees(page, DENIED)
         self.shot(self.page("tv08"), "12-tu-choi-quyen")
+        if rt.ONLINE:
+            page = self.open(self.page("quantri-online", login=False), "/taikhoan/dangnhap/")
+            page.fill("input[name=username]", "quantri")
+            page.fill("input[name=password]", self.admin_password)
+            self.submit(page, page.locator("form:has(input[name=password]) button[type=submit]"))
+            self.sees(page, "chỉ dùng được trên máy trình diễn")
+            self.open(self.page(), "/admin/", 404)
+            return [f"{len(checks)} đường dẫn ngoài quyền đều bị từ chối.", "Tài khoản quản trị hệ thống không vào được từ Internet."]
         admin = self.open(self.page("quantri"), "/taikhoan/quanly/")
         self.shot(admin, "12-quan-tri")
         return [f"{len(checks)} đường dẫn ngoài quyền gõ thẳng vào thanh địa chỉ đều bị máy chủ từ chối.", "Quản trị viên mở được trang tài khoản."]
