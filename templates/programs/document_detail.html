@@ -5,7 +5,7 @@
 {% block content %}
 <div class="mb-3">
   <a href="{% url 'programs:document_vault' %}" class="text-decoration-none small">
-    {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Kho Tài liệu Bảo mật
+    {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Tài liệu
   </a>
 </div>
 
@@ -83,13 +83,13 @@
 <div class="row g-4 mb-4">
   <div class="{% if can_manage %}col-lg-7{% else %}col-12{% endif %}">
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-3">Lịch sử Phiên bản Tệp ({{ versions|length }})</h2>
+      <h2 class="h5 fw-bold mb-3">Lịch sử phiên bản tệp ({{ versions|length }})</h2>
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
           <thead>
             <tr>
               <th>Phiên bản</th>
-              <th>Tên tệp &amp; Dung lượng</th>
+              <th>Tên tệp và dung lượng</th>
               <th>Mã băm SHA-256</th>
               <th>Người tải lên</th>
               <th></th>
@@ -123,7 +123,7 @@
   {% if can_manage %}
   <div class="col-lg-5">
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-3">Tải lên Phiên bản mới</h2>
+      <h2 class="h5 fw-bold mb-3">Tải lên phiên bản mới</h2>
       <form method="post" enctype="multipart/form-data" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="upload_version">
@@ -159,7 +159,7 @@
               <th>Người được cấp quyền</th>
               <th>Quyền</th>
               <th>Trạng thái</th>
-              <th>Lý do &amp; Hạn</th>
+              <th>Lý do và hạn</th>
               <th></th>
             </tr>
           </thead>
@@ -211,7 +211,7 @@
     <div class="kmg-card p-4 h-100">
       <h2 class="h5 fw-bold mb-1">Cấp quyền mới</h2>
       <p class="small text-body-secondary mb-3">
-        Chỉ cấp theo Thành viên, Chức vụ, Nhiệm vụ hoặc Ban. Tuyệt đối <strong>không cấp quyền theo Kỹ năng</strong>.
+        Chỉ cấp theo thành viên, chức vụ, nhiệm vụ hoặc Ban. Tuyệt đối <strong>không cấp quyền theo Kỹ năng</strong>.
       </p>
       <form method="post" class="row g-2">
         {% csrf_token %}
@@ -233,7 +233,7 @@
           </select>
         </div>
         <div class="col-12">
-          <label class="form-label small fw-semibold">Thành viên (nếu chọn Thành viên đích danh)</label>
+          <label class="form-label small fw-semibold">Thành viên (nếu chọn thành viên đích danh)</label>
           <select name="user_id" class="form-select form-select-sm">
             <option value="">Chọn thành viên</option>
             {% for u in active_members %}
@@ -242,7 +242,7 @@
           </select>
         </div>
         <div class="col-md-6">
-          <label class="form-label small fw-semibold">Chức vụ (nếu chọn Chức vụ)</label>
+          <label class="form-label small fw-semibold">Chức vụ (nếu chọn chức vụ)</label>
           <select name="position_id" class="form-select form-select-sm">
             <option value="">Chọn chức vụ</option>
             {% for p in positions %}
@@ -261,7 +261,7 @@
         </div>
         {% if dept_tasks %}
         <div class="col-12">
-          <label class="form-label small fw-semibold">Nhiệm vụ (nếu chọn Nhiệm vụ)</label>
+          <label class="form-label small fw-semibold">Nhiệm vụ (nếu chọn nhiệm vụ)</label>
           <select name="task_id" class="form-select form-select-sm">
             <option value="">Chọn nhiệm vụ</option>
             {% for t in dept_tasks %}

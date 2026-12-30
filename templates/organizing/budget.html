@@ -8,7 +8,7 @@
   <div class="page-header-row d-flex flex-wrap justify-content-between align-items-end gap-3">
     <div>
       <h1 class="h3 fw-bold">Ngân sách sự kiện</h1>
-      <p class="text-muted mb-0">Thu tính tự động từ vé đã xác nhận; ghi lại từng khoản chi để quyết toán.</p>
+      <p class="text-muted mb-0">Thu lấy từ vé đã thu tiền và phiếu sổ quỹ đã duyệt của sự kiện. Khoản chi đã kết chuyển lên sổ quỹ chỉ tính một lần.</p>
     </div>
     <div class="page-header-actions d-flex gap-2">
       <a href="{% url 'organizing:budget_csv' event.pk %}" class="btn btn-outline-success">{% kmg_icon "download" "sm" %} Xuất CSV</a>
@@ -21,7 +21,9 @@
 
 <div class="row g-3 mb-4">
   <div class="col-6 col-lg-3">
-    <div class="stat-tile"><div class="num text-success">{{ summary.income|vnd }}đ</div><div class="lbl">Thu từ vé đã xác nhận</div>
+    <div class="stat-tile"><div class="num text-success">{{ summary.income|vnd }}đ</div><div class="lbl">Tổng thu</div>
+      <div class="text-xs text-muted mt-1">Vé {{ summary.ticket_income|vnd }}đ{% if summary.other_income %} · sổ quỹ {{ summary.other_income|vnd }}đ{% endif %}</div>
+      {% if summary.refund_pending %}<div class="text-xs text-warning-emphasis mt-1">{{ summary.refund_pending|vnd }}đ đang chờ hoàn, không tính vào thu</div>{% endif %}
       {% if summary.pending_income %}<div class="text-xs text-muted mt-1">+ {{ summary.pending_income|vnd }}đ đang chờ thanh toán</div>{% endif %}</div>
   </div>
   <div class="col-6 col-lg-3">

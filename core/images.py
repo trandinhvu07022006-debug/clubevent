@@ -33,20 +33,20 @@ def shrink_image(upload, max_px, quality=82):
             upload.seek(0)
             return upload
         im = ImageOps.exif_transpose(im)
-        keep_png = im.mode in ("RGBA", "LA", "P") and (upload.name or "").lower().endswith(".png")
+        giu_png = im.mode in ("RGBA", "LA", "P") and (upload.name or "").lower().endswith(".png")
         im.thumbnail((max_px, max_px), Image.LANCZOS)
-        buf = io.BytesIO()
-        if keep_png:
-            im.save(buf, "PNG", optimize=True)
-            ext, ctype = ".png", "image/png"
+        bo_dem_tam = io.BytesIO()
+        if giu_png:
+            im.save(bo_dem_tam, "PNG", optimize=True)
+            duoi_tep, ctype = ".png", "image/png"
         else:
-            im.convert("RGB").save(buf, "JPEG", quality=quality, optimize=True,
+            im.convert("RGB").save(bo_dem_tam, "JPEG", quality=quality, optimize=True,
                                    progressive=True)
-            ext, ctype = ".jpg", "image/jpeg"
+            duoi_tep, ctype = ".jpg", "image/jpeg"
     except Exception:
         upload.seek(0)
         return upload
-    name = os.path.splitext(os.path.basename(upload.name or "anh"))[0] + ext
-    buf.seek(0)
-    return InMemoryUploadedFile(buf, getattr(upload, "field_name", None), name,
-                                ctype, buf.getbuffer().nbytes, None)
+    ten = os.path.splitext(os.path.basename(upload.name or "anh"))[0] + duoi_tep
+    bo_dem_tam.seek(0)
+    return InMemoryUploadedFile(bo_dem_tam, getattr(upload, "field_name", None), ten,
+                                ctype, bo_dem_tam.getbuffer().nbytes, None)

@@ -1,0 +1,17 @@
+{
+  "name": "kmg-v73-staging",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-22",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "PUBLIC_HOST": "kmg-v73-staging.YOUR_SUBDOMAIN.workers.dev",
+    "MAINTENANCE": "0"
+  },
+  "vpc_services": [
+    {
+      "binding": "VPC_SERVICE",
+      "service_id": "REPLACE_WITH_STAGING_SERVICE_ID"
+    }
+  ]
+}

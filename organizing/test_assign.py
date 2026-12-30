@@ -54,13 +54,16 @@ class AssignTests(TestCase):
         self.assertEqual(Task.objects.get().event, self.ev)
         self.assertTrue(Notification.objects.filter(user=self.admin).exists())
 
-    def test_assignee_required_and_member_not_allowed(self):
+    def test_assignee_required_and_guest_not_allowed(self):
         self.client.force_login(self.lead)
         r = self.post(assignee="", event="")
         self.assertEqual(r.status_code, 200)
         self.assertFalse(Task.objects.exists())
-        r = self.post(assignee=self.member.pk, event="")      # thành viên thường không nhận việc
+        guest = User.objects.create_user(username="khach", password="x", role=Role.GUEST)
+        self.post(assignee=guest.pk, event="")
         self.assertFalse(Task.objects.exists())
+        self.post(assignee=self.member.pk, event="")          # V8: giao được cho thành viên thường
+        self.assertEqual(Task.objects.get().assignee, self.member)
 
     def test_staff_cannot_assign(self):
         self.client.force_login(self.staff)

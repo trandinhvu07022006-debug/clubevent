@@ -1,1 +1,1 @@
-"""Management package for operations."""
+"""Gói lệnh quản trị của phân hệ operations."""

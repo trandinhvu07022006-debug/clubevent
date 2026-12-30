@@ -96,7 +96,8 @@ class OrganizationAuthAndDeptApiTests(TestCase):
                 data=json.dumps({"channel": "EMAIL"}),
                 content_type="application/json",
             )
-        self.assertEqual(resend.status_code, 200)
+        self.assertEqual(resend.status_code, 429)
+        self.assertEqual(resend.json()["error"]["code"], "OTP_COOLDOWN")
 
     def test_sessions_list_revoke_and_departments_acl(self):
         self.client.force_login(self.guest)

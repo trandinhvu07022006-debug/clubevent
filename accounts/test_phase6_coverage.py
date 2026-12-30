@@ -99,6 +99,12 @@ class AccountOtpAndSessionTests(TestCase):
                 verify_otp_challenge(self.user, "000000", channel=OtpChannel.SMS)
             self.assertEqual(ctx.exception.code, "OTP_LOCKED")
 
+        # Cross-channel resend uses the same account cooldown.
+        with self.assertRaises(OtpVerificationError):
+            issue_otp_challenge(self.user, channel=OtpChannel.EMAIL)
+        from django.utils import timezone
+        earlier = timezone.now() - timezone.timedelta(seconds=61)
+        type(ch).objects.filter(pk=ch.pk).update(created_at=earlier, invalidated_at=earlier)
         # Re-issue and verify cleanly activates account
         with patch("accounts.services.secrets.randbelow", return_value=654321):
             issue_otp_challenge(self.user, channel=OtpChannel.EMAIL)

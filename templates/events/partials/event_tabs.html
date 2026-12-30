@@ -13,12 +13,13 @@
   </li>
   <li class="nav-item">
     {% if request.resolver_match.url_name == 'detail' %}
-      <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-tickets" type="button">{% nhip_icon "ticket" "sm" %} Loại vé & Đăng ký</button>
+      <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-tickets" type="button">{% nhip_icon "ticket" "sm" %} Loại vé, đăng ký</button>
     {% else %}
-      <a class="nav-link" href="{% url 'events:detail' event.pk %}">{% nhip_icon "ticket" "sm" %} Loại vé & Đăng ký</a>
+      <a class="nav-link" href="{% url 'events:detail' event.pk %}#dang-ky">{% nhip_icon "ticket" "sm" %} Loại vé, đăng ký</a>
     {% endif %}
   </li>
-  {% if user.is_lead %}
+  {% comment %} Các trang quản lý đều đã chặn quyền ở máy chủ; ở trang chi tiết thì dựa vào can_manage. {% endcomment %}
+  {% if can_manage or request.resolver_match.url_name != 'detail' %}
   <li class="nav-item">
     <a class="nav-link {% if request.resolver_match.url_name == 'participants' %}active{% endif %}" href="{% url 'registrations:participants' event.pk %}">{% nhip_icon "users" "sm" %} Người tham gia</a>
   </li>
@@ -27,6 +28,9 @@
   </li>
   <li class="nav-item">
     <a class="nav-link {% if request.resolver_match.namespace == 'feedback' %}active{% endif %}" href="{% url 'feedback:list' event.pk %}">{% nhip_icon "chat" "sm" %} Phản hồi</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if request.resolver_match.url_name == 'staff' %}active{% endif %}" href="{% url 'events:staff' event.pk %}">{% nhip_icon "profile" "sm" %} Phân công</a>
   </li>
   <li class="nav-item">
     <a class="nav-link {% if request.resolver_match.url_name == 'budget' %}active{% endif %}" href="{% url 'organizing:budget' event.pk %}">{% nhip_icon "finance" "sm" %} Ngân sách</a>

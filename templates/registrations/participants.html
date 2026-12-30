@@ -59,7 +59,7 @@
            placeholder="Tìm theo tên, MSSV hoặc mã vé">
   </div>
   <div class="col-md-3">
-    <select name="status" class="form-select">
+    <select aria-label="Trạng thái" name="status" class="form-select">
       <option value="">- Tất cả trạng thái -</option>
       {% for value, label in statuses %}
         <option value="{{ value }}" {% if value == current_status %}selected{% endif %}>

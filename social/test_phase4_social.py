@@ -473,6 +473,12 @@ class Phase4InternalSocialTests(Phase4SocialBase):
         self.assertEqual(r_react.status_code, 200)
         self.assertTrue(r_react.json()["data"]["active"])
 
+        from .services import list_visible_posts
+        item = next(row for row in list_visible_posts(self._fresh(self.member_cm)) if row["id"] == p_cm.pk)
+        self.assertEqual(item["comment_count"], 2)
+        self.assertEqual(item["comments"][0]["replies"][0]["id"], r_reply.json()["data"]["id"])
+        self.assertNotIn(p_cm.pk, [row["id"] for row in list_visible_posts(self._fresh(self.head_kt))])
+
         r_del = self.client.delete(f"/api/v1/social/posts/{p_cm.id}/")
         self.assertEqual(r_del.status_code, 200)
         p_cm.refresh_from_db()
@@ -601,6 +607,15 @@ class Phase4InternalSocialTests(Phase4SocialBase):
         self.assertEqual(
             self.client.get("/api/v1/social/moderation/queue/").status_code, 403
         )
+
+
+class FeedDigestTests(Phase4SocialBase):
+    def test_digest_reads_the_visible_posts(self):
+        create_social_post(self.chairman, content="Tối nay cả ban tập bài mở màn", visibility=SocialPostVisibility.CLUB)
+        self.client.force_login(self.chairman)
+        response = self.client.get(reverse("social:feed"), {"digest": 1})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Tối nay cả ban tập bài mở màn", " ".join(response.context["ai_digest"]["highlights"]))
 
 
 class Phase4EncryptedMessagingTests(Phase4SocialBase):

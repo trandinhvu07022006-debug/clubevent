@@ -26,7 +26,7 @@
 <div class="row g-4 mb-5">
   <div class="{% if manage_training_depts and not is_advisor %}col-xl-8{% else %}col-12{% endif %}">
     <div class="kmg-card p-3 p-md-4">
-      <h2 class="h5 fw-bold mb-3">Các Khóa / Buổi Đào tạo ({{ courses|length }})</h2>
+      <h2 class="h5 fw-bold mb-3">Các khóa / Buổi đào tạo ({{ courses|length }})</h2>
       {% if courses %}
       <div class="vstack gap-3">
         {% for item in courses %}
@@ -69,7 +69,7 @@
                   <input type="hidden" name="action" value="enroll_course">
                   <input type="hidden" name="course_id" value="{{ c.pk }}">
                   <button type="submit" class="btn btn-sm btn-primary">{% nhip_icon "ticket" "sm" %}
-                    {% if item.active_count >= c.capacity %}Đăng ký Danh sách chờ{% else %}Đăng ký tham gia{% endif %}
+                    {% if item.active_count >= c.capacity %}Đăng ký danh sách chờ{% else %}Đăng ký tham gia{% endif %}
                   </button>
                 </form>
               {% endif %}
@@ -110,7 +110,7 @@
   {% if manage_training_depts and not is_advisor %}
   <div class="col-xl-4">
     <div class="kmg-card p-3 p-md-4">
-      <h2 class="h5 fw-bold mb-3">Mở Khóa Đào tạo mới</h2>
+      <h2 class="h5 fw-bold mb-3">Mở khoá đào tạo mới</h2>
       <form method="post" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="create_course">
@@ -164,7 +164,7 @@
           <textarea name="description" rows="2" class="form-control form-control-sm"></textarea>
         </div>
         <div class="col-12 mt-2">
-          <button type="submit" class="btn btn-sm btn-primary w-100">{% nhip_icon "training" "sm" %} Tạo Khóa Đào tạo</button>
+          <button type="submit" class="btn btn-sm btn-primary w-100">{% nhip_icon "training" "sm" %} Tạo khóa đào tạo</button>
         </div>
       </form>
     </div>
@@ -183,9 +183,9 @@
         {% with s=item.session mp=item.my_participation %}
         <div class="border rounded-3 p-3">
           <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-            <div>
+            <div class="mw-100" style="min-width:0;overflow-wrap:anywhere">
               <div class="d-flex flex-wrap gap-2 mb-1">
-                <span class="badge text-bg-light border">{{ s.department.name }}</span>
+                <span class="badge text-bg-light border text-wrap mw-100">{{ s.department.name }}</span>
                 <span class="badge text-bg-secondary">{{ s.get_status_display }}</span>
                 {% if s.club_event %}
                   <span class="badge text-bg-info text-wrap text-start">Chuẩn bị: {{ s.club_event.event.name }}</span>
@@ -202,7 +202,7 @@
               </div>
             </div>
             {% if mp and not is_advisor %}
-            <div class="d-flex flex-wrap gap-1 flex-shrink-0">
+            <div class="d-flex flex-wrap gap-1 mw-100">
               <form method="post" class="d-inline">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="practice_rsvp">
@@ -243,7 +243,7 @@
   {% if manage_training_depts and not is_advisor %}
   <div class="col-xl-4">
     <div class="kmg-card p-3 p-md-4">
-      <h2 class="h5 fw-bold mb-3">Lên lịch Tập luyện Band</h2>
+      <h2 class="h5 fw-bold mb-3">Lên lịch tập</h2>
       <form method="post" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="create_practice">
@@ -260,7 +260,7 @@
           </select>
         </div>
         <div class="col-md-6">
-          <label class="form-label small fw-semibold">Chuẩn bị cho Sự kiện</label>
+          <label class="form-label small fw-semibold">Chuẩn bị cho sự kiện</label>
           <select name="club_event_id" class="form-select form-select-sm">
             <option value="">Buổi tập thường kỳ</option>
             {% for ce in club_events %}
@@ -281,7 +281,7 @@
           <input type="datetime-local" name="ends_at" class="form-control form-control-sm" required>
         </div>
         <div class="col-12">
-          <label class="form-label small fw-semibold">Bài tập &amp; Tempo / Phân đoạn</label>
+          <label class="form-label small fw-semibold">Bài tập và Tempo / Phân đoạn</label>
           <textarea name="repertoire_note" rows="2" class="form-control form-control-sm"></textarea>
         </div>
         <div class="col-12">
@@ -297,7 +297,7 @@
           </select>
         </div>
         <div class="col-12 mt-2">
-          <button type="submit" class="btn btn-sm btn-primary w-100">{% nhip_icon "calendar" "sm" %} Lên lịch Tập &amp; Gửi thông báo</button>
+          <button type="submit" class="btn btn-sm btn-primary w-100">{% nhip_icon "calendar" "sm" %} Lưu lịch tập</button>
         </div>
       </form>
     </div>

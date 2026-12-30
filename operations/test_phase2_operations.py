@@ -29,7 +29,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import AccountStatus, AuditLog, Role, User, UserProfile
-from events.models import EventStatus, EventVisibility
+from events.models import EventStatus, EventVisibility, TicketType
 from notifications.models import (
     NotificationKind,
     ReminderStage,
@@ -180,6 +180,9 @@ class Phase2OperationsBase(TestCase):
         )
 
     def _published_club_event(self, name="Sinh hoạt toàn CLB", scope=ClubEventScope.CLUB_WIDE):
+        return publish_club_event(actor=self.chairman, club_event=self._approved_club_event(name, scope))
+
+    def _approved_club_event(self, name, scope):
         profile = create_club_event(
             actor=self.head,
             lead_department=self.dept_cm,
@@ -190,8 +193,7 @@ class Phase2OperationsBase(TestCase):
             event_scope=scope,
         )
         submit_club_event_for_approval(self.head, profile)
-        review_club_event(actor=self.chairman, club_event=profile, approved=True)
-        return publish_club_event(actor=self.chairman, club_event=profile)
+        return review_club_event(actor=self.chairman, club_event=profile, approved=True)
 
 
 # ===========================================================================
@@ -360,7 +362,15 @@ class ClubEventAndRsvpTests(Phase2OperationsBase):
         self.assertIsNotNone(profile.policy_version_id)
 
     def test_only_public_show_becomes_public(self):
-        profile = self._published_club_event(name="Show Mùa Thu", scope=ClubEventScope.PUBLIC_SHOW)
+        profile = self._approved_club_event("Show Mùa Thu", ClubEventScope.PUBLIC_SHOW)
+        with self.assertRaisesMessage(GovernanceError, "loại vé"):
+            publish_club_event(actor=self.chairman, club_event=profile)
+        profile = type(profile).objects.select_related("event").get(pk=profile.pk)
+        self.assertEqual(profile.approval_status, ClubEventApprovalStatus.APPROVED)
+        self.assertEqual(profile.event.status, EventStatus.DRAFT)
+
+        TicketType.objects.create(event=profile.event, name="Vé thường", price=0, quota=50)
+        publish_club_event(actor=self.chairman, club_event=profile)
         profile.event.refresh_from_db()
         self.assertEqual(profile.event.visibility, EventVisibility.PUBLIC)
         self.assertEqual(profile.event.status, EventStatus.OPEN)
@@ -612,8 +622,8 @@ class RemindersPwaAndDashboardTests(Phase2OperationsBase):
         self.client.force_login(self.chairman)
         self.assertEqual(self.client.get(reverse("organization:governance_center")).status_code, 200)
         self.client.force_login(self.member_a)
-        resp = self.client.get(reverse("organization:workspace_home"))
-        self.assertContains(resp, task.title)
+        # V8: việc của thành viên nằm ở Tổng quan, trang Câu lạc bộ chỉ còn hồ sơ sinh hoạt.
+        self.assertContains(self.client.get(reverse("pages:dashboard"), {"space": "me"}), task.title)
 
         # Department Portal: Trưởng ban & thành viên được giao thấy nhiệm vụ; thành viên Ban khác (READ_ONLY) bị ẩn chi tiết việc
         dept_url = reverse("organization:department_detail", args=[self.dept_cm.slug])

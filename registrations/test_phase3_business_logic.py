@@ -179,7 +179,7 @@ class PublicNumbersAndWaitlistConsistencyTests(TestCase):
         )
         tt = TicketType.objects.create(event=ev, name="Paid", price=50000, quota=1)
         [t1] = book_tickets(u1, tt.pk, 1, event_id=ev.pk)
-        Ticket.objects.filter(pk=t1.pk).update(created_at=now - timezone.timedelta(hours=30))
+        Ticket.objects.filter(pk=t1.pk).update(hold_until=now - timezone.timedelta(minutes=1))
         wl = join_waitlist(u2, tt.pk)
 
         released = release_expired_tickets()

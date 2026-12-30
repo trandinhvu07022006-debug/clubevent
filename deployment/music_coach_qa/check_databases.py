@@ -1,4 +1,4 @@
-"""Verify Music Coach migrations and two seed imports on disposable databases."""
+"""Kiểm migration của Music Coach và nạp dữ liệu hai lần trên cơ sở dữ liệu dùng một lần."""
 
 import argparse
 from contextlib import suppress

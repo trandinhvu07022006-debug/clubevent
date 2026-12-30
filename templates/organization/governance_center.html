@@ -12,7 +12,7 @@
   </div>
   <div class="d-flex gap-2">
     <a href="{% url 'organization:advisor_overview' %}" class="btn btn-outline-secondary btn-sm">
-      {% kmg_icon "eye" "sm" "me-1" %}Cổng Giám sát
+      {% kmg_icon "eye" "sm" "me-1" %}Giám sát
     </a>
     <a href="{% url 'organization:workspace_home' %}" class="btn btn-outline-primary btn-sm">
       {% kmg_icon "grid" "sm" "me-1" %}Không gian CLB
@@ -30,7 +30,7 @@
 
 {% if announce_depts or can_publish_club_announcement %}
 <div class="kmg-card p-4 mb-4">
-  <h2 class="h5 fw-bold mb-3">Phát Thông báo Chính thức</h2>
+  <h2 class="h5 fw-bold mb-3">Gửi thông báo chính thức</h2>
   <div class="row g-4">
     <div class="col-lg-7">
       <form method="post" class="row g-2">
@@ -38,7 +38,7 @@
         <input type="hidden" name="action" value="broadcast_announcement">
         <div class="col-md-8"><input type="text" name="title" class="form-control form-control-sm" maxlength="160" placeholder="Tiêu đề thông báo" required></div>
         <div class="col-md-4">
-          <select name="department_id" class="form-select form-select-sm">
+          <select aria-label="Ban" name="department_id" class="form-select form-select-sm">
             {% if can_publish_club_announcement %}<option value="">Toàn CLB</option>{% endif %}
             {% for d in announce_depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
           </select>
@@ -67,12 +67,12 @@
 {% if can_approve_member %}
 <div class="kmg-card p-4 mb-4">
   <h2 class="h5 fw-bold mb-3">
-    1. Duyệt Khách &rarr; Thành viên CLB &amp; Phân Ban (Chủ nhiệm / Phó CN)
+    1. Duyệt Khách &rarr; thành viên, phân Ban (Chủ nhiệm / Phó CN)
   </h2>
 
   <div class="p-3 rounded-3 bg-body-tertiary border mb-4">
     <h3 class="h6 fw-bold mb-1">
-      Nâng cấp Tài khoản Khách mới đăng ký (`Guest`) &amp; Phân vào Ban ({{ guest_users|length }} tài khoản Khách)
+      Nhận tài khoản Khách vào CLB và phân Ban ({{ guest_users|length }} tài khoản Khách)
     </h3>
     <p class="small text-body-secondary mb-3">
       Chủ nhiệm hoặc Phó chủ nhiệm cấp quyền thành viên và chọn ít nhất một Ban.
@@ -106,7 +106,7 @@
       <div class="col-lg-3">
         <input type="hidden" name="note" value="Ban Chủ nhiệm nâng role Thành viên & phân Ban">
         <button type="submit" class="btn btn-sm btn-success w-100 fw-semibold">
-          {% nhip_icon "unlock" "md" "me-1" %}Nâng lên Thành viên &amp; Phân Ban
+          {% nhip_icon "unlock" "md" "me-1" %}Nhận vào CLB
         </button>
       </div>
     </form>
@@ -126,7 +126,7 @@
           <th>Ứng viên</th>
           <th>Nguyện vọng</th>
           <th>Trạng thái sơ duyệt</th>
-          <th>Phê duyệt &amp; Cấp mã KMG</th>
+          <th>Phê duyệt</th>
         </tr>
       </thead>
       <tbody>
@@ -176,12 +176,12 @@
 
   <div class="row g-3 border-top pt-3">
     <div class="col-lg-6">
-      <h3 class="h6 fw-bold mb-2">Thêm thành viên vào Ban thứ 2 / Đa Ban (M-N)</h3>
+      <h3 class="h6 fw-bold mb-2">Thêm Ban kiêm nhiệm</h3>
       <form method="post" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="add_dept_member">
         <div class="col-md-6">
-          <select name="user_id" class="form-select form-select-sm" required>
+          <select aria-label="Thành viên" name="user_id" class="form-select form-select-sm" required>
             <option value="">-- Chọn thành viên CLB --</option>
             {% for cm in club_members %}
               {% if cm.status == 'ACTIVE' %}
@@ -191,7 +191,7 @@
           </select>
         </div>
         <div class="col-md-6">
-          <select name="department_id" class="form-select form-select-sm" required>
+          <select aria-label="Ban" name="department_id" class="form-select form-select-sm" required>
             <option value="">-- Chọn Ban bổ sung --</option>
             {% for d in departments %}
               <option value="{{ d.id }}">{{ d.name }}</option>
@@ -213,7 +213,7 @@
         {% csrf_token %}
         <input type="hidden" name="action" value="transfer_dept">
         <div class="col-md-4">
-          <select name="user_id" class="form-select form-select-sm" required>
+          <select aria-label="Thành viên" name="user_id" class="form-select form-select-sm" required>
             <option value="">-- Thành viên --</option>
             {% for cm in club_members %}
               {% if cm.status == 'ACTIVE' %}
@@ -223,7 +223,7 @@
           </select>
         </div>
         <div class="col-md-4">
-          <select name="from_department_id" class="form-select form-select-sm" required>
+          <select aria-label="Từ Ban" name="from_department_id" class="form-select form-select-sm" required>
             <option value="">-- Từ Ban --</option>
             {% for d in departments %}
               <option value="{{ d.id }}">{{ d.name }}</option>
@@ -231,7 +231,7 @@
           </select>
         </div>
         <div class="col-md-4">
-          <select name="to_department_id" class="form-select form-select-sm" required>
+          <select aria-label="Sang Ban" name="to_department_id" class="form-select form-select-sm" required>
             <option value="">-- Sang Ban --</option>
             {% for d in departments %}
               <option value="{{ d.id }}">{{ d.name }}</option>
@@ -254,21 +254,20 @@
 <div class="kmg-card p-4 mb-4">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h2 class="h5 fw-bold mb-0">
-      2. Quản lý Nhiệm kỳ Chức vụ (Bổ nhiệm &amp; Thu hồi tức thời)
+      2. Nhiệm kỳ và chức vụ (bổ nhiệm, thu hồi)
     </h2>
     {% if can_appoint_head %}
-      <a href="{% url 'accounts:user_list' %}" class="btn btn-sm btn-primary">
-        {% nhip_icon "database" "md" "me-1" %}Bổ nhiệm lãnh đạo CLB
-      </a>
+      {% if user.is_admin_role %}<a href="{% url 'accounts:user_list' %}" class="btn btn-sm btn-outline-primary">
+        {% nhip_icon "database" "md" "me-1" %}Quản lý tài khoản
+      </a>{% endif %}
     {% endif %}
   </div>
 
   {% if not can_appoint_head %}
   <div class="alert alert-secondary border-0 small py-2 px-3 mb-3">
     {% kmg_icon "shield" "sm" "me-1 text-primary" %}
-    <strong>Chính sách phân quyền 2 tầng:</strong> Các chức vụ lãnh đạo chủ chốt
-    (<strong>Chủ nhiệm, Phó chủ nhiệm, Trưởng ban, Cố vấn</strong>) chỉ do <strong>Quản trị viên hệ thống</strong> nâng cấp sau khi đăng ký tài khoản.
-    Ban Chủ nhiệm &amp; Trưởng ban có quyền bổ nhiệm / miễn nhiệm <strong>Phó ban</strong> và <strong>Thành viên nòng cốt</strong>.
+    <strong>Thẩm quyền bổ nhiệm:</strong> Quản trị viên hệ thống bổ nhiệm Chủ nhiệm và Cố vấn. Chủ nhiệm bổ nhiệm
+    Phó chủ nhiệm và Trưởng ban. Trưởng ban bổ nhiệm Phó ban và thành viên nòng cốt trong Ban mình.
   </div>
   {% endif %}
 
@@ -303,7 +302,7 @@
       <label class="form-label small fw-semibold">Phạm vi Ban</label>
       <select name="department_id" class="form-select form-select-sm">
         {% if can_appoint_head %}
-          <option value="">Toàn CLB (Chủ nhiệm / Phó CN / Cố vấn)</option>
+          <option value="">Toàn CLB</option>
         {% endif %}
         {% for d in departments %}
           <option value="{{ d.id }}">{{ d.name }}</option>
@@ -311,8 +310,8 @@
       </select>
     </div>
     <div class="col-md-2">
-      <label class="form-label small fw-semibold">Nhiệm kỳ</label>
-      <input type="text" name="term_label" class="form-control form-control-sm" value="2026-2027">
+      <label class="form-label small fw-semibold" for="appointEndsOn">Kết thúc nhiệm kỳ</label>
+      <input type="date" id="appointEndsOn" name="ends_on" class="form-control form-control-sm" value="{{ default_term_end|date:'Y-m-d' }}" required>
     </div>
     <div class="col-md-2">
       <button type="submit" class="btn btn-sm btn-primary w-100">{% nhip_icon "member" "sm" %} Bổ nhiệm</button>
@@ -320,7 +319,7 @@
   </form>
   {% endif %}
 
-  <h3 class="h6 fw-bold text-uppercase text-body-secondary mb-2">Danh sách Chức vụ Đương nhiệm ({{ active_appointments|length }})</h3>
+  <h3 class="h6 fw-bold text-uppercase text-body-secondary mb-2">Chức vụ đương nhiệm ({{ active_appointments|length }})</h3>
   <div class="table-responsive mb-3">
     <table class="table table-sm align-middle">
       <thead>
@@ -338,18 +337,31 @@
           <td class="fw-semibold">{{ appt.user.public_name }} <span class="text-body-secondary fw-normal small">(@{{ appt.user.username }})</span></td>
           <td><span class="badge kmg-badge-gold">{{ appt.position.name }}</span></td>
           <td class="small">{{ appt.department.name|default:"Toàn CLB" }}</td>
-          <td class="small">{{ appt.term_label }}</td>
+          <td class="small">
+            {{ appt.term_label }}
+            <span class="d-block text-body-secondary">{% if appt.ends_at %}đến {{ appt.ends_at|date:"d/m/Y" }}{% else %}chưa đặt ngày kết thúc{% endif %}</span>
+          </td>
           <td>
-            {% if can_appoint_head or can_appoint_deputy_club and appt.position.code == 'DEPUTY_HEAD' %}
+            {% if appt.can_manage %}
+            <details class="mb-1"><summary class="small">Gia hạn</summary>
+              <form method="post" class="d-flex flex-wrap gap-2 mt-1">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="extend_appointment">
+                <input type="hidden" name="appointment_id" value="{{ appt.id }}">
+                <input type="date" name="ends_on" class="form-control form-control-sm" style="max-width:150px" aria-label="Ngày kết thúc mới" required>
+                <input type="text" name="reason" class="form-control form-control-sm" style="max-width:190px" placeholder="Lý do gia hạn" aria-label="Lý do gia hạn" required>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Gia hạn</button>
+              </form>
+            </details>
             <form method="post" class="d-flex gap-2">
               {% csrf_token %}
               <input type="hidden" name="action" value="end_appointment">
               <input type="hidden" name="appointment_id" value="{{ appt.id }}">
-              <input type="text" name="reason" class="form-control form-control-sm" style="max-width:190px;" value="Kết thúc nhiệm kỳ">
+              <input type="text" name="reason" class="form-control form-control-sm" style="max-width:190px;" aria-label="Lý do kết thúc" value="Kết thúc nhiệm kỳ">
               <button type="submit" class="btn btn-sm btn-outline-danger">{% nhip_icon "remove" "sm" %} Kết thúc nhiệm kỳ</button>
             </form>
             {% else %}
-            <span class="small text-body-secondary">Đương nhiệm (Quản trị viên hệ thống quản lý)</span>
+            <span class="small text-body-secondary">Do cấp trên quản lý</span>
             {% endif %}
           </td>
         </tr>
@@ -396,7 +408,7 @@
 <!-- 3. Phân công Mảng Phụ trách Phó CN & Gói Ủy quyền Phó Ban (Chỉ thị 3.1) -->
 <div class="kmg-card p-4 mb-4">
   <h2 class="h5 fw-bold mb-3">
-    3. Ủy quyền Mảng phụ trách (Phó CN) &amp; Gói năng lực (Phó ban)
+    3. Uỷ quyền: mảng phụ trách (Phó CN) và gói quyền (Phó ban)
   </h2>
 
   {% if can_delegate_club and delegable_appointments %}
@@ -404,7 +416,7 @@
     {% csrf_token %}
     <input type="hidden" name="action" value="grant_portfolio">
     <div class="col-md-4">
-      <label class="form-label small fw-semibold">Chọn Phó chủ nhiệm / Phó ban đương nhiệm</label>
+      <label class="form-label small fw-semibold">Người đang giữ chức vụ</label>
       <select name="appointment_id" class="form-select form-select-sm" required>
         {% for a in delegable_appointments %}
           <option value="{{ a.id }}">
@@ -472,7 +484,7 @@
 <!-- 4. Danh bạ Thành viên CLB & Tạm khoá / Khôi phục -->
 <div class="kmg-card p-4 mb-4">
   <h2 class="h5 fw-bold mb-3">
-    4. Hồ sơ Thành viên CLB &amp; Kiểm soát Trạng thái ({{ club_members|length }})
+    4. Thành viên và tư cách ({{ club_members|length }})
   </h2>
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">
@@ -502,11 +514,11 @@
           </td>
           <td>
             {% if cm.status == 'ACTIVE' %}
-              <span class="badge text-bg-success">{{ cm.get_status_display }}</span>
+              <span class="badge text-bg-success">{{ cm.state_label }}</span>
             {% elif cm.status == 'SUSPENDED' %}
-              <span class="badge text-bg-warning">{{ cm.get_status_display }}</span>
+              <span class="badge text-bg-warning">{{ cm.state_label }}</span>
             {% else %}
-              <span class="badge text-bg-secondary">{{ cm.get_status_display }}</span>
+              <span class="badge text-bg-secondary">{{ cm.state_label }}</span>
             {% endif %}
           </td>
           <td>
@@ -515,15 +527,22 @@
                 Lịch sử
               </a>
               {% if can_suspend_member and cm.user.id != user.id %}
-                {% if cm.status == 'ACTIVE' %}
-                <form method="post" class="d-inline-flex gap-1">
+                {% if cm.status == 'ACTIVE' or cm.status == 'SUSPENDED' and can_end_membership %}
+                <details class="standing-form"><summary class="btn btn-sm btn-outline-secondary">Đổi tư cách</summary>
+                <form method="post" class="d-grid gap-2 mt-2">
                   {% csrf_token %}
-                  <input type="hidden" name="action" value="suspend_member">
+                  <input type="hidden" name="action" value="change_standing">
                   <input type="hidden" name="user_id" value="{{ cm.user.id }}">
-                  <input type="text" name="reason" class="form-control form-control-sm" style="max-width:150px;" placeholder="Lý do tạm khoá" required>
-                  <button type="submit" class="btn btn-sm btn-outline-warning">{% nhip_icon "lock" "sm" %} Tạm khoá</button>
-                </form>
-                {% elif cm.status == 'SUSPENDED' %}
+                  <label class="small">Quyết định <select name="kind" class="form-select form-select-sm" required>
+                    {% if cm.status == 'ACTIVE' %}<option value="LEAVE">Bảo lưu</option><option value="DISCIPLINE">Đình chỉ</option>{% endif %}
+                    {% if can_end_membership %}<option value="ALUMNI">Cựu thành viên</option><option value="LEFT">Rời CLB</option><option value="EXPELLED">Khai trừ</option>{% endif %}
+                  </select></label>
+                  {% if cm.status == 'ACTIVE' %}<label class="small">Đến ngày (bắt buộc khi bảo lưu) <input type="date" name="until" class="form-control form-control-sm"></label>{% endif %}
+                  <label class="small">Lý do <input type="text" name="reason" class="form-control form-control-sm" maxlength="255" required></label>
+                  <button class="btn btn-sm btn-warning">Lưu quyết định</button>
+                </form></details>
+                {% endif %}
+                {% if cm.status == 'SUSPENDED' %}
                 <form method="post" class="d-inline-flex gap-1">
                   {% csrf_token %}
                   <input type="hidden" name="action" value="restore_member">
@@ -544,17 +563,16 @@
 
 <!-- 5. Phiên bản Chính sách Vận hành đang áp dụng -->
 <div class="kmg-card p-4">
-  <h2 class="h5 fw-bold mb-3">5. Chính sách Vận hành CLB Hiện hành (Versioned Policies)</h2>
+  <h2 class="h5 fw-bold mb-3">5. Chính sách vận hành đang áp dụng</h2>
   <div class="row g-3">
     {% for pol in policies %}
     <div class="col-md-6">
       <div class="border rounded-3 p-3 h-100">
         <div class="d-flex justify-content-between align-items-center mb-1">
           <strong>{{ pol.title }}</strong>
-          <span class="badge kmg-badge-gold">v{{ pol.version_number }}</span>
+          <span class="badge kmg-badge-gold">Bản {{ pol.version_number }}</span>
         </div>
-        <div class="small text-body-secondary mb-2">Mã: <code>{{ pol.policy_key }}</code></div>
-        <pre class="small bg-body-tertiary p-2 rounded mb-0" style="white-space:pre-wrap;">{{ pol.config }}</pre>
+        <ul class="small mb-0 ps-3">{% for rule in pol.rules %}<li>{{ rule }}</li>{% endfor %}</ul>
       </div>
     </div>
     {% endfor %}

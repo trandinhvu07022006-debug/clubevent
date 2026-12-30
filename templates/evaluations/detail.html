@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Phiếu Đánh giá · {{ ev.member.public_name }} · {{ ev.department.name }}{% endblock %}
+{% block title %}Phiếu đánh giá · {{ ev.member.public_name }} · {{ ev.department.name }}{% endblock %}
 
 {% block content %}
-<a href="{% url 'evaluations:hub' %}" class="small text-decoration-none">{% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Cổng Đánh giá &amp; Vinh danh</a>
+<a href="{% url 'evaluations:hub' %}" class="small text-decoration-none">{% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Đánh giá và vinh danh</a>
 
 <div class="kmg-card p-4 my-3">
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
     <div>
       <span class="kmg-kicker mb-1">{{ ev.cycle.code }} · {{ ev.department.name }}</span>
-      <h1 class="h4 fw-bold mb-1">Phiếu Đánh giá: {{ ev.member.public_name }}</h1>
+      <h1 class="h4 fw-bold mb-1">Phiếu đánh giá: {{ ev.member.public_name }}</h1>
       <p class="text-body-secondary small mb-0">Người soạn: {{ ev.drafted_by.public_name }}{% if ev.finalized_by %} · Người chốt: {{ ev.finalized_by.public_name }} ({{ ev.finalized_at|date:"d/m/Y H:i" }}){% endif %}</p>
     </div>
     {% if ev.status == 'CONFIRMED' %}
@@ -43,7 +43,7 @@
       <div class="border rounded-3 p-3">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
           <strong>{{ label }}</strong>
-          <select name="criterion_{{ code }}" class="form-select form-select-sm" style="max-width:220px;">
+          <select aria-label="Mức đánh giá: {{ label }}" name="criterion_{{ code }}" class="form-select form-select-sm" style="max-width:220px;">
             {% for lvl, ltxt in rating_levels %}
               <option value="{{ lvl }}" {% for s in scores %}{% if s.criterion == code and s.rating_level == lvl %}selected{% endif %}{% endfor %}>{{ lvl }} - {{ ltxt }}</option>
             {% endfor %}
@@ -81,21 +81,14 @@
     <div class="d-flex gap-2">
       <button type="submit" class="btn btn-primary btn-sm">{% nhip_icon "save" "md" "me-1" %}Lưu bản nháp</button>
       {% if can_finalize %}
-      <button type="submit" form="finalizeForm" class="btn btn-success btn-sm">{% kmg_icon "lock" "sm" "me-1" %}Chốt chính thức</button>
+      <button type="submit" name="action" value="finalize" class="btn btn-success btn-sm">{% kmg_icon "lock" "sm" "me-1" %}Chốt chính thức</button>
       {% endif %}
     </div>
   </form>
 
-  {% if can_finalize %}
-  <form id="finalizeForm" method="post" class="d-none">
-    {% csrf_token %}
-    <input type="hidden" name="action" value="finalize">
-  </form>
-  {% endif %}
-
   {% else %}
   <!-- BẢNG ĐIỂM CHÍNH THỨC ĐÃ CHỐT HOẶC XEM CHỈ ĐỌC -->
-  <h2 class="h6 fw-bold mb-3">Kết quả 7 Tiêu chí</h2>
+  <h2 class="h6 fw-bold mb-3">Kết quả 7 tiêu chí</h2>
   <div class="table-responsive mb-4">
     <table class="table table-sm align-middle mb-0">
       <thead><tr><th>Tiêu chí</th><th>Minh chứng tự động</th><th>Mức độ</th><th>Nhận xét</th></tr></thead>
@@ -123,8 +116,8 @@
 <!-- BE-06: DIỄN ĐÀN PHẢN HỒI HAI CHIỀU NHẸ NHÀNG -->
 {% if ev.status == 'CONFIRMED' %}
 <div class="kmg-card p-4">
-  <h2 class="h6 fw-bold mb-2">Trao đổi &amp; Phản hồi Hai chiều</h2>
-  <p class="small text-body-secondary mb-3">Không gian phản hồi xây dựng giữa Thành viên và Cán bộ Ban · hoàn toàn tách biệt với thủ tục Khiếu nại/Kỷ luật.</p>
+  <h2 class="h6 fw-bold mb-2">Trao đổi và phản hồi</h2>
+  <p class="small text-body-secondary mb-3">Không gian phản hồi xây dựng giữa thành viên và cán bộ Ban · hoàn toàn tách biệt với thủ tục khiếu nại/Kỷ luật.</p>
 
   <div class="vstack gap-2 mb-3">
     {% for resp in responses %}

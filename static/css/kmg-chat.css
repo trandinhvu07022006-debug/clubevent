@@ -58,7 +58,10 @@
 .km-thread {min-width:0;flex:1;display:flex;flex-direction:column;position:relative}
 .km-thread>.km-bar {border-bottom:1px solid var(--edge);padding:12px 16px}
 .km-thread>.km-search {margin-top:8px}
-.km-thread .km-profile {display:flex;align-items:center;gap:10px;flex:1;text-align:left;min-width:0;width:auto;height:auto;border-radius:12px;color:inherit}
+.km-results {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px;font-size:12px;color:var(--muted)}
+.km-results .km-btn {width:auto;padding-inline:6px;font-size:12px}
+.km-hit .km-bubble {outline:2px solid var(--accent);outline-offset:2px}
+.km-thread .km-profile {display:flex;align-items:center;gap:10px;flex:1;text-align:left;min-width:0;width:auto;height:auto;min-height:44px;border-radius:12px;color:inherit}
 .km-profile .km-avatar {width:38px}
 .km-thread .km-back {display:none}
 .km-info {border:0;border-left:1px solid var(--edge);border-radius:0;width:min(299px,100%);padding:0 14px 16px;display:flex;flex-direction:column;align-items:center;gap:10px}
@@ -149,7 +152,7 @@
   .km-composer {padding:7px 3px}
   .km-actions {width:min(255px,96vw)}
   .km-actions .km-btn {height:44px}
-  .km-filters .km-btn {padding-inline:8px}
+  .km-filters .km-btn {padding-inline:8px;height:40px}
   .km-page .km-info {width:100%}
   body.km-inbox:has(.km-page.has-room) {overflow:hidden}
   .km-inbox:has(.km-page.has-room) .app-shell-header {visibility:hidden}

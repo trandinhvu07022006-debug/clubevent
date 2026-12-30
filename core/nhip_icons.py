@@ -14,7 +14,7 @@ class NhipIcon:
     art: str
 
 
-# Large interactive illustration from the reference banner.
+# Hình minh họa lớn có tương tác, vẽ theo ảnh bìa mẫu.
 MASCOT = '<g transform="translate(0 4.8) scale(.2181818)" stroke="#202b49"><ellipse cx="109" cy="159" rx="76" ry="9" fill="#151d48" stroke="none"/><g stroke="#fff1cb" fill="none" stroke-width="2"><path d="M8 56q17 0 17-17 0 17 17 17-17 0-17 17 0-17-17-17M179 112q14 0 14-14 0 14 14 14-14 0-14 14 0-14-14-14"/></g><g data-part="disc"><circle cx="110" cy="89" r="68" stroke="#fff4da" stroke-width="5" fill="#161c40"/><g fill="none" stroke="#48538a" stroke-width="2"><circle cx="110" cy="89" r="42"/><circle cx="110" cy="89" r="48"/><circle cx="110" cy="89" r="54"/><circle cx="110" cy="89" r="60"/></g><path d="M53 64Q65 37 94 29L106 88Z M166 116Q153 142 127 149L110 89Z" fill="#c4bdff55" stroke="none"/></g><circle cx="110" cy="89" r="37" fill="#ffda70" stroke="none"/><g stroke="#25284a" stroke-width="5" fill="none"><path d="M97 79v6m26-6v6m-21 10q8 11 16 0"/></g><path d="M43 95C33 -4 187 -4 177 95" fill="none" stroke="#12193a" stroke-width="18"/><path d="M43 95C33 -4 187 -4 177 95" fill="none" stroke="#83e6d7" stroke-width="10"/><g data-part="cups" fill="#ff877d" stroke="#181c41" stroke-width="4"><rect x="30" y="71" width="28" height="50" rx="12"/><rect x="162" y="71" width="28" height="50" rx="12"/></g><g fill="#ffdc78" stroke="none"><path d="M15 121v-18l13-4v17h-3v-10l-7 2v13a4 3 0 1 1-3 0Zm12-3a4 3 0 1 0 3 3 4 3 0 0 0-3-3ZM188 36V23l10 3v4l-7-3v9a4 3 0 1 1-3 0Z"/></g></g>'
 
 NHIP_ICONS = {

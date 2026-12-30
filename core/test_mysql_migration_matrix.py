@@ -160,7 +160,7 @@ appoint_officer(actor=u_admin, target_user=u_chair, position=positions[PositionC
 
 approve_club_member(actor=u_chair, target_user=u_vice, departments=[dept_tt])
 appt_vice = appoint_officer(actor=u_admin, target_user=u_vice, position=positions[PositionCode.VICE_CHAIRMAN], term_label="2026-2027")
-grant_delegated_permissions(actor=u_chair, bound_appointment=appt_vice, bundle_code=GrantBundleCode.PORTFOLIO_FINANCE_DOC, reason="Phụ trách tài chính")
+grant_delegated_permissions(actor=u_chair, bound_appointment=appt_vice, bundle_code=GrantBundleCode.FINANCE_CHECKER, reason="Phụ trách tài chính")
 
 approve_club_member(actor=u_chair, target_user=u_advisor, departments=[dept_cm])
 appoint_officer(actor=u_admin, target_user=u_advisor, position=positions[PositionCode.ADVISOR], term_label="2026-2027")

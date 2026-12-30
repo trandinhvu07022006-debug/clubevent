@@ -1,4 +1,4 @@
-"""Verify the active database before research code or file storage changes state."""
+"""Xác nhận đúng cơ sở dữ liệu trước khi mã nghiên cứu hoặc kho tệp thay đổi gì."""
 
 from pathlib import Path
 

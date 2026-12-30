@@ -8,7 +8,7 @@
     <h1 class="h3 fw-bold mb-0">Góc âm nhạc</h1>
   </div>
   <a href="{% url 'social:feed' %}" class="btn btn-sm btn-outline-secondary">
-    {% kmg_icon "arrow-left" "sm" "me-1" %}Về Mạng xã hội
+    {% kmg_icon "arrow-left" "sm" "me-1" %}Về Cộng đồng
   </a>
 </div>
 
@@ -45,7 +45,7 @@
             <input type="text" name="title" class="form-control form-control-sm" placeholder="VD: Đêm Nhạc Acoustic Trữ Tình" required>
           </div>
           <div class="col-md-5">
-            <select name="visibility" class="form-select form-select-sm">
+            <select aria-label="Phạm vi chia sẻ" name="visibility" class="form-select form-select-sm">
               {% for v_code, v_label in visibility_choices %}
                 <option value="{{ v_code }}">{{ v_label }}</option>
               {% endfor %}
@@ -64,7 +64,7 @@
   <!-- Tặng bài hát chống trùng tên BE-05 + SEC-04 -->
   <div>
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-2">Gửi tặng Bài hát cho Thành viên KMG</h2>
+      <h2 class="h5 fw-bold mb-2">Gửi tặng bài hát cho thành viên KMG</h2>
       <p class="small text-body-secondary mb-3">
         Tìm chính xác người nhận bằng thẻ định danh chống nhầm tên (mã thành viên &amp; Ban trực thuộc, ẩn hoàn toàn SĐT/Email/MSSV).
       </p>
@@ -147,7 +147,7 @@
 
   <div>
     <div class="kmg-card p-4 h-100">
-      <h2 class="h6 fw-bold mb-3">Playlist được Thành viên CLB chia sẻ</h2>
+      <h2 class="h6 fw-bold mb-3">Playlist được thành viên CLB chia sẻ</h2>
       {% for pl in club_shared_playlists %}
         <div class="border rounded-3 p-3 mb-2 d-flex justify-content-between align-items-center">
           <div>

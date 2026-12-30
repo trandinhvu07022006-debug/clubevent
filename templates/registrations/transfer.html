@@ -13,7 +13,7 @@
 <header class="page-header mb-4">
   <h1 class="h3 fw-bold mb-1">Chuyển nhượng vé</h1>
   <p class="text-body-secondary mb-0">
-    Chỉ chuyển vé trước khi sự kiện bắt đầu. Mã vé cũ hết hiệu lực ngay khi chuyển.
+    Chỉ chuyển vé trước khi sự kiện bắt đầu. Vé đổi chủ khi người nhận đồng ý.
   </p>
 </header>
 
@@ -38,7 +38,7 @@
           <hr class="my-2 border-secondary-subtle">
 
           <div class="d-flex justify-content-between align-items-center small pt-1">
-            <span class="text-body-secondary">Mã vé hiện tại (sắp đổi)</span>
+            <span class="text-body-secondary">Mã vé hiện tại</span>
             <span class="checkin-code fw-bold fs-6">{{ ticket.code }}</span>
           </div>
         </div>
@@ -60,8 +60,8 @@
               {% kmg_icon "alert" "lg" %} Lưu ý quan trọng trước khi chuyển vé:
             </div>
             <ul class="mb-0 ps-3 d-flex flex-column gap-1">
-              <li>Vé sẽ được chuyển sang tài khoản người nhận và được <strong>cấp mã vé mới</strong>. Mã / ảnh QR hiện tại của bạn sẽ <strong>hết hiệu lực ngay lập tức</strong>.</li>
-              <li>Mỗi vé chỉ được phép chuyển nhượng <strong>1 lần duy nhất</strong>, trước giờ sự kiện bắt đầu ít nhất <strong>{{ before_hours }} giờ</strong>. Thao tác này <strong>không thể hoàn tác</strong>.</li>
+              <li>Người nhận phải <strong>đồng ý</strong> trong mục Vé của tôi. Khi họ đồng ý, vé có <strong>mã mới</strong> và mã / ảnh QR hiện tại của bạn <strong>hết hiệu lực</strong>. Trước đó bạn có thể rút lại lời mời.</li>
+              <li>Mỗi vé chỉ được phép chuyển nhượng <strong>1 lần duy nhất</strong>, trước giờ sự kiện bắt đầu ít nhất <strong>{{ before_hours }} giờ</strong>. Sau khi người nhận đồng ý thì <strong>không hoàn tác được</strong>.</li>
               {% if ticket.event.require_id_check %}
                 <li>Sự kiện có áp dụng <strong>Đối chiếu giấy tờ</strong>: người nhận vé khi đến cổng phải xuất trình thẻ sinh viên hoặc CCCD trùng khớp với thông tin tài khoản của họ.</li>
               {% endif %}
@@ -69,7 +69,7 @@
             </ul>
           </div>
 
-          <form method="post" novalidate onsubmit="return confirm('Bạn có chắc chắn muốn chuyển vé này? Thao tác không thể hoàn tác.');">
+          <form method="post" novalidate onsubmit="return confirm('Gửi lời mời nhận vé cho người này?');">
             {% csrf_token %}{% once_token %}
             <div class="mb-3">
               <label class="form-label fw-bold" for="recipient">
@@ -85,7 +85,7 @@
             </div>
 
             <button class="btn btn-primary btn-lg w-100 py-2 fw-bold shadow-sm mb-2">
-              {% nhip_icon "ticket-transfer" "md" "me-1" %} Chuyển vé
+              {% nhip_icon "ticket-transfer" "md" "me-1" %} Gửi lời mời nhận vé
             </button>
             <a href="{% url 'registrations:my_tickets' %}" class="btn btn-link w-100 text-body-secondary text-decoration-none">{% nhip_icon "arrow-left" "sm" %}
               Huỷ, quay lại vé của tôi

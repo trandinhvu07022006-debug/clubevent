@@ -1,8 +1,7 @@
-"""
-Authorized, read-only Django ORM queries for KMG AI (Phase 7).
+"""Các truy vấn chỉ đọc, có kiểm tra quyền, phục vụ KMG AI.
 
-All authorization checks use `organization.permissions.PermissionEngine` on the
-authenticated server-side `user`. Never trust self-declared roles in user text.
+Mọi quyền kiểm bằng `organization.permissions.PermissionEngine` trên tài khoản đã đăng nhập.
+Không tin vai trò mà người dùng tự khai trong câu hỏi.
 """
 from __future__ import annotations
 
@@ -60,7 +59,7 @@ def query_my_practice(user) -> dict:
             "links": [{"label": "Mở Không gian Đào tạo & Tập luyện", "url": reverse("programs:training_practice_hub")}],
         }
 
-    # If user is a club member, show general upcoming club practice sessions
+    # Thành viên CLB thì xem thêm lịch tập chung sắp tới.
     if PermissionEngine.authorize(user, "club.event.view_internal"):
         sessions = list(
             PracticeSession.objects.filter(starts_at__gte=now)
@@ -105,7 +104,7 @@ def query_my_recruitment_status(user) -> dict:
 
     if not canon_apps and not legacy_apps:
         return {
-            "text": "Bạn chưa nộp đơn ứng tuyển thành viên nào trên hệ thống.",
+            "text": "Bạn chưa nộp đơn ứng tuyển. Khi nộp xong, bạn có thể tra cứu trạng thái hồ sơ tại đây.",
             "links": [{"label": "Xem trang Tuyển thành viên", "url": reverse("recruitment:home")}],
         }
 
@@ -254,7 +253,7 @@ def query_department_ops(user) -> dict:
         "text": (
             f"Tổng quan công việc vận hành ({scope_label}) hiện tại: {total_open} đầu việc đang mở "
             f"({in_review} chờ duyệt nộp, {overdue} quá hạn). "
-            "Bạn vào Không gian Điều phối để xem chi tiết và phân công nhân sự."
+            "Vào Không gian Điều phối để xem chi tiết công việc theo ban và phân công nhân sự."
         ),
         "links": [{"label": "Mở Không gian Công việc", "url": reverse("operations:task_list")}],
     }

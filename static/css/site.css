@@ -427,6 +427,9 @@ a.onboard-step:hover .label { color: var(--brand-text); }
 
 /* Chọn "Bạn là" khi đăng ký: 3 thẻ radio to, dễ bấm trên điện thoại */
 .who-pick { display: grid; gap: .5rem; }
+.register-extra > summary { cursor: pointer; padding: .5rem 0; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.register-extra > summary::after { content: "+"; margin-left: auto; font-size: 1.25rem; }
+.register-extra[open] > summary::after { content: "−"; }
 .who-option {
   display: flex; gap: .6rem; align-items: center; padding: .7rem .9rem; cursor: pointer;
   border: 1px solid var(--app-border); border-radius: var(--bs-border-radius); font-weight: 600; font-size: .94rem;
@@ -476,3 +479,36 @@ body.is-public > main.landing .container,
   max-width: var(--kmg-public-width);
   padding-inline: var(--kmg-gutter);
 }
+
+/* Phòng luyện đàn */
+.practice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--kmg-layout-gap); }
+.practice-wide { grid-column: 1 / -1; }
+.tuner-note, .metro-bpm output { font-size: 3.5rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tuner-scale { position: relative; height: 1.5rem; margin: .5rem 0; border-radius: .5rem; background: linear-gradient(90deg, transparent 45%, var(--accent-soft) 45% 55%, transparent 55%), var(--app-surface-2); }
+.tuner-scale i { position: absolute; inset-block: 0; left: 50%; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--bs-body-color); transition: left 90ms linear; }
+[data-pr="tuner"][data-state="ok"] :is(.tuner-note, [data-pr="tuner-status"]) { color: var(--bs-success-text-emphasis); }
+[data-pr="tuner"][data-state="ok"] .tuner-scale i { background: var(--bs-success); }
+.tuner-strings { display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
+.tuner-strings label { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; }
+.metro-dots { display: flex; gap: .6rem; margin: .75rem 0; }
+.metro-dots i { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--app-border); }
+.metro-dots i:first-child { outline: 2px solid var(--accent); outline-offset: 2px; }
+.metro-dots i.on { background: var(--brand-text); }
+.chord-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 1rem; padding: 0; margin: 0 0 .75rem; list-style: none; text-align: center; }
+.chord-list li { display: flex; flex-direction: column; }
+.chord-list svg { display: block; width: 100%; max-width: 8rem; margin-inline: auto; }
+.chord-list line { stroke: currentColor; stroke-width: 1; opacity: .55; }
+.chord-list line.nut { stroke-width: 4; opacity: 1; }
+.chord-list circle { fill: var(--brand-text); }
+.chord-list text { fill: currentColor; font-size: 11px; text-anchor: middle; }
+.chord-list text.finger { fill: var(--app-surface); font-size: 9.5px; font-weight: 700; }
+.practice-log { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .75rem; align-items: end; }
+@media (prefers-reduced-motion: reduce) { .tuner-scale i { transition: none; } }
+
+/* Lịch thống nhất: viền trái phân biệt loại, chữ loại vẫn có trong title và danh sách. */
+.cal-event.is-mine { font-weight: 700; }
+.cal-practice, .cal-training { border-left: 3px solid var(--bs-success); }
+.cal-casting, .cal-duty { border-left: 3px solid var(--accent); }
+.cal-task { border-left: 3px solid var(--bs-danger); }
+.approval-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--kmg-layout-gap); align-items: start; }
+.home-practice-image{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:.75rem}

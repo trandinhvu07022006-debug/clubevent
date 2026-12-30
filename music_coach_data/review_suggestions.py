@@ -1,4 +1,4 @@
-"""Keep detector suggestions separate from the human annotation workflow."""
+"""Tách gợi ý của máy khỏi quy trình gắn nhãn của người."""
 
 from hashlib import file_digest
 from uuid import uuid4

@@ -1,1 +1,1 @@
-"""Deployment utilities; no Django initialization on import."""
+"""Công cụ triển khai; import không khởi động Django."""

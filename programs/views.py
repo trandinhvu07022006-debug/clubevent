@@ -98,65 +98,66 @@ def _parse_dt_input(raw: str):
 # ---------------------------------------------------------------------------
 @club_member_required
 def document_vault(request):
-    actor = request.user
-    is_advisor = _is_pure_advisor(actor)
-    all_depts = list(Department.objects.filter(is_active=True))
-    manageable_depts = [
+    """Trang kho tài liệu: lọc, xem danh sách được phép và tạo tài liệu mới."""
+    nguoi_thuc_hien = request.user
+    la_co_van = _is_pure_advisor(nguoi_thuc_hien)
+    tat_ca_ban = list(Department.objects.filter(is_active=True))
+    ban_quan_ly_duoc = [
         d
-        for d in all_depts
-        if not is_advisor
+        for d in tat_ca_ban
+        if not la_co_van
         and (
-            PermissionEngine.authorize(actor, "dept.document.manage", department=d)
-            or PermissionEngine.authorize(actor, "club.document.manage_confidential")
+            PermissionEngine.authorize(nguoi_thuc_hien, "dept.document.manage", department=d)
+            or PermissionEngine.authorize(nguoi_thuc_hien, "club.document.manage_confidential")
         )
     ]
-    can_manage_club_docs = not is_advisor and PermissionEngine.authorize(
-        actor, "club.document.manage_confidential"
+    duoc_quan_ly_tai_lieu_clb = not la_co_van and PermissionEngine.authorize(
+        nguoi_thuc_hien, "club.document.manage_confidential"
     )
 
     if request.method == "POST":
-        if is_advisor:
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được tạo tài liệu.")
-        action = request.POST.get("action", "")
-        if action == "create_document":
-            dept_id = (request.POST.get("department_id") or "").strip()
-            dept = Department.objects.filter(pk=dept_id, is_active=True).first() if dept_id.isdigit() else None
-            cat_id = (request.POST.get("category_id") or "").strip()
-            cat = DocumentCategory.objects.filter(pk=cat_id, is_active=True).first() if cat_id.isdigit() else None
-            skill_ids = [sid for sid in request.POST.getlist("recommended_skill_ids") if sid.isdigit()]
-            skills = list(Skill.objects.filter(pk__in=skill_ids, is_active=True))
+        if la_co_van:
+            raise PermissionDenied("Cố vấn chỉ có quyền xem, không được tạo tài liệu.")
+        hanh_dong = request.POST.get("action", "")
+        if hanh_dong == "create_document":
+            id_ban = (request.POST.get("department_id") or "").strip()
+            ban = Department.objects.filter(pk=id_ban, is_active=True).first() if id_ban.isdigit() else None
+            id_hang_muc = (request.POST.get("category_id") or "").strip()
+            hang_muc = DocumentCategory.objects.filter(pk=id_hang_muc, is_active=True).first() if id_hang_muc.isdigit() else None
+            ds_id_ky_nang = [sid for sid in request.POST.getlist("recommended_skill_ids") if sid.isdigit()]
+            ds_ky_nang = list(Skill.objects.filter(pk__in=ds_id_ky_nang, is_active=True))
             try:
-                doc, ver = create_confidential_document(
-                    actor=actor,
+                tai_lieu, phien_ban = create_confidential_document(
+                    actor=nguoi_thuc_hien,
                     title=request.POST.get("title", ""),
                     classification=request.POST.get("classification", DocumentClassification.DEPT_INTERNAL),
                     uploaded_file=request.FILES.get("file"),
-                    department=dept,
-                    category=cat,
+                    department=ban,
+                    category=hang_muc,
                     custom_category_label=request.POST.get("custom_category_label", ""),
                     description=request.POST.get("description", ""),
-                    recommended_skills=skills,
+                    recommended_skills=ds_ky_nang,
                     change_note=request.POST.get("change_note", "Phiên bản đầu tiên"),
                     request=request,
                 )
-                messages.success(request, f"Đã lưu tài liệu '{doc.title}' ({doc.code} v{ver.version_number}) vào Kho Mật.")
-                return redirect("programs:document_detail", pk=doc.pk)
+                messages.success(request, f"Đã lưu tài liệu '{tai_lieu.title}' ({tai_lieu.code} v{phien_ban.version_number}) vào Kho tài liệu.")
+                return redirect("programs:document_detail", pk=tai_lieu.pk)
             except GovernanceError as exc:
                 messages.error(request, str(exc))
 
-    dept_slug = (request.GET.get("dept") or "").strip()
-    selected_dept = Department.objects.filter(slug=dept_slug, is_active=True).first() if dept_slug else None
+    duong_dan_ban = (request.GET.get("dept") or "").strip()
+    ban_duoc_chon = Department.objects.filter(slug=duong_dan_ban, is_active=True).first() if duong_dan_ban else None
     cls_filter = (request.GET.get("classification") or "").strip()
-    skill_id = (request.GET.get("skill") or "").strip()
-    selected_skill = Skill.objects.filter(pk=skill_id, is_active=True).first() if skill_id.isdigit() else None
+    so_ky_nang = (request.GET.get("skill") or "").strip()
+    ky_nang_duoc_chon = Skill.objects.filter(pk=so_ky_nang, is_active=True).first() if so_ky_nang.isdigit() else None
     q = (request.GET.get("q") or "").strip()
 
     # Hai Pha (PA-01): Lọc quyền bảo mật trước -> Lọc gợi ý kỹ năng sau
-    doc_items = filter_accessible_documents(
-        actor,
-        department=selected_dept,
+    muc_tai_lieu = filter_accessible_documents(
+        nguoi_thuc_hien,
+        department=ban_duoc_chon,
         classification=cls_filter,
-        skill=selected_skill,
+        skill=ky_nang_duoc_chon,
         query_text=q,
     )
 
@@ -164,130 +165,128 @@ def document_vault(request):
         request,
         "programs/document_vault.html",
         {
-            "doc_items": doc_items,
-            "departments": all_depts,
-            "manageable_depts": manageable_depts,
-            "can_manage_club_docs": can_manage_club_docs,
+            "doc_items": muc_tai_lieu,
+            "departments": tat_ca_ban,
+            "manageable_depts": ban_quan_ly_duoc,
+            "can_manage_club_docs": duoc_quan_ly_tai_lieu_clb,
             "categories": list(DocumentCategory.objects.filter(is_active=True)),
             "skills": list(Skill.objects.select_related("category").filter(is_active=True)),
             "classifications": DocumentClassification.choices,
-            "selected_dept": selected_dept,
+            "selected_dept": ban_duoc_chon,
             "selected_classification": cls_filter,
-            "selected_skill": selected_skill,
+            "selected_skill": ky_nang_duoc_chon,
             "q": q,
-            "is_advisor": is_advisor,
+            "is_advisor": la_co_van,
         },
     )
 
 
 @club_member_required
 def document_detail(request, pk: int):
-    actor = request.user
-    doc = get_object_or_404(
+    """Trang chi tiết tài liệu: xem, tải phiên bản mới, cấp hoặc thu hồi quyền, mở khẩn cấp; đều ghi nhật ký."""
+    nguoi_thuc_hien = request.user
+    tai_lieu = get_object_or_404(
         ConfidentialDocument.objects.select_related("department", "category", "owner").prefetch_related(
             "recommended_skills"
         ),
         pk=pk,
     )
-    can_view = can_access_document(actor, doc, required_level=AclPermissionLevel.VIEW)
-    is_chairman_candidate = _has_position_in_club(actor, PositionCode.CHAIRMAN) or getattr(
-        actor, "is_server_admin", False
+    duoc_xem = can_access_document(nguoi_thuc_hien, tai_lieu, required_level=AclPermissionLevel.VIEW)
+    la_ung_vien_chu_nhiem = _has_position_in_club(nguoi_thuc_hien, PositionCode.CHAIRMAN) or getattr(
+        nguoi_thuc_hien, "is_server_admin", False
     )
 
     if request.method == "POST":
-        if _is_pure_advisor(actor):
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được thao tác.")
-        action = request.POST.get("action", "")
-        if action == "break_glass":
+        if _is_pure_advisor(nguoi_thuc_hien):
+            raise PermissionDenied("Cố vấn chỉ có quyền xem, không được thao tác.")
+        hanh_dong = request.POST.get("action", "")
+        if hanh_dong == "break_glass":
             try:
                 break_glass_document_access(
-                    actor=actor,
-                    document=doc,
+                    actor=nguoi_thuc_hien,
+                    document=tai_lieu,
                     reason=request.POST.get("reason", ""),
                     duration_hours=int(request.POST.get("duration_hours") or 24),
                     request=request,
                 )
-                messages.warning(
-                    request,
-                    "Đã kích hoạt truy cập khẩn cấp Break-Glass có thời hạn. Nhật ký kiểm toán & cảnh báo bảo mật đã được ghi nhận.",
-                )
-                return redirect("programs:document_detail", pk=doc.pk)
+                messages.success(request, "Đã mở quyền khẩn cấp có thời hạn. Việc này được ghi nhật ký và báo cho người giữ tài liệu.")
+                return redirect("programs:document_detail", pk=tai_lieu.pk)
             except (GovernanceError, ValueError) as exc:
                 messages.error(request, str(exc))
-        elif action == "upload_version":
+        elif hanh_dong == "upload_version":
             try:
-                ver = upload_document_version(
-                    actor=actor,
-                    document=doc,
+                phien_ban = upload_document_version(
+                    actor=nguoi_thuc_hien,
+                    document=tai_lieu,
                     uploaded_file=request.FILES.get("file"),
                     change_note=request.POST.get("change_note", ""),
                     request=request,
                 )
-                messages.success(request, f"Đã cập nhật phiên bản mới v{ver.version_number}.")
-                return redirect("programs:document_detail", pk=doc.pk)
+                messages.success(request, f"Đã cập nhật phiên bản mới v{phien_ban.version_number}.")
+                return redirect("programs:document_detail", pk=tai_lieu.pk)
             except GovernanceError as exc:
                 messages.error(request, str(exc))
-        elif action == "grant_acl":
+        elif hanh_dong == "grant_acl":
             try:
-                subj = request.POST.get("subject_type", "")
-                lvl = request.POST.get("permission_level", AclPermissionLevel.DOWNLOAD)
-                u_id = request.POST.get("user_id") or ""
-                p_id = request.POST.get("position_id") or ""
-                t_id = request.POST.get("task_id") or ""
-                d_id = request.POST.get("acl_department_id") or ""
-                target_u = User.objects.filter(pk=u_id).first() if u_id.isdigit() else None
-                pos = Position.objects.filter(pk=p_id).first() if p_id.isdigit() else None
-                task = ClubTask.objects.filter(pk=t_id).first() if t_id.isdigit() else None
-                acl_dept = Department.objects.filter(pk=d_id).first() if d_id.isdigit() else None
-                expires = _parse_dt_input(request.POST.get("expires_at", ""))
+                tieu_de_thu = request.POST.get("subject_type", "")
+                cap_do = request.POST.get("permission_level", AclPermissionLevel.DOWNLOAD)
+                so_nguoi_dung = request.POST.get("user_id") or ""
+                ma_bai_dang = request.POST.get("position_id") or ""
+                ma_viec_ngan = request.POST.get("task_id") or ""
+                ma_ban = request.POST.get("acl_department_id") or ""
+                nguoi_dich = User.objects.filter(pk=so_nguoi_dung).first() if so_nguoi_dung.isdigit() else None
+                chuc_vu = Position.objects.filter(pk=ma_bai_dang).first() if ma_bai_dang.isdigit() else None
+                viec = ClubTask.objects.filter(pk=ma_viec_ngan).first() if ma_viec_ngan.isdigit() else None
+                ban_duoc_xem = Department.objects.filter(pk=ma_ban).first() if ma_ban.isdigit() else None
+                het_han = _parse_dt_input(request.POST.get("expires_at", ""))
                 grant_document_acl(
-                    actor=actor,
-                    document=doc,
-                    subject_type=subj,
-                    permission_level=lvl,
-                    target_user=target_u,
-                    position=pos,
-                    position_department=doc.department,
-                    task=task,
-                    department=acl_dept,
+                    actor=nguoi_thuc_hien,
+                    document=tai_lieu,
+                    subject_type=tieu_de_thu,
+                    permission_level=cap_do,
+                    target_user=nguoi_dich,
+                    position=chuc_vu,
+                    position_department=tai_lieu.department,
+                    task=viec,
+                    department=ban_duoc_xem,
                     reason=request.POST.get("reason", ""),
-                    expires_at=expires,
+                    expires_at=het_han,
                     request=request,
                 )
                 messages.success(request, "Đã cập nhật quyền truy cập tài liệu.")
-                return redirect("programs:document_detail", pk=doc.pk)
+                return redirect("programs:document_detail", pk=tai_lieu.pk)
             except GovernanceError as exc:
                 messages.error(request, str(exc))
-        elif action == "revoke_acl":
-            entry = get_object_or_404(DocumentACLEntry, pk=request.POST.get("entry_id"), document=doc)
+        elif hanh_dong == "revoke_acl":
+            muc_ghi = get_object_or_404(DocumentACLEntry, pk=request.POST.get("entry_id"), document=tai_lieu)
             try:
                 revoke_document_acl(
-                    actor=actor,
-                    acl_entry=entry,
+                    actor=nguoi_thuc_hien,
+                    acl_entry=muc_ghi,
                     reason=request.POST.get("reason", "Thu hồi quyền từ trang chi tiết"),
                     request=request,
                 )
                 messages.success(request, "Đã thu hồi quyền truy cập tài liệu.")
-                return redirect("programs:document_detail", pk=doc.pk)
+                return redirect("programs:document_detail", pk=tai_lieu.pk)
             except GovernanceError as exc:
                 messages.error(request, str(exc))
 
-    if not can_view:
+    if not duoc_xem:
         # Ghi nhận vết truy cập trái phép TRƯỚC khi trả 403 (ngoài atomic block)
         record_document_access(
-            document=doc,
-            version=doc.latest_version,
-            actor=actor,
+            document=tai_lieu,
+            version=tai_lieu.latest_version,
+            actor=nguoi_thuc_hien,
             action=DocumentAccessAction.DENIED_ATTEMPT,
             request=request,
             reason="Từ chối xem chi tiết tài liệu mật",
         )
-        if is_chairman_candidate:
+        if la_ung_vien_chu_nhiem:
             return render(
                 request,
                 "programs/document_detail.html",
                 {
-                    "doc": doc,
+                    "doc": tai_lieu,
                     "access_denied_can_break_glass": True,
                     "can_download": False,
                     "can_manage": False,
@@ -300,42 +299,42 @@ def document_detail(request, pk: int):
         raise PermissionDenied("Bạn không có quyền xem tài liệu mật này. Kỹ năng phù hợp không tự cấp quyền truy cập.")
 
     record_document_access(
-        document=doc,
-        version=doc.latest_version,
-        actor=actor,
+        document=tai_lieu,
+        version=tai_lieu.latest_version,
+        actor=nguoi_thuc_hien,
         action=DocumentAccessAction.VIEW,
         request=request,
     )
 
-    can_download = can_access_document(actor, doc, required_level=AclPermissionLevel.DOWNLOAD)
-    can_manage = can_access_document(actor, doc, required_level=AclPermissionLevel.MANAGE)
-    versions = list(doc.versions.select_related("uploaded_by"))
-    acl_entries = (
+    duoc_tai = can_access_document(nguoi_thuc_hien, tai_lieu, required_level=AclPermissionLevel.DOWNLOAD)
+    duoc_quan_ly = can_access_document(nguoi_thuc_hien, tai_lieu, required_level=AclPermissionLevel.MANAGE)
+    ds_phien_ban = list(tai_lieu.versions.select_related("uploaded_by"))
+    ds_quyen_xem = (
         list(
-            doc.acl_entries.select_related("user", "position", "department", "task", "granted_by")
+            tai_lieu.acl_entries.select_related("user", "position", "department", "task", "granted_by")
         )
-        if can_manage
+        if duoc_quan_ly
         else []
     )
-    access_logs = (
-        list(doc.access_logs.select_related("actor", "version")[:30])
-        if can_manage
+    nhat_ky_truy_cap = (
+        list(tai_lieu.access_logs.select_related("actor", "version")[:30])
+        if duoc_quan_ly
         else []
     )
 
-    active_members = (
+    thanh_vien_dang_sinh_hoat = (
         list(
             User.objects.filter(
                 is_locked=False,
                 club_membership__status=ClubMembershipStatus.ACTIVE,
             ).order_by("full_name", "username")
         )
-        if can_manage
+        if duoc_quan_ly
         else []
     )
-    dept_tasks = (
-        list(ClubTask.objects.filter(department=doc.department).order_by("-created_at")[:30])
-        if (can_manage and doc.department_id)
+    viec_cua_ban = (
+        list(ClubTask.objects.filter(department=tai_lieu.department).order_by("-created_at")[:30])
+        if (duoc_quan_ly and tai_lieu.department_id)
         else []
     )
 
@@ -343,69 +342,69 @@ def document_detail(request, pk: int):
         request,
         "programs/document_detail.html",
         {
-            "doc": doc,
+            "doc": tai_lieu,
             "access_denied_can_break_glass": False,
-            "can_download": can_download,
-            "can_manage": can_manage,
-            "versions": versions,
-            "acl_entries": acl_entries,
-            "access_logs": access_logs,
+            "can_download": duoc_tai,
+            "can_manage": duoc_quan_ly,
+            "versions": ds_phien_ban,
+            "acl_entries": ds_quyen_xem,
+            "access_logs": nhat_ky_truy_cap,
             "subject_types": AclSubjectType.choices,
             "permission_levels": AclPermissionLevel.choices,
-            "active_members": active_members,
-            "positions": list(Position.objects.all()) if can_manage else [],
-            "departments": list(Department.objects.filter(is_active=True)) if can_manage else [],
-            "dept_tasks": dept_tasks,
+            "active_members": thanh_vien_dang_sinh_hoat,
+            "positions": list(Position.objects.all()) if duoc_quan_ly else [],
+            "departments": list(Department.objects.filter(is_active=True)) if duoc_quan_ly else [],
+            "dept_tasks": viec_cua_ban,
         },
     )
 
 
 @club_member_required
 def document_download(request, pk: int):
-    """Tải tệp từ `PrivateVaultStorage` có kiểm tra quyền & ghi sổ cái `DocumentAccessLog` (`SEC-01`)."""
-    actor = request.user
-    doc = get_object_or_404(ConfidentialDocument, pk=pk)
-    ver_id = request.GET.get("version")
-    if ver_id and ver_id.isdigit():
-        ver = get_object_or_404(DocumentVersion, pk=ver_id, document=doc)
+    """Tải tệp từ `PrivateVaultStorage` có kiểm tra quyền & ghi sổ cái `DocumentAccessLog`."""
+    nguoi_thuc_hien = request.user
+    tai_lieu = get_object_or_404(ConfidentialDocument, pk=pk)
+    ma_phien_ban = request.GET.get("version")
+    if ma_phien_ban and ma_phien_ban.isdigit():
+        phien_ban = get_object_or_404(DocumentVersion, pk=ma_phien_ban, document=tai_lieu)
     else:
-        ver = doc.latest_version
+        phien_ban = tai_lieu.latest_version
 
-    if not can_access_document(actor, doc, required_level=AclPermissionLevel.DOWNLOAD):
+    if not can_access_document(nguoi_thuc_hien, tai_lieu, required_level=AclPermissionLevel.DOWNLOAD):
         record_document_access(
-            document=doc,
-            version=ver,
-            actor=actor,
+            document=tai_lieu,
+            version=phien_ban,
+            actor=nguoi_thuc_hien,
             action=DocumentAccessAction.DENIED_ATTEMPT,
             request=request,
             reason="Cố tình tải trực tiếp tài liệu mật khi không có ACL",
         )
         raise PermissionDenied("Bạn không có quyền tải tệp tài liệu mật này.")
 
-    if ver is None or not ver.file:
+    if phien_ban is None or not phien_ban.file:
         raise Http404("Tài liệu chưa có tệp đính kèm.")
     try:
-        fh = ver.file.open("rb")
+        fh = phien_ban.file.open("rb")
     except FileNotFoundError as exc:
         raise Http404("Không tìm thấy tệp vật lý trong Kho Lưu trữ.") from exc
 
     record_document_access(
-        document=doc,
-        version=ver,
-        actor=actor,
+        document=tai_lieu,
+        version=phien_ban,
+        actor=nguoi_thuc_hien,
         action=DocumentAccessAction.DOWNLOAD,
         request=request,
-        reason=f"Tải v{ver.version_number}",
+        reason=f"Tải v{phien_ban.version_number}",
     )
-    response = FileResponse(
+    phan_hoi = FileResponse(
         fh,
         as_attachment=True,
-        filename=os.path.basename(ver.original_filename or f"{doc.code}.bin"),
-        content_type=ver.content_type or "application/octet-stream",
+        filename=os.path.basename(phien_ban.original_filename or f"{tai_lieu.code}.bin"),
+        content_type=phien_ban.content_type or "application/octet-stream",
     )
-    response["X-Content-Type-Options"] = "nosniff"
-    response["Cache-Control"] = "private, no-store"
-    return response
+    phan_hoi["X-Content-Type-Options"] = "nosniff"
+    phan_hoi["Cache-Control"] = "private, no-store"
+    return phan_hoi
 
 
 # ---------------------------------------------------------------------------
@@ -413,29 +412,30 @@ def document_download(request, pk: int):
 # ---------------------------------------------------------------------------
 @club_member_required
 def proposal_hub(request):
-    actor = request.user
-    is_advisor = _is_pure_advisor(actor)
-    all_depts = list(Department.objects.filter(is_active=True))
-    creatable_depts = [
+    """Trang đề xuất: danh sách theo quyền xem và biểu mẫu tạo đề xuất."""
+    nguoi_thuc_hien = request.user
+    la_co_van = _is_pure_advisor(nguoi_thuc_hien)
+    tat_ca_ban = list(Department.objects.filter(is_active=True))
+    ban_tao_duoc = [
         d
-        for d in all_depts
-        if not is_advisor
+        for d in tat_ca_ban
+        if not la_co_van
         and (
-            PermissionEngine.authorize(actor, "dept.proposal.create_member", department=d)
-            or PermissionEngine.authorize(actor, "dept.proposal.submit_to_bcn", department=d)
-            or PermissionEngine.authorize(actor, "club.dept.supervise_ops")
+            PermissionEngine.authorize(nguoi_thuc_hien, "dept.proposal.create_member", department=d)
+            or PermissionEngine.authorize(nguoi_thuc_hien, "dept.proposal.submit_to_bcn", department=d)
+            or PermissionEngine.authorize(nguoi_thuc_hien, "club.dept.supervise_ops")
         )
     ]
 
     if request.method == "POST":
-        if is_advisor:
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được tạo đề xuất.")
+        if la_co_van:
+            raise PermissionDenied("Cố vấn chỉ có quyền xem, không được tạo đề xuất.")
         if request.POST.get("action") == "create_proposal":
-            dept = get_object_or_404(Department, pk=request.POST.get("department_id"), is_active=True)
+            ban = get_object_or_404(Department, pk=request.POST.get("department_id"), is_active=True)
             try:
-                prop = create_proposal(
-                    actor=actor,
-                    department=dept,
+                de_xuat_moi = create_proposal(
+                    actor=nguoi_thuc_hien,
+                    department=ban,
                     title=request.POST.get("title", ""),
                     proposal_type=request.POST.get("proposal_type", ProposalType.EVENT),
                     scope=request.POST.get("scope", ProposalScope.DEPARTMENT),
@@ -447,157 +447,158 @@ def proposal_hub(request):
                     attachment=request.FILES.get("attachment"),
                     submit_immediately=request.POST.get("submit_immediately") == "1",
                 )
-                messages.success(request, f"Đã tạo đề xuất '{prop.title}' ({prop.code}).")
-                return redirect("programs:proposal_detail", pk=prop.pk)
+                messages.success(request, f"Đã tạo đề xuất '{de_xuat_moi.title}' ({de_xuat_moi.code}).")
+                return redirect("programs:proposal_detail", pk=de_xuat_moi.pk)
             except GovernanceError as exc:
                 messages.error(request, str(exc))
 
-    all_props = DepartmentProposal.objects.select_related(
+    tat_ca_de_xuat = DepartmentProposal.objects.select_related(
         "department", "proposer", "approved_by", "linked_event", "linked_course"
     )
-    dept_slug = (request.GET.get("dept") or "").strip()
-    if dept_slug:
-        all_props = all_props.filter(department__slug=dept_slug)
-    status_filter = (request.GET.get("status") or "").strip()
-    if status_filter in ProposalStatus.values:
-        all_props = all_props.filter(status=status_filter)
+    duong_dan_ban = (request.GET.get("dept") or "").strip()
+    if duong_dan_ban:
+        tat_ca_de_xuat = tat_ca_de_xuat.filter(department__slug=duong_dan_ban)
+    bo_loc_trang_thai = (request.GET.get("status") or "").strip()
+    if bo_loc_trang_thai in ProposalStatus.values:
+        tat_ca_de_xuat = tat_ca_de_xuat.filter(status=bo_loc_trang_thai)
 
-    visible_props = [p for p in all_props if can_view_proposal(actor, p)]
+    de_xuat_nhin_thay = [p for p in tat_ca_de_xuat if can_view_proposal(nguoi_thuc_hien, p)]
 
     return render(
         request,
         "programs/proposal_hub.html",
         {
-            "proposals": visible_props,
-            "departments": all_depts,
-            "creatable_depts": creatable_depts,
+            "proposals": de_xuat_nhin_thay,
+            "departments": tat_ca_ban,
+            "creatable_depts": ban_tao_duoc,
             "proposal_types": ProposalType.choices,
             "proposal_scopes": ProposalScope.choices,
             "proposal_statuses": ProposalStatus.choices,
-            "is_advisor": is_advisor,
-            "selected_dept_slug": dept_slug,
-            "selected_status": status_filter,
+            "is_advisor": la_co_van,
+            "selected_dept_slug": duong_dan_ban,
+            "selected_status": bo_loc_trang_thai,
         },
     )
 
 
 @club_member_required
 def proposal_detail(request, pk: int):
-    actor = request.user
-    prop = get_object_or_404(
+    """Trang một đề xuất: gửi duyệt, góp ý, quyết định và nhờ AI nhận xét (có giới hạn số lần)."""
+    nguoi_thuc_hien = request.user
+    de_xuat_moi = get_object_or_404(
         DepartmentProposal.objects.select_related(
             "department", "proposer", "approved_by", "linked_event__event", "linked_course"
         ),
         pk=pk,
     )
-    if not can_view_proposal(actor, prop):
+    if not can_view_proposal(nguoi_thuc_hien, de_xuat_moi):
         raise PermissionDenied("Bạn không có quyền xem đề xuất này.")
 
-    is_advisor = _is_pure_advisor(actor)
-    is_bcn_approver = not is_advisor and (
-        PermissionEngine.authorize(actor, "club.event.approve")
-        or PermissionEngine.authorize(actor, "club.dept.supervise_ops")
-        or getattr(actor, "is_server_admin", False)
+    la_co_van = _is_pure_advisor(nguoi_thuc_hien)
+    la_nguoi_duyet_bcn = not la_co_van and (
+        PermissionEngine.authorize(nguoi_thuc_hien, "club.event.approve")
+        or PermissionEngine.authorize(nguoi_thuc_hien, "club.dept.supervise_ops")
+        or getattr(nguoi_thuc_hien, "is_server_admin", False)
     )
-    is_dept_reviewer = not is_advisor and PermissionEngine.authorize(
-        actor, "dept.proposal.submit_to_bcn", department=prop.department
+    la_nguoi_xet_cua_ban = not la_co_van and PermissionEngine.authorize(
+        nguoi_thuc_hien, "dept.proposal.submit_to_bcn", department=de_xuat_moi.department
     )
-    can_review = (is_bcn_approver or is_dept_reviewer) and prop.status in (
+    duoc_xet = (la_nguoi_duyet_bcn or la_nguoi_xet_cua_ban) and de_xuat_moi.status in (
         ProposalStatus.SUBMITTED,
         ProposalStatus.UNDER_REVIEW,
         ProposalStatus.REJECTED,
     )
-    can_submit = (
-        not is_advisor
-        and (prop.proposer_id == actor.id or is_dept_reviewer)
-        and prop.status in (ProposalStatus.DRAFT, ProposalStatus.REJECTED)
+    duoc_nop = (
+        not la_co_van
+        and (de_xuat_moi.proposer_id == nguoi_thuc_hien.id or la_nguoi_xet_cua_ban)
+        and de_xuat_moi.status in (ProposalStatus.DRAFT, ProposalStatus.REJECTED)
     )
-    can_convert_event = (
-        not is_advisor
-        and prop.status == ProposalStatus.APPROVED
-        and not prop.linked_event_id
+    duoc_chuyen_su_kien = (
+        not la_co_van
+        and de_xuat_moi.status == ProposalStatus.APPROVED
+        and not de_xuat_moi.linked_event_id
         and (
-            is_bcn_approver
-            or PermissionEngine.authorize(actor, "dept.event.manage_internal", department=prop.department)
+            la_nguoi_duyet_bcn
+            or PermissionEngine.authorize(nguoi_thuc_hien, "dept.event.manage_internal", department=de_xuat_moi.department)
         )
     )
-    can_convert_course = (
-        not is_advisor
-        and prop.status == ProposalStatus.APPROVED
-        and not prop.linked_course_id
+    duoc_chuyen_khoa_hoc = (
+        not la_co_van
+        and de_xuat_moi.status == ProposalStatus.APPROVED
+        and not de_xuat_moi.linked_course_id
         and (
-            is_bcn_approver
-            or PermissionEngine.authorize(actor, "dept.training.manage", department=prop.department)
+            la_nguoi_duyet_bcn
+            or PermissionEngine.authorize(nguoi_thuc_hien, "dept.training.manage", department=de_xuat_moi.department)
         )
     )
-    can_convert = can_convert_event or can_convert_course
+    duoc_chuyen_doi = duoc_chuyen_su_kien or duoc_chuyen_khoa_hoc
 
     if request.method == "POST":
-        if is_advisor:
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được thao tác.")
-        action = request.POST.get("action", "")
+        if la_co_van:
+            raise PermissionDenied("Cố vấn chỉ có quyền xem, không được thao tác.")
+        hanh_dong = request.POST.get("action", "")
         try:
-            if action == "submit":
-                submit_proposal(actor=actor, proposal=prop)
-                messages.success(request, f"Đã gửi đề xuất {prop.code} lên cấp xem xét.")
-            elif action == "comment":
+            if hanh_dong == "submit":
+                submit_proposal(actor=nguoi_thuc_hien, proposal=de_xuat_moi)
+                messages.success(request, f"Đã gửi đề xuất {de_xuat_moi.code} lên cấp xem xét.")
+            elif hanh_dong == "comment":
                 add_proposal_comment(
-                    actor=actor, proposal=prop, body=request.POST.get("body", "")
+                    actor=nguoi_thuc_hien, proposal=de_xuat_moi, body=request.POST.get("body", "")
                 )
                 messages.success(request, "Đã ghi nhận góp ý thảo luận.")
-            elif action == "review":
-                rev = review_proposal(
-                    actor=actor,
-                    proposal=prop,
+            elif hanh_dong == "review":
+                luot_xet = review_proposal(
+                    actor=nguoi_thuc_hien,
+                    proposal=de_xuat_moi,
                     decision=request.POST.get("decision", ""),
                     feedback=request.POST.get("feedback", ""),
                 )
-                messages.success(request, f"Đã ghi nhận thẩm định: {rev.get_decision_display()}.")
-            elif action == "convert_event":
-                ce = convert_proposal_to_event(actor=actor, proposal=prop)
+                messages.success(request, f"Đã ghi nhận thẩm định: {luot_xet.get_decision_display()}.")
+            elif hanh_dong == "convert_event":
+                ce = convert_proposal_to_event(actor=nguoi_thuc_hien, proposal=de_xuat_moi)
                 messages.success(
                     request,
                     f"Đã chuyển đề xuất thành Dự thảo Sự kiện '{ce.event.name}'.",
                 )
                 return redirect("operations:event_detail", pk=ce.pk)
-            elif action == "convert_course":
-                course = convert_proposal_to_course(actor=actor, proposal=prop)
+            elif hanh_dong == "convert_course":
+                khoa_hoc = convert_proposal_to_course(actor=nguoi_thuc_hien, proposal=de_xuat_moi)
                 messages.success(
                     request,
-                    f"Đã chuyển đề xuất thành Khóa đào tạo '{course.title}'.",
+                    f"Đã chuyển đề xuất thành Khóa đào tạo '{khoa_hoc.title}'.",
                 )
                 return redirect("programs:training_practice_hub")
-            return redirect("programs:proposal_detail", pk=prop.pk)
+            return redirect("programs:proposal_detail", pk=de_xuat_moi.pk)
         except GovernanceError as exc:
             messages.error(request, str(exc))
 
-    reviews = list(prop.reviews.select_related("reviewer"))
-    comments = list(prop.comments.select_related("author"))
+    ds_luot_xet = list(de_xuat_moi.reviews.select_related("reviewer"))
+    ds_binh_luan = list(de_xuat_moi.comments.select_related("author"))
 
-    ai_review, ai_used = None, False
+    nhan_xet_ai, co_dung_ai = None, False
     if request.GET.get("ai") == "1":
         from aiassist.services import review_proposal_with_ai
         from core.security import is_rate_limited
         if not is_rate_limited(request, scope="kmg_ai_assist", limit=20, window_seconds=300):
-            ai_review, ai_used, _ = review_proposal_with_ai(prop)
+            nhan_xet_ai, co_dung_ai, _ = review_proposal_with_ai(de_xuat_moi)
 
     return render(
         request,
         "programs/proposal_detail.html",
         {
-            "proposal": prop,
-            "reviews": reviews,
-            "comments": comments,
-            "ai_review": ai_review,
-            "ai_used": ai_used,
-            "is_advisor": is_advisor,
-            "is_bcn_approver": is_bcn_approver,
-            "is_dept_reviewer": is_dept_reviewer,
-            "can_review": can_review,
-            "can_submit": can_submit,
-            "can_convert": can_convert,
-            "can_convert_event": can_convert_event,
-            "can_convert_course": can_convert_course,
+            "proposal": de_xuat_moi,
+            "reviews": ds_luot_xet,
+            "comments": ds_binh_luan,
+            "ai_review": nhan_xet_ai,
+            "ai_used": co_dung_ai,
+            "is_advisor": la_co_van,
+            "is_bcn_approver": la_nguoi_duyet_bcn,
+            "is_dept_reviewer": la_nguoi_xet_cua_ban,
+            "can_review": duoc_xet,
+            "can_submit": duoc_nop,
+            "can_convert": duoc_chuyen_doi,
+            "can_convert_event": duoc_chuyen_su_kien,
+            "can_convert_course": duoc_chuyen_khoa_hoc,
             "decisions": ProposalReviewDecision.choices,
         },
     )
@@ -608,99 +609,100 @@ def proposal_detail(request, pk: int):
 # ---------------------------------------------------------------------------
 @club_member_required
 def training_practice_hub(request):
-    actor = request.user
-    is_advisor = _is_pure_advisor(actor)
-    all_depts = list(Department.objects.filter(is_active=True))
-    manage_training_depts = [
+    """Trang đào tạo và lịch tập: mở khóa, ghi danh, đặt buổi tập, xác nhận tham gia và điểm danh."""
+    nguoi_thuc_hien = request.user
+    la_co_van = _is_pure_advisor(nguoi_thuc_hien)
+    tat_ca_ban = list(Department.objects.filter(is_active=True))
+    ban_quan_ly_dao_tao = [
         d
-        for d in all_depts
-        if not is_advisor
+        for d in tat_ca_ban
+        if not la_co_van
         and (
-            PermissionEngine.authorize(actor, "dept.training.manage", department=d)
-            or PermissionEngine.authorize(actor, "club.dept.supervise_ops")
+            PermissionEngine.authorize(nguoi_thuc_hien, "dept.training.manage", department=d)
+            or PermissionEngine.authorize(nguoi_thuc_hien, "club.dept.supervise_ops")
         )
     ]
 
     if request.method == "POST":
-        if is_advisor:
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được thao tác.")
-        action = request.POST.get("action", "")
+        if la_co_van:
+            raise PermissionDenied("Cố vấn chỉ có quyền xem, không được thao tác.")
+        hanh_dong = request.POST.get("action", "")
         try:
-            if action == "create_course":
-                dept = get_object_or_404(Department, pk=request.POST.get("department_id"), is_active=True)
+            if hanh_dong == "create_course":
+                ban = get_object_or_404(Department, pk=request.POST.get("department_id"), is_active=True)
                 st = _parse_dt_input(request.POST.get("starts_at", ""))
                 en = _parse_dt_input(request.POST.get("ends_at", ""))
                 if not st or not en:
                     raise GovernanceError("Vui lòng nhập đầy đủ thời gian bắt đầu và kết thúc.")
-                sk_id = request.POST.get("target_skill_id") or ""
-                target_sk = Skill.objects.filter(pk=sk_id).first() if sk_id.isdigit() else None
-                inst_id = request.POST.get("instructor_id") or ""
-                instructor = User.objects.filter(pk=inst_id).first() if inst_id.isdigit() else actor
+                id_ky_nang = request.POST.get("target_skill_id") or ""
+                ky_nang_dich = Skill.objects.filter(pk=id_ky_nang).first() if id_ky_nang.isdigit() else None
+                ma_nguoi_day = request.POST.get("instructor_id") or ""
+                nguoi_day = User.objects.filter(pk=ma_nguoi_day).first() if ma_nguoi_day.isdigit() else nguoi_thuc_hien
                 c = create_training_course(
-                    actor=actor,
-                    department=dept,
+                    actor=nguoi_thuc_hien,
+                    department=ban,
                     title=request.POST.get("title", ""),
                     description=request.POST.get("description", ""),
                     custom_category=request.POST.get("custom_category", ""),
-                    target_skill=target_sk,
-                    instructor=instructor,
+                    target_skill=ky_nang_dich,
+                    instructor=nguoi_day,
                     location=request.POST.get("location", ""),
                     starts_at=st,
                     ends_at=en,
                     capacity=int(request.POST.get("capacity") or 25),
                 )
                 messages.success(request, f"Đã mở khóa đào tạo '{c.title}'.")
-            elif action == "enroll_course":
-                course = get_object_or_404(TrainingCourse, pk=request.POST.get("course_id"))
-                enr = enroll_in_training(actor=actor, course=course)
+            elif hanh_dong == "enroll_course":
+                khoa_hoc = get_object_or_404(TrainingCourse, pk=request.POST.get("course_id"))
+                ghi_danh = enroll_in_training(actor=nguoi_thuc_hien, course=khoa_hoc)
                 messages.success(
                     request,
-                    f"Đã đăng ký '{course.title}' ({enr.get_status_display()}).",
+                    f"Đã đăng ký '{khoa_hoc.title}' ({ghi_danh.get_status_display()}).",
                 )
-            elif action == "drop_course":
-                enr = get_object_or_404(TrainingEnrollment, pk=request.POST.get("enrollment_id"))
+            elif hanh_dong == "drop_course":
+                ghi_danh = get_object_or_404(TrainingEnrollment, pk=request.POST.get("enrollment_id"))
                 update_training_enrollment_status(
-                    actor=actor, enrollment=enr, new_status=TrainingEnrollmentStatus.DROPPED
+                    actor=nguoi_thuc_hien, enrollment=ghi_danh, new_status=TrainingEnrollmentStatus.DROPPED
                 )
                 messages.info(request, "Đã huỷ ghi danh khóa đào tạo.")
-            elif action == "complete_enrollment":
-                enr = get_object_or_404(TrainingEnrollment, pk=request.POST.get("enrollment_id"))
+            elif hanh_dong == "complete_enrollment":
+                ghi_danh = get_object_or_404(TrainingEnrollment, pk=request.POST.get("enrollment_id"))
                 update_training_enrollment_status(
-                    actor=actor,
-                    enrollment=enr,
+                    actor=nguoi_thuc_hien,
+                    enrollment=ghi_danh,
                     new_status=TrainingEnrollmentStatus.COMPLETED,
-                    attendance_count=enr.attendance_count + 1,
+                    attendance_count=ghi_danh.attendance_count + 1,
                     completion_note=request.POST.get("completion_note", "Hoàn thành đạt yêu cầu"),
                 )
-                messages.success(request, f"Đã xác nhận hoàn thành đào tạo cho {enr.user.public_name}.")
-            elif action == "create_practice":
-                dept = get_object_or_404(Department, pk=request.POST.get("department_id"), is_active=True)
+                messages.success(request, f"Đã xác nhận hoàn thành đào tạo cho {ghi_danh.user.public_name}.")
+            elif hanh_dong == "create_practice":
+                ban = get_object_or_404(Department, pk=request.POST.get("department_id"), is_active=True)
                 st = _parse_dt_input(request.POST.get("starts_at", ""))
                 en = _parse_dt_input(request.POST.get("ends_at", ""))
                 if not st or not en:
                     raise GovernanceError("Vui lòng nhập đầy đủ thời gian buổi tập.")
-                ce_id = request.POST.get("club_event_id") or ""
-                ce = ClubEventProfile.objects.filter(pk=ce_id).first() if ce_id.isdigit() else None
-                u_ids = [uid for uid in request.POST.getlist("participant_ids") if uid.isdigit()]
-                default_role = request.POST.get("default_role", "Thành viên tập luyện")
-                specs = [(u, default_role, None) for u in User.objects.filter(pk__in=u_ids)]
+                id_su_kien_clb = request.POST.get("club_event_id") or ""
+                ce = ClubEventProfile.objects.filter(pk=id_su_kien_clb).first() if id_su_kien_clb.isdigit() else None
+                ds_so_nguoi_dung = [id_nguoi_dung for id_nguoi_dung in request.POST.getlist("participant_ids") if id_nguoi_dung.isdigit()]
+                vai_tro_mac_dinh = request.POST.get("default_role", "Thành viên tập luyện")
+                ds_dac_ta = [(u, vai_tro_mac_dinh, None) for u in User.objects.filter(pk__in=ds_so_nguoi_dung)]
                 ps = create_practice_session(
-                    actor=actor,
-                    department=dept,
+                    actor=nguoi_thuc_hien,
+                    department=ban,
                     title=request.POST.get("title", ""),
                     repertoire_note=request.POST.get("repertoire_note", ""),
                     location=request.POST.get("location", ""),
                     starts_at=st,
                     ends_at=en,
                     club_event=ce,
-                    participants_specs=specs,
+                    participants_specs=ds_dac_ta,
                 )
                 messages.success(request, f"Đã lên lịch tập luyện '{ps.title}'.")
-            elif action == "practice_rsvp":
-                part = get_object_or_404(PracticeParticipant, pk=request.POST.get("participant_id"))
+            elif hanh_dong == "practice_rsvp":
+                phan = get_object_or_404(PracticeParticipant, pk=request.POST.get("participant_id"))
                 update_practice_participant_status(
-                    actor=actor,
-                    participant=part,
+                    actor=nguoi_thuc_hien,
+                    participant=phan,
                     new_status=request.POST.get("response_status", PracticeResponseStatus.CONFIRMED),
                     note=request.POST.get("note", ""),
                 )
@@ -709,45 +711,45 @@ def training_practice_hub(request):
         except (GovernanceError, ValueError) as exc:
             messages.error(request, str(exc))
 
-    courses_qs = TrainingCourse.objects.select_related(
+    truy_van_khoa_hoc = TrainingCourse.objects.select_related(
         "department", "instructor", "target_skill"
     ).prefetch_related("enrollments__user")
-    sessions_qs = PracticeSession.objects.select_related(
+    truy_van_phien = PracticeSession.objects.select_related(
         "department", "club_event__event", "lead_coordinator"
     ).prefetch_related("participants__user", "participants__skill")
 
-    dept_slug = (request.GET.get("dept") or "").strip()
-    if dept_slug:
-        courses_qs = courses_qs.filter(department__slug=dept_slug)
-        sessions_qs = sessions_qs.filter(department__slug=dept_slug)
+    duong_dan_ban = (request.GET.get("dept") or "").strip()
+    if duong_dan_ban:
+        truy_van_khoa_hoc = truy_van_khoa_hoc.filter(department__slug=duong_dan_ban)
+        truy_van_phien = truy_van_phien.filter(department__slug=duong_dan_ban)
 
-    courses = []
-    for c in courses_qs:
-        my_enr = next((e for e in c.enrollments.all() if e.user_id == actor.id), None)
-        can_manage = any(d.id == c.department_id for d in manage_training_depts)
-        courses.append(
+    ds_khoa_hoc = []
+    for c in truy_van_khoa_hoc:
+        ghi_danh_cua_toi = next((e for e in c.enrollments.all() if e.user_id == nguoi_thuc_hien.id), None)
+        duoc_quan_ly = any(d.id == c.department_id for d in ban_quan_ly_dao_tao)
+        ds_khoa_hoc.append(
             {
                 "course": c,
-                "my_enrollment": my_enr,
+                "my_enrollment": ghi_danh_cua_toi,
                 "active_count": sum(
                     1
                     for e in c.enrollments.all()
                     if e.status in (TrainingEnrollmentStatus.ENROLLED, TrainingEnrollmentStatus.COMPLETED)
                 ),
-                "can_manage": can_manage,
-                "enrollments": list(c.enrollments.all()) if can_manage else [],
+                "can_manage": duoc_quan_ly,
+                "enrollments": list(c.enrollments.all()) if duoc_quan_ly else [],
             }
         )
 
-    sessions = []
-    for s in sessions_qs:
-        my_part = next((p for p in s.participants.all() if p.user_id == actor.id), None)
-        can_manage = any(d.id == s.department_id for d in manage_training_depts)
-        sessions.append(
+    ds_phien = []
+    for s in truy_van_phien:
+        phan_cua_toi = next((p for p in s.participants.all() if p.user_id == nguoi_thuc_hien.id), None)
+        duoc_quan_ly = any(d.id == s.department_id for d in ban_quan_ly_dao_tao)
+        ds_phien.append(
             {
                 "session": s,
-                "my_participation": my_part,
-                "can_manage": can_manage,
+                "my_participation": phan_cua_toi,
+                "can_manage": duoc_quan_ly,
                 "participants": list(s.participants.all()),
             }
         )
@@ -756,27 +758,27 @@ def training_practice_hub(request):
         request,
         "programs/training_practice_hub.html",
         {
-            "courses": courses,
-            "sessions": sessions,
-            "departments": all_depts,
-            "manage_training_depts": manage_training_depts,
+            "courses": ds_khoa_hoc,
+            "sessions": ds_phien,
+            "departments": tat_ca_ban,
+            "manage_training_depts": ban_quan_ly_dao_tao,
             "skills": list(Skill.objects.filter(is_active=True)),
             "active_members": list(
                 User.objects.filter(
                     is_locked=False, club_membership__status=ClubMembershipStatus.ACTIVE
                 ).order_by("full_name", "username")
             )
-            if manage_training_depts
+            if ban_quan_ly_dao_tao
             else [],
             "club_events": list(
                 ClubEventProfile.objects.select_related("event").exclude(
                     approval_status=ClubEventApprovalStatus.CANCELLED
                 )
             )
-            if manage_training_depts
+            if ban_quan_ly_dao_tao
             else [],
-            "is_advisor": is_advisor,
-            "selected_dept_slug": dept_slug,
+            "is_advisor": la_co_van,
+            "selected_dept_slug": duong_dan_ban,
         },
     )
 
@@ -787,26 +789,27 @@ def training_practice_hub(request):
 @require_POST
 @club_member_required
 def department_add_showcase(request, slug: str):
-    dept = get_object_or_404(Department, slug=slug, is_active=True)
-    doc_id = (request.POST.get("linked_document_id") or "").strip()
-    doc = (
-        ConfidentialDocument.objects.filter(pk=doc_id, department=dept).first()
-        if doc_id.isdigit()
+    """Thêm một mục vào phần giới thiệu chuyên môn của Ban."""
+    ban = get_object_or_404(Department, slug=slug, is_active=True)
+    ma_tai_lieu = (request.POST.get("linked_document_id") or "").strip()
+    tai_lieu = (
+        ConfidentialDocument.objects.filter(pk=ma_tai_lieu, department=ban).first()
+        if ma_tai_lieu.isdigit()
         else None
     )
     try:
         create_department_showcase_item(
             actor=request.user,
-            department=dept,
+            department=ban,
             category_label=request.POST.get("category_label", ""),
             item_type=request.POST.get("item_type", ShowcaseItemType.SOP_GUIDE),
             title=request.POST.get("title", ""),
             summary=request.POST.get("summary", ""),
             external_url=request.POST.get("external_url", ""),
-            linked_document=doc,
+            linked_document=tai_lieu,
             is_pinned=request.POST.get("is_pinned") == "1",
         )
-        messages.success(request, f"Đã bổ sung mục chuyên môn mới cho {dept.name}.")
+        messages.success(request, f"Đã bổ sung mục chuyên môn mới cho {ban.name}.")
     except GovernanceError as exc:
         messages.error(request, str(exc))
-    return redirect("organization:department_detail", slug=dept.slug)
+    return redirect("organization:department_detail", slug=ban.slug)

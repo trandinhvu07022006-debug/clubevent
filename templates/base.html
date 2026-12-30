@@ -1,4 +1,4 @@
-{% load static ui kmg_navigation %}
+{% load static ui kmg_navigation %}{% with club_access=user.has_active_club_access %}
 <!doctype html>
 <html lang="vi" data-bs-theme="dark" data-theme="dark" style="color-scheme:dark">
 <head>
@@ -53,8 +53,8 @@
   <link rel="stylesheet" href="{% static 'css/kmg-stage.css' %}">
   <link rel="stylesheet" href="{% static 'css/kmg-lights.css' %}">
   <link rel="stylesheet" href="{% static 'css/kmg-quiet.css' %}?v=73.1">
-  {% if user.is_authenticated and user.has_active_club_access %}
-  <link rel="stylesheet" href="{% static 'css/kmg-chat.css' %}?v=73">
+  {% if user.is_authenticated and club_access %}
+  <link rel="stylesheet" href="{% static 'css/kmg-chat.css' %}?v=732">
   {% endif %}
   {% block extra_head %}{% endblock %}
 </head>
@@ -62,7 +62,7 @@
   {% nhip_ink_palette %}
 <a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
 
-{% with rm=request.resolver_match club_access=user.has_active_club_access latest_notices=recent_notifications %}
+{% with rm=request.resolver_match latest_notices=recent_notifications %}
 {% if user.is_authenticated %}{% kmg_navigation user club_access as nav %}{% endif %}
 {% kmg_shell_layout rm as shell_layout %}
 {% if user.is_authenticated %}
@@ -118,7 +118,7 @@
 {% include "partials/experience_settings.html" %}
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'js/sonic.js' %}" defer></script>
-<script src="{% static 'js/experience.js' %}?v=73-sidebar2" defer></script>
+<script src="{% static 'js/experience.js' %}?v=731" defer></script>
 <script src="{% static 'js/nhip.js' %}?v=73.1" defer></script>
 <script>
   (function () {
@@ -149,6 +149,18 @@
       if (e.persisted) document.querySelectorAll("form[data-submitting]").forEach(unlock);
     });
 
+    // Bảng rộng hơn màn hình phải cuộn ngang được bằng bàn phím.
+    function reach() {
+      document.querySelectorAll(".table-responsive").forEach(function (box) {
+        if (box.scrollWidth <= box.clientWidth + 1) { box.removeAttribute("tabindex"); return; }
+        box.tabIndex = 0;
+        box.setAttribute("role", "region");
+        box.setAttribute("aria-label", box.getAttribute("aria-label") || "Bảng, cuộn ngang để xem hết");
+      });
+    }
+    window.addEventListener("load", reach);
+    window.addEventListener("resize", reach, { passive: true });
+
     // Thanh menu công khai: thêm bóng khi cuộn xuống (giống Stripe/Linear)
     var siteNav = document.querySelector(".site-nav");
     if (siteNav) {
@@ -160,4 +172,4 @@
 </script>
 {% block scripts %}{% endblock %}
 </body>
-</html>
+</html>{% endwith %}

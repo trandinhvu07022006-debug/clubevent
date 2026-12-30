@@ -1,0 +1,240 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 6
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3B4A6B
+  HeaderBackgroundColor #E4E9F7
+  ArrowColor #3B4A6B
+}
+hide circle
+
+title ERD · Tổ chức, chức vụ và quyền
+entity "events_event" as events_event #EEEEEE
+entity "organization_department" as organization_department {
+  * id : BigAuto <<PK>>
+  --
+  * code : Char(32) <<UQ>>
+  * name : Char(120)
+  * slug : Slug(80) <<UQ, IX>>
+  * short_description : Char(255)
+  * description : Text
+  * icon : Char(60)
+  * is_demo : Boolean
+  .. còn 4 cột ..
+}
+entity "organization_clubmembership" as organization_clubmembership {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK, UQ>>
+    primary_department_id : → organization_department <<FK>>
+    approved_by_id : → accounts_user <<FK>>
+  * member_code : Char(24) <<UQ>>
+  * status : Char(16) <<IX>>
+  * standing : Char(12)
+  * joined_at : Date
+    left_at : Date
+    suspended_until : DateTime
+  * suspended_reason : Char(255)
+  .. còn 4 cột ..
+}
+entity "organization_departmentmembership" as organization_departmentmembership {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK>>
+  * department_id : → organization_department <<FK>>
+  * status : Char(16) <<IX>>
+  * joined_at : Date
+    left_at : Date
+  * note : Char(255)
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "organization_membershipapplication" as organization_membershipapplication {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK>>
+  * primary_department_id : → organization_department <<FK>>
+    secondary_department_id : → organization_department <<FK>>
+    screened_by_id : → accounts_user <<FK>>
+    reviewed_by_id : → accounts_user <<FK>>
+  * declared_skills_text : Char(255)
+  * motivation : Text(1500)
+  * portfolio_url : URL(200)
+  * status : Char(16) <<IX>>
+  * screening_note : Char(255)
+    screened_at : DateTime
+    reviewed_at : DateTime
+  .. còn 2 cột ..
+}
+entity "organization_position" as organization_position {
+  * id : BigAuto <<PK>>
+  --
+  * code : Char(32) <<UQ>>
+  * name : Char(80)
+  * scope_type : Char(16)
+  * is_officer : Boolean
+  * is_singleton : Boolean
+  * is_read_only : Boolean
+  * rank_order : PositiveSmallInteger
+}
+entity "organization_appointment" as organization_appointment {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK>>
+  * position_id : → organization_position <<FK>>
+    department_id : → organization_department <<FK>>
+    event_id : → events_event <<FK>>
+    appointed_by_id : → accounts_user <<FK>>
+    revoked_by_id : → accounts_user <<FK>>
+  * scope_type : Char(16)
+  * title_note : Char(120)
+  * term_label : Char(40)
+  * started_at : DateTime
+    ends_at : DateTime
+    ended_at : DateTime
+  * ended_reason : Char(255)
+  .. còn 3 cột ..
+}
+entity "organization_memberlifecycleevent" as organization_memberlifecycleevent {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK>>
+    department_id : → organization_department <<FK>>
+    actor_id : → accounts_user <<FK>>
+  * event_type : Char(24) <<IX>>
+  * title : Char(200)
+  * note : Char(255)
+  * metadata : JSON
+  * created_at : DateTime <<IX>>
+}
+entity "organization_skillcategory" as organization_skillcategory {
+  * id : BigAuto <<PK>>
+  --
+    department_id : → organization_department <<FK>>
+  * code : Char(32) <<UQ>>
+  * name : Char(80)
+  * display_order : PositiveSmallInteger
+}
+entity "organization_skill" as organization_skill {
+  * id : BigAuto <<PK>>
+  --
+  * category_id : → organization_skillcategory <<FK>>
+  * code : Char(40) <<UQ>>
+  * name : Char(80)
+  * description : Char(200)
+  * is_active : Boolean
+}
+entity "organization_userskill" as organization_userskill {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK>>
+  * skill_id : → organization_skill <<FK>>
+    verified_by_id : → accounts_user <<FK>>
+  * proficiency : Char(16)
+  * verification_status : Char(16) <<IX>>
+  * experience_note : Char(255)
+  * evidence_url : URL(200)
+    verified_at : DateTime
+  * review_note : Char(255)
+  * created_at : DateTime
+}
+entity "organization_permission" as organization_permission {
+  * id : BigAuto <<PK>>
+  --
+  * code : Char(64) <<UQ>>
+  * name : Char(140)
+  * module : Char(40) <<IX>>
+  * scope_type : Char(16)
+  * is_mutation : Boolean
+}
+entity "organization_positionpermission" as organization_positionpermission {
+  * id : BigAuto <<PK>>
+  --
+  * position_id : → organization_position <<FK>>
+  * permission_id : → organization_permission <<FK>>
+}
+entity "organization_permissiongrant" as organization_permissiongrant {
+  * id : BigAuto <<PK>>
+  --
+  * grantee_id : → accounts_user <<FK>>
+  * bound_appointment_id : → organization_appointment <<FK>>
+    department_id : → organization_department <<FK>>
+    granted_by_id : → accounts_user <<FK>>
+    revoked_by_id : → accounts_user <<FK>>
+  * bundle_code : Char(40)
+  * scope_type : Char(16)
+  * reason : Char(255)
+  * starts_at : DateTime
+    expires_at : DateTime
+  * is_active : Boolean <<IX>>
+    revoked_at : DateTime
+  .. còn 1 cột ..
+}
+entity "organization_resourceaccessrule" as organization_resourceaccessrule {
+  * id : BigAuto <<PK>>
+  --
+    department_id : → organization_department <<FK>>
+    recommended_skill_id : → organization_skill <<FK>>
+    created_by_id : → accounts_user <<FK>>
+  * resource_type : Char(40)
+  * resource_code : Char(80) <<UQ>>
+  * title : Char(200)
+  * classification : Char(28)
+  * created_at : DateTime
+}
+entity "organization_policyversion" as organization_policyversion {
+  * id : BigAuto <<PK>>
+  --
+    approved_by_id : → accounts_user <<FK>>
+  * policy_key : Char(64) <<IX>>
+  * version_number : PositiveInteger
+  * title : Char(160)
+  * config : JSON
+  * is_current : Boolean <<IX>>
+  * effective_from : DateTime
+  * created_at : DateTime
+}
+entity "organization_departmenttransferrequest" as organization_departmenttransferrequest {
+  * id : BigAuto <<PK>>
+  --
+  * member_id : → accounts_user <<FK>>
+  * from_department_id : → organization_department <<FK>>
+  * to_department_id : → organization_department <<FK>>
+    released_by_id : → accounts_user <<FK>>
+    accepted_by_id : → accounts_user <<FK>>
+    decided_by_id : → accounts_user <<FK>>
+  * keep_old : Boolean
+  * reason : Char(500)
+  * status : Char(12) <<IX>>
+    released_at : DateTime
+  * released_note : Char(255)
+    accepted_at : DateTime
+  * accepted_note : Char(255)
+  .. còn 4 cột ..
+}
+organization_clubmembership }o--o| organization_department : primary_department
+organization_departmentmembership }o--|| organization_department : department
+organization_membershipapplication }o--|| organization_department : primary_department
+organization_membershipapplication }o--o| organization_department : secondary_department
+organization_appointment }o--|| organization_position : position
+organization_appointment }o--o| organization_department : department
+organization_appointment }o--o| events_event : event
+organization_memberlifecycleevent }o--o| organization_department : department
+organization_skillcategory }o--o| organization_department : department
+organization_skill }o--|| organization_skillcategory : category
+organization_userskill }o--|| organization_skill : skill
+organization_positionpermission }o--|| organization_position : position
+organization_positionpermission }o--|| organization_permission : permission
+organization_permissiongrant }o--|| organization_appointment : bound_appointment
+organization_permissiongrant }o--o| organization_department : department
+organization_permissiongrant }o--o{ organization_permission : custom_permissions
+organization_resourceaccessrule }o--o| organization_department : department
+organization_resourceaccessrule }o--o| organization_skill : recommended_skill
+organization_resourceaccessrule }o--o{ organization_position : allowed_positions
+organization_departmenttransferrequest }o--|| organization_department : from_department
+organization_departmenttransferrequest }o--|| organization_department : to_department
+note "Các cột trỏ tới accounts_user\nkhông vẽ để sơ đồ dễ đọc." as N1
+@enduml

@@ -1,6 +1,6 @@
-"""Playwright end-to-end UI, responsive, theme, contrast, Web Vitals, and asset audit.
+"""Kiểm giao diện bằng Playwright: luồng dùng, cỡ màn hình, sáng tối, tương phản, Web Vitals và tài nguyên.
 
-Run inside CI (or an approved isolated staging environment):
+Chạy trong CI hoặc môi trường thử tách riêng:
     python deployment/playwright_ui_audit.py --base-url http://127.0.0.1:18080 --out-dir /tmp/pw-report
 """
 from __future__ import annotations
@@ -49,6 +49,7 @@ class PageAuditResult:
     overflow_px: int
     offenders: list[str] = field(default_factory=list)
     zero_box_svgs: int = 0
+    overlaps: list[str] = field(default_factory=list)
     contrast_issues: list[str] = field(default_factory=list)
     dcl_ms: float | None = None
     load_ms: float | None = None
@@ -135,6 +136,21 @@ def _inspect_page(
                 if (svg.getClientRects().length > 0 && (r.width <= 0 || r.height <= 0)) zeroSvgs++;
             }
 
+            // Hai phần tử bấm được ở đầu trang và thanh dưới không được đè lên nhau.
+            const overlaps = [];
+            const fixed = [...document.querySelectorAll(
+                ".app-wordmark img, .app-wordmark strong, .app-search, .app-actions .app-action, .app-primary .app-tab"
+            )].filter((el) => !el.closest(".dropdown-menu") && el.getClientRects().length);
+            fixed.forEach((a, i) => fixed.slice(i + 1).forEach((b) => {
+                const p = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+                const w = Math.min(p.right, q.right) - Math.max(p.left, q.left);
+                const h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+                if (w > 1 && h > 1) {
+                    const name = (el) => el.getAttribute("aria-label") || el.textContent.trim() || el.className;
+                    overlaps.push(`${name(a)} / ${name(b)} (${Math.round(w)}x${Math.round(h)})`);
+                }
+            }));
+
             const contrastIssues = [];
             let dclMs = null, loadMs = null, fcpMs = null, cls = null;
             if (doExtended) {
@@ -192,7 +208,7 @@ def _inspect_page(
                 }
             }
             return {
-                vw, sw, overflow: Math.max(0, sw - vw), offenders, zeroSvgs,
+                vw, sw, overflow: Math.max(0, sw - vw), offenders, zeroSvgs, overlaps,
                 contrastIssues, dclMs, loadMs, fcpMs, cls
             };
         }""",
@@ -217,6 +233,7 @@ def _inspect_page(
         overflow_px=metrics["overflow"],
         offenders=metrics["offenders"],
         zero_box_svgs=metrics["zeroSvgs"],
+        overlaps=metrics["overlaps"],
         contrast_issues=metrics["contrastIssues"],
         dcl_ms=metrics["dclMs"],
         load_ms=metrics["loadMs"],
@@ -231,7 +248,7 @@ def _inspect_page(
 def _run_functional_flows(browser: Browser, base_url: str, password: str) -> list[str]:
     notes: list[str] = []
 
-    # 1. UT-01 & UT-14: Guest AI Chat, keyboard Tab navigation, & clean 404
+    # 1. UT-01 và UT-14: khách hỏi trợ lý, đi bằng phím Tab, trang 404 gọn
     ctx = browser.new_context()
     page = ctx.new_page()
     page.goto(f"{base_url}/", wait_until="networkidle")
@@ -255,7 +272,7 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     notes.append("Guest 404 page cleanly rendered without Traceback.")
     ctx.close()
 
-    # 2. UT-02 & UT-04 & UT-13: Applicant + Member theme toggle + mobile sidebar drawer
+    # 2. UT-02, UT-04 và UT-13: ứng viên và thành viên đổi giao diện sáng tối, ngăn điều hướng trên điện thoại
     ctx_app = browser.new_context()
     page_app = ctx_app.new_page()
     _login_user(page_app, base_url, "ungvien_guest", password)
@@ -277,7 +294,7 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     page_mob.locator("#appSidebar").wait_for(state="hidden")
     tab_links = page_mob.get_by_role("navigation", name="Điều hướng chính").get_by_role("link")
     assert tab_links.count() == 5, "Member primary navigation must contain five links"
-    assert page_mob.locator('.app-primary a[aria-current="page"]').inner_text().strip() == "Trang chủ"
+    assert page_mob.locator('.app-primary a[aria-current="page"]').inner_text().strip() == "Tổng quan"
     page_mob.evaluate("localStorage.setItem('theme','light')")
     assert not page_mob.locator('.themeToggleBtn').count()
     assert page_mob.locator("html").get_attribute("data-bs-theme") == "dark"
@@ -288,69 +305,67 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     notes.append("Member mobile drawer, five primary links, dark mode with a saved light preference and research URL denial verified.")
     page_mob.set_viewport_size({"width": 1366, "height": 900})
     collapse = page_mob.locator("#sidebarCollapseBtn")
-    page_mob.locator(".app-menu-group > summary").filter(has_text="Sự kiện và Vé").click()
-    show_link = page_mob.get_by_role("navigation", name="Menu đầy đủ").get_by_role("link", name="Danh sách show")
+    menu = page_mob.get_by_role("navigation", name="Menu đầy đủ")
+    page_mob.locator('[data-menu-section="events"] > summary').click()
+    show_link = menu.get_by_role("link", name="Sự kiện và vé", exact=True)
     assert show_link.is_visible()
     collapse.click()
     assert collapse.get_attribute("aria-expanded") == "false"
-    # Wait for the 200 ms rail transition before measuring its settled width.
+    # Chờ thanh bên chuyển động xong 200 ms rồi mới đo chiều rộng.
     page_mob.wait_for_function("Math.round(document.querySelector('#appSidebar').getBoundingClientRect().width) === 76")
     assert round(page_mob.locator("#appSidebar").bounding_box()["width"]) == 76
-    assert page_mob.get_by_role("navigation", name="Menu đầy đủ").get_by_role("link", name="Cộng đồng", exact=True).is_visible()
+    assert menu.get_by_role("link", name="Lịch", exact=True).is_visible()
     assert not show_link.is_visible()
     assert collapse.evaluate("(button) => document.activeElement === button")
     page_mob.mouse.move(700, 450)
-    assert page_mob.locator(".app-overview-row .app-menu-home").is_visible()
-    assert page_mob.locator("#sidebarSearchBtn").is_visible()
-    assert not page_mob.locator("#sidebarSearchPanel").is_visible()
+    overview = page_mob.locator(".app-overview-row .app-menu-home")
+    search = page_mob.locator("#globalSearch")
+    assert overview.is_visible() and search.is_visible()
     assert collapse.locator(".rail-toggle-icon").is_visible()
     collapse.hover()
     assert collapse.locator(".rail-toggle-icon").is_visible()
-    assert not collapse.locator(".rail-rest-icon").count()
     collapse.press("Enter")
-    assert page_mob.locator("#sidebarSearchBtn").is_visible()
     assert collapse.get_attribute("aria-expanded") == "true"
     page_mob.keyboard.press("Shift+Tab")
-    assert page_mob.locator("#sidebarSearchBtn").evaluate("(button) => document.activeElement === button")
-    page_mob.keyboard.press("Shift+Tab")
-    overview = page_mob.locator(".app-overview-row .app-menu-home")
     assert overview.evaluate("(link) => document.activeElement === link && link.matches(':focus-visible')")
+    page_mob.keyboard.press("Control+k")
+    assert search.evaluate("(input) => document.activeElement === input")
+    search.fill("kho tài liệu")
+    with page_mob.expect_navigation():
+        search.press("Enter")
+    assert page_mob.locator("main").get_by_role("link", name="Kho tài liệu").first.is_visible()
     collapse.click()
-    workspace_group = page_mob.locator('[data-menu-section="workspace"]')
-    workspace_group.locator("summary").click()
-    workspace_group.locator('a[href="/tuyen-thanh-vien/"]').click()
+    club_group = page_mob.locator('[data-menu-section="club"]')
+    club_group.locator("summary").click()
+    club_group.locator('a[href="/tuyen-thanh-vien/"]').click()
     assert collapse.get_attribute("aria-expanded") == "true"
     overview.click()
-    assert workspace_group.evaluate("(group) => group.open")
-    notes.append("Desktop rail and expanded workspace group persist across recruitment and overview pages.")
-    workspace = f"{base_url}/workspace/"
+    assert club_group.evaluate("(group) => group.open")
+    notes.append("Desktop rail, header search and the expanded club group persist across recruitment and overview pages.")
+    overview_url = f"{base_url}/tong-quan/"
     for width, height in ((390, 844), (1440, 900)):
         page_mob.set_viewport_size({"width": width, "height": height})
         for theme in ("light", "dark"):
             page_mob.evaluate("(value) => localStorage.setItem('theme', value)", theme)
-            response = page_mob.goto(workspace, wait_until="networkidle")
-            assert response and response.status == 200, "Member Workspace did not render"
+            response = page_mob.goto(overview_url, wait_until="networkidle")
+            assert response and response.status == 200, "Member overview did not render"
             assert page_mob.locator("html").get_attribute("data-bs-theme") == "dark"
-            tasks = page_mob.get_by_role("heading", name="Việc cần làm").bounding_box()
-            rsvp = page_mob.get_by_role("heading", name="Sự kiện chờ phản hồi").bounding_box()
-            shortcuts = page_mob.locator("#workspace-shortcuts").bounding_box()
-            assert tasks and rsvp and shortcuts and max(tasks["y"], rsvp["y"]) < shortcuts["y"]
+            todo, tasks, week = (page_mob.get_by_role("heading", name=name, exact=True).bounding_box()
+                                 for name in ("Cần bạn xử lý", "Việc của tôi", "Lịch 7 ngày tới"))
+            assert todo and tasks and week and todo["y"] < tasks["y"] < week["y"]
             assert page_mob.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-            shortcut_section = page_mob.locator('section[aria-labelledby="workspace-shortcuts"]')
-            shortcut_section.get_by_text("Hồ sơ và hoạt động CLB", exact=True).click()
-            assert shortcut_section.get_by_role("link", name="Kho tài liệu").is_visible()
-    for path in ("/workspace/cong-viec/", "/workspace/su-kien/", "/workspace/dao-tao/", "/workspace/tai-chinh/"):
-        page_mob.goto(workspace, wait_until="networkidle")
-        main = page_mob.locator('section[aria-label="Ưu tiên hôm nay"], section[aria-labelledby="workspace-shortcuts"]')
-        if path == "/workspace/tai-chinh/":
-            main.get_by_text("Hồ sơ và hoạt động CLB", exact=True).click()
-        link = main.locator(f'a[href="{path}"]').first
-        with page_mob.expect_navigation() as navigation:
-            link.click()
-        assert navigation.value and navigation.value.status == 200, f"Workspace destination failed: {path}"
+    for section, path in (("work", "/workspace/cong-viec/"), ("events", "/workspace/su-kien/"),
+                          ("music", "/workspace/dao-tao/"), (None, "/workspace/tai-chinh/")):
+        page_mob.goto(overview_url, wait_until="networkidle")
+        if section and not page_mob.locator(f'[data-menu-section="{section}"]').evaluate("(group) => group.open"):
+            page_mob.locator(f'[data-menu-section="{section}"] > summary').click()
+        # Menu lưu vị trí bằng history.replaceState nên phải chờ chính tài liệu.
+        with page_mob.expect_response(lambda r: r.request.is_navigation_request()) as navigation:
+            menu.locator(f'a[href="{path}"]').click()
+        assert navigation.value.status == 200, f"Menu destination failed: {path}"
     denied = page_mob.goto(f"{base_url}/workspace/quan-tri/", wait_until="networkidle")
     assert denied and denied.status == 403, "Ordinary member reached governance"
-    notes.append("Integrated Workspace passed 390/1440px ordering with both saved theme preferences, overflow, shortcuts and member denial.")
+    notes.append("Member overview passed 390/1440px ordering with both saved theme preferences, overflow, menu destinations and governance denial.")
     if __package__:
         from .playwright_v62 import check_nhip
     else:
@@ -369,16 +384,17 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     ctx_chair = browser.new_context(viewport={"width": 390, "height": 844})
     page_chair = ctx_chair.new_page()
     _login_user(page_chair, base_url, "chunhiem", password)
-    page_chair.goto(workspace, wait_until="networkidle")
-    chair_shortcuts = page_chair.locator('section[aria-labelledby="workspace-shortcuts"]')
-    chair_shortcuts.get_by_text("Báo cáo và quản trị", exact=True).click()
-    with page_chair.expect_navigation() as navigation:
-        chair_shortcuts.get_by_role("link", name="Quản trị và phân quyền").click()
-    assert navigation.value and navigation.value.status == 200, "Chairman Workspace governance shortcut failed"
-    notes.append("Chairman opened governance through the integrated mobile Workspace shortcut.")
+    page_chair.goto(overview_url, wait_until="networkidle")
+    page_chair.locator(".app-menu-trigger").click()
+    page_chair.locator("#appSidebar.show").wait_for()
+    page_chair.locator('[data-menu-section="governance"] > summary').click()
+    with page_chair.expect_response(lambda r: r.request.is_navigation_request()) as navigation:
+        page_chair.locator("#appSidebar").get_by_role("link", name="Quản trị tổ chức").click()
+    assert navigation.value.status == 200, "Chairman governance menu failed"
+    notes.append("Chairman opened governance through the mobile menu.")
     ctx_chair.close()
 
-    # 3. UT-08: Delegated Deputy Head access check
+    # 3. UT-08: quyền của Phó Ban được ủy quyền
     ctx_dep = browser.new_context()
     page_dep = ctx_dep.new_page()
     _login_user(page_dep, base_url, "phoban_cm_uyquyen", password)
@@ -387,7 +403,7 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     notes.append("Delegated Deputy Head opened /workspace/ cleanly.")
     ctx_dep.close()
 
-    # 4. UT-10: Advisor read-only redirect & UI isolation check
+    # 4. UT-10: Cố vấn chỉ đọc và giao diện tách riêng
     ctx_adv = browser.new_context()
     page_adv = ctx_adv.new_page()
     _login_user(page_adv, base_url, "covan", password)
@@ -400,8 +416,8 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     notes.append("Advisor redirected to /workspace/giam-sat/ and finance hub strictly read-only.")
     ctx_adv.close()
 
-    # Verify genuine synthesis in Chromium. An analyser reads the samples
-    # connected to the native audio destination without replacing Web Audio.
+    # Xác nhận Chromium thật sự phát ra âm thanh. Bộ phân tích đọc mẫu
+    # nối vào đầu ra âm thanh gốc, không thay thế Web Audio.
     ctx_sound = browser.new_context()
     ctx_sound.add_init_script("""
       (() => {
@@ -450,7 +466,7 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     assert sorted(rendered_cues) == sorted(expected_cues), rendered_cues
     page_sound.wait_for_function("kmgAudioProof.peaks.length > 0")
     for sample in preview_buttons.all():
-        # Let the previous cue finish before checking the next cue's samples.
+        # Chờ âm trước dứt rồi mới kiểm mẫu của âm sau.
         page_sound.wait_for_timeout(380)
         page_sound.evaluate("kmgAudioProof.peaks.length = 0")
         sample.click()
@@ -496,7 +512,7 @@ def run_audit(base_url: str, out_dir: Path, password: str, browser_executable: s
             flow_notes = _run_functional_flows(browser, base_url, password)
 
             role_routes: dict[str, tuple[str | None, Iterable[str], tuple[tuple[int, int], ...]]] = {
-                "guest": (None, ("/", "/portal/", "/sukien/", "/congviec/ban/", "/troly/"), VIEWPORTS_FULL),
+                "guest": (None, ("/", "/lien-he/", "/sukien/", "/congviec/ban/", "/troly/"), VIEWPORTS_FULL),
                 "member": (
                     "thanhvien_daban",
                     ("/tong-quan/", "/workspace/", "/ve/cua-toi/", "/workspace/dao-tao/", "/workspace/danh-gia/", "/troly/"),
@@ -510,7 +526,7 @@ def run_audit(base_url: str, out_dir: Path, password: str, browser_executable: s
             }
 
             screenshot_paths = {
-                "/", "/portal/", "/tong-quan/", "/workspace/", "/workspace/tai-chinh/",
+                "/", "/lien-he/", "/tong-quan/", "/workspace/", "/workspace/tai-chinh/",
                 "/workspace/quan-tri/", "/workspace/giam-sat/", "/troly/", "/dev/design-system/",
             }
 
@@ -539,7 +555,7 @@ def run_audit(base_url: str, out_dir: Path, password: str, browser_executable: s
     hard_failures = [
         r
         for r in results
-        if r.status >= 500 or r.status == 0 or r.page_errors or r.console_errors or r.failed_assets
+        if r.status >= 500 or r.status == 0 or r.page_errors or r.console_errors or r.failed_assets or r.overlaps
     ]
     overflows = [r for r in results if r.overflow_px > 2]
     zero_svgs = [r for r in results if r.zero_box_svgs > 0]
@@ -574,7 +590,7 @@ def run_audit(base_url: str, out_dir: Path, password: str, browser_executable: s
     summary_lines = [
         "# Playwright Staging UI Audit Summary",
         f"- Total viewport/theme/page checks: {len(results)}",
-        f"- Hard failures (HTTP>=500, JS error, console.error, missing /static/): {len(hard_failures)}",
+        f"- Hard failures (HTTP>=500, JS error, console.error, missing /static/, overlapping header controls): {len(hard_failures)}",
         f"- Horizontal overflows (>2px): {len(overflows)}",
         f"- Zero-box SVGs: {len(zero_svgs)}",
         f"- Lab Timing (CI Chromium localhost): samples={lab_perf['samples']}, fcp_median={lab_perf['fcp_median_ms']}ms, load_median={lab_perf['load_median_ms']}ms, load_max={lab_perf['load_max_ms']}ms",
@@ -602,7 +618,7 @@ def run_audit(base_url: str, out_dir: Path, password: str, browser_executable: s
         summary_lines.append("## Hard Failures")
         for r in hard_failures:
             summary_lines.append(
-                f"- [{r.role}] `{r.path}` ({r.theme}, {r.viewport}): status={r.status}, page_err={r.page_errors}, console={r.console_errors}, assets={r.failed_assets}"
+                f"- [{r.role}] `{r.path}` ({r.theme}, {r.viewport}): status={r.status}, page_err={r.page_errors}, console={r.console_errors}, overlaps={r.overlaps}, assets={r.failed_assets}"
             )
 
     summary_text = "\n".join(summary_lines)

@@ -33,6 +33,7 @@ from organization.models import (
     PositionCode,
 )
 from organization.services import (
+    GovernanceError,
     appoint_officer,
     approve_club_member,
     bootstrap_organization_catalog,
@@ -257,6 +258,43 @@ class Phase5EvaluationsTests(TestCase):
         resp = c.get(reverse("evaluations:detail", kwargs={"pk": ev.pk}))
         self.assertEqual(resp.status_code, 403)
 
+    def test_a_nomination_needs_a_second_person(self):
+        rec = nominate_recognition(self.head_cm, recipient=self.single_member, title="Tay đàn chăm chỉ",
+                                   citation="Tập đều mỗi tuần", scope=RecognitionScope.DEPARTMENT, department=self.dept_cm)
+        with self.assertRaisesMessage(GovernanceError, "một người khác xác nhận"):
+            verify_recognition(self.head_cm, rec, approve=True)
+        rec.refresh_from_db()
+        self.assertEqual(rec.status, RecognitionStatus.PROPOSED)
+
+        url, confirm = reverse("evaluations:hub"), 'value="approve"'
+        pages = {}
+        for user in (self.head_cm, self.chairman, self.head_tt, self.single_member):
+            self.client.force_login(user)
+            pages[user] = self.client.get(url)
+        self.assertContains(pages[self.head_cm], "Rút đề cử")
+        self.assertNotContains(pages[self.head_cm], confirm)
+        self.assertContains(pages[self.chairman], confirm)
+        for user in (self.head_tt, self.single_member):
+            self.assertNotContains(pages[user], "Tay đàn chăm chỉ", msg_prefix=user.username)
+
+        from operations.approvals import queues
+        waiting = {user: sum(q.count for q in queues(user) if q.key == "recognitions")
+                   for user in (self.head_cm, self.chairman)}
+        self.assertEqual(waiting, {self.head_cm: 0, self.chairman: 1})
+        verify_recognition(self.chairman, rec, approve=True)
+        self.client.force_login(self.single_member)
+        self.assertContains(self.client.get(url), "Tay đàn chăm chỉ")
+
+    def test_department_head_confirms_what_a_deputy_nominated(self):
+        rec = nominate_recognition(self.deputy_cm, recipient=self.single_member, title="Người hỗ trợ",
+                                   citation="Giúp bạn mới", scope=RecognitionScope.DEPARTMENT, department=self.dept_cm)
+        self.client.force_login(self.head_cm)
+        self.assertContains(self.client.get(reverse("evaluations:hub")), 'value="approve"')
+        self.client.post(reverse("evaluations:hub"), {
+            "action": "verify_recognition", "recognition_id": rec.pk, "decision": "approve"})
+        rec.refresh_from_db()
+        self.assertEqual((rec.status, rec.verified_by), (RecognitionStatus.VERIFIED, self.head_cm))
+
     def test_member_recognition_workflow_and_public_spotlight(self):
         """Vinh danh thành viên tách biệt khỏi điểm số, phê duyệt bởi BCN/Trưởng ban và xuất hiện trang chủ."""
         rec = nominate_recognition(
@@ -276,9 +314,9 @@ class Phase5EvaluationsTests(TestCase):
         rec.refresh_from_db()
         self.assertEqual(rec.status, RecognitionStatus.VERIFIED)
 
-        # Trang chủ công khai hiển thị vinh danh này
+        # Trang Giới thiệu công khai hiển thị vinh danh này
         c = Client()
-        resp_home = c.get(reverse("public_portal:home"))
+        resp_home = c.get(reverse("pages:about"))
         self.assertEqual(resp_home.status_code, 200)
         self.assertContains(resp_home, "Ngôi sao Sân khấu Trẻ")
         self.assertContains(resp_home, self.single_member.public_name)
@@ -298,8 +336,24 @@ class Phase5EvaluationsTests(TestCase):
         self.assertEqual(resp_csv["Content-Type"], "text/csv; charset=utf-8")
 
         # Cố vấn cố soạn phiếu mới -> 403
-        resp_draft = c.get(
-            reverse("evaluations:draft_new")
-            + f"?member_id={self.single_member.id}&dept_id={self.dept_cm.id}"
-        )
-        self.assertEqual(resp_draft.status_code, 403)
+        target = {"target": f"{self.single_member.id}:{self.dept_cm.id}"}
+        self.assertEqual(c.post(reverse("evaluations:draft_new"), target).status_code, 403)
+        # Chỉ mở liên kết thì không được tạo phiếu
+        before = MemberEvaluation.objects.count()
+        self.assertEqual(c.get(reverse("evaluations:draft_new"), target).status_code, 405)
+        self.assertEqual(MemberEvaluation.objects.count(), before)
+
+    def test_finalizing_from_the_form_keeps_what_was_just_typed(self):
+        """Sửa rồi bấm chốt ngay: bản chốt là nội dung đang hiện, không phải bản nháp lưu lần trước."""
+        scores = {c: 4 for c in EvaluationCriterion.values}
+        ev = create_or_update_evaluation_draft(
+            self.head_cm, cycle=self.cycle, member=self.single_member, department=self.dept_cm,
+            criteria=scores, overall_rating=OverallRating.MEETS, growth_areas="Bản nháp cũ")
+        self.client.force_login(self.head_cm)
+        self.client.post(reverse("evaluations:detail", args=[ev.pk]), {
+            "action": ["save_draft", "finalize"], "overall_rating": OverallRating.STRONG, "growth_areas": "Nội dung vừa sửa",
+            **{f"criterion_{c}": 5 for c in scores}})
+        ev.refresh_from_db()
+        self.assertEqual((ev.status, ev.overall_rating, ev.growth_areas),
+                         (EvaluationStatus.CONFIRMED, OverallRating.STRONG, "Nội dung vừa sửa"))
+        self.assertEqual({s.rating_level for s in ev.criterion_scores.all()}, {5})

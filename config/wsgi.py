@@ -1,10 +1,6 @@
-"""
-WSGI config for config project.
+"""Điểm vào WSGI của dự án, dùng biến ``application``.
 
-It exposes the WSGI callable as a module-level variable named ``application``.
-
-For more information on this file, see
-https://docs.djangoproject.com/en/5.2/howto/deployment/wsgi/
+Xem thêm: https://docs.djangoproject.com/en/5.2/howto/deployment/wsgi/
 """
 
 import os

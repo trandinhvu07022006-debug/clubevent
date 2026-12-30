@@ -74,6 +74,7 @@ def api_error(
     status: int = 400,
     details: dict | None = None,
 ) -> JsonResponse:
+    """Dạng lỗi chung của mọi API tổ chức: ok=false, mã lỗi, lời giải thích và chi tiết."""
     return JsonResponse(
         {
             "ok": False,
@@ -91,37 +92,37 @@ def _parse_json_body(request) -> dict:
     if not request.body:
         return {}
     try:
-        payload = json.loads(request.body.decode("utf-8"))
+        du_lieu_gui = json.loads(request.body.decode("utf-8"))
     except (ValueError, UnicodeDecodeError) as exc:
         raise GovernanceError("Dữ liệu JSON gửi lên không hợp lệ.") from exc
-    if not isinstance(payload, dict):
+    if not isinstance(du_lieu_gui, dict):
         raise GovernanceError("Body JSON phải là một object.")
-    return payload
+    return du_lieu_gui
 
 
 @require_GET
 @api_login_required
 def api_auth_me(request):
     """`GET /api/v1/auth/me/` — Hồ sơ, trạng thái kép, OTP, danh sách Ban, chức vụ và route điều hướng."""
-    user = request.user
-    ctx = PermissionEngine.summarize_actor_context(user)
+    nguoi_dung = request.user
+    boi_canh = PermissionEngine.summarize_actor_context(nguoi_dung)
     return api_ok(
         {
-            "id": user.id,
-            "username": user.username,
-            "display_name": user.public_name,
-            "full_name": user.full_name,
-            "mssv": user.mssv,
-            "email": user.email,
-            "phone": user.phone,
-            "email_verified": user.is_email_verified,
-            "phone_verified": user.is_phone_verified,
-            "otp_verified": user.is_otp_verified,
-            "account_status": user.account_status,
-            "has_active_club_access": user.has_active_club_access,
-            "authz_version": user.authz_version,
-            "post_login_url": resolve_post_login_url(user),
-            **ctx,
+            "id": nguoi_dung.id,
+            "username": nguoi_dung.username,
+            "display_name": nguoi_dung.public_name,
+            "full_name": nguoi_dung.full_name,
+            "mssv": nguoi_dung.mssv,
+            "email": nguoi_dung.email,
+            "phone": nguoi_dung.phone,
+            "email_verified": nguoi_dung.is_email_verified,
+            "phone_verified": nguoi_dung.is_phone_verified,
+            "otp_verified": nguoi_dung.is_otp_verified,
+            "account_status": nguoi_dung.account_status,
+            "has_active_club_access": nguoi_dung.has_active_club_access,
+            "authz_version": nguoi_dung.authz_version,
+            "post_login_url": resolve_post_login_url(nguoi_dung),
+            **boi_canh,
         }
     )
 
@@ -140,44 +141,49 @@ def api_auth_register(request):
             status=429,
         )
     try:
-        payload = _parse_json_body(request)
+        du_lieu_gui = _parse_json_body(request)
     except GovernanceError as exc:
         return api_error(exc.code, str(exc), status=400)
 
-    pw = str(payload.get("password") or payload.get("password1") or "")
-    pw2 = str(payload.get("password2") or pw)
-    form_data = {
-        "full_name": str(payload.get("full_name") or ""),
-        "affiliation": str(payload.get("affiliation") or "KMA"),
-        "school": str(payload.get("school") or ""),
-        "email": str(payload.get("email") or ""),
-        "phone": str(payload.get("phone") or ""),
-        "otp_channel": str(payload.get("otp_channel") or "AUTO"),
-        "username": str(payload.get("username") or ""),
-        "mssv": str(payload.get("mssv") or ""),
+    pw = str(du_lieu_gui.get("password") or du_lieu_gui.get("password1") or "")
+    pw2 = str(du_lieu_gui.get("password2") or pw)
+    du_lieu_form = {
+        "full_name": str(du_lieu_gui.get("full_name") or ""),
+        "affiliation": str(du_lieu_gui.get("affiliation") or "KMA"),
+        "school": str(du_lieu_gui.get("school") or ""),
+        "email": str(du_lieu_gui.get("email") or ""),
+        "phone": str(du_lieu_gui.get("phone") or ""),
+        "otp_channel": str(du_lieu_gui.get("otp_channel") or "AUTO"),
+        "username": str(du_lieu_gui.get("username") or ""),
+        "mssv": str(du_lieu_gui.get("mssv") or ""),
         "password1": pw,
         "password2": pw2,
     }
-    form = RegisterForm(data=form_data)
+    form = RegisterForm(data=du_lieu_form)
     if not form.is_valid():
-        flat_errors = {k: [str(msg) for msg in v] for k, v in form.errors.items()}
-        first_msg = next(iter(flat_errors.values()))[0] if flat_errors else "Dữ liệu không hợp lệ."
-        return api_error("VALIDATION_ERROR", first_msg, status=400, details=flat_errors)
+        loi_gop = {k: [str(tin) for tin in v] for k, v in form.errors.items()}
+        tin_dau_tien = next(iter(loi_gop.values()))[0] if loi_gop else "Dữ liệu không hợp lệ."
+        return api_error("VALIDATION_ERROR", tin_dau_tien, status=400, details=loi_gop)
 
-    user = form.save()
-    ensure_user_profile(user)
-    record_lifecycle_event(
-        user=user,
-        event_type=LifecycleEventType.REGISTERED,
-        actor=user,
-        title="Đăng ký tài khoản qua API (Mặc định: Khách)",
-        note=f"Username: {user.username}",
-    )
-    login(request, user)
-    record_login_session(request, user)
+    from django.db import IntegrityError, transaction
     try:
-        challenge, _ = issue_otp_challenge(
-            user=user,
+        with transaction.atomic():
+            nguoi_dung = form.save()
+            ensure_user_profile(nguoi_dung)
+    except IntegrityError:
+        return api_error("VALIDATION_ERROR", "Không thể hoàn tất đăng ký với thông tin này.", status=400)
+    record_lifecycle_event(
+        user=nguoi_dung,
+        event_type=LifecycleEventType.REGISTERED,
+        actor=nguoi_dung,
+        title="Đăng ký tài khoản qua API (Mặc định: Khách)",
+        note=f"Username: {nguoi_dung.username}",
+    )
+    login(request, nguoi_dung)
+    record_login_session(request, nguoi_dung)
+    try:
+        thu_thach, _ = issue_otp_challenge(
+            user=nguoi_dung,
             channel=form.cleaned_data.get("resolved_otp_channel"),
             request=request,
         )
@@ -186,11 +192,11 @@ def api_auth_register(request):
         # đăng nhập mới, khiến người dùng không gọi được endpoint gửi lại OTP.
         return api_ok(
             {
-                "user_id": user.id,
-                "username": user.username,
-                "account_status": user.account_status,
-                "club_status": user.club_status,
-                "has_active_club_access": user.has_active_club_access,
+                "user_id": nguoi_dung.id,
+                "username": nguoi_dung.username,
+                "account_status": nguoi_dung.account_status,
+                "club_status": nguoi_dung.club_status,
+                "has_active_club_access": nguoi_dung.has_active_club_access,
                 "otp_sent": False,
                 "delivery_error": {"code": exc.code, "message": str(exc)},
                 "retry_url": "/api/v1/auth/otp/send/",
@@ -199,15 +205,15 @@ def api_auth_register(request):
         )
     return api_ok(
         {
-            "user_id": user.id,
-            "username": user.username,
-            "account_status": user.account_status,
-            "club_status": user.club_status,
-            "has_active_club_access": user.has_active_club_access,
+            "user_id": nguoi_dung.id,
+            "username": nguoi_dung.username,
+            "account_status": nguoi_dung.account_status,
+            "club_status": nguoi_dung.club_status,
+            "has_active_club_access": nguoi_dung.has_active_club_access,
             "otp_sent": True,
-            "otp_channel": challenge.channel,
-            "masked_destination": mask_destination(challenge.channel, challenge.destination),
-            "expires_at": challenge.expires_at.isoformat(),
+            "otp_channel": thu_thach.channel,
+            "masked_destination": mask_destination(thu_thach.channel, thu_thach.destination),
+            "expires_at": thu_thach.expires_at.isoformat(),
         },
         status=201,
     )
@@ -230,20 +236,20 @@ def api_auth_otp_send(request):
             status=429,
         )
     try:
-        payload = _parse_json_body(request)
-        channel = str(payload.get("channel") or "").strip().upper() or None
-        challenge, _ = issue_otp_challenge(
+        du_lieu_gui = _parse_json_body(request)
+        kenh = str(du_lieu_gui.get("channel") or "").strip().upper() or None
+        thu_thach, _ = issue_otp_challenge(
             user=request.user,
-            channel=channel,
+            channel=kenh,
             request=request,
         )
         return api_ok(
             {
-                "otp_channel": challenge.channel,
+                "otp_channel": thu_thach.channel,
                 "masked_destination": mask_destination(
-                    challenge.channel, challenge.destination
+                    thu_thach.channel, thu_thach.destination
                 ),
-                "expires_at": challenge.expires_at.isoformat(),
+                "expires_at": thu_thach.expires_at.isoformat(),
             }
         )
     except OtpVerificationError as exc:
@@ -262,18 +268,18 @@ def api_auth_otp_verify(request):
     được Chủ nhiệm / Phó chủ nhiệm nâng role & phân Ban!
     """
     try:
-        payload = _parse_json_body(request)
-        raw_code = str(payload.get("code") or "")
-        channel = str(payload.get("channel") or "").strip().upper() or None
-        verified = verify_otp_challenge(
+        du_lieu_gui = _parse_json_body(request)
+        ma_tho = str(du_lieu_gui.get("code") or "")
+        kenh = str(du_lieu_gui.get("channel") or "").strip().upper() or None
+        da_xac_minh = verify_otp_challenge(
             user=request.user,
-            raw_code=raw_code,
-            channel=channel,
+            raw_code=ma_tho,
+            channel=kenh,
         )
         request.user.refresh_from_db()
         return api_ok(
             {
-                "verified_channel": verified.channel,
+                "verified_channel": da_xac_minh.channel,
                 "account_status": request.user.account_status,
                 "email_verified": request.user.is_email_verified,
                 "phone_verified": request.user.is_phone_verified,
@@ -283,8 +289,8 @@ def api_auth_otp_verify(request):
             }
         )
     except OtpVerificationError as exc:
-        status_code = 429 if exc.code == "OTP_LOCKED" else 400
-        return api_error(exc.code, str(exc), status=status_code)
+        ma_trang_thai = 429 if exc.code == "OTP_LOCKED" else 400
+        return api_error(exc.code, str(exc), status=ma_trang_thai)
     except GovernanceError as exc:
         return api_error(exc.code, str(exc), status=400)
 
@@ -293,37 +299,37 @@ def api_auth_otp_verify(request):
 @api_login_required
 def api_auth_sessions(request):
     """`GET /api/v1/auth/sessions/` — Danh sách phiên thiết bị của chính người dùng."""
-    cur_key = request.session.session_key
-    sessions = [
+    khoa_hien_tai = request.session.session_key
+    ds_phien = [
         {
             "id": s.id,
             "device_label": s.device_label,
             "ip_address": s.ip_address,
             "last_seen_at": s.last_seen_at.isoformat(),
-            "is_current": s.session_key == cur_key,
+            "is_current": s.session_key == khoa_hien_tai,
             "is_active": s.is_active_session,
             "revoked_at": s.revoked_at.isoformat() if s.revoked_at else None,
         }
         for s in request.user.device_sessions.all()[:20]
     ]
-    return api_ok({"sessions": sessions})
+    return api_ok({"sessions": ds_phien})
 
 
 @require_POST
 @api_login_required
 def api_auth_session_revoke(request, pk: int):
     """`POST /api/v1/auth/sessions/<pk>/revoke/` — Thu hồi từ xa 1 thiết bị của chính mình."""
-    session_obj = UserSession.objects.filter(pk=pk, user=request.user).first()
-    if session_obj is None:
+    doi_tuong_phien = UserSession.objects.filter(pk=pk, user=request.user).first()
+    if doi_tuong_phien is None:
         return api_error("NOT_FOUND", "Không tìm thấy phiên thiết bị.", status=404)
-    if session_obj.session_key == request.session.session_key:
+    if doi_tuong_phien.session_key == request.session.session_key:
         return api_error(
             "VALIDATION_ERROR",
             "Không thể thu hồi phiên hiện tại qua API này; hãy gọi đăng xuất.",
             status=400,
         )
-    revoke_user_session(request.user, session_obj)
-    return api_ok({"revoked_session_id": session_obj.id})
+    revoke_user_session(request.user, doi_tuong_phien)
+    return api_ok({"revoked_session_id": doi_tuong_phien.id})
 
 
 @require_GET
@@ -336,9 +342,9 @@ def api_departments_list(request):
             "Chỉ thành viên chính thức, cán bộ hoặc cố vấn CLB mới truy cập được danh sách nội bộ.",
             status=403,
         )
-    items = []
+    ds_muc = []
     for d in Department.objects.filter(is_active=True):
-        items.append(
+        ds_muc.append(
             {
                 "id": d.id,
                 "code": d.code,
@@ -355,24 +361,24 @@ def api_departments_list(request):
                 ).count(),
             }
         )
-    return api_ok({"departments": items})
+    return api_ok({"departments": ds_muc})
 
 
 @require_GET
 @api_login_required
 def api_department_detail(request, slug: str):
     """`GET /api/v1/departments/<slug>/` — Thông tin chi tiết Ban & quyền hạn trong ngữ cảnh Ban."""
-    dept = Department.objects.filter(slug=slug, is_active=True).first()
-    if dept is None:
+    ban = Department.objects.filter(slug=slug, is_active=True).first()
+    if ban is None:
         return api_error("NOT_FOUND", "Không tìm thấy Ban.", status=404)
-    if not PermissionEngine.authorize(request.user, "dept.page.view", department=dept):
+    if not PermissionEngine.authorize(request.user, "dept.page.view", department=ban):
         return api_error(
             "PERMISSION_DENIED",
-            f"Bạn không có quyền xem trang {dept.name}.",
+            f"Bạn không có quyền xem trang {ban.name}.",
             status=403,
         )
-    mode = PermissionEngine.get_department_access_mode(request.user, dept)
-    officers = [
+    che_do = PermissionEngine.get_department_access_mode(request.user, ban)
+    ds_can_bo = [
         {
             "user_id": a.user_id,
             "display_name": a.user.public_name,
@@ -381,35 +387,35 @@ def api_department_detail(request, slug: str):
             "term_label": a.term_label,
         }
         for a in Appointment.objects.select_related("user", "position").filter(
-            department=dept, is_active=True, ended_at__isnull=True
+            department=ban, is_active=True, ended_at__isnull=True
         )
     ]
     return api_ok(
         {
-            "id": dept.id,
-            "code": dept.code,
-            "name": dept.name,
-            "slug": dept.slug,
-            "description": dept.description,
-            "is_demo": dept.is_demo,
-            "custom_categories": dept.custom_categories,
-            "access_mode": mode,
-            "officers": officers,
+            "id": ban.id,
+            "code": ban.code,
+            "name": ban.name,
+            "slug": ban.slug,
+            "description": ban.description,
+            "is_demo": ban.is_demo,
+            "custom_categories": ban.custom_categories,
+            "access_mode": che_do,
+            "officers": ds_can_bo,
             "capabilities": {
                 "can_assign_tasks": PermissionEngine.authorize(
-                    request.user, "dept.task.assign", department=dept
+                    request.user, "dept.task.assign", department=ban
                 ),
                 "can_approve_tasks": PermissionEngine.authorize(
-                    request.user, "dept.task.approve", department=dept
+                    request.user, "dept.task.approve", department=ban
                 ),
                 "can_manage_members": PermissionEngine.authorize(
-                    request.user, "dept.member.manage", department=dept
+                    request.user, "dept.member.manage", department=ban
                 ),
                 "can_appoint_deputy": PermissionEngine.authorize(
-                    request.user, "dept.deputy.appoint", department=dept
+                    request.user, "dept.deputy.appoint", department=ban
                 ),
                 "can_verify_skills": PermissionEngine.authorize(
-                    request.user, "dept.skill.verify", department=dept
+                    request.user, "dept.skill.verify", department=ban
                 ),
             },
         }
@@ -420,46 +426,46 @@ def api_department_detail(request, slug: str):
 @api_login_required
 def api_department_members(request, slug: str):
     """`GET /api/v1/departments/<slug>/members/` — Nhân sự Ban có che PII theo cài đặt riêng tư."""
-    dept = Department.objects.filter(slug=slug, is_active=True).first()
-    if dept is None:
+    ban = Department.objects.filter(slug=slug, is_active=True).first()
+    if ban is None:
         return api_error("NOT_FOUND", "Không tìm thấy Ban.", status=404)
-    if not PermissionEngine.authorize(request.user, "dept.roster.view", department=dept):
+    if not PermissionEngine.authorize(request.user, "dept.roster.view", department=ban):
         return api_error(
             "PERMISSION_DENIED",
-            f"Bạn không có quyền xem nhân sự {dept.name}.",
+            f"Bạn không có quyền xem nhân sự {ban.name}.",
             status=403,
         )
-    can_manage = PermissionEngine.authorize(
-        request.user, "dept.member.manage", department=dept
+    duoc_quan_ly = PermissionEngine.authorize(
+        request.user, "dept.member.manage", department=ban
     )
-    members = []
+    ds_thanh_vien = []
     for dm in (
         DepartmentMembership.objects.select_related(
             "user", "user__profile", "user__club_membership"
         )
-        .filter(department=dept, status=DeptMembershipStatus.ACTIVE)
+        .filter(department=ban, status=DeptMembershipStatus.ACTIVE)
         .order_by("user__full_name")
     ):
-        contact = serialize_member_contact_for_viewer(
-            request.user, dm.user, can_manage_target=can_manage
+        lien_he = serialize_member_contact_for_viewer(
+            request.user, dm.user, can_manage_target=duoc_quan_ly
         )
         cm = dm.user.club_membership_record
-        members.append(
+        ds_thanh_vien.append(
             {
                 "user_id": dm.user_id,
                 "member_code": cm.member_code if cm else None,
                 "display_name": dm.user.public_name,
                 "joined_at": dm.joined_at.isoformat(),
-                **contact,
+                **lien_he,
             }
         )
     return api_ok(
         {
-            "department": dept.slug,
+            "department": ban.slug,
             "access_mode": PermissionEngine.get_department_access_mode(
-                request.user, dept
+                request.user, ban
             ),
-            "members": members,
+            "members": ds_thanh_vien,
         }
     )
 
@@ -469,30 +475,30 @@ def api_department_members(request, slug: str):
 def api_appointments_create(request):
     """`POST /api/v1/appointments/` — Bổ nhiệm chức vụ mới (kiểm tra singleton & phân quyền)."""
     try:
-        payload = _parse_json_body(request)
-        target = get_object_or_404(User, pk=payload.get("user_id"))
-        position = Position.objects.filter(code=payload.get("position_code")).first()
-        if position is None:
+        du_lieu_gui = _parse_json_body(request)
+        doi_tuong_nhan = get_object_or_404(User, pk=du_lieu_gui.get("user_id"))
+        chuc_danh = Position.objects.filter(code=du_lieu_gui.get("position_code")).first()
+        if chuc_danh is None:
             return api_error("VALIDATION_ERROR", "Mã chức vụ không hợp lệ.", status=400)
-        dept = None
-        if payload.get("department_id"):
-            dept = get_object_or_404(Department, pk=payload["department_id"])
+        ban = None
+        if du_lieu_gui.get("department_id"):
+            ban = get_object_or_404(Department, pk=du_lieu_gui["department_id"])
 
-        appt = appoint_officer(
+        bo_nhiem = appoint_officer(
             actor=request.user,
-            target_user=target,
-            position=position,
-            department=dept,
-            term_label=str(payload.get("term_label", "2026-2027")),
-            title_note=str(payload.get("title_note", "")),
+            target_user=doi_tuong_nhan,
+            position=chuc_danh,
+            department=ban,
+            term_label=str(du_lieu_gui.get("term_label", "2026-2027")),
+            title_note=str(du_lieu_gui.get("title_note", "")),
         )
         return api_ok(
             {
-                "id": appt.id,
-                "user_id": appt.user_id,
-                "position_code": appt.position.code,
-                "department_id": appt.department_id,
-                "singleton_active_key": appt.singleton_active_key,
+                "id": bo_nhiem.id,
+                "user_id": bo_nhiem.user_id,
+                "position_code": bo_nhiem.position.code,
+                "department_id": bo_nhiem.department_id,
+                "singleton_active_key": bo_nhiem.singleton_active_key,
             },
             status=201,
         )
@@ -501,29 +507,29 @@ def api_appointments_create(request):
     except ValidationError as exc:
         return api_error("VALIDATION_ERROR", "; ".join(exc.messages), status=400)
     except GovernanceError as exc:
-        status_code = 409 if exc.code == "CONFLICT_SINGLETON" else 400
-        return api_error(exc.code, str(exc), status=status_code)
+        ma_trang_thai = 409 if exc.code == "CONFLICT_SINGLETON" else 400
+        return api_error(exc.code, str(exc), status=ma_trang_thai)
 
 
 @require_POST
 @api_login_required
 def api_appointment_end(request, pk: int):
     """`POST /api/v1/appointments/<pk>/end/` — Kết thúc nhiệm kỳ & thu hồi quyền tức thời."""
-    appt = Appointment.objects.select_related("user", "position", "department").filter(pk=pk).first()
-    if appt is None:
+    bo_nhiem = Appointment.objects.select_related("user", "position", "department").filter(pk=pk).first()
+    if bo_nhiem is None:
         return api_error("NOT_FOUND", "Không tìm thấy quyết định bổ nhiệm.", status=404)
     try:
-        payload = _parse_json_body(request)
+        du_lieu_gui = _parse_json_body(request)
         end_appointment(
             actor=request.user,
-            appointment=appt,
-            reason=str(payload.get("reason", "Kết thúc nhiệm kỳ")),
+            appointment=bo_nhiem,
+            reason=str(du_lieu_gui.get("reason", "Kết thúc nhiệm kỳ")),
         )
         return api_ok(
             {
-                "id": appt.id,
-                "is_active": appt.is_active,
-                "ended_at": appt.ended_at.isoformat() if appt.ended_at else None,
+                "id": bo_nhiem.id,
+                "is_active": bo_nhiem.is_active,
+                "ended_at": bo_nhiem.ended_at.isoformat() if bo_nhiem.ended_at else None,
             }
         )
     except PermissionDenied as exc:
@@ -537,7 +543,7 @@ def api_appointment_end(request, pk: int):
 def api_permission_grants(request):
     """`GET / POST /api/v1/permission-grants/` — Danh sách hoặc tạo gói quyền ủy quyền."""
     if request.method == "GET":
-        grants = PermissionEngine.get_active_grants(request.user)
+        ds_uy_quyen = PermissionEngine.get_active_grants(request.user)
         return api_ok(
             {
                 "grants": [
@@ -548,33 +554,33 @@ def api_permission_grants(request):
                         "department_id": g.department_id,
                         "expires_at": g.expires_at.isoformat() if g.expires_at else None,
                     }
-                    for g in grants
+                    for g in ds_uy_quyen
                 ]
             }
         )
     try:
-        payload = _parse_json_body(request)
-        appt = Appointment.objects.select_related(
+        du_lieu_gui = _parse_json_body(request)
+        bo_nhiem = Appointment.objects.select_related(
             "user", "position", "department"
-        ).filter(pk=payload.get("appointment_id")).first()
-        if appt is None:
+        ).filter(pk=du_lieu_gui.get("appointment_id")).first()
+        if bo_nhiem is None:
             return api_error("NOT_FOUND", "Không tìm thấy quyết định bổ nhiệm.", status=404)
-        dept = appt.department
-        if payload.get("department_id") and dept is None:
-            dept = Department.objects.filter(pk=payload["department_id"]).first()
-        grant = grant_delegated_permissions(
+        ban = bo_nhiem.department
+        if du_lieu_gui.get("department_id") and ban is None:
+            ban = Department.objects.filter(pk=du_lieu_gui["department_id"]).first()
+        uy_quyen = grant_delegated_permissions(
             actor=request.user,
-            bound_appointment=appt,
-            bundle_code=str(payload.get("bundle_code", "")),
-            department=dept,
-            reason=str(payload.get("reason", "Ủy quyền qua API")),
-            custom_permission_codes=payload.get("custom_permissions") or None,
+            bound_appointment=bo_nhiem,
+            bundle_code=str(du_lieu_gui.get("bundle_code", "")),
+            department=ban,
+            reason=str(du_lieu_gui.get("reason", "Ủy quyền qua API")),
+            custom_permission_codes=du_lieu_gui.get("custom_permissions") or None,
         )
         return api_ok(
             {
-                "id": grant.id,
-                "grantee_id": grant.grantee_id,
-                "bundle_code": grant.bundle_code,
+                "id": uy_quyen.id,
+                "grantee_id": uy_quyen.grantee_id,
+                "bundle_code": uy_quyen.bundle_code,
             },
             status=201,
         )
@@ -588,19 +594,19 @@ def api_permission_grants(request):
 @api_login_required
 def api_permission_grant_revoke(request, pk: int):
     """`POST /api/v1/permission-grants/<pk>/revoke/` — Thu hồi gói quyền ủy quyền ngay lập tức."""
-    grant = PermissionGrant.objects.select_related(
+    uy_quyen = PermissionGrant.objects.select_related(
         "grantee", "bound_appointment__position", "department"
     ).filter(pk=pk).first()
-    if grant is None:
+    if uy_quyen is None:
         return api_error("NOT_FOUND", "Không tìm thấy bản ghi ủy quyền.", status=404)
     try:
-        payload = _parse_json_body(request)
+        du_lieu_gui = _parse_json_body(request)
         revoke_permission_grant(
             actor=request.user,
-            grant=grant,
-            reason=str(payload.get("reason", "Thu hồi ủy quyền")),
+            grant=uy_quyen,
+            reason=str(du_lieu_gui.get("reason", "Thu hồi ủy quyền")),
         )
-        return api_ok({"id": grant.id, "is_active": grant.is_active})
+        return api_ok({"id": uy_quyen.id, "is_active": uy_quyen.is_active})
     except PermissionDenied as exc:
         return api_error("PERMISSION_DENIED", str(exc), status=403)
     except GovernanceError as exc:
@@ -618,7 +624,7 @@ def api_my_skills(request):
             status=403,
         )
     if request.method == "GET":
-        skills = [
+        ds_ky_nang = [
             {
                 "id": us.id,
                 "skill_code": us.skill.code,
@@ -632,27 +638,27 @@ def api_my_skills(request):
                 "skill__category", "verified_by"
             )
         ]
-        return api_ok({"skills": skills})
+        return api_ok({"skills": ds_ky_nang})
 
     try:
-        payload = _parse_json_body(request)
-        skill = Skill.objects.filter(code=payload.get("skill_code"), is_active=True).first()
-        if skill is None:
+        du_lieu_gui = _parse_json_body(request)
+        ky_nang = Skill.objects.filter(code=du_lieu_gui.get("skill_code"), is_active=True).first()
+        if ky_nang is None:
             return api_error("VALIDATION_ERROR", "Mã kỹ năng không tồn tại.", status=400)
-        proficiency = str(payload.get("proficiency", SkillProficiency.BEGINNER))
-        if proficiency not in SkillProficiency.values:
+        trinh_do = str(du_lieu_gui.get("proficiency", SkillProficiency.BEGINNER))
+        if trinh_do not in SkillProficiency.values:
             return api_error("VALIDATION_ERROR", "Mức độ thành thạo không hợp lệ.", status=400)
         us = declare_user_skill(
             user=request.user,
-            skill=skill,
-            proficiency=proficiency,
-            experience_note=str(payload.get("experience_note", "")),
-            evidence_url=str(payload.get("evidence_url", "")),
+            skill=ky_nang,
+            proficiency=trinh_do,
+            experience_note=str(du_lieu_gui.get("experience_note", "")),
+            evidence_url=str(du_lieu_gui.get("evidence_url", "")),
         )
         return api_ok(
             {
                 "id": us.id,
-                "skill_code": skill.code,
+                "skill_code": ky_nang.code,
                 "verification_status": us.verification_status,
             },
             status=201,
@@ -669,16 +675,16 @@ def api_verify_user_skill(request, pk: int):
     if us is None:
         return api_error("NOT_FOUND", "Không tìm thấy hồ sơ kỹ năng.", status=404)
     try:
-        payload = _parse_json_body(request)
-        dept = Department.objects.filter(pk=payload.get("department_id")).first()
-        if dept is None:
+        du_lieu_gui = _parse_json_body(request)
+        ban = Department.objects.filter(pk=du_lieu_gui.get("department_id")).first()
+        if ban is None:
             return api_error("VALIDATION_ERROR", "Phải chỉ định department_id.", status=400)
         verify_user_skill(
             actor=request.user,
             user_skill=us,
-            department=dept,
-            approved=bool(payload.get("approved", True)),
-            review_note=str(payload.get("review_note", "")),
+            department=ban,
+            approved=bool(du_lieu_gui.get("approved", True)),
+            review_note=str(du_lieu_gui.get("review_note", "")),
         )
         return api_ok(
             {
@@ -696,28 +702,28 @@ def api_verify_user_skill(request, pk: int):
 @api_login_required
 def api_member_lifecycle(request, user_id: int):
     """`GET /api/v1/members/<user_id>/lifecycle/` — Dòng thời gian lịch sử bất biến."""
-    target = User.objects.filter(pk=user_id).first()
-    if target is None:
+    doi_tuong_nhan = User.objects.filter(pk=user_id).first()
+    if doi_tuong_nhan is None:
         return api_error("NOT_FOUND", "Không tìm thấy thành viên.", status=404)
 
-    actor = request.user
-    allowed = actor.pk == target.pk or PermissionEngine.authorize(
-        actor, "club.member.view_lifecycle"
+    nguoi_thuc_hien = request.user
+    duoc_phep = nguoi_thuc_hien.pk == doi_tuong_nhan.pk or PermissionEngine.authorize(
+        nguoi_thuc_hien, "club.member.view_lifecycle"
     )
-    if not allowed:
-        target_dept_ids = PermissionEngine.get_active_department_ids(target)
-        for dept in Department.objects.filter(id__in=target_dept_ids):
-            if PermissionEngine.authorize(actor, "dept.member.manage", department=dept):
-                allowed = True
+    if not duoc_phep:
+        ma_ban_dich = PermissionEngine.get_active_department_ids(doi_tuong_nhan)
+        for ban in Department.objects.filter(id__in=ma_ban_dich):
+            if PermissionEngine.authorize(nguoi_thuc_hien, "dept.member.manage", department=ban):
+                duoc_phep = True
                 break
-    if not allowed:
+    if not duoc_phep:
         return api_error(
             "PERMISSION_DENIED",
             "Bạn không có quyền truy cập lịch sử thành viên này.",
             status=403,
         )
 
-    events = [
+    ds_su_kien = [
         {
             "id": ev.id,
             "event_type": ev.event_type,
@@ -728,32 +734,32 @@ def api_member_lifecycle(request, user_id: int):
             "note": ev.note,
             "created_at": ev.created_at.isoformat(),
         }
-        for ev in target.lifecycle_events.select_related("department", "actor")
+        for ev in doi_tuong_nhan.lifecycle_events.select_related("department", "actor")
     ]
-    return api_ok({"user_id": target.id, "display_name": target.public_name, "events": events})
+    return api_ok({"user_id": doi_tuong_nhan.id, "display_name": doi_tuong_nhan.public_name, "events": ds_su_kien})
 
 
 @require_GET
 @api_login_required
 def api_resource_access_check(request, resource_code: str):
     """`GET /api/v1/resources/<resource_code>/access-check/` — Kiểm tra quyền truy cập tài liệu ACL."""
-    rule = ResourceAccessRule.objects.select_related("department", "recommended_skill").filter(
+    quy_tac = ResourceAccessRule.objects.select_related("department", "recommended_skill").filter(
         resource_code=resource_code
     ).first()
-    if rule is None:
+    if quy_tac is None:
         return api_error("NOT_FOUND", "Không tìm thấy tài nguyên.", status=404)
-    if not PermissionEngine.can_access_resource(request.user, rule):
+    if not PermissionEngine.can_access_resource(request.user, quy_tac):
         return api_error(
             "PERMISSION_DENIED",
-            f"Bạn không được cấp quyền xem tài liệu mật '{rule.title}'. "
+            f"Bạn không được cấp quyền xem tài liệu mật '{quy_tac.title}'. "
             f"(Lưu ý: Có kỹ năng chuyên môn không tự động mở khoá tài liệu mật).",
             status=403,
         )
     return api_ok(
         {
-            "resource_code": rule.resource_code,
-            "title": rule.title,
-            "classification": rule.classification,
+            "resource_code": quy_tac.resource_code,
+            "title": quy_tac.title,
+            "classification": quy_tac.classification,
             "access_granted": True,
         }
     )
@@ -767,31 +773,31 @@ def api_members_promote(request):
     lên Thành viên chính thức (`ACTIVE`) VÀ phân vào >= 1 Ban (`department_ids`) để mở chức năng Thành viên.
     """
     try:
-        payload = _parse_json_body(request)
-        target = User.objects.filter(pk=payload.get("user_id")).first()
-        if target is None:
+        du_lieu_gui = _parse_json_body(request)
+        doi_tuong_nhan = User.objects.filter(pk=du_lieu_gui.get("user_id")).first()
+        if doi_tuong_nhan is None:
             return api_error("NOT_FOUND", "Không tìm thấy tài khoản người dùng.", status=404)
-        dept_ids = payload.get("department_ids") or []
-        if isinstance(dept_ids, int):
-            dept_ids = [dept_ids]
-        if not dept_ids and payload.get("department_id"):
-            dept_ids = [payload["department_id"]]
-        departments = list(Department.objects.filter(pk__in=dept_ids, is_active=True))
+        ds_ma_ban = du_lieu_gui.get("department_ids") or []
+        if isinstance(ds_ma_ban, int):
+            ds_ma_ban = [ds_ma_ban]
+        if not ds_ma_ban and du_lieu_gui.get("department_id"):
+            ds_ma_ban = [du_lieu_gui["department_id"]]
+        ds_phong_ban = list(Department.objects.filter(pk__in=ds_ma_ban, is_active=True))
         cm = approve_club_member(
             actor=request.user,
-            target_user=target,
-            departments=departments,
-            note=str(payload.get("note") or "Nâng role Thành viên & phân Ban"),
+            target_user=doi_tuong_nhan,
+            departments=ds_phong_ban,
+            note=str(du_lieu_gui.get("note") or "Nâng role Thành viên & phân Ban"),
         )
         return api_ok(
             {
-                "user_id": target.id,
+                "user_id": doi_tuong_nhan.id,
                 "member_code": cm.member_code,
                 "club_status": cm.status,
-                "has_active_club_access": target.has_active_club_access,
+                "has_active_club_access": doi_tuong_nhan.has_active_club_access,
                 "departments": [
                     {"id": d.id, "code": d.code, "name": d.name, "slug": d.slug}
-                    for d in departments
+                    for d in ds_phong_ban
                 ],
             },
             status=201,
@@ -812,36 +818,36 @@ def api_admin_assign_leadership(request):
     Mọi vai trò khác (kể cả Chủ nhiệm CLB!) gọi endpoint này đều bị chặn `403 PERMISSION_DENIED`.
     """
     try:
-        payload = _parse_json_body(request)
-        target = User.objects.filter(pk=payload.get("user_id")).first()
-        if target is None:
+        du_lieu_gui = _parse_json_body(request)
+        doi_tuong_nhan = User.objects.filter(pk=du_lieu_gui.get("user_id")).first()
+        if doi_tuong_nhan is None:
             return api_error("NOT_FOUND", "Không tìm thấy tài khoản người dùng.", status=404)
-        dept = None
-        if payload.get("department_id"):
-            dept = Department.objects.filter(
-                pk=payload["department_id"], is_active=True
+        ban = None
+        if du_lieu_gui.get("department_id"):
+            ban = Department.objects.filter(
+                pk=du_lieu_gui["department_id"], is_active=True
             ).first()
-            if dept is None:
+            if ban is None:
                 return api_error("NOT_FOUND", "Không tìm thấy Ban đã chọn.", status=404)
-        appt = server_admin_assign_leadership(
+        bo_nhiem = server_admin_assign_leadership(
             actor=request.user,
-            target_user=target,
-            position_code=str(payload.get("position_code") or "").strip(),
-            department=dept,
-            portfolios=payload.get("portfolios") or None,
-            term_label=str(payload.get("term_label") or "2026-2027"),
-            title_note=str(payload.get("title_note") or ""),
-            replace_existing=bool(payload.get("replace_existing", False)),
+            target_user=doi_tuong_nhan,
+            position_code=str(du_lieu_gui.get("position_code") or "").strip(),
+            department=ban,
+            portfolios=du_lieu_gui.get("portfolios") or None,
+            term_label=str(du_lieu_gui.get("term_label") or "2026-2027"),
+            title_note=str(du_lieu_gui.get("title_note") or ""),
+            replace_existing=bool(du_lieu_gui.get("replace_existing", False)),
         )
         return api_ok(
             {
-                "appointment_id": appt.id,
-                "user_id": target.id,
-                "position_code": appt.position.code,
-                "position_name": appt.position.name,
-                "department_id": appt.department_id,
-                "club_status": target.club_status,
-                "has_active_club_access": target.has_active_club_access,
+                "appointment_id": bo_nhiem.id,
+                "user_id": doi_tuong_nhan.id,
+                "position_code": bo_nhiem.position.code,
+                "position_name": bo_nhiem.position.name,
+                "department_id": bo_nhiem.department_id,
+                "club_status": doi_tuong_nhan.club_status,
+                "has_active_club_access": doi_tuong_nhan.has_active_club_access,
             },
             status=201,
         )
@@ -850,5 +856,5 @@ def api_admin_assign_leadership(request):
     except ValidationError as exc:
         return api_error("VALIDATION_ERROR", "; ".join(exc.messages), status=400)
     except GovernanceError as exc:
-        status_code = 409 if exc.code == "CONFLICT_SINGLETON" else 400
-        return api_error(exc.code, str(exc), status=status_code)
+        ma_trang_thai = 409 if exc.code == "CONFLICT_SINGLETON" else 400
+        return api_error(exc.code, str(exc), status=ma_trang_thai)

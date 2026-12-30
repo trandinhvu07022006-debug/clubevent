@@ -1,0 +1,306 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 6
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3B4A6B
+  HeaderBackgroundColor #E4E9F7
+  ArrowColor #3B4A6B
+}
+hide circle
+
+title ERD · Cộng đồng, nhắn tin và âm nhạc
+entity "organizing_department" as organizing_department #EEEEEE
+entity "organization_department" as organization_department #EEEEEE
+entity "operations_clubtask" as operations_clubtask #EEEEEE
+entity "operations_clubeventprofile" as operations_clubeventprofile #EEEEEE
+entity "social_socialpost" as social_socialpost {
+  * id : BigAuto <<PK>>
+  --
+  * author_id : → accounts_user <<FK>>
+    department_id : → organization_department <<FK>>
+    shared_post_id : → social_socialpost <<FK>>
+  * visibility : Char(16) <<IX>>
+  * content : Text(5000)
+  * link_url : URL(300)
+  * moderation_status : Char(16) <<IX>>
+  * is_deleted : Boolean <<IX>>
+    deleted_at : DateTime
+  * created_at : DateTime
+  .. còn 1 cột ..
+}
+entity "social_socialpostaudiencemember" as social_socialpostaudiencemember {
+  * id : BigAuto <<PK>>
+  --
+  * post_id : → social_socialpost <<FK>>
+  * user_id : → accounts_user <<FK>>
+  * added_at : DateTime
+}
+entity "social_socialpostattachment" as social_socialpostattachment {
+  * id : BigAuto <<PK>>
+  --
+  * post_id : → social_socialpost <<FK>>
+  * attachment_type : Char(10)
+  * file : File(100)
+  * original_filename : Char(255)
+  * content_type : Char(120)
+  * file_size : PositiveInteger
+  * checksum_sha256 : Char(64)
+  * created_at : DateTime
+}
+entity "social_socialcomment" as social_socialcomment {
+  * id : BigAuto <<PK>>
+  --
+  * post_id : → social_socialpost <<FK>>
+  * author_id : → accounts_user <<FK>>
+    parent_id : → social_socialcomment <<FK>>
+  * content : Text(2000)
+  * is_deleted : Boolean
+  * created_at : DateTime
+}
+entity "social_socialreaction" as social_socialreaction {
+  * id : BigAuto <<PK>>
+  --
+    post_id : → social_socialpost <<FK>>
+    comment_id : → social_socialcomment <<FK>>
+  * user_id : → accounts_user <<FK>>
+  * reaction_type : Char(10)
+  * created_at : DateTime
+}
+entity "social_socialreport" as social_socialreport {
+  * id : BigAuto <<PK>>
+  --
+  * post_id : → social_socialpost <<FK>>
+  * reporter_id : → accounts_user <<FK>>
+    handled_by_id : → accounts_user <<FK>>
+  * reason : Text(1000)
+  * status : Char(20) <<IX>>
+  * resolution_note : Char(255)
+    resolved_at : DateTime
+  * created_at : DateTime
+}
+entity "social_socialmoderationlog" as social_socialmoderationlog {
+  * id : BigAuto <<PK>>
+  --
+  * post_id : → social_socialpost <<FK>>
+    report_id : → social_socialreport <<FK>>
+  * actor_id : → accounts_user <<FK>>
+  * action : Char(16)
+  * note : Char(255)
+  * created_at : DateTime
+}
+entity "social_conversation" as social_conversation {
+  * id : BigAuto <<PK>>
+  --
+    department_id : → organization_department <<FK>>
+    club_event_id : → operations_clubeventprofile <<FK>>
+    task_id : → operations_clubtask <<FK>>
+    created_by_id : → accounts_user <<FK>>
+  * conv_type : Char(16) <<IX>>
+  * title : Char(140)
+    direct_pair_key : Char(48) <<UQ>>
+    channel_scope_key : Char(64) <<UQ>>
+  * encrypted_dek : Text
+    last_message_at : DateTime <<IX>>
+  * created_at : DateTime
+}
+entity "social_conversationmember" as social_conversationmember {
+  * id : BigAuto <<PK>>
+  --
+  * conversation_id : → social_conversation <<FK>>
+  * user_id : → accounts_user <<FK>>
+  * member_role : Char(12)
+  * joined_at : DateTime
+    left_at : DateTime <<IX>>
+    last_read_message_id : PositiveBigInteger
+    last_read_at : DateTime
+  * is_muted : Boolean
+}
+entity "social_chatmessage" as social_chatmessage {
+  * id : BigAuto <<PK>>
+  --
+  * conversation_id : → social_conversation <<FK>>
+  * sender_id : → accounts_user <<FK>>
+    reply_to_id : → social_chatmessage <<FK>>
+    client_nonce : UUID(32)
+    edited_at : DateTime
+  * ciphertext : Binary
+  * iv_nonce : Binary(16)
+  * has_attachment : Boolean
+  * is_recalled : Boolean
+    recalled_at : DateTime
+  .. còn 1 cột ..
+}
+entity "social_chatattachment" as social_chatattachment {
+  * id : BigAuto <<PK>>
+  --
+  * message_id : → social_chatmessage <<FK>>
+  * file : File(100)
+  * original_filename : Char(255)
+  * content_type : Char(120)
+  * file_size : PositiveInteger
+  * checksum_sha256 : Char(64)
+  * created_at : DateTime
+}
+entity "social_chatreaction" as social_chatreaction {
+  * id : BigAuto <<PK>>
+  --
+  * message_id : → social_chatmessage <<FK>>
+  * user_id : → accounts_user <<FK>>
+  * emoji : Char(16)
+  * created_at : DateTime
+}
+entity "social_messageabusereport" as social_messageabusereport {
+  * id : BigAuto <<PK>>
+  --
+  * reporter_id : → accounts_user <<FK>>
+  * reported_user_id : → accounts_user <<FK>>
+  * conversation_id : → social_conversation <<FK>>
+  * message_id : → social_chatmessage <<FK>>
+    handled_by_id : → accounts_user <<FK>>
+  * reason : Text(1000)
+  * verified_plaintext_snapshot : Text
+  * hmac_proof : Char(64)
+  * status : Char(16) <<IX>>
+  * resolution_note : Char(255)
+    resolved_at : DateTime
+  * created_at : DateTime
+}
+entity "social_musicplaylist" as social_musicplaylist {
+  * id : BigAuto <<PK>>
+  --
+  * owner_id : → accounts_user <<FK>>
+  * title : Char(120)
+  * description : Char(300)
+  * visibility : Char(16) <<IX>>
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "social_playlistitem" as social_playlistitem {
+  * id : BigAuto <<PK>>
+  --
+  * playlist_id : → social_musicplaylist <<FK>>
+  * source_provider : Char(16)
+  * external_track_id : Char(80)
+  * track_url : URL(400)
+  * title : Char(160)
+  * artist_name : Char(120)
+    duration_seconds : PositiveInteger
+  * sort_order : PositiveSmallInteger
+  .. còn 1 cột ..
+}
+entity "social_musicshare" as social_musicshare {
+  * id : BigAuto <<PK>>
+  --
+  * sender_id : → accounts_user <<FK>>
+  * recipient_id : → accounts_user <<FK>>
+    source_playlist_item_id : → social_playlistitem <<FK>>
+    saved_item_id : → social_playlistitem <<FK>>
+  * source_provider : Char(16)
+  * track_url : URL(400)
+  * title : Char(160)
+  * artist_name : Char(120)
+  * personal_message : Char(300)
+  * is_saved_to_playlist : Boolean
+  * created_at : DateTime
+}
+entity "notifications_notification" as notifications_notification {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK>>
+  * kind : Char(16)
+  * title : Char(120)
+  * message : Char(255)
+  * url : Char(255)
+  * is_read : Boolean
+  * created_at : DateTime
+}
+entity "notifications_notificationpreference" as notifications_notificationpreference {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK, UQ>>
+  * email_important : Boolean
+  * email_task_deadline : Boolean
+  * email_event_rsvp : Boolean
+  * web_push_enabled : Boolean
+  * updated_at : DateTime
+}
+entity "notifications_pushsubscription" as notifications_pushsubscription {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK>>
+  * endpoint : Char(500)
+  * p256dh : Char(255)
+  * auth : Char(128)
+  * user_agent : Char(255)
+  * is_active : Boolean
+  * created_at : DateTime
+}
+entity "notifications_scheduledreminder" as notifications_scheduledreminder {
+  * id : BigAuto <<PK>>
+  --
+  * recipient_id : → accounts_user <<FK>>
+    notification_id : → notifications_notification <<FK, UQ>>
+  * target_type : Char(20)
+  * target_id : PositiveBigInteger
+  * stage : Char(16)
+  * sent_in_app : Boolean
+  * sent_email : Boolean
+  * sent_at : DateTime
+  * email_category : Char(32)
+  .. còn 4 cột ..
+}
+entity "pages_clubofficer" as pages_clubofficer {
+  * id : BigAuto <<PK>>
+  --
+    department_id : → organizing_department <<FK>>
+    user_id : → accounts_user <<FK, UQ>>
+  * name : Char(120)
+  * position : Char(80)
+  * term : Char(20)
+    photo : Image(100)
+  * order : PositiveSmallInteger
+  * is_current : Boolean
+}
+entity "public_portal_contactsubmission" as public_portal_contactsubmission {
+  * id : BigAuto <<PK>>
+  --
+  * full_name : Char(120)
+  * email : Email(254)
+  * phone : Char(20)
+  * topic : Char(24)
+  * message : Text(2000)
+  * status : Char(16) <<IX>>
+  * ip_hash : Char(64)
+  .. còn 1 cột ..
+}
+social_socialpost }o--o| organization_department : department
+social_socialpost }o--o| social_socialpost : shared_post
+social_socialpostaudiencemember }o--|| social_socialpost : post
+social_socialpostattachment }o--|| social_socialpost : post
+social_socialcomment }o--|| social_socialpost : post
+social_socialcomment }o--o| social_socialcomment : parent
+social_socialreaction }o--o| social_socialpost : post
+social_socialreaction }o--o| social_socialcomment : comment
+social_socialreport }o--|| social_socialpost : post
+social_socialmoderationlog }o--|| social_socialpost : post
+social_socialmoderationlog }o--o| social_socialreport : report
+social_conversation }o--o| organization_department : department
+social_conversation }o--o| operations_clubeventprofile : club_event
+social_conversation }o--o| operations_clubtask : task
+social_conversationmember }o--|| social_conversation : conversation
+social_chatmessage }o--|| social_conversation : conversation
+social_chatmessage }o--o| social_chatmessage : reply_to
+social_chatattachment }o--|| social_chatmessage : message
+social_chatreaction }o--|| social_chatmessage : message
+social_messageabusereport }o--|| social_conversation : conversation
+social_messageabusereport }o--|| social_chatmessage : message
+social_playlistitem }o--|| social_musicplaylist : playlist
+social_musicshare }o--o| social_playlistitem : source_playlist_item
+social_musicshare }o--o| social_playlistitem : saved_item
+notifications_scheduledreminder |o--o| notifications_notification : notification
+pages_clubofficer }o--o| organizing_department : department
+note "Các cột trỏ tới accounts_user\nkhông vẽ để sơ đồ dễ đọc." as N1
+@enduml

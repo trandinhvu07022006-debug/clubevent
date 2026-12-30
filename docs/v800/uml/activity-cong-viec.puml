@@ -1,0 +1,34 @@
+@startuml
+!include _style.puml
+title Hoạt động · Giao việc và nghiệm thu
+|Cán bộ Ban|
+start
+:Lập việc, chọn người, hạn, mức ưu tiên;
+|Người thực hiện|
+:Tiếp nhận;
+:Cập nhật tiến độ;
+if (Cần thêm thời gian?) then (có)
+  :Xin gia hạn;
+  |Cán bộ Ban|
+  :Đồng ý hoặc từ chối;
+  |Người thực hiện|
+endif
+repeat
+  :Nộp kết quả kèm tệp hoặc liên kết;
+  |Người nghiệm thu|
+  :Xem bài nộp;
+  note right : Người được giao việc\nkhông tự nghiệm thu
+repeat while (Cần sửa?) is (có, ghi nhận xét) not (không)
+if (Đạt?) then (đạt)
+  :Ghi biên bản, chấm chất lượng;
+else (không đạt)
+  :Ghi biên bản Không đạt;
+endif
+|KMG WEB|
+:Khoá biên bản, báo cho người thực hiện;
+|Người thực hiện|
+if (Không đồng ý?) then (có)
+  :Phản hồi biên bản, người khác phán quyết;
+endif
+stop
+@enduml

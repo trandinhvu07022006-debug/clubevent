@@ -1,0 +1,153 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 6
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3B4A6B
+  HeaderBackgroundColor #E4E9F7
+  ArrowColor #3B4A6B
+}
+hide circle
+
+title ERD · Sự kiện, vé, thanh toán và phản hồi
+entity "events_event" as events_event {
+  * id : BigAuto <<PK>>
+  --
+    created_by_id : → accounts_user <<FK>>
+  * name : Char(200)
+  * description : Text
+  * location : Char(200)
+  * category : Char(10) <<IX>>
+  * starts_at : DateTime
+    ends_at : DateTime
+  * register_deadline : DateTime
+  .. còn 10 cột ..
+}
+entity "events_tickettype" as events_tickettype {
+  * id : BigAuto <<PK>>
+  --
+  * event_id : → events_event <<FK>>
+  * name : Char(100)
+  * price : PositiveInteger
+  * quota : PositiveInteger
+  * sold : PositiveInteger
+}
+entity "events_eventstaff" as events_eventstaff {
+  * id : BigAuto <<PK>>
+  --
+  * event_id : → events_event <<FK>>
+  * user_id : → accounts_user <<FK>>
+    assigned_by_id : → accounts_user <<FK>>
+  * duty : Char(10)
+  * created_at : DateTime
+}
+entity "registrations_ticket" as registrations_ticket {
+  * id : BigAuto <<PK>>
+  --
+  * event_id : → events_event <<FK>>
+  * ticket_type_id : → events_tickettype <<FK>>
+  * user_id : → accounts_user <<FK>>
+    checked_in_by_id : → accounts_user <<FK>>
+  * code : Char(12) <<UQ, IX>>
+  * status : Char(11)
+  * booking_ref : Char(8) <<IX>>
+  * price : PositiveInteger
+  * created_at : DateTime
+    hold_until : DateTime <<IX>>
+    payment_claimed_at : DateTime
+  .. còn 2 cột ..
+}
+entity "registrations_waitlistentry" as registrations_waitlistentry {
+  * id : BigAuto <<PK>>
+  --
+  * ticket_type_id : → events_tickettype <<FK>>
+  * user_id : → accounts_user <<FK>>
+    ticket_id : → registrations_ticket <<FK, UQ>>
+  * status : Char(10)
+  * note : Char(255)
+  * created_at : DateTime <<IX>>
+    resolved_at : DateTime
+}
+entity "registrations_tickettransfer" as registrations_tickettransfer {
+  * id : BigAuto <<PK>>
+  --
+  * ticket_id : → registrations_ticket <<FK>>
+  * from_user_id : → accounts_user <<FK>>
+  * to_user_id : → accounts_user <<FK>>
+  * status : Char(10) <<IX>>
+    expires_at : DateTime
+    responded_at : DateTime
+  * old_code : Char(12) <<IX>>
+  * created_at : DateTime
+}
+entity "registrations_paymentrecord" as registrations_paymentrecord {
+  * id : BigAuto <<PK>>
+  --
+    event_id : → events_event <<FK>>
+    user_id : → accounts_user <<FK>>
+    recorded_by_id : → accounts_user <<FK>>
+    resolved_by_id : → accounts_user <<FK>>
+  * booking_ref : Char(8) <<IX>>
+    external_id : Char(64) <<UQ>>
+  * amount : PositiveInteger
+  * expected : PositiveInteger
+  * content : Char(160)
+  * state : Char(10) <<IX>>
+  * note : Char(255)
+  .. còn 2 cột ..
+}
+entity "registrations_refundrequest" as registrations_refundrequest {
+  * id : BigAuto <<PK>>
+  --
+    ticket_id : → registrations_ticket <<FK, UQ>>
+    payment_id : → registrations_paymentrecord <<FK, UQ>>
+    event_id : → events_event <<FK>>
+    user_id : → accounts_user <<FK>>
+    checked_by_id : → accounts_user <<FK>>
+    approved_by_id : → accounts_user <<FK>>
+    executed_by_id : → accounts_user <<FK>>
+  * amount : PositiveInteger
+  * reason : Char(8)
+  * status : Char(10) <<IX>>
+  * transfer_reference : Char(64)
+  * note : Char(255)
+  * created_at : DateTime
+  * updated_at : DateTime
+  .. còn 1 cột ..
+}
+entity "feedback_feedback" as feedback_feedback {
+  * id : BigAuto <<PK>>
+  --
+  * event_id : → events_event <<FK>>
+  * user_id : → accounts_user <<FK>>
+  * rating : PositiveSmallInteger
+  * content : Text
+  * created_at : DateTime
+}
+entity "feedback_feedbacksummary" as feedback_feedbacksummary {
+  * id : BigAuto <<PK>>
+  --
+  * event_id : → events_event <<FK, UQ>>
+  * positive : Text
+  * negative : Text
+  * suggestion : Text
+  * feedback_count : PositiveInteger
+  * generated_at : DateTime
+}
+events_tickettype }o--|| events_event : event
+events_eventstaff }o--|| events_event : event
+registrations_ticket }o--|| events_event : event
+registrations_ticket }o--|| events_tickettype : ticket_type
+registrations_waitlistentry }o--|| events_tickettype : ticket_type
+registrations_waitlistentry |o--o| registrations_ticket : ticket
+registrations_tickettransfer }o--|| registrations_ticket : ticket
+registrations_paymentrecord }o--o| events_event : event
+registrations_refundrequest |o--o| registrations_ticket : ticket
+registrations_refundrequest |o--o| registrations_paymentrecord : payment
+registrations_refundrequest }o--o| events_event : event
+feedback_feedback }o--|| events_event : event
+feedback_feedbacksummary |o--|| events_event : event
+note "Các cột trỏ tới accounts_user\nkhông vẽ để sơ đồ dễ đọc." as N1
+@enduml

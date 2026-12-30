@@ -1,4 +1,4 @@
-"""Academic demo views inside the local Research Lab."""
+"""Các trang trình diễn học thuật trong Research Lab trên máy."""
 
 import json
 from hashlib import sha256

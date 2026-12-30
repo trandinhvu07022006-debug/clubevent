@@ -1,4 +1,4 @@
-"""Bounded orchestration with a provider-neutral prototype protocol."""
+"""Vòng lặp điều phối có giới hạn bước, dùng giao thức chung cho mọi nhà cung cấp."""
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 import json
@@ -24,6 +24,7 @@ class AgentResponse:
 
 
 class Agent:
+    """Vòng hỏi đáp có gọi công cụ, giới hạn số lượt, số lần gọi và độ dài ngữ cảnh."""
     def __init__(
         self,
         provider: ModelProvider,
@@ -49,6 +50,9 @@ class Agent:
         self.max_context_chars = max_context_chars
 
     def answer(self, actor: Actor, question: str) -> AgentResponse:
+        """Trả lời một câu hỏi: hỏi mô hình, chạy công cụ mô hình yêu cầu rồi hỏi tiếp, đến khi có câu trả lời.
+        Quyền được kiểm tra ở từng lần gọi công cụ, không dựa vào lời của mô hình. Quá giới hạn thì dừng và nói rõ.
+        """
         if not isinstance(actor, Actor) or not actor.is_valid():
             return AgentResponse("Bạn cần đăng nhập và chọn câu lạc bộ.", "unauthorized")
         if not isinstance(question, str) or not question.strip() or len(question) > 4000:
@@ -83,8 +87,8 @@ class Agent:
                     return AgentResponse(reply.text[:12000], "ok", calls)
                 if len(reply.calls) > self.max_calls - calls:
                     break
-                # Adapters must convert these internal messages into the provider's
-                # native call/result protocol (including call IDs when needed).
+                # Lớp chuyển đổi phải đổi các tin nội bộ này sang giao thức gọi hàm
+                # riêng của nhà cung cấp, kể cả mã lần gọi khi cần.
                 encoded_calls = json.dumps(
                     [asdict(c) for c in reply.calls],
                     ensure_ascii=False,

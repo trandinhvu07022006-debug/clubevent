@@ -54,19 +54,19 @@
   <div class="page-header-row d-flex flex-wrap justify-content-between align-items-end gap-3">
     <div>
       <h1 class="h3 fw-bold d-flex align-items-center gap-2">
-        Báo cáo Tổng kết Sự kiện
+        Báo cáo tổng kết sự kiện
       </h1>
     </div>
     <div class="page-header-actions d-flex flex-wrap gap-2 btn-print-hide">
       <form method="post" action="{% url 'organizing:report_generate' event.pk %}" class="d-inline">
         {% csrf_token %}
         <button type="submit" class="btn btn-primary fw-bold shadow-sm">
-          {% nhip_icon "refresh" "md" %} {% if post_mortem %}Cập nhật Báo cáo AI{% else %}Tạo Báo cáo bằng AI{% endif %}
+          {% nhip_icon "refresh" "md" %} {% if post_mortem %}Cập nhật báo cáo AI{% else %}Tạo báo cáo bằng AI{% endif %}
         </button>
       </form>
       {% if post_mortem %}
-        <a href="{% url 'organizing:report_markdown' event.pk %}" class="btn btn-outline-secondary fw-medium shadow-sm" title="Tải về file Markdown">
-          {% kmg_icon "download" "sm" %} Tải Markdown
+        <a href="{% url 'organizing:report_markdown' event.pk %}" class="btn btn-outline-secondary fw-medium shadow-sm" title="Tải tệp văn bản">
+          {% kmg_icon "download" "sm" %} Tải bản văn bản
         </a>
         <button type="button" class="btn btn-outline-dark fw-medium shadow-sm" onclick="window.print()" title="In ra giấy hoặc lưu PDF">
           {% nhip_icon "printer" "md" %} In báo cáo
@@ -83,7 +83,7 @@
   <div class="col-6 col-lg-3">
     <div class="report-kpi-card">
       <div class="d-flex justify-content-between align-items-center mb-1">
-        <span class="text-muted small fw-semibold text-uppercase">Tỷ lệ Tham dự</span>
+        <span class="text-muted small fw-semibold text-uppercase">Tỷ lệ tham dự</span>
         {% nhip_icon "users" "md" %}
       </div>
       <div class="h3 fw-bold text-primary mb-1">{{ stats.attendance_rate }}%</div>
@@ -96,7 +96,7 @@
   <div class="col-6 col-lg-3">
     <div class="report-kpi-card">
       <div class="d-flex justify-content-between align-items-center mb-1">
-        <span class="text-muted small fw-semibold text-uppercase">Cân đối Tài chính</span>
+        <span class="text-muted small fw-semibold text-uppercase">Cân đối tài chính</span>
         {% nhip_icon "finance" "md" %}
       </div>
       <div class="h3 fw-bold {% if stats.balance >= 0 %}text-success{% else %}text-danger{% endif %} mb-1">
@@ -124,7 +124,7 @@
   <div class="col-6 col-lg-3">
     <div class="report-kpi-card">
       <div class="d-flex justify-content-between align-items-center mb-1">
-        <span class="text-muted small fw-semibold text-uppercase">Đánh giá Khán giả</span>
+        <span class="text-muted small fw-semibold text-uppercase">Đánh giá khán giả</span>
         {% kmg_icon "star" "lg" "text-warning" %}
       </div>
       <div class="h3 fw-bold text-warning mb-1">{{ stats.avg_rating }}<small class="fs-6 text-muted">/5.0</small></div>
@@ -140,7 +140,7 @@
   <div class="report-section-card">
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h2 class="h5 fw-bold mb-0 d-flex align-items-center gap-2">
-         1. Tóm tắt Điều hành (Executive Summary)
+         1. Tóm tắt Điều hành (tóm tắt)
       </h2>
       <span class="small text-muted">Cập nhật lúc: {{ post_mortem.generated_at|date:"H:i d/m/Y" }}</span>
     </div>
@@ -152,7 +152,7 @@
   <!-- Điểm Nổi bật & Thành tựu -->
   <div class="report-section-card">
     <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
-       2. Điểm Nổi bật & Thành tựu Đạt được
+       2. Điểm nổi bật và thành tựu đạt được
     </h2>
     <div class="row g-2">
       {% for h in post_mortem.highlights %}
@@ -173,7 +173,7 @@
     <div class="col-lg-6">
       <div class="report-section-card h-100 mb-0">
         <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
-           3. Đánh giá Quản lý Tài chính & Ngân sách
+           3. Đánh giá quản lý tài chính và ngân sách
         </h2>
         <div class="lh-base">
           {{ post_mortem.financial_analysis|linebreaksbr }}
@@ -189,7 +189,7 @@
     <div class="col-lg-6">
       <div class="report-section-card h-100 mb-0">
         <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
-           4. Phân tích Cảm nhận & Phản hồi Khán giả
+           4. Phân tích cảm nhận và phản hồi khán giả
         </h2>
         <div class="lh-base">
           {{ post_mortem.feedback_analysis|linebreaksbr }}
@@ -198,12 +198,12 @@
     </div>
   </div>
 
-  <!-- Bài học Kinh nghiệm & Khuyến nghị Hành động -->
+  <!-- Bài học kinh nghiệm & Khuyến nghị Hành động -->
   <div class="row g-3 mb-4">
     <div class="col-lg-6">
       <div class="report-section-card h-100 mb-0">
         <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
-           5. Bài học Kinh nghiệm (Lessons Learned)
+           5. Bài học kinh nghiệm (rút ra)
         </h2>
         <ul class="list-group list-group-flush">
           {% for l in post_mortem.lessons_learned %}
@@ -221,7 +221,7 @@
     <div class="col-lg-6">
       <div class="report-section-card h-100 mb-0">
         <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
-           6. Khuyến nghị & Kế hoạch Tiếp theo (Action Items)
+           6. Khuyến nghị và kế hoạch tiếp theo (việc cần làm)
         </h2>
         <ul class="list-group list-group-flush">
           {% for a in post_mortem.action_items %}
@@ -243,14 +243,14 @@
     <div class="mb-3">
       {% nhip_icon "spark" "md" %}
     </div>
-    <h2 class="h4 fw-bold">Chưa có Báo cáo Tổng kết AI cho sự kiện này</h2>
+    <h2 class="h4 fw-bold">Sự kiện này chưa có báo cáo tổng kết</h2>
     <p class="text-muted mx-auto" style="max-width: 550px;">
       AI tổng hợp số vé, tỷ lệ check-in, thu chi, tiến độ của từng Ban và phản hồi của sinh viên.
     </p>
     <form method="post" action="{% url 'organizing:report_generate' event.pk %}" class="mt-3">
       {% csrf_token %}
       <button type="submit" class="btn btn-primary btn-lg fw-bold px-4 shadow">
-        {% kmg_icon "sparkles" "sm" %} Tạo Báo cáo Tổng kết bằng AI ngay
+        {% kmg_icon "sparkles" "sm" %} Tạo báo cáo tổng kết bằng AI
       </button>
     </form>
   </div>

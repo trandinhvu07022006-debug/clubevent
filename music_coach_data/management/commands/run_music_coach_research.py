@@ -1,4 +1,4 @@
-"""Run the approved Dataset Lab manifest outside the HTTP worker."""
+"""Chạy danh sách Dataset Lab đã duyệt, bên ngoài tiến trình phục vụ web."""
 
 import json
 import platform

@@ -47,8 +47,8 @@ class Department(models.Model):
         ordering = ["display_order", "name"]
 
     def __str__(self):
-        suffix = " (Demo)" if self.is_demo else ""
-        return f"{self.name}{suffix}"
+        hau_to = " (Demo)" if self.is_demo else ""
+        return f"{self.name}{hau_to}"
 
 
 class ClubMembershipStatus(models.TextChoices):
@@ -57,6 +57,14 @@ class ClubMembershipStatus(models.TextChoices):
     SUSPENDED = "SUSPENDED", "Đang tạm khoá"
     ALUMNI = "ALUMNI", "Cựu thành viên"
     LEFT = "LEFT", "Đã rời CLB"
+
+
+class MembershipStanding(models.TextChoices):
+    """Lý do của trạng thái không còn hoạt động. Bảo lưu và đình chỉ khoá quyền như nhau nhưng khác ý nghĩa."""
+
+    LEAVE = "LEAVE", "Bảo lưu"
+    DISCIPLINE = "DISCIPLINE", "Đình chỉ"
+    EXPELLED = "EXPELLED", "Khai trừ"
 
 
 class ClubMembership(models.Model):
@@ -76,10 +84,20 @@ class ClubMembership(models.Model):
         default=ClubMembershipStatus.ACTIVE,
         db_index=True,
     )
+    standing = models.CharField("Phân loại", max_length=12, choices=MembershipStanding.choices, blank=True)
     joined_at = models.DateField("Ngày gia nhập", default=timezone.localdate)
     left_at = models.DateField("Ngày rời CLB", null=True, blank=True)
     suspended_until = models.DateTimeField("Tạm khoá đến", null=True, blank=True)
     suspended_reason = models.CharField("Lý do tạm khoá", max_length=255, blank=True)
+    primary_department = models.ForeignKey(
+        "organization.Department",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="primary_members",
+        verbose_name="Ban chính",
+        help_text="Mỗi thành viên có một Ban chính; các Ban còn lại là Ban kiêm nhiệm.",
+    )
     is_featured = models.BooleanField("Thành viên tiêu biểu (Trang chủ)", default=False)
     featured_title = models.CharField("Danh hiệu vinh danh", max_length=120, blank=True)
     approved_by = models.ForeignKey(
@@ -99,7 +117,15 @@ class ClubMembership(models.Model):
         ordering = ["member_code"]
 
     def __str__(self):
-        return f"{self.member_code} - {self.user.public_name} ({self.get_status_display()})"
+        return f"{self.member_code} - {self.user.public_name} ({self.state_label})"
+
+    @property
+    def state_label(self) -> str:
+        return self.get_standing_display() or self.get_status_display()
+
+    @property
+    def on_leave(self) -> bool:
+        return self.status == ClubMembershipStatus.SUSPENDED and self.standing == MembershipStanding.LEAVE
 
 
 class DeptMembershipStatus(models.TextChoices):
@@ -357,10 +383,10 @@ class Appointment(models.Model):
 
     @property
     def is_currently_effective(self) -> bool:
-        now = timezone.now()
-        if not self.is_active or self.ended_at is not None:
+        bay_gio = timezone.now()
+        if not self.is_active or self.ended_at is not None or self.started_at > bay_gio:
             return False
-        if self.ends_at is not None and self.ends_at <= now:
+        if self.ends_at is not None and self.ends_at <= bay_gio:
             return False
         return True
 
@@ -372,9 +398,9 @@ class Appointment(models.Model):
             and self.position_id
             and self.position.is_singleton
         ):
-            dept_part = self.department_id or 0
-            event_part = self.event_id or 0
-            return f"{self.scope_type}:{dept_part}:{event_part}:{self.position.code}"
+            phan_cua_ban = self.department_id or 0
+            phan_su_kien = self.event_id or 0
+            return f"{self.scope_type}:{phan_cua_ban}:{phan_su_kien}:{self.position.code}"
         return None
 
     def clean(self):
@@ -389,18 +415,18 @@ class Appointment(models.Model):
         if self.ended_at is not None:
             self.is_active = False
         self.singleton_active_key = self._compute_singleton_key()
-        update_fields = kwargs.get("update_fields")
-        if update_fields is not None:
-            update_set = set(update_fields)
-            update_set.add("singleton_active_key")
-            update_set.add("is_active")
-            kwargs["update_fields"] = list(update_set)
+        truong_cap_nhat = kwargs.get("update_fields")
+        if truong_cap_nhat is not None:
+            tap_cap_nhat = set(truong_cap_nhat)
+            tap_cap_nhat.add("singleton_active_key")
+            tap_cap_nhat.add("is_active")
+            kwargs["update_fields"] = list(tap_cap_nhat)
         super().save(*args, **kwargs)
 
     def __str__(self):
-        scope_label = self.department.name if self.department_id else "Toàn CLB"
-        state = "Đương nhiệm" if self.is_currently_effective else "Đã kết thúc"
-        return f"{self.user.public_name} - {self.position.name} ({scope_label}) [{state}]"
+        ten_pham_vi = self.department.name if self.department_id else "Toàn CLB"
+        tinh_trang = "Đương nhiệm" if self.is_currently_effective else "Đã kết thúc"
+        return f"{self.user.public_name} - {self.position.name} ({ten_pham_vi}) [{tinh_trang}]"
 
 
 class LifecycleEventType(models.TextChoices):
@@ -418,6 +444,9 @@ class LifecycleEventType(models.TextChoices):
     SUSPENDED = "SUSPENDED", "Bị tạm khoá tư cách thành viên"
     RESTORED = "RESTORED", "Được khôi phục tư cách thành viên"
     LEFT_CLUB = "LEFT_CLUB", "Rời CLB / Chuyển Cựu thành viên"
+    ON_LEAVE = "ON_LEAVE", "Bảo lưu"
+    EXPELLED = "EXPELLED", "Khai trừ"
+    REJOINED = "REJOINED", "Tái gia nhập"
 
 
 class MemberLifecycleEvent(models.Model):
@@ -655,15 +684,15 @@ class GrantBundleCode(models.TextChoices):
     """
 
     # Gói ủy quyền cấp Ban dành cho Phó ban
-    BUNDLE_TASK_OPS = "BUNDLE_TASK_OPS", "Phó ban · Gói Điều phối Công việc Ban"
+    BUNDLE_TASK_OPS = "BUNDLE_TASK_OPS", "Trong Ban · Giao và nghiệm thu công việc"
     BUNDLE_TRAINING_CONTENT = (
         "BUNDLE_TRAINING_CONTENT",
-        "Phó ban · Gói Đào tạo & Xác minh Kỹ năng",
+        "Trong Ban · Đào tạo và xác minh kỹ năng",
     )
-    BUNDLE_HR_SCREENING = "BUNDLE_HR_SCREENING", "Phó ban · Gói Sơ duyệt Nhân sự & Đánh giá"
+    BUNDLE_HR_SCREENING = "BUNDLE_HR_SCREENING", "Trong Ban · Sơ duyệt nhân sự và đánh giá"
     BUNDLE_RESOURCE_PROPOSAL = (
         "BUNDLE_RESOURCE_PROPOSAL",
-        "Phó ban · Gói Tài liệu, Sự kiện Ban & Đề xuất BCN",
+        "Trong Ban · Tài liệu, sự kiện và đề xuất",
     )
 
     # Mảng phụ trách cấp CLB dành cho Phó chủ nhiệm
@@ -675,6 +704,15 @@ class GrantBundleCode(models.TextChoices):
         "Phó CN · Mảng Tài chính & Tài liệu điều hành",
     )
 
+    # Quyền tài chính và tài liệu mật tách riêng để không gộp người lập với người duyệt
+    FINANCE_VIEW = "FINANCE_VIEW", "Tài chính · Chỉ xem quỹ"
+    FINANCE_MAKER = "FINANCE_MAKER", "Tài chính · Lập phiếu thu chi"
+    FINANCE_CHECKER = "FINANCE_CHECKER", "Tài chính · Duyệt phiếu thu chi"
+    FINANCE_RECONCILE = "FINANCE_RECONCILE", "Tài chính · Đối soát thanh toán"
+    FINANCE_EXPORT = "FINANCE_EXPORT", "Tài chính · Xuất báo cáo"
+    CONFIDENTIAL_DOCUMENT = "CONFIDENTIAL_DOCUMENT", "Tài liệu mật Ban Chủ nhiệm"
+    AI_EVALUATOR = "AI_EVALUATOR", "AI Studio · Đánh giá câu trả lời"
+    AI_MANAGER = "AI_MANAGER", "AI Studio · Quản lý tri thức và dữ liệu"
     CUSTOM = "CUSTOM", "Ủy quyền tuỳ chỉnh (chọn quyền lẻ)"
 
 
@@ -747,20 +785,20 @@ class PermissionGrant(models.Model):
 
     @property
     def is_currently_effective(self) -> bool:
-        now = timezone.now()
+        bay_gio = timezone.now()
         if not self.is_active or self.revoked_at is not None:
             return False
-        if self.starts_at and self.starts_at > now:
+        if self.starts_at and self.starts_at > bay_gio:
             return False
-        if self.expires_at and self.expires_at <= now:
+        if self.expires_at and self.expires_at <= bay_gio:
             return False
         if not self.bound_appointment.is_currently_effective:
             return False
         return True
 
     def __str__(self):
-        scope = self.department.name if self.department_id else "Toàn CLB"
-        return f"{self.grantee.public_name} <- {self.get_bundle_code_display()} ({scope})"
+        pham_vi = self.department.name if self.department_id else "Toàn CLB"
+        return f"{self.grantee.public_name} <- {self.get_bundle_code_display()} ({pham_vi})"
 
 
 class ResourceClassification(models.TextChoices):
@@ -867,6 +905,34 @@ class PolicyVersion(models.Model):
     def __str__(self):
         return f"{self.policy_key} v{self.version_number} ({'Hiện hành' if self.is_current else 'Lịch sử'})"
 
+    @property
+    def rules(self) -> list[str]:
+        """Nội dung chính sách bằng câu chữ cho người quản lý đọc, thay cho cấu hình kỹ thuật."""
+        def hours(value):
+            return ", ".join(str(gio) for gio in value) or "không có"
+
+        def yes(when_true, when_false):
+            return lambda value: when_true if value else when_false
+
+        ds_doan_chu = {
+            "before_deadline_status": lambda v: "Trước hạn trả lời, mỗi thành viên ở trạng thái chờ phản hồi."
+            if v == "PENDING_RESPONSE" else f"Trạng thái trước hạn trả lời: {v}.",
+            "reminders_hours_before_deadline": lambda v: f"Nhắc trước hạn trả lời: {hours(v)} giờ.",
+            "at_deadline_transition_to": lambda v: "Hết hạn mà chưa trả lời thì được tính là tham gia."
+            if v == "AUTO_COMMITTED" else f"Trạng thái khi hết hạn: {v}.",
+            "allow_excused_opt_out_before_deadline": yes(
+                "Được xin vắng có lý do trước hạn.", "Không nhận đơn xin vắng."),
+            "window_months": lambda v: f"Đếm vi phạm trong {v} tháng gần nhất.",
+            "warning_threshold_exceeded_after": lambda v: f"Cảnh báo khi có quá {v} lần vi phạm.",
+            "exclude_exempted": yes("Không tính những lần đã được miễn.", "Tính cả những lần đã được miễn."),
+            "count_auto_committed_no_show": yes(
+                "Vắng mặt sau khi được tự động tính tham gia vẫn là vi phạm.",
+                "Không tính vắng mặt của người được tự động tính tham gia."),
+            "auto_lock_forbidden": yes(
+                "Hệ thống chỉ cảnh báo, không tự khóa tài khoản.", "Hệ thống được tự khóa tài khoản."),
+        }
+        return [ds_doan_chu[khoa](gia_tri) if khoa in ds_doan_chu else f"{khoa}: {gia_tri}" for khoa, gia_tri in self.config.items()]
+
 
 def serialize_member_contact_for_viewer(viewer, target_user, can_manage_target: bool = False) -> dict:
     """
@@ -874,17 +940,67 @@ def serialize_member_contact_for_viewer(viewer, target_user, can_manage_target: 
     Thành viên bình thường hoặc cán bộ xem chéo ban (`can_manage_target=False`) chỉ thấy
     SĐT / Email / Ngày sinh nếu chủ hồ sơ bật cờ cho phép trong `UserProfile`.
     """
-    is_self = bool(viewer and getattr(viewer, "pk", None) == target_user.pk)
-    profile = getattr(target_user, "profile", None)
-    show_email = is_self or can_manage_target or (profile.privacy_show_email if profile else True)
-    show_phone = is_self or can_manage_target or (profile.privacy_show_phone if profile else False)
-    show_dob = is_self or can_manage_target or (profile.privacy_show_dob if profile else False)
+    la_chinh_minh = bool(viewer and getattr(viewer, "pk", None) == target_user.pk)
+    ho_so = getattr(target_user, "profile", None)
+    hien_email = la_chinh_minh or can_manage_target or (ho_so.privacy_show_email if ho_so else True)
+    hien_so_dien_thoai = la_chinh_minh or can_manage_target or (ho_so.privacy_show_phone if ho_so else False)
+    hien_ngay_sinh = la_chinh_minh or can_manage_target or (ho_so.privacy_show_dob if ho_so else False)
     return {
-        "email": target_user.email if show_email else "(Đã ẩn theo quyền riêng tư)",
-        "phone": (target_user.phone or "") if show_phone else "(Đã ẩn)",
+        "email": target_user.email if hien_email else "(Đã ẩn theo quyền riêng tư)",
+        "phone": (target_user.phone or "") if hien_so_dien_thoai else "(Đã ẩn)",
         "date_of_birth": (
-            profile.date_of_birth.isoformat()
-            if (profile and profile.date_of_birth and show_dob)
+            ho_so.date_of_birth.isoformat()
+            if (ho_so and ho_so.date_of_birth and hien_ngay_sinh)
             else None
         ),
     }
+
+
+class TransferStatus(models.TextChoices):
+    SUBMITTED = "SUBMITTED", "Chờ Ban cũ bàn giao"
+    RELEASED = "RELEASED", "Chờ Ban mới tiếp nhận"
+    ACCEPTED = "ACCEPTED", "Chờ Ban Chủ nhiệm duyệt"
+    APPROVED = "APPROVED", "Đã chuyển Ban"
+    REJECTED = "REJECTED", "Không được duyệt"
+    WITHDRAWN = "WITHDRAWN", "Đã rút yêu cầu"
+
+
+class DepartmentTransferRequest(models.Model):
+    """Yêu cầu đổi Ban chính do thành viên gửi, đi qua Ban cũ, Ban mới và Ban Chủ nhiệm."""
+
+    member = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                               related_name="transfer_requests", verbose_name="Thành viên")
+    from_department = models.ForeignKey(Department, on_delete=models.PROTECT, related_name="+", verbose_name="Ban cũ")
+    to_department = models.ForeignKey(Department, on_delete=models.PROTECT, related_name="+", verbose_name="Ban mới")
+    keep_old = models.BooleanField("Giữ Ban cũ là Ban kiêm nhiệm", default=False)
+    reason = models.CharField("Lý do", max_length=500)
+    status = models.CharField("Trạng thái", max_length=12, choices=TransferStatus.choices,
+                              default=TransferStatus.SUBMITTED, db_index=True)
+    released_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name="+", verbose_name="Người xác nhận bàn giao")
+    released_at = models.DateTimeField(null=True, blank=True)
+    released_note = models.CharField("Ghi chú bàn giao", max_length=255, blank=True)
+    accepted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name="+", verbose_name="Người tiếp nhận")
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    accepted_note = models.CharField("Ghi chú tiếp nhận", max_length=255, blank=True)
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name="+", verbose_name="Người quyết định")
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decided_note = models.CharField("Ghi chú quyết định", max_length=255, blank=True)
+    created_at = models.DateTimeField("Gửi lúc", auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Yêu cầu chuyển Ban"
+        verbose_name_plural = "Yêu cầu chuyển Ban"
+        ordering = ["-created_at"]
+        constraints = [models.CheckConstraint(
+            condition=~models.Q(from_department=models.F("to_department")), name="transfer_departments_differ")]
+
+    def __str__(self):
+        return f"{self.member}: {self.from_department} -> {self.to_department} ({self.get_status_display()})"
+
+    @property
+    def is_open(self) -> bool:
+        return self.status in (TransferStatus.SUBMITTED, TransferStatus.RELEASED, TransferStatus.ACCEPTED)

@@ -103,7 +103,7 @@
     <a href="{% url 'events:calendar' %}" class="btn btn-outline-light fw-semibold px-3" data-on-dark-image>
       {% kmg_icon "calendar" "sm" %} Xem lịch
     </a>
-    {% if user.is_lead %}
+    {% if can_create %}
       <a href="{% url 'events:create' %}" class="btn btn-light fw-semibold px-4" data-on-dark-image>
         {% kmg_icon "plus" "sm" %} Tạo sự kiện
       </a>
@@ -162,8 +162,14 @@
        class="segmented-item {% if not current_when %}active{% endif %}">{% nhip_icon "clock" "sm" "me-1" %} Mọi lúc</a>
     <a href="?when=upcoming{% if current_status %}&status={{ current_status }}{% endif %}{% if keyword %}&q={{ keyword|urlencode }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}"
        class="segmented-item {% if current_when == 'upcoming' %}active{% endif %}">{% nhip_icon "calendar" "sm" "me-1" %} Sắp tới</a>
+    <a href="?when=ongoing{% if current_status %}&status={{ current_status }}{% endif %}{% if keyword %}&q={{ keyword|urlencode }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}"
+       class="segmented-item {% if current_when == 'ongoing' %}active{% endif %}">{% nhip_icon "clock" "sm" "me-1" %} Đang diễn ra</a>
     <a href="?when=past{% if current_status %}&status={{ current_status }}{% endif %}{% if keyword %}&q={{ keyword|urlencode }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}"
        class="segmented-item {% if current_when == 'past' %}active{% endif %}">{% nhip_icon "history" "sm" "me-1" %} Đã qua</a>
+    {% if user.is_authenticated %}
+    <a href="?when=attended{% if current_status %}&status={{ current_status }}{% endif %}{% if keyword %}&q={{ keyword|urlencode }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}"
+       class="segmented-item {% if current_when == 'attended' %}active{% endif %}">{% nhip_icon "history" "sm" "me-1" %} Đã tham gia</a>
+    {% endif %}
   </nav>
 </div>
 
@@ -194,16 +200,10 @@
             {% elif event.status == 'CANCELLED' %}bg-danger-subtle text-danger-emphasis
             {% elif event.status == 'DONE' %}bg-dark-subtle text-dark-emphasis
             {% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
-            {{ event.get_status_display }}
+            {{ event.lifecycle_label }}
           </span>
 
-          {% with tt=event.ticket_types.all %}
-            {% if tt %}
-              <span class="ev-price">
-                {% if tt.0.is_free %}Miễn phí{% else %}từ {{ tt.0.price|floatformat:0 }}đ{% endif %}
-              </span>
-            {% endif %}
-          {% endwith %}
+          {% if event.total_quota %}<span class="ev-price">{{ event.price_label }}</span>{% endif %}
         </div>
 
         <div class="card-body d-flex flex-column">
@@ -235,7 +235,7 @@
           <div class="mt-auto pt-3">
             {% if event.is_registerable %}
               <a href="{% url 'events:detail' event.pk %}" class="btn btn-primary w-100 stretched-link">{% nhip_icon "add" "sm" %}
-                Đăng ký ngay
+                {% if event.seats_left %}Đăng ký ngay{% else %}Vào danh sách chờ{% endif %}
               </a>
             {% else %}
               <a href="{% url 'events:detail' event.pk %}" class="btn btn-outline-secondary w-100 stretched-link">{% nhip_icon "eye" "sm" %}

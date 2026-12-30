@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Thêm loại vé{% endblock %}
+{% block title %}{% if ticket_type %}Sửa{% else %}Thêm{% endif %} loại vé{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-md-6">
     <div class="card shadow-sm">
       <div class="card-body">
-        <h1 class="h5 card-title">Thêm loại vé</h1>
+        <h1 class="h5 card-title">{% if ticket_type %}Sửa{% else %}Thêm{% endif %} loại vé</h1>
         <p class="text-muted small">
           {{ event.name }} - sức chứa {{ event.capacity }},
           các loại vé hiện có đã chiếm {{ event.total_quota }}.
@@ -16,15 +16,15 @@
           {% csrf_token %}
           {% for field in form %}
             <div class="mb-3">
-              <label class="form-label">{{ field.label }}</label>
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
               {{ field }}
               {% if field.errors %}
                 <div class="text-danger small">{{ field.errors|first }}</div>
               {% endif %}
             </div>
           {% endfor %}
-          <div class="form-text mb-3">Để giá = 0 nếu là vé miễn phí.</div>
-          <button class="btn btn-primary">{% nhip_icon "ticket" "sm" %} Thêm loại vé</button>
+          <div class="form-text mb-3">Để giá = 0 nếu là vé miễn phí.{% if ticket_type %} Giá mới chỉ áp dụng cho lượt đặt sau; tăng số lượng thì người đang chờ được cấp vé ngay.{% endif %}</div>
+          <button class="btn btn-primary">{% nhip_icon "ticket" "sm" %} {% if ticket_type %}Lưu{% else %}Thêm loại vé{% endif %}</button>
           <a href="{% url 'events:detail' event.pk %}" class="btn btn-link">{% nhip_icon "arrow-left" "sm" %} Quay lại</a>
         </form>
       </div>

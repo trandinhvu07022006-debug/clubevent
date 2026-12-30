@@ -11,16 +11,17 @@ from django.views.decorators.http import require_safe
 @never_cache
 @require_safe
 def health(request):
-    key = f"health:{uuid4().hex}"
+    """Kiểm tra sống của máy chủ: thử đọc cơ sở dữ liệu và ghi rồi đọc bộ nhớ đệm; hỏng thì trả 503."""
+    khoa = f"health:{uuid4().hex}"
     try:
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
             if cursor.fetchone() != (1,):
                 raise RuntimeError("Database probe failed")
-        cache.set(key, "ready", timeout=15)
-        if cache.get(key) != "ready":
+        cache.set(khoa, "ready", timeout=15)
+        if cache.get(khoa) != "ready":
             raise RuntimeError("Cache probe failed")
-        cache.delete(key)
+        cache.delete(khoa)
     except Exception:
         return JsonResponse({"ok": False}, status=503)
     return JsonResponse({"ok": True})

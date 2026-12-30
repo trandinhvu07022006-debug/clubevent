@@ -1,0 +1,24 @@
+@startuml
+!include _style.puml
+title Tuần tự · Đối soát chuyển khoản
+actor "Người mua" as U
+actor "Nhân sự thanh toán" as P
+participant "Trang thanh toán" as W
+participant "registrations.payments" as S
+database "MySQL" as D
+actor "Ngân hàng" as Bank
+U -> Bank : Chuyển khoản, nội dung chứa mã giao dịch
+U -> W : Tôi đã chuyển khoản
+W -> D : Giữ chỗ thêm 24 giờ (chỉ một lần)
+P -> Bank : Xem sao kê
+P -> W : Nhập nội dung, số tiền, mã giao dịch ngân hàng
+W -> S : Tìm nhóm vé theo mã
+S -> D : Khoá nhóm vé, kiểm tra mã ngân hàng đã ghi chưa
+alt Đúng số tiền, còn hạn
+  S -> D : PaymentRecord = Khớp, vé = Đã xác nhận
+  S --> U : Thông báo có vé, mã QR
+else Thiếu, thừa, trùng, muộn, sai nội dung
+  S -> D : PaymentRecord ghi đúng loại sai lệch
+  S --> P : Khoản cần xử lý
+end
+@enduml

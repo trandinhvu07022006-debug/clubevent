@@ -1,0 +1,13 @@
+{% load ui %}
+{% for t in my_tasks %}
+  <a class="panel-row" href="{{ t.url }}">
+    {% if t.state == "DOING" %}{% nhip_icon "play" %}{% else %}{% nhip_icon "circle" %}{% endif %}
+    <div class="main">
+      <div class="title">{{ t.title }}{% if t.priority == 'URGENT' %} <span class="badge bg-danger">Gấp</span>{% endif %}</div>
+      <div class="meta">{{ t.event_name|default:"Việc chung" }}{% if t.department_name %}, {{ t.department_name }}{% endif %}</div>
+    </div>
+    {% if t.deadline %}<span class="small text-nowrap {% if t.is_overdue %}text-danger fw-semibold{% else %}text-body-secondary{% endif %}">{% if t.is_overdue %}Quá hạn{% else %}{{ t.deadline|date:"H:i d/m" }}{% endif %}</span>{% endif %}
+  </a>
+{% empty %}
+  <p class="panel-empty text-body-secondary">Bạn không còn việc nào đang mở.</p>
+{% endfor %}

@@ -310,7 +310,7 @@ constraint để chạy trên SQLite/PostgreSQL, **và** giữ kiểm tra trùng
   bỏ qua kèm cảnh báo `models.W036`. Mọi quy tắc "duy nhất có điều kiện" phải
   được bảo đảm ở tầng service bằng khoá dòng (xem 7.1).
 - `select_for_update()` trên SQLite là no-op (SQLite khoá cả file). Test race
-  condition thật phải chạy trên MySQL - giống ghi chú trong `kich-ban-demo.md`.
+  condition thật phải chạy trên MySQL - giống ghi chú trong `docs/v800/demo/KICH_BAN_TRINH_DIEN.md`.
 - Chạy `python manage.py check --deploy` và `makemigrations --check` trên MySQL
   trước khi báo xong Sprint.
 
@@ -414,7 +414,7 @@ Body không phải JSON hợp lệ → 400 `{"result":"INVALID","message":"Dữ 
 **Ô gõ tay** vẫn gửi form POST như cũ (không đổi). Có thể nâng cấp nó dùng
 chung endpoint JSON để không tải lại trang, nhưng KHÔNG bắt buộc.
 
-#### BẪY DEMO - phải cập nhật `docs/kich-ban-demo.md`
+#### BẪY DEMO - phải cập nhật `docs/v800/demo/KICH_BAN_TRINH_DIEN.md`
 
 Trình duyệt **chỉ cho mở camera trên HTTPS hoặc `localhost`**. Kịch bản demo
 hiện hướng dẫn mở trang check-in trên điện thoại qua `http://<IP LAN>:8000` →
@@ -860,7 +860,7 @@ người có 3 vé nhận 1 mail.
 **Context processor** `notifications/context_processors.py::unread`
 - Khách: trả `{}`, **không truy vấn gì**.
 - Đã đăng nhập: `{"unread_count": user.notifications.filter(is_read=False).count()}`.
-- Nếu đã làm sidebar ở `docs/de-xuat-giao-dien.md` (badge vé chờ, việc của tôi),
+- Nếu đã làm sidebar (badge vé chờ, việc của tôi),
   **gộp chung vào context processor đó**, cache 30 giây theo user, không tạo
   hai processor chạy hai lượt truy vấn.
 
@@ -1055,4 +1055,4 @@ thông báo, một sự kiện DONE có người check-in để demo chứng nh�
       (headless Chrome trên máy này không hạ viewport dưới ~482px).
 - [ ] Không có request ra tên miền ngoài (tab Network), trừ SMTP khi đã cấu hình.
 - [ ] Thông báo lỗi tiếng Việt, rõ nguyên nhân, không lộ thông tin nội bộ.
-- [ ] `docs/kich-ban-demo.md` được cập nhật nếu chức năng xuất hiện khi demo.
+- [ ] `docs/v800/demo/KICH_BAN_TRINH_DIEN.md` được cập nhật nếu chức năng xuất hiện khi demo.

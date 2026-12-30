@@ -1,0 +1,24 @@
+@startuml
+!include _style.puml
+title Trạng thái · Công việc CLB (operations.ClubTask)
+state "Đã giao việc" as ASSIGNED
+state "Đã tiếp nhận" as ACCEPTED
+state "Đang thực hiện" as IN_PROGRESS
+state "Đã nộp kết quả" as SUBMITTED
+state "Yêu cầu chỉnh sửa" as REVISION
+state "Đạt" as APPROVED
+state "Không đạt" as REJECTED
+[*] --> ASSIGNED
+ASSIGNED --> ACCEPTED : người được giao
+ACCEPTED --> IN_PROGRESS
+ASSIGNED --> IN_PROGRESS
+IN_PROGRESS --> SUBMITTED : nộp kết quả, kể cả khi trễ
+SUBMITTED --> REVISION : cần sửa
+REVISION --> SUBMITTED : nộp lại
+SUBMITTED --> APPROVED : người khác nghiệm thu
+SUBMITTED --> REJECTED
+IN_PROGRESS --> REJECTED : quá hạn không nộp
+APPROVED --> [*]
+REJECTED --> [*]
+note right of SUBMITTED : Quá hạn không phải trạng thái,\nđược tính từ hạn nộp
+@enduml

@@ -5,6 +5,7 @@ from . import views
 app_name = "operations"
 
 urlpatterns = [
+    path("cho-duyet/", views.approvals, name="approvals"),
     path("cong-viec/", views.task_list, name="task_list"),
     path("cong-viec/<int:pk>/", views.task_detail, name="task_detail"),
     path(

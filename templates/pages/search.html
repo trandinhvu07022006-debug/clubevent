@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Tìm kiếm{% endblock %}
+{% block content %}
+<header class="page-header"><h1 class="h3 fw-bold mb-3">Tìm kiếm</h1>
+  <form role="search" class="d-flex gap-2"><label class="visually-hidden" for="searchPageInput">Từ khóa</label>
+    <input class="form-control" id="searchPageInput" type="search" name="q" value="{{ q }}" maxlength="80" placeholder="Tên sự kiện, công việc, tài liệu hoặc chức năng"{% if not q %} autofocus{% endif %}>
+    <button class="btn btn-primary">Tìm</button></form></header>
+{% if q and not groups %}<p>Không thấy kết quả cho “{{ q }}” trong phạm vi bạn được xem. Thử từ ngắn hơn, có thể gõ không dấu.</p>{% endif %}
+{% for label, hits, total in groups %}
+<section class="panel mb-3" aria-labelledby="g{{ forloop.counter }}">
+  <div class="panel-head"><h2 id="g{{ forloop.counter }}">{{ label }}</h2>{% if total > hits|length %}<span class="small text-body-secondary">{{ hits|length }} trong {{ total }} kết quả</span>{% endif %}</div>
+  {% for hit in hits %}<a class="panel-row" href="{{ hit.url }}"><div class="main"><div class="title">{{ hit.title }}</div>{% if hit.meta %}<div class="meta">{{ hit.meta }}</div>{% endif %}</div></a>{% endfor %}
+</section>
+{% endfor %}
+{% endblock %}

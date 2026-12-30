@@ -142,7 +142,7 @@ class InternalApiAccessTests(TestCase):
         self._assert_denied(self.client.post(url, self._nomination(), content_type="application/json"), 403)
 
         self.client.logout()
-        home = self.client.get(reverse("public_portal:home"))
+        home = self.client.get(reverse("pages:about"))
         self.assertContains(home, self.awards[0].title)
         for award in self.awards[1:]:
             self.assertNotContains(home, award.title)

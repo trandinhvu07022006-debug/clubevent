@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class Field:
+    """Khai báo một tham số của công cụ: kiểu, giới hạn và có bắt buộc hay không."""
     kind: str = "string"
     max_length: int = 256
     minimum: int = 0
@@ -61,11 +62,11 @@ class ReadTool:
 
 
 class ToolRegistry:
-    """Only trusted, audited read-only handlers may be registered.
+    """Chỉ được đăng ký công cụ chỉ đọc, tin cậy và đã rà soát.
 
-    Every handler MUST independently scope ORM queries to actor and club and
-    return only fields allowed to leave the server. This class cannot enforce
-    read-only DB behavior or redact arbitrary handler output.
+    Mỗi công cụ phải tự giới hạn truy vấn theo người hỏi và CLB, và chỉ trả về
+    các trường được phép rời máy chủ. Lớp này không tự ép được tính chỉ đọc của
+    cơ sở dữ liệu và không tự che dữ liệu mà công cụ trả về.
     """
 
     def __init__(self, max_output_chars: int = 8000):
@@ -117,6 +118,7 @@ class ToolRegistry:
         ]
 
     def execute(self, actor: Actor, call: ToolCall) -> ToolResult:
+        """Chạy một công cụ sau khi kiểm tra tên, quyền, tham số; kết quả quá dài hoặc lỗi đều trả về mã lỗi, không ném lỗi ra ngoài."""
         if not isinstance(call, ToolCall) or not isinstance(call.name, str):
             return ToolResult("", False, error="invalid_arguments")
         tool = self._tools.get(call.name)

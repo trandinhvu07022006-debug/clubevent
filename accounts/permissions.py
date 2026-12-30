@@ -15,13 +15,13 @@ def _guard(test_func):
     def decorator(view_func):
         @wraps(view_func)
         def wrapper(request, *args, **kwargs):
-            user = request.user
-            if not user.is_authenticated:
+            nguoi_dung = request.user
+            if not nguoi_dung.is_authenticated:
                 # Chưa đăng nhập thì đưa về trang login, giữ lại URL đang muốn vào
                 return redirect_to_login(request.get_full_path())
-            if user.is_locked:
+            if nguoi_dung.is_locked:
                 raise PermissionDenied("Tài khoản đã bị khoá.")
-            if not test_func(user):
+            if not test_func(nguoi_dung):
                 raise PermissionDenied("Bạn không có quyền truy cập chức năng này.")
             return view_func(request, *args, **kwargs)
         return wrapper
@@ -36,6 +36,12 @@ staff_required = _guard(lambda u: u.is_staff_btc)
 
 # Trưởng BTC trở lên: tạo sự kiện, phân công công việc, xem thống kê
 lead_required = _guard(lambda u: u.is_lead)
+
+# Cơ cấu Ban: Chủ nhiệm và Admin
+department_manager_required = _guard(lambda u: u.manages_departments)
+
+# Đợt tuyển: Chủ nhiệm, Admin và Phó chủ nhiệm phụ trách nhân sự. Trưởng ban chỉ duyệt đơn vào Ban mình.
+recruitment_manager_required = _guard(lambda u: u.manages_recruitment)
 
 # Chỉ Admin: quản lý tài khoản, gán role
 admin_required = _guard(lambda u: u.is_admin_role)

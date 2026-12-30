@@ -98,7 +98,7 @@ class Phase5FinanceTests(TestCase):
         appoint_officer(self.server_admin, self.chairman, pos_cn)
         appt_pcn = appoint_officer(self.server_admin, self.vice_chairman, pos_pcn)
         grant_delegated_permissions(
-            self.chairman, appt_pcn, GrantBundleCode.PORTFOLIO_FINANCE_DOC, reason="Phụ trách tài chính"
+            self.chairman, appt_pcn, GrantBundleCode.FINANCE_CHECKER, reason="Phụ trách tài chính"
         )
         appoint_officer(self.server_admin, self.advisor, pos_adv)
         appoint_officer(self.server_admin, self.head_cm, pos_head, department=self.dept_cm)
@@ -143,7 +143,7 @@ class Phase5FinanceTests(TestCase):
         with self.assertRaises(PermissionDenied):
             review_financial_transaction(self.chairman, tx, approve=True)
 
-        # Phó chủ nhiệm có PORTFOLIO_FINANCE_DOC duyệt độc lập -> Hợp lệ
+        # Phó chủ nhiệm giữ nhiệm vụ FINANCE_CHECKER duyệt độc lập -> Hợp lệ
         reviewed = review_financial_transaction(self.vice_chairman, tx, approve=True)
         self.assertEqual(reviewed.status, TransactionStatus.CONFIRMED)
         self.assertEqual(reviewed.approved_by, self.vice_chairman)
@@ -337,3 +337,15 @@ class Phase5FinanceTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(resp_api.status_code, 403)
+
+
+class VoucherCodeTests(TestCase):
+    def test_code_uses_the_local_date_just_after_midnight(self):
+        """Phiếu lập lúc 03:28 ngày 30/12 ở Việt Nam vẫn là ngày 29/12 theo giờ quốc tế."""
+        from datetime import datetime, timezone as utc
+        from unittest.mock import patch
+
+        from finance.services import _generate_tx_code
+
+        with patch("django.utils.timezone.now", return_value=datetime(2026, 12, 29, 20, 28, tzinfo=utc.utc)):
+            self.assertTrue(_generate_tx_code().startswith("TX-20261230-"))

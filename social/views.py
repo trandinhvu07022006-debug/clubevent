@@ -14,13 +14,17 @@ from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.views.decorators.cache import never_cache
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import AccountStatus, Role, User
 from operations.models import ClubEventProfile, ClubTask, ClubTaskAssignee, EventAttendance
 from organization.models import (
+    Appointment,
     ClubMembershipStatus,
     Department,
+    DepartmentMembership,
     DeptMembershipStatus,
+    PositionCode,
 )
 from organization.permissions import PermissionEngine, club_member_required
 from organization.services import GovernanceError
@@ -87,120 +91,129 @@ from .services import (
 
 
 def _active_non_advisor_peers(actor: User) -> list[User]:
-    candidates = (
-        User.objects.select_related("club_membership")
-        .filter(club_membership__status=ClubMembershipStatus.ACTIVE, is_locked=False)
-        .exclude(pk=actor.pk)
+    """Thành viên đang sinh hoạt trong ít nhất một Ban hoặc đang giữ chức vụ, không tính Cố vấn thuần túy."""
+    bay_gio = timezone.now()
+    thuoc_phong_ban = DepartmentMembership.objects.filter(
+        status=DeptMembershipStatus.ACTIVE, department__is_active=True).values("user_id")
+    dang_giu_chuc = (
+        Appointment.objects.filter(is_active=True, ended_at__isnull=True, started_at__lte=bay_gio)
+        .filter(Q(ends_at__isnull=True) | Q(ends_at__gt=bay_gio))
+        .exclude(position__code=PositionCode.ADVISOR).values("user_id")
+    )
+    return list(
+        User.objects.filter(club_membership__status=ClubMembershipStatus.ACTIVE, is_locked=False)
+        .filter(Q(pk__in=thuoc_phong_ban) | Q(pk__in=dang_giu_chuc) | Q(role=Role.ADMIN) | Q(is_superuser=True))
+        .exclude(pk=actor.pk).exclude(account_status=AccountStatus.LOCKED)
         .order_by("full_name", "username")
     )
-    return [u for u in candidates if _is_active_club_actor(u) and not _is_pure_advisor(u)]
 
 
 def _handle_social_post_action(request, actor: User, redirect_to: str):
+    """Nơi xử lý chung các thao tác trên bài đăng: đăng, xóa, bình luận, cảm xúc và báo cáo."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được tương tác hoặc chỉnh sửa.")
-    action = request.POST.get("action", "")
-    if action == "create_post":
-        vis = request.POST.get("visibility", SocialPostVisibility.CLUB)
-        dept_id = (request.POST.get("department_id") or "").strip()
-        dept = (
-            Department.objects.filter(pk=dept_id, is_active=True).first()
-            if dept_id.isdigit()
+        raise PermissionDenied("Cố vấn chỉ có quyền xem, không được tương tác hoặc chỉnh sửa.")
+    hanh_dong = request.POST.get("action", "")
+    if hanh_dong == "create_post":
+        muc_hien_thi = request.POST.get("visibility", SocialPostVisibility.CLUB)
+        id_ban = (request.POST.get("department_id") or "").strip()
+        ban = (
+            Department.objects.filter(pk=id_ban, is_active=True).first()
+            if id_ban.isdigit()
             else None
         )
-        aud_ids = [int(x) for x in request.POST.getlist("audience_user_ids") if x.isdigit()]
-        audience_users = list(User.objects.filter(pk__in=aud_ids)) if aud_ids else []
-        post = create_social_post(
+        ma_nguoi_nhan_tin = [int(x) for x in request.POST.getlist("audience_user_ids") if x.isdigit()]
+        nhom_nguoi_nhan = list(User.objects.filter(pk__in=ma_nguoi_nhan_tin)) if ma_nguoi_nhan_tin else []
+        bai_dang = create_social_post(
             actor,
             content=request.POST.get("content", ""),
-            visibility=vis,
-            department=dept,
-            audience_users=audience_users,
+            visibility=muc_hien_thi,
+            department=ban,
+            audience_users=nhom_nguoi_nhan,
             link_url=request.POST.get("link_url", ""),
             attachments=request.FILES.getlist("attachments"),
         )
-        messages.success(request, f"Đã đăng bài viết #{post.id} ({post.get_visibility_display()}).")
+        messages.success(request, f"Đã đăng bài viết #{bai_dang.id} ({bai_dang.get_visibility_display()}).")
         return redirect(redirect_to)
 
-    if action == "share_post":
-        orig = get_object_or_404(SocialPost, pk=request.POST.get("shared_post_id"))
-        vis = request.POST.get("visibility", SocialPostVisibility.CLUB)
-        dept_id = (request.POST.get("department_id") or "").strip()
-        dept = (
-            Department.objects.filter(pk=dept_id, is_active=True).first()
-            if dept_id.isdigit()
+    if hanh_dong == "share_post":
+        ban_goc = get_object_or_404(SocialPost, pk=request.POST.get("shared_post_id"))
+        muc_hien_thi = request.POST.get("visibility", SocialPostVisibility.CLUB)
+        id_ban = (request.POST.get("department_id") or "").strip()
+        ban = (
+            Department.objects.filter(pk=id_ban, is_active=True).first()
+            if id_ban.isdigit()
             else None
         )
-        aud_ids = [int(x) for x in request.POST.getlist("audience_user_ids") if x.isdigit()]
-        audience_users = list(User.objects.filter(pk__in=aud_ids)) if aud_ids else []
-        repost = create_social_post(
+        ma_nguoi_nhan_tin = [int(x) for x in request.POST.getlist("audience_user_ids") if x.isdigit()]
+        nhom_nguoi_nhan = list(User.objects.filter(pk__in=ma_nguoi_nhan_tin)) if ma_nguoi_nhan_tin else []
+        dang_lai = create_social_post(
             actor,
             content=request.POST.get("content", ""),
-            visibility=vis,
-            department=dept,
-            audience_users=audience_users,
-            shared_post=orig,
+            visibility=muc_hien_thi,
+            department=ban,
+            audience_users=nhom_nguoi_nhan,
+            shared_post=ban_goc,
         )
-        messages.success(request, f"Đã chia sẻ bài viết thành bài mới #{repost.id}.")
-        return redirect("social:post_detail", pk=repost.pk)
+        messages.success(request, f"Đã chia sẻ bài viết thành bài mới #{dang_lai.id}.")
+        return redirect("social:post_detail", pk=dang_lai.pk)
 
-    if action == "delete_post":
-        post = get_object_or_404(SocialPost, pk=request.POST.get("post_id"))
-        soft_delete_social_post(actor, post)
-        messages.success(request, f"Đã xoá bài viết #{post.id}.")
+    if hanh_dong == "delete_post":
+        bai_dang = get_object_or_404(SocialPost, pk=request.POST.get("post_id"))
+        soft_delete_social_post(actor, bai_dang)
+        messages.success(request, f"Đã xoá bài viết #{bai_dang.id}.")
         return redirect("social:feed")
 
-    if action == "add_comment":
-        post = get_object_or_404(SocialPost, pk=request.POST.get("post_id"))
-        parent_id = (request.POST.get("parent_id") or "").strip()
-        parent = (
-            get_object_or_404(SocialComment, pk=parent_id, post=post)
-            if parent_id.isdigit()
+    if hanh_dong == "add_comment":
+        bai_dang = get_object_or_404(SocialPost, pk=request.POST.get("post_id"))
+        ma_cap_cha = (request.POST.get("parent_id") or "").strip()
+        cap_cha = (
+            get_object_or_404(SocialComment, pk=ma_cap_cha, post=bai_dang)
+            if ma_cap_cha.isdigit()
             else None
         )
         add_social_comment(
             actor,
-            post,
+            bai_dang,
             content=request.POST.get("content", ""),
-            parent_comment=parent,
+            parent_comment=cap_cha,
         )
         messages.success(request, "Đã gửi bình luận.")
         return redirect(redirect_to)
 
-    if action == "react_post":
-        post = get_object_or_404(SocialPost, pk=request.POST.get("post_id"))
-        rtype = request.POST.get("reaction_type", SocialReactionType.LIKE)
-        toggle_social_reaction(actor, reaction_type=rtype, post=post)
+    if hanh_dong == "react_post":
+        bai_dang = get_object_or_404(SocialPost, pk=request.POST.get("post_id"))
+        loai_ghi_nhan = request.POST.get("reaction_type", SocialReactionType.LIKE)
+        toggle_social_reaction(actor, reaction_type=loai_ghi_nhan, post=bai_dang)
         return redirect(redirect_to)
 
-    if action == "react_comment":
-        cmt = get_object_or_404(SocialComment, pk=request.POST.get("comment_id"))
-        rtype = request.POST.get("reaction_type", SocialReactionType.LIKE)
-        toggle_social_reaction(actor, reaction_type=rtype, comment=cmt)
+    if hanh_dong == "react_comment":
+        binh_luan_moi = get_object_or_404(SocialComment, pk=request.POST.get("comment_id"))
+        loai_ghi_nhan = request.POST.get("reaction_type", SocialReactionType.LIKE)
+        toggle_social_reaction(actor, reaction_type=loai_ghi_nhan, comment=binh_luan_moi)
         return redirect(redirect_to)
 
-    if action == "report_post":
-        post = get_object_or_404(SocialPost, pk=request.POST.get("post_id"))
-        report_social_post(actor, post, request.POST.get("reason", ""))
+    if hanh_dong == "report_post":
+        bai_dang = get_object_or_404(SocialPost, pk=request.POST.get("post_id"))
+        report_social_post(actor, bai_dang, request.POST.get("reason", ""))
         messages.info(request, "Đã gửi báo cáo vi phạm tới cán bộ kiểm duyệt phạm vi phù hợp.")
         return redirect(redirect_to)
 
-    if action == "moderate_post":
-        post = get_object_or_404(SocialPost, pk=request.POST.get("post_id"))
-        rep_id = (request.POST.get("report_id") or "").strip()
-        rep = (
-            SocialReport.objects.filter(pk=rep_id, post=post).first()
-            if rep_id.isdigit()
+    if hanh_dong == "moderate_post":
+        bai_dang = get_object_or_404(SocialPost, pk=request.POST.get("post_id"))
+        ma_bao_cao = (request.POST.get("report_id") or "").strip()
+        bao_cao = (
+            SocialReport.objects.filter(pk=ma_bao_cao, post=bai_dang).first()
+            if ma_bao_cao.isdigit()
             else None
         )
-        mod_log = moderate_social_post(
+        nhat_ky_kiem_duyet = moderate_social_post(
             actor,
-            post,
+            bai_dang,
             action=request.POST.get("mod_action", SocialModerationAction.HIDE),
             note=request.POST.get("note", ""),
-            report=rep,
+            report=bao_cao,
         )
-        messages.success(request, f"Đã cập nhật kiểm duyệt: {mod_log.get_action_display()}.")
+        messages.success(request, f"Đã cập nhật kiểm duyệt: {nhat_ky_kiem_duyet.get_action_display()}.")
         return redirect(redirect_to)
 
     return None
@@ -211,79 +224,80 @@ def _handle_social_post_action(request, actor: User, redirect_to: str):
 # ---------------------------------------------------------------------------
 @club_member_required
 def social_feed(request):
-    actor = request.user
-    is_advisor = _is_pure_advisor(actor)
-    scope = (request.GET.get("scope") or "ALL").strip().upper()
-    dept_slug = (request.GET.get("dept") or "").strip()
-    selected_dept = (
-        Department.objects.filter(slug=dept_slug, is_active=True).first()
-        if dept_slug
+    """Trang bảng tin nội bộ, kèm hàng chờ kiểm duyệt cho người có quyền."""
+    nguoi_thuc_hien = request.user
+    la_co_van = _is_pure_advisor(nguoi_thuc_hien)
+    pham_vi = (request.GET.get("scope") or "ALL").strip().upper()
+    duong_dan_ban = (request.GET.get("dept") or "").strip()
+    ban_duoc_chon = (
+        Department.objects.filter(slug=duong_dan_ban, is_active=True).first()
+        if duong_dan_ban
         else None
     )
 
     if request.method == "POST":
         try:
-            resp = _handle_social_post_action(request, actor, request.get_full_path())
-            if resp is not None:
-                return resp
+            phan_hoi_ngan = _handle_social_post_action(request, nguoi_thuc_hien, request.get_full_path())
+            if phan_hoi_ngan is not None:
+                return phan_hoi_ngan
         except GovernanceError as exc:
             messages.error(request, str(exc))
 
-    all_depts = list(Department.objects.filter(is_active=True))
-    my_dept_ids = PermissionEngine.get_active_department_ids(actor)
-    postable_depts = [
+    tat_ca_ban = list(Department.objects.filter(is_active=True))
+    ma_ban_cua_toi = PermissionEngine.get_active_department_ids(nguoi_thuc_hien)
+    ban_dang_bai_duoc = [
         d
-        for d in all_depts
-        if (d.id in my_dept_ids)
-        or PermissionEngine.authorize(actor, "dept.post.moderate", department=d)
+        for d in tat_ca_ban
+        if (d.id in ma_ban_cua_toi)
+        or PermissionEngine.authorize(nguoi_thuc_hien, "dept.post.moderate", department=d)
     ]
 
-    can_moderate_any = (not is_advisor) and (
-        PermissionEngine.authorize(actor, "club.social.moderate")
+    duoc_kiem_duyet_bat_ky = (not la_co_van) and (
+        PermissionEngine.authorize(nguoi_thuc_hien, "club.social.moderate")
         or any(
-            PermissionEngine.authorize(actor, "dept.post.moderate", department=d)
-            for d in all_depts
+            PermissionEngine.authorize(nguoi_thuc_hien, "dept.post.moderate", department=d)
+            for d in tat_ca_ban
         )
     )
-    moderation_queue = []
-    if can_moderate_any:
+    hang_cho_kiem_duyet = []
+    if duoc_kiem_duyet_bat_ky:
         try:
-            moderation_queue = get_moderation_queue(actor)
+            hang_cho_kiem_duyet = get_moderation_queue(nguoi_thuc_hien)
         except PermissionDenied:
-            moderation_queue = []
+            hang_cho_kiem_duyet = []
 
-    if scope == "MODERATION" and not can_moderate_any:
+    if pham_vi == "MODERATION" and not duoc_kiem_duyet_bat_ky:
         raise PermissionDenied("Bạn không có quyền xem hàng đợi kiểm duyệt MXH.")
 
-    posts = [] if scope == "MODERATION" else list_visible_posts(
-        actor, scope=scope, department=selected_dept
+    ds_bai_dang = [] if pham_vi == "MODERATION" else list_visible_posts(
+        nguoi_thuc_hien, scope=pham_vi, department=ban_duoc_chon
     )
 
-    ai_digest, ai_digest_used = None, False
-    if request.GET.get("digest") == "1" and scope != "MODERATION":
+    ma_bam_ai, ma_bam_ai_da_dung = None, False
+    if request.GET.get("digest") == "1" and pham_vi != "MODERATION":
         from aiassist.services import summarize_social_feed
         from core.security import is_rate_limited
         if not is_rate_limited(request, scope="kmg_ai_assist", limit=20, window_seconds=300):
-            ai_digest, ai_digest_used, _ = summarize_social_feed(
-                [getattr(p, "content", "") for p in posts[:12]],
-                names=tuple(p.author.full_name for p in posts[:12]),
+            ma_bam_ai, ma_bam_ai_da_dung, _ = summarize_social_feed(
+                [p["content"] for p in ds_bai_dang[:12]],
+                names=tuple(p["post"].author.full_name for p in ds_bai_dang[:12]),
             )
 
     return render(
         request,
         "social/feed.html",
         {
-            "posts": posts,
-            "ai_digest": ai_digest,
-            "ai_digest_used": ai_digest_used,
-            "scope": scope,
-            "selected_dept": selected_dept,
-            "postable_depts": postable_depts,
-            "all_depts": all_depts,
-            "peer_members": _active_non_advisor_peers(actor) if not is_advisor else [],
-            "is_advisor": is_advisor,
-            "can_moderate_any": can_moderate_any,
-            "moderation_queue": moderation_queue,
+            "posts": ds_bai_dang,
+            "ai_digest": ma_bam_ai,
+            "ai_digest_used": ma_bam_ai_da_dung,
+            "scope": pham_vi,
+            "selected_dept": ban_duoc_chon,
+            "postable_depts": ban_dang_bai_duoc,
+            "all_depts": tat_ca_ban,
+            "peer_members": _active_non_advisor_peers(nguoi_thuc_hien) if not la_co_van else [],
+            "is_advisor": la_co_van,
+            "can_moderate_any": duoc_kiem_duyet_bat_ky,
+            "moderation_queue": hang_cho_kiem_duyet,
             "visibility_choices": SocialPostVisibility.choices,
             "reaction_choices": SocialReactionType.choices,
             "mod_action_choices": SocialModerationAction.choices,
@@ -293,46 +307,47 @@ def social_feed(request):
 
 @club_member_required
 def social_post_detail(request, pk: int):
-    actor = request.user
-    post = get_object_or_404(
+    """Trang một bài đăng cùng bình luận."""
+    nguoi_thuc_hien = request.user
+    bai_dang = get_object_or_404(
         SocialPost.objects.select_related(
             "author", "department", "shared_post__author", "shared_post__department"
         ),
         pk=pk,
     )
-    if not can_view_post(actor, post):
-        raise PermissionDenied("Bạn không có quyền xem bài viết này (`PA-05`).")
+    if not can_view_post(nguoi_thuc_hien, bai_dang):
+        raise PermissionDenied("Bạn không có quyền xem bài viết này.")
 
     if request.method == "POST":
         try:
-            resp = _handle_social_post_action(
-                request, actor, request.get_full_path()
+            phan_hoi_ngan = _handle_social_post_action(
+                request, nguoi_thuc_hien, request.get_full_path()
             )
-            if resp is not None:
-                return resp
+            if phan_hoi_ngan is not None:
+                return phan_hoi_ngan
         except GovernanceError as exc:
             messages.error(request, str(exc))
-        post.refresh_from_db()
-        if not can_view_post(actor, post):
+        bai_dang.refresh_from_db()
+        if not can_view_post(nguoi_thuc_hien, bai_dang):
             return redirect("social:feed")
 
-    my_dept_ids = PermissionEngine.get_active_department_ids(actor)
-    postable_depts = [
+    ma_ban_cua_toi = PermissionEngine.get_active_department_ids(nguoi_thuc_hien)
+    ban_dang_bai_duoc = [
         d
         for d in Department.objects.filter(is_active=True)
-        if (d.id in my_dept_ids)
-        or PermissionEngine.authorize(actor, "dept.post.moderate", department=d)
+        if (d.id in ma_ban_cua_toi)
+        or PermissionEngine.authorize(nguoi_thuc_hien, "dept.post.moderate", department=d)
     ]
     return render(
         request,
         "social/post_detail.html",
         {
-            "item": serialize_post_for_viewer(actor, post),
-            "postable_depts": postable_depts,
-            "peer_members": _active_non_advisor_peers(actor)
-            if not _is_pure_advisor(actor)
+            "item": serialize_post_for_viewer(nguoi_thuc_hien, bai_dang),
+            "postable_depts": ban_dang_bai_duoc,
+            "peer_members": _active_non_advisor_peers(nguoi_thuc_hien)
+            if not _is_pure_advisor(nguoi_thuc_hien)
             else [],
-            "is_advisor": _is_pure_advisor(actor),
+            "is_advisor": _is_pure_advisor(nguoi_thuc_hien),
             "visibility_choices": SocialPostVisibility.choices,
             "reaction_choices": SocialReactionType.choices,
             "mod_action_choices": SocialModerationAction.choices,
@@ -351,91 +366,92 @@ _SAFE_INLINE_IMAGE_TYPES = frozenset({
 @club_member_required
 def social_attachment_download(request, pk: int):
     """Tải / xem tệp đính kèm MXH từ PrivateVaultStorage — kiểm tra `can_view_post` (`SEC-01`, `PA-05`)."""
-    att = get_object_or_404(SocialPostAttachment.objects.select_related("post"), pk=pk)
-    if not can_view_post(request.user, att.post):
+    diem_danh = get_object_or_404(SocialPostAttachment.objects.select_related("post"), pk=pk)
+    if not can_view_post(request.user, diem_danh.post):
         raise PermissionDenied("Bạn không có quyền truy cập tệp đính kèm này.")
-    if not att.file:
+    if not diem_danh.file:
         raise Http404("Tệp đính kèm không tồn tại.")
 
-    safe_inline = (
-        att.attachment_type == SocialAttachmentType.IMAGE
-        and (att.content_type or "").lower() in _SAFE_INLINE_IMAGE_TYPES
+    mo_truc_tiep_an_toan = (
+        diem_danh.attachment_type == SocialAttachmentType.IMAGE
+        and (diem_danh.content_type or "").lower() in _SAFE_INLINE_IMAGE_TYPES
     )
-    as_attach = not safe_inline
-    resp = FileResponse(
-        att.file.open("rb"),
-        as_attachment=as_attach,
-        filename=os.path.basename(att.original_filename or f"social_{att.pk}.bin"),
-        content_type=att.content_type or "application/octet-stream",
+    tai_ve = not mo_truc_tiep_an_toan
+    phan_hoi_ngan = FileResponse(
+        diem_danh.file.open("rb"),
+        as_attachment=tai_ve,
+        filename=os.path.basename(diem_danh.original_filename or f"social_{diem_danh.pk}.bin"),
+        content_type=diem_danh.content_type or "application/octet-stream",
     )
-    resp["X-Content-Type-Options"] = "nosniff"
-    resp["Cache-Control"] = "private, no-store"
-    return resp
+    phan_hoi_ngan["X-Content-Type-Options"] = "nosniff"
+    phan_hoi_ngan["Cache-Control"] = "private, no-store"
+    return phan_hoi_ngan
 
 
 # ---------------------------------------------------------------------------
 # 2. NHẮN TIN NỘI BỘ BẢO MẬT AES-256-GCM
 # ---------------------------------------------------------------------------
 def _handle_messaging_action(request, actor: User, active_conv: Conversation | None):
+    """Nơi xử lý chung các thao tác nhắn tin: mở phòng, gửi, thu hồi và tố cáo."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không thể nhắn tin hoặc tạo hội thoại.")
-    action = request.POST.get("action", "")
-    if action == "start_direct":
-        peer = get_object_or_404(User, pk=request.POST.get("peer_user_id"))
-        conv = get_or_create_direct_conversation(actor, peer)
-        return redirect("social:conversation_detail", pk=conv.pk)
+        raise PermissionDenied("Cố vấn chỉ có quyền xem, không thể nhắn tin hoặc tạo hội thoại.")
+    hanh_dong = request.POST.get("action", "")
+    if hanh_dong == "start_direct":
+        ban_tro_chuyen = get_object_or_404(User, pk=request.POST.get("peer_user_id"))
+        hoi_thoai = get_or_create_direct_conversation(actor, ban_tro_chuyen)
+        return redirect("social:conversation_detail", pk=hoi_thoai.pk)
 
-    if action == "create_group":
-        m_ids = [int(x) for x in request.POST.getlist("member_user_ids") if x.isdigit()]
-        members = list(User.objects.filter(pk__in=m_ids))
-        conv = create_custom_conversation(
+    if hanh_dong == "create_group":
+        ds_ma_tin = [int(x) for x in request.POST.getlist("member_user_ids") if x.isdigit()]
+        ds_thanh_vien = list(User.objects.filter(pk__in=ds_ma_tin))
+        hoi_thoai = create_custom_conversation(
             actor,
             title=request.POST.get("title", ""),
-            member_users=members,
+            member_users=ds_thanh_vien,
         )
-        messages.success(request, f"Đã tạo nhóm trò chuyện '{conv.title}'.")
-        return redirect("social:conversation_detail", pk=conv.pk)
+        messages.success(request, f"Đã tạo nhóm trò chuyện '{hoi_thoai.title}'.")
+        return redirect("social:conversation_detail", pk=hoi_thoai.pk)
 
-    if action == "open_club_room":
+    if hanh_dong == "open_club_room":
         if _is_pure_advisor(actor):
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem.")
         if not _is_active_club_actor(actor):
             raise PermissionDenied("Chỉ thành viên CLB mới được vào phòng chat chung.")
-        conv = ensure_club_conversation(created_by=actor)
+        hoi_thoai = ensure_club_conversation(created_by=actor)
         ConversationMember.objects.update_or_create(
-            conversation=conv, user=actor, defaults={"left_at": None}
+            conversation=hoi_thoai, user=actor, defaults={"left_at": None}
         )
-        return redirect("social:conversation_detail", pk=conv.pk)
+        return redirect("social:conversation_detail", pk=hoi_thoai.pk)
 
-    if action == "open_dept_room":
+    if hanh_dong == "open_dept_room":
         if _is_pure_advisor(actor):
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`).")
-        dept = get_object_or_404(
+            raise PermissionDenied("Cố vấn chỉ có quyền xem.")
+        ban = get_object_or_404(
             Department, pk=request.POST.get("department_id"), is_active=True
         )
-        if dept.id not in PermissionEngine.get_active_department_ids(actor):
-            raise PermissionDenied(f"Bạn phải đang là thành viên của {dept.name} mới được vào phòng chat Ban.")
-        conv = ensure_department_conversation(dept, created_by=actor)
-        return redirect("social:conversation_detail", pk=conv.pk)
+        if ban.id not in PermissionEngine.get_active_department_ids(actor):
+            raise PermissionDenied(f"Bạn phải đang là thành viên của {ban.name} mới được vào phòng chat Ban.")
+        hoi_thoai = ensure_department_conversation(ban, created_by=actor)
+        return redirect("social:conversation_detail", pk=hoi_thoai.pk)
 
-    if action == "open_event_room":
+    if hanh_dong == "open_event_room":
         ce = get_object_or_404(ClubEventProfile, pk=request.POST.get("club_event_id"))
-        conv = ensure_event_conversation(actor, ce)
-        return redirect("social:conversation_detail", pk=conv.pk)
+        hoi_thoai = ensure_event_conversation(actor, ce)
+        return redirect("social:conversation_detail", pk=hoi_thoai.pk)
 
-    if action == "open_task_room":
-        task = get_object_or_404(ClubTask, pk=request.POST.get("task_id"))
-        conv = ensure_task_conversation(actor, task)
-        return redirect("social:conversation_detail", pk=conv.pk)
+    if hanh_dong == "open_task_room":
+        viec = get_object_or_404(ClubTask, pk=request.POST.get("task_id"))
+        hoi_thoai = ensure_task_conversation(actor, viec)
+        return redirect("social:conversation_detail", pk=hoi_thoai.pk)
 
     if active_conv is None:
         return None
 
-    if action == "send_message":
-        reply_id = (request.POST.get("reply_to_id") or "").strip()
-        reply_to = (
-            ChatMessage.objects.filter(pk=reply_id, conversation=active_conv).first()
-            if reply_id.isdigit()
+    if hanh_dong == "send_message":
+        ma_tra_loi = (request.POST.get("reply_to_id") or "").strip()
+        tra_loi_cho = (
+            ChatMessage.objects.filter(pk=ma_tra_loi, conversation=active_conv).first()
+            if ma_tra_loi.isdigit()
             else None
         )
         send_chat_message(
@@ -443,41 +459,41 @@ def _handle_messaging_action(request, actor: User, active_conv: Conversation | N
             active_conv,
             plaintext=request.POST.get("plaintext", ""),
             attachment_file=request.FILES.get("attachment"),
-            reply_to=reply_to,
+            reply_to=tra_loi_cho,
         )
         return redirect("social:conversation_detail", pk=active_conv.pk)
 
-    if action == "recall_message":
-        msg = get_object_or_404(
+    if hanh_dong == "recall_message":
+        tin = get_object_or_404(
             ChatMessage, pk=request.POST.get("message_id"), conversation=active_conv
         )
-        recall_chat_message(actor, msg)
+        recall_chat_message(actor, tin)
         messages.info(request, "Đã thu hồi và xoá mật mã nội dung tin nhắn.")
         return redirect("social:conversation_detail", pk=active_conv.pk)
 
-    if action == "react_message":
-        msg = get_object_or_404(
+    if hanh_dong == "react_message":
+        tin = get_object_or_404(
             ChatMessage, pk=request.POST.get("message_id"), conversation=active_conv
         )
         toggle_chat_reaction(
-            actor, msg, emoji=request.POST.get("emoji", ChatReactionEmoji.LIKE)
+            actor, tin, emoji=request.POST.get("emoji", ChatReactionEmoji.LIKE)
         )
         return redirect("social:conversation_detail", pk=active_conv.pk)
 
-    if action == "report_abuse":
-        msg = get_object_or_404(
+    if hanh_dong == "report_abuse":
+        tin = get_object_or_404(
             ChatMessage, pk=request.POST.get("message_id"), conversation=active_conv
         )
-        rep = report_message_abuse(
-            actor, msg, reason=request.POST.get("reason", "")
+        bao_cao = report_message_abuse(
+            actor, tin, reason=request.POST.get("reason", "")
         )
         messages.success(
             request,
-            f"Đã gửi tố cáo #{rep.id} kèm bằng chứng HMAC tới Ban Chủ nhiệm Nhân sự (vẫn giữ bí mật các tin nhắn khác).",
+            f"Đã gửi tố cáo #{bao_cao.id} kèm bằng chứng HMAC tới Ban Chủ nhiệm Nhân sự (vẫn giữ bí mật các tin nhắn khác).",
         )
         return redirect("social:conversation_detail", pk=active_conv.pk)
 
-    if action == "leave_room":
+    if hanh_dong == "leave_room":
         leave_conversation(actor, active_conv)
         messages.info(request, "Bạn đã rời khỏi hội thoại này.")
         return redirect("social:messaging_inbox")
@@ -486,17 +502,18 @@ def _handle_messaging_action(request, actor: User, active_conv: Conversation | N
 
 
 def _messaging_sidebar_context(actor: User) -> dict:
-    my_dept_ids = PermissionEngine.get_active_department_ids(actor)
-    my_depts = list(Department.objects.filter(pk__in=my_dept_ids, is_active=True))
-    my_events = list(
+    """Dữ liệu cho cột bên của trang nhắn tin: người có thể nhắn, Ban, sự kiện và công việc của người dùng."""
+    ma_ban_cua_toi = PermissionEngine.get_active_department_ids(actor)
+    ban_cua_toi = list(Department.objects.filter(pk__in=ma_ban_cua_toi, is_active=True))
+    su_kien_cua_toi = list(
         ClubEventProfile.objects.select_related("event")
         .filter(
-            Q(attendances__user=actor) | Q(lead_department_id__in=my_dept_ids)
+            Q(attendances__user=actor) | Q(lead_department_id__in=ma_ban_cua_toi)
         )
         .distinct()
         .order_by("-id")[:10]
     )
-    my_tasks = list(
+    viec_cua_toi = list(
         ClubTask.objects.select_related("department")
         .filter(
             Q(assignees__user=actor, assignees__is_active=True)
@@ -508,9 +525,9 @@ def _messaging_sidebar_context(actor: User) -> dict:
     return {
 
         "peer_members": _active_non_advisor_peers(actor) if not _is_pure_advisor(actor) else [],
-        "my_depts": my_depts,
-        "my_events": my_events,
-        "my_tasks": my_tasks,
+        "my_depts": ban_cua_toi,
+        "my_events": su_kien_cua_toi,
+        "my_tasks": viec_cua_toi,
         "is_advisor": _is_pure_advisor(actor),
         "can_review_abuse": can_review_abuse_reports(actor),
         "emoji_choices": ChatReactionEmoji.choices,
@@ -520,99 +537,103 @@ def _messaging_sidebar_context(actor: User) -> dict:
 @never_cache
 @club_member_required
 def messaging_inbox(request):
-    actor = request.user
+    """Trang hộp thư khi chưa chọn hội thoại nào."""
+    nguoi_thuc_hien = request.user
     if request.method == "POST":
         try:
-            resp = _handle_messaging_action(request, actor, None)
-            if resp is not None:
-                return resp
+            phan_hoi_ngan = _handle_messaging_action(request, nguoi_thuc_hien, None)
+            if phan_hoi_ngan is not None:
+                return phan_hoi_ngan
         except GovernanceError as exc:
             messages.error(request, str(exc))
 
-    ctx = {
-        "is_advisor": _is_pure_advisor(actor),
-        "can_review_abuse": can_review_abuse_reports(actor),
+    boi_canh = {
+        "is_advisor": _is_pure_advisor(nguoi_thuc_hien),
+        "can_review_abuse": can_review_abuse_reports(nguoi_thuc_hien),
     }
-    if request.GET.get("new") == "1" and not ctx["is_advisor"]:
-        ctx.update(_messaging_sidebar_context(actor))
-    ctx["active_id"] = None
-    ctx["search_query"] = request.GET.get("q", "").strip()
-    return render(request, "social/messaging.html", ctx)
+    if request.GET.get("new") == "1" and not boi_canh["is_advisor"]:
+        boi_canh.update(_messaging_sidebar_context(nguoi_thuc_hien))
+    boi_canh["active_id"] = None
+    boi_canh["search_query"] = request.GET.get("q", "").strip()
+    return render(request, "social/messaging.html", boi_canh)
 
 
 @never_cache
 @club_member_required
 def conversation_detail(request, pk: int):
-    actor = request.user
-    conv = get_object_or_404(Conversation, pk=pk)
-    if not can_access_conversation(actor, conv):
-        raise PermissionDenied("Bạn không phải thành viên hoạt động của hội thoại này (`INV-05`).")
+    """Trang một hội thoại; chỉ thành viên đang ở trong hội thoại mới mở được."""
+    nguoi_thuc_hien = request.user
+    hoi_thoai = get_object_or_404(Conversation, pk=pk)
+    if not can_access_conversation(nguoi_thuc_hien, hoi_thoai):
+        raise PermissionDenied("Bạn không phải thành viên hoạt động của hội thoại này.")
 
     if request.method == "POST":
         try:
-            resp = _handle_messaging_action(request, actor, conv)
-            if resp is not None:
-                return resp
+            phan_hoi_ngan = _handle_messaging_action(request, nguoi_thuc_hien, hoi_thoai)
+            if phan_hoi_ngan is not None:
+                return phan_hoi_ngan
         except GovernanceError as exc:
             messages.error(request, str(exc))
 
     q = (request.GET.get("q") or "").strip()
-    ctx = {
-        "is_advisor": _is_pure_advisor(actor),
-        "can_review_abuse": can_review_abuse_reports(actor),
+    boi_canh = {
+        "is_advisor": _is_pure_advisor(nguoi_thuc_hien),
+        "can_review_abuse": can_review_abuse_reports(nguoi_thuc_hien),
     }
-    if request.GET.get("new") == "1" and not ctx["is_advisor"]:
-        ctx.update(_messaging_sidebar_context(actor))
-    ctx["active_id"] = conv.pk
-    ctx["search_query"] = request.GET.get("q", "").strip()
-    return render(request, "social/messaging.html", ctx)
+    if request.GET.get("new") == "1" and not boi_canh["is_advisor"]:
+        boi_canh.update(_messaging_sidebar_context(nguoi_thuc_hien))
+    boi_canh["active_id"] = hoi_thoai.pk
+    boi_canh["search_query"] = request.GET.get("q", "").strip()
+    return render(request, "social/messaging.html", boi_canh)
 
 
 @club_member_required
 def chat_attachment_download(request, pk: int):
-    att = get_object_or_404(
+    """Tải tệp trong tin nhắn; kiểm tra quyền ở mỗi lần tải và không cho lưu bản sao."""
+    diem_danh = get_object_or_404(
         ChatAttachment.objects.select_related("message__conversation"), pk=pk
     )
-    if not can_access_conversation(request.user, att.message.conversation):
-        raise PermissionDenied("Bạn không có quyền tải tệp đính kèm tin nhắn này (`INV-05`).")
-    if att.message.is_recalled or not att.file:
+    if not can_access_conversation(request.user, diem_danh.message.conversation):
+        raise PermissionDenied("Bạn không có quyền tải tệp đính kèm tin nhắn này.")
+    if diem_danh.message.is_recalled or not diem_danh.file:
         raise Http404("Tệp không còn khả dụng.")
 
-    as_attach = (att.content_type or "").lower() not in _SAFE_INLINE_IMAGE_TYPES
-    resp = FileResponse(
-        att.file.open("rb"),
-        as_attachment=as_attach,
-        filename=os.path.basename(att.original_filename or f"chat_{att.pk}.bin"),
-        content_type=att.content_type or "application/octet-stream",
+    tai_ve = (diem_danh.content_type or "").lower() not in _SAFE_INLINE_IMAGE_TYPES
+    phan_hoi_ngan = FileResponse(
+        diem_danh.file.open("rb"),
+        as_attachment=tai_ve,
+        filename=os.path.basename(diem_danh.original_filename or f"chat_{diem_danh.pk}.bin"),
+        content_type=diem_danh.content_type or "application/octet-stream",
     )
-    resp["X-Content-Type-Options"] = "nosniff"
-    resp["Cache-Control"] = "private, no-store"
-    return resp
+    phan_hoi_ngan["X-Content-Type-Options"] = "nosniff"
+    phan_hoi_ngan["Cache-Control"] = "private, no-store"
+    return phan_hoi_ngan
 
 
 @club_member_required
 def message_abuse_reports_view(request):
-    actor = request.user
+    """Trang xử lý các tố cáo tin nhắn."""
+    nguoi_thuc_hien = request.user
     if request.method == "POST":
-        rep = get_object_or_404(MessageAbuseReport, pk=request.POST.get("report_id"))
+        bao_cao = get_object_or_404(MessageAbuseReport, pk=request.POST.get("report_id"))
         try:
             review_message_abuse_report(
-                actor,
-                rep,
+                nguoi_thuc_hien,
+                bao_cao,
                 status=request.POST.get("status", AbuseReportStatus.ACTION_TAKEN),
                 resolution_note=request.POST.get("resolution_note", ""),
             )
-            messages.success(request, f"Đã xử lý báo cáo vi phạm #{rep.id}.")
+            messages.success(request, f"Đã xử lý báo cáo vi phạm #{bao_cao.id}.")
             return redirect("social:abuse_reports")
         except GovernanceError as exc:
             messages.error(request, str(exc))
 
-    reports = list_abuse_reports_for_reviewer(actor)
+    ds_bao_cao = list_abuse_reports_for_reviewer(nguoi_thuc_hien)
     return render(
         request,
         "social/abuse_reports.html",
         {
-            "reports": reports,
+            "reports": ds_bao_cao,
             "status_choices": [
                 (AbuseReportStatus.UNDER_REVIEW, "Đang xác minh"),
                 (AbuseReportStatus.ACTION_TAKEN, "Đã xử lý kỷ luật"),
@@ -627,130 +648,132 @@ def message_abuse_reports_view(request):
 # ---------------------------------------------------------------------------
 @club_member_required
 def music_hub(request):
-    actor = request.user
-    is_advisor = _is_pure_advisor(actor)
+    """Trang nhạc: danh sách của mình, của CLB và quà nhạc."""
+    nguoi_thuc_hien = request.user
+    la_co_van = _is_pure_advisor(nguoi_thuc_hien)
 
     if request.method == "POST":
-        if is_advisor:
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được tạo playlist hoặc tặng nhạc.")
-        action = request.POST.get("action", "")
+        if la_co_van:
+            raise PermissionDenied("Cố vấn chỉ có quyền xem, không được tạo playlist hoặc tặng nhạc.")
+        hanh_dong = request.POST.get("action", "")
         try:
-            if action == "create_playlist":
+            if hanh_dong == "create_playlist":
                 pl = create_playlist(
-                    actor,
+                    nguoi_thuc_hien,
                     title=request.POST.get("title", ""),
                     description=request.POST.get("description", ""),
                     visibility=request.POST.get("visibility", PlaylistVisibility.PRIVATE),
                 )
                 messages.success(request, f"Đã tạo playlist '{pl.title}'.")
                 return redirect("social:playlist_detail", pk=pl.pk)
-            if action == "send_share":
-                recipient = get_object_or_404(
+            if hanh_dong == "send_share":
+                nguoi_nhan = get_object_or_404(
                     User, pk=request.POST.get("recipient_user_id")
                 )
-                src_id = (request.POST.get("source_item_id") or "").strip()
-                src_item = (
-                    get_object_or_404(PlaylistItem, pk=src_id)
-                    if src_id.isdigit()
+                ma_nguon = (request.POST.get("source_item_id") or "").strip()
+                muc_nguon = (
+                    get_object_or_404(PlaylistItem, pk=ma_nguon)
+                    if ma_nguon.isdigit()
                     else None
                 )
                 sh = send_music_share(
-                    actor,
-                    recipient=recipient,
+                    nguoi_thuc_hien,
+                    recipient=nguoi_nhan,
                     track_url=request.POST.get("track_url", ""),
                     title=request.POST.get("title", ""),
                     artist_name=request.POST.get("artist_name", ""),
                     personal_message=request.POST.get("personal_message", ""),
-                    source_item=src_item,
+                    source_item=muc_nguon,
                 )
                 messages.success(
-                    request, f"Đã gửi tặng '{sh.title}' tới {recipient.public_name}."
+                    request, f"Đã gửi tặng '{sh.title}' tới {nguoi_nhan.public_name}."
                 )
                 return redirect("social:music_hub")
-            if action == "save_share":
+            if hanh_dong == "save_share":
                 sh = get_object_or_404(MusicShare, pk=request.POST.get("share_id"))
-                pl_id = (request.POST.get("target_playlist_id") or "").strip()
+                ma_playlist = (request.POST.get("target_playlist_id") or "").strip()
                 pl = (
-                    MusicPlaylist.objects.filter(pk=pl_id, owner=actor).first()
-                    if pl_id.isdigit()
+                    MusicPlaylist.objects.filter(pk=ma_playlist, owner=nguoi_thuc_hien).first()
+                    if ma_playlist.isdigit()
                     else None
                 )
-                saved = save_shared_track_to_playlist(actor, sh, target_playlist=pl)
+                da_luu = save_shared_track_to_playlist(nguoi_thuc_hien, sh, target_playlist=pl)
                 messages.success(
                     request,
-                    f"Đã lưu '{saved.title}' vào playlist '{saved.playlist.title}'.",
+                    f"Đã lưu '{da_luu.title}' vào playlist '{da_luu.playlist.title}'.",
                 )
                 return redirect("social:music_hub")
         except GovernanceError as exc:
             messages.error(request, str(exc))
 
-    my_playlists = list(
-        MusicPlaylist.objects.filter(owner=actor).prefetch_related("items")
+    playlist_cua_toi = list(
+        MusicPlaylist.objects.filter(owner=nguoi_thuc_hien).prefetch_related("items")
     )
-    club_shared_playlists = list(
+    playlist_chung_clb = list(
         MusicPlaylist.objects.filter(visibility=PlaylistVisibility.CLUB_SHARED)
-        .exclude(owner=actor)
+        .exclude(owner=nguoi_thuc_hien)
         .select_related("owner")
         .prefetch_related("items")[:24]
     )
-    received_shares = list(
-        MusicShare.objects.filter(recipient=actor).select_related("sender", "saved_item")[:20]
+    muc_duoc_chia_se = list(
+        MusicShare.objects.filter(recipient=nguoi_thuc_hien).select_related("sender", "saved_item")[:20]
     )
-    sent_shares = list(
-        MusicShare.objects.filter(sender=actor).select_related("recipient")[:20]
+    muc_da_chia_se = list(
+        MusicShare.objects.filter(sender=nguoi_thuc_hien).select_related("recipient")[:20]
     )
     return render(
         request,
         "social/music_hub.html",
         {
-            "my_playlists": my_playlists,
-            "club_shared_playlists": club_shared_playlists,
-            "received_shares": received_shares,
-            "sent_shares": sent_shares,
+            "my_playlists": playlist_cua_toi,
+            "club_shared_playlists": playlist_chung_clb,
+            "received_shares": muc_duoc_chia_se,
+            "sent_shares": muc_da_chia_se,
             "visibility_choices": PlaylistVisibility.choices,
-            "is_advisor": is_advisor,
+            "is_advisor": la_co_van,
         },
     )
 
 
 @club_member_required
 def playlist_detail(request, pk: int):
-    actor = request.user
+    """Trang một danh sách nhạc: nghe nhúng, thêm và bỏ bài."""
+    nguoi_thuc_hien = request.user
     playlist = get_object_or_404(
         MusicPlaylist.objects.select_related("owner").prefetch_related("items"), pk=pk
     )
-    if not can_view_playlist(actor, playlist):
-        raise PermissionDenied("Bạn không có quyền xem Playlist riêng tư này (`INV-05`).")
+    if not can_view_playlist(nguoi_thuc_hien, playlist):
+        raise PermissionDenied("Bạn không có quyền xem Playlist riêng tư này.")
 
-    is_advisor = _is_pure_advisor(actor)
-    is_owner = (playlist.owner_id == actor.id) and (not is_advisor)
+    la_co_van = _is_pure_advisor(nguoi_thuc_hien)
+    la_chu_so_huu = (playlist.owner_id == nguoi_thuc_hien.id) and (not la_co_van)
     if request.method == "POST":
-        if is_advisor:
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được tạo playlist hoặc tặng nhạc.")
-        action = request.POST.get("action", "")
+        if la_co_van:
+            raise PermissionDenied("Cố vấn chỉ có quyền xem, không được tạo playlist hoặc tặng nhạc.")
+        hanh_dong = request.POST.get("action", "")
         try:
-            if action == "add_track":
-                dur_raw = (request.POST.get("duration_seconds") or "").strip()
+            if hanh_dong == "add_track":
+                thoi_luong_tho = (request.POST.get("duration_seconds") or "").strip()
                 add_track_to_playlist(
-                    actor,
+                    nguoi_thuc_hien,
                     playlist,
                     track_url=request.POST.get("track_url", ""),
                     title=request.POST.get("title", ""),
                     artist_name=request.POST.get("artist_name", ""),
-                    duration_seconds=int(dur_raw) if dur_raw.isdigit() else None,
+                    duration_seconds=int(thoi_luong_tho) if thoi_luong_tho.isdigit() else None,
                 )
                 messages.success(request, "Đã thêm bài hát vào playlist.")
                 return redirect("social:playlist_detail", pk=playlist.pk)
-            if action == "remove_track":
-                item = get_object_or_404(
+            if hanh_dong == "remove_track":
+                muc = get_object_or_404(
                     PlaylistItem, pk=request.POST.get("item_id"), playlist=playlist
                 )
-                remove_track_from_playlist(actor, item)
+                remove_track_from_playlist(nguoi_thuc_hien, muc)
                 messages.info(request, "Đã gỡ bài hát khỏi playlist.")
                 return redirect("social:playlist_detail", pk=playlist.pk)
-            if action == "update_playlist":
+            if hanh_dong == "update_playlist":
                 update_playlist(
-                    actor,
+                    nguoi_thuc_hien,
                     playlist,
                     title=request.POST.get("title"),
                     description=request.POST.get("description"),
@@ -761,7 +784,7 @@ def playlist_detail(request, pk: int):
         except GovernanceError as exc:
             messages.error(request, str(exc))
 
-    tracks = [
+    ds_bai_nhac = [
         {
             "item": it,
             "embed": build_safe_embed_info(it.source_provider, it.external_track_id),
@@ -773,9 +796,9 @@ def playlist_detail(request, pk: int):
         "social/playlist_detail.html",
         {
             "playlist": playlist,
-            "tracks": tracks,
-            "is_owner": is_owner,
-            "is_advisor": is_advisor,
+            "tracks": ds_bai_nhac,
+            "is_owner": la_chu_so_huu,
+            "is_advisor": la_co_van,
             "visibility_choices": PlaylistVisibility.choices,
         },
     )

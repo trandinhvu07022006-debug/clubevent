@@ -31,27 +31,27 @@ def normalize_phone_number(raw: str | None) -> str | None:
     """
     if not raw:
         return None
-    cleaned = _PHONE_STRIP_RE.sub("", str(raw).strip())
-    if not cleaned:
+    du_lieu_hop_le = _PHONE_STRIP_RE.sub("", str(raw).strip())
+    if not du_lieu_hop_le:
         return None
-    if cleaned.startswith("+84") and cleaned[3:].isdigit():
-        cleaned = "0" + cleaned[3:]
-    elif cleaned.startswith("84") and len(cleaned) in (11, 12) and cleaned.isdigit():
-        cleaned = "0" + cleaned[2:]
-    return cleaned or None
+    if du_lieu_hop_le.startswith("+84") and du_lieu_hop_le[3:].isdigit():
+        du_lieu_hop_le = "0" + du_lieu_hop_le[3:]
+    elif du_lieu_hop_le.startswith("84") and len(du_lieu_hop_le) in (11, 12) and du_lieu_hop_le.isdigit():
+        du_lieu_hop_le = "0" + du_lieu_hop_le[2:]
+    return du_lieu_hop_le or None
 
 
 def is_valid_phone_number(raw: str | None) -> bool:
     """Kiểm tra định dạng số điện thoại di động Việt Nam hoặc số quốc tế chuẩn E.164."""
-    norm = normalize_phone_number(raw)
-    if not norm:
+    chuan_hoa = normalize_phone_number(raw)
+    if not chuan_hoa:
         return False
-    digits = norm[1:] if norm.startswith("+") else norm
-    if not digits.isdigit():
+    chu_so = chuan_hoa[1:] if chuan_hoa.startswith("+") else chuan_hoa
+    if not chu_so.isdigit():
         return False
-    if norm.startswith("0"):
-        return len(norm) in (10, 11)
-    return 9 <= len(digits) <= 15
+    if chuan_hoa.startswith("0"):
+        return len(chuan_hoa) in (10, 11)
+    return 9 <= len(chu_so) <= 15
 
 
 class Role(models.TextChoices):
@@ -61,6 +61,12 @@ class Role(models.TextChoices):
     STAFF = "STAFF", "Thành viên BTC"
     LEAD = "LEAD", "Trưởng BTC"
     ADMIN = "ADMIN", "Admin"
+
+
+# Tư cách CLB đã đóng hoặc đang tạm khoá: mọi quyền nội bộ và quyền BTC đều ngừng.
+CLOSED_CLUB_STATUSES = frozenset({"SUSPENDED", "LEFT", "ALUMNI"})
+# Chức vụ đương nhiệm mang theo quyền điều hành/BTC trong suốt nhiệm kỳ (không ghi vào `role`).
+LEAD_POSITION_CODES = frozenset({"CHAIRMAN", "VICE_CHAIRMAN", "DEPT_HEAD"})
 
 
 class Affiliation(models.TextChoices):
@@ -82,12 +88,13 @@ def canonical_email(email: str) -> str:
     email = (email or "").strip().lower()
     if "@" not in email:
         return email
-    local, domain = email.rsplit("@", 1)
-    local = local.split("+", 1)[0]
-    if domain in GMAIL_DOMAINS:
-        local = local.replace(".", "")
-        domain = "gmail.com"
-    return f"{local}@{domain}"
+    ten_hop_thu, ten_mien = email.rsplit("@", 1)
+    if ten_mien in GMAIL_DOMAINS or ten_mien == "kma.edu.vn":
+        ten_hop_thu = ten_hop_thu.split("+", 1)[0]
+    if ten_mien in GMAIL_DOMAINS:
+        ten_hop_thu = ten_hop_thu.replace(".", "")
+        ten_mien = "gmail.com"
+    return f"{ten_hop_thu}@{ten_mien}"
 
 
 class AccountStatus(models.TextChoices):
@@ -164,51 +171,55 @@ class User(AbstractUser):
         return f"{self.public_name} ({self.get_role_display()})"
 
     def _compute_normalized_email(self) -> str | None:
-        cleaned = (self.email or "").strip().lower()
-        return cleaned or None
+        du_lieu_hop_le = (self.email or "").strip().lower()
+        return du_lieu_hop_le or None
 
     def _compute_normalized_phone(self) -> str | None:
         return normalize_phone_number(self.phone)
 
     def save(self, *args, **kwargs):
-        update_fields = kwargs.get("update_fields")
-        if update_fields is not None:
-            update_set = set(update_fields)
+        """Giữ các cột suy ra luôn khớp với dữ liệu gốc trước khi ghi.
+        Gồm email và số điện thoại đã chuẩn hóa (để chống trùng), MSSV rỗng thành NULL, và cặp is_locked với account_status.
+        Có xử lý riêng cho update_fields để không bỏ sót cột nào.
+        """
+        truong_cap_nhat = kwargs.get("update_fields")
+        if truong_cap_nhat is not None:
+            tap_cap_nhat = set(truong_cap_nhat)
         else:
-            update_set = None
+            tap_cap_nhat = None
 
         # Chuẩn hoá mssv rỗng thành None để UNIQUE NULL trên MySQL 8.4 không xung đột chuỗi ""
-        if update_set is None or "mssv" in update_set:
+        if tap_cap_nhat is None or "mssv" in tap_cap_nhat:
             if self.mssv is not None and not str(self.mssv).strip():
                 self.mssv = None
 
         # Đồng bộ normalized_email chống trùng email không phân biệt hoa/thường trên MySQL 8.4
-        if update_set is None or "email" in update_set or "normalized_email" in update_set:
+        if tap_cap_nhat is None or "email" in tap_cap_nhat or "normalized_email" in tap_cap_nhat:
             self.normalized_email = self._compute_normalized_email()
-            if update_set is not None:
-                update_set.add("normalized_email")
+            if tap_cap_nhat is not None:
+                tap_cap_nhat.add("normalized_email")
 
         # Đồng bộ email_canonical F1.8
-        if update_set is None or "email" in update_set or "email_canonical" in update_set:
+        if tap_cap_nhat is None or "email" in tap_cap_nhat or "email_canonical" in tap_cap_nhat:
             self.email_canonical = canonical_email(self.email)
-            if update_set is not None:
-                update_set.add("email_canonical")
+            if tap_cap_nhat is not None:
+                tap_cap_nhat.add("email_canonical")
 
         # Đồng bộ normalized_phone chống trùng SĐT giữa các dạng 09xx / +849xx / 849xx trên MySQL 8.4
-        if update_set is None or "phone" in update_set or "normalized_phone" in update_set:
+        if tap_cap_nhat is None or "phone" in tap_cap_nhat or "normalized_phone" in tap_cap_nhat:
             self.normalized_phone = self._compute_normalized_phone()
-            if update_set is not None:
-                update_set.add("normalized_phone")
+            if tap_cap_nhat is not None:
+                tap_cap_nhat.add("normalized_phone")
 
         # Đồng bộ hai chiều giữa is_locked (legacy) và account_status (KMG Platform)
-        if update_set is not None and "account_status" in update_set and "is_locked" not in update_set:
+        if tap_cap_nhat is not None and "account_status" in tap_cap_nhat and "is_locked" not in tap_cap_nhat:
             self.is_locked = self.account_status == AccountStatus.LOCKED
-            update_set.add("is_locked")
+            tap_cap_nhat.add("is_locked")
         elif self.is_locked:
             if self.account_status != AccountStatus.LOCKED:
                 self.account_status = AccountStatus.LOCKED
-                if update_set is not None:
-                    update_set.add("account_status")
+                if tap_cap_nhat is not None:
+                    tap_cap_nhat.add("account_status")
         else:
             if self.account_status == AccountStatus.LOCKED:
                 self.account_status = (
@@ -216,21 +227,24 @@ class User(AbstractUser):
                     if (self.email_verified_at or self.phone_verified_at)
                     else AccountStatus.UNVERIFIED
                 )
-                if update_set is not None:
-                    update_set.add("account_status")
+                if tap_cap_nhat is not None:
+                    tap_cap_nhat.add("account_status")
 
-        if update_set is not None and ("is_locked" in update_set or "account_status" in update_set):
+        if tap_cap_nhat is not None and ("is_locked" in tap_cap_nhat or "account_status" in tap_cap_nhat):
             self.authz_version = (self.authz_version or 1) + 1
-            update_set.add("authz_version")
+            tap_cap_nhat.add("authz_version")
 
-        if update_set is not None:
-            kwargs["update_fields"] = list(update_set)
+        if tap_cap_nhat is not None:
+            kwargs["update_fields"] = list(tap_cap_nhat)
         super().save(*args, **kwargs)
 
     def bump_authz_version(self) -> int:
         """Tăng phiên bản phân quyền tức thời khi đổi chức vụ, ủy quyền hoặc khóa (INV-06)."""
         self.authz_version = (self.authz_version or 1) + 1
         User.objects.filter(pk=self.pk).update(authz_version=self.authz_version)
+        from organization.permissions import forget_permissions
+
+        forget_permissions(self.pk)
         return self.authz_version
 
     @property
@@ -256,25 +270,102 @@ class User(AbstractUser):
     @property
     def is_club_member(self):
         """Thành viên CHÍNH THỨC trở lên (đã qua đợt tuyển), không phải Khách."""
-        return self.role != Role.GUEST
+        if self.is_admin_role:
+            return True
+        if self.club_status in CLOSED_CLUB_STATUSES:
+            return False
+        return (
+            self.role != Role.GUEST
+            or self.club_status == "ACTIVE"
+            or bool(self.effective_position_codes)
+        )
+
+    @property
+    def effective_position_codes(self) -> frozenset:
+        """
+        Mã chức vụ đang có hiệu lực, đọc trực tiếp từ quyết định bổ nhiệm.
+
+        Đây là nguồn duy nhất của quyền theo nhiệm kỳ: hết nhiệm kỳ thì quyền hết theo,
+        không cần hạ `role`. Nhớ tạm theo `authz_version` trong vòng đời của đối tượng.
+        """
+        if not self.pk:
+            return frozenset()
+        ban_luu_dem = self.__dict__.get("_position_codes")
+        if ban_luu_dem is not None and ban_luu_dem[0] == self.authz_version:
+            return ban_luu_dem[1]
+        from organization.permissions import PermissionEngine
+
+        ds_ma = frozenset(a.position.code for a in PermissionEngine.get_active_appointments(self))
+        self.__dict__["_position_codes"] = (self.authz_version, ds_ma)
+        return ds_ma
+
+    def refresh_from_db(self, *args, **kwargs):
+        self.__dict__.pop("_position_codes", None)
+        super().refresh_from_db(*args, **kwargs)
 
     @property
     def needs_email_verification(self):
         """Khách chưa xác minh email thì chưa được đặt vé."""
         from django.conf import settings
-        req = getattr(settings, "REQUIRE_EMAIL_OTP", True)
-        return bool(req and self.role == Role.GUEST and self.email_verified_at is None)
+        yeu_cau = getattr(settings, "REQUIRE_EMAIL_OTP", True)
+        return bool(yeu_cau and self.email_verified_at is None and not self.is_club_member)
 
     # --- Các hàm kiểm tra quyền BTC sự kiện hiện có & Admin Server ---
     @property
     def is_staff_btc(self):
         """Là Thành viên BTC trở lên (TV BTC, Trưởng BTC, Admin)."""
-        return self.role in (Role.STAFF, Role.LEAD, Role.ADMIN) or self.is_superuser
+        if self.is_admin_role:
+            return True
+        if self.club_status in CLOSED_CLUB_STATUSES:
+            return False
+        return self.role in (Role.STAFF, Role.LEAD) or bool(
+            self.effective_position_codes & LEAD_POSITION_CODES
+        )
 
     @property
     def is_lead(self):
         """Là Trưởng BTC trở lên."""
-        return self.role in (Role.LEAD, Role.ADMIN) or self.is_superuser
+        if self.is_admin_role:
+            return True
+        if self.club_status in CLOSED_CLUB_STATUSES:
+            return False
+        return self.role == Role.LEAD or bool(
+            self.effective_position_codes & LEAD_POSITION_CODES
+        )
+
+    def leads_club_area(self, code: str) -> bool:
+        """Quản một mảng của toàn CLB: Admin, Trưởng BTC do Admin gán, Chủ nhiệm, hoặc Phó chủ nhiệm được giao mảng đó."""
+        from organization.permissions import PermissionEngine
+
+        if self.is_admin_role:
+            return True
+        if self.club_status in CLOSED_CLUB_STATUSES:
+            return False
+        return self.role == Role.LEAD or PermissionEngine.authorize(self, code)
+
+    @property
+    def manages_club_work(self) -> bool:
+        return self.leads_club_area("club.dept.supervise_ops")
+
+    @property
+    def manages_recruitment(self) -> bool:
+        return self.leads_club_area("club.member.approve")
+
+    @property
+    def manages_departments(self) -> bool:
+        """Lập, sửa, ngừng Ban: chỉ Admin và Chủ nhiệm (quyết định 07)."""
+        from organization.permissions import PermissionEngine
+
+        return self.is_admin_role or PermissionEngine.authorize(self, "club.governance.manage_departments")
+
+    @property
+    def is_club_executive(self):
+        """Ban chủ nhiệm: xem được toàn CLB. Quyền thay đổi đi theo từng mảng, xem `leads_club_area`."""
+        return self.is_lead and (
+            self.is_admin_role
+            or self.role == Role.LEAD
+            or bool(self.effective_position_codes & {"CHAIRMAN", "VICE_CHAIRMAN"})
+        )
 
     @property
     def is_admin_role(self):
@@ -326,24 +417,11 @@ class User(AbstractUser):
         cm = self.club_membership_record
         if cm and cm.status == "SUSPENDED":
             return False
-        if cm and cm.status == "ACTIVE":
-            if hasattr(self, "department_memberships"):
-                if self.department_memberships.filter(
-                    status="ACTIVE",
-                    department__is_active=True,
-                ).exists():
-                    return True
-            else:
-                return True
-        if hasattr(self, "appointments"):
-            now = timezone.now()
-            return self.appointments.filter(
-                is_active=True,
-                ended_at__isnull=True,
-            ).filter(
-                models.Q(ends_at__isnull=True) | models.Q(ends_at__gt=now)
-            ).exists()
-        return False
+        from organization.permissions import PermissionEngine
+
+        if cm and cm.status == "ACTIVE" and PermissionEngine.get_active_department_ids(self):
+            return True
+        return bool(PermissionEngine.get_active_appointments(self))
 
 
 class UserProfile(models.Model):
@@ -407,8 +485,8 @@ class UserSession(models.Model):
         return self.revoked_at is None
 
     def __str__(self):
-        state = "Đang hoạt động" if self.is_active_session else "Đã thu hồi"
-        return f"{self.user.username} - {self.device_label or 'Thiết bị'} ({state})"
+        tinh_trang = "Đang hoạt động" if self.is_active_session else "Đã thu hồi"
+        return f"{self.user.username} - {self.device_label or 'Thiết bị'} ({tinh_trang})"
 
 
 class EmailVerificationToken(models.Model):
@@ -433,7 +511,7 @@ class EmailVerificationToken(models.Model):
 
     @property
     def is_usable(self) -> bool:
-        return self.used_at is None and self.expires_at >= timezone.now()
+        return self.used_at is None and self.expires_at > timezone.now()
 
 
 class EmailOTP(models.Model):
@@ -461,8 +539,7 @@ class EmailOTP(models.Model):
     @property
     def is_expired(self):
         from django.conf import settings
-        ttl = getattr(settings, "OTP_TTL_MINUTES", 10)
-        return timezone.now() > self.created_at + timezone.timedelta(minutes=ttl)
+        return timezone.now() >= self.created_at + timezone.timedelta(seconds=settings.OTP_TTL_SECONDS)
 
 
 class OTPVerificationChallenge(models.Model):
@@ -506,11 +583,12 @@ class OTPVerificationChallenge(models.Model):
 
     @property
     def is_usable(self) -> bool:
+        from django.conf import settings
         return (
             self.used_at is None
             and self.invalidated_at is None
             and self.attempts < self.max_attempts
-            and self.expires_at >= timezone.now()
+            and min(self.expires_at, self.created_at + timezone.timedelta(seconds=settings.OTP_TTL_SECONDS)) > timezone.now()
         )
 
     def __str__(self) -> str:
@@ -578,9 +656,9 @@ class AuditLog(models.Model):
     @classmethod
     def write(cls, user, action, target="", note="", ip_address="", metadata=None):
         """Hàm tiện dụng để ghi nhật ký kiểm toán từ bất kỳ service nào."""
-        actor = user if getattr(user, "is_authenticated", False) else None
+        nguoi_thuc_hien = user if getattr(user, "is_authenticated", False) else None
         return cls.objects.create(
-            user=actor,
+            user=nguoi_thuc_hien,
             action=str(action)[:80],
             target=str(target)[:200],
             note=str(note)[:255],

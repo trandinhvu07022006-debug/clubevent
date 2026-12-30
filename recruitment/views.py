@@ -10,78 +10,85 @@ from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from accounts.permissions import lead_required, staff_required
+from accounts.permissions import recruitment_manager_required, staff_required
 from core import once
 from core.pagination import paginate
 from organizing.models import Department
 from pages.club_content import CLUB_PROFILE, HIGHLIGHTS
 
-from .forms import ApplicationForm, ReviewForm, RoundForm
+from . import casting
+from .forms import ApplicationForm, ReviewForm, RoundForm, SupplementForm
 from .models import Application, ApplicationStatus, RecruitmentRound
 from .services import (KMA_ONLY_REASON, RecruitmentError, applications_for_reviewer, can_review,
-                       eligibility, review_application, submit_application,
-                       withdraw_application)
+                       eligibility, record_casting_absence, review_application,
+                       submit_application, supplement_application, withdraw_application)
 
 
 def recruit_home(request):
     """Trang công khai: đợt tuyển đang mở, các Ban, quy trình, nút nộp đơn."""
-    rnd = RecruitmentRound.current()
-    my_app = None
-    if request.user.is_authenticated and rnd:
-        my_app = Application.objects.filter(round=rnd, user=request.user).first()
+    vong_moi = RecruitmentRound.current()
+    don_cua_toi = None
+    if request.user.is_authenticated and vong_moi:
+        don_cua_toi = Application.objects.filter(round=vong_moi, user=request.user).first()
     return render(request, "recruitment/home.html", {
-        "round": rnd,
-        "upcoming": None if rnd else RecruitmentRound.next_upcoming(),
-        "departments": rnd.open_departments() if rnd else None,
-        "reason": eligibility(request.user, rnd),
+        "round": vong_moi,
+        "upcoming": None if vong_moi else RecruitmentRound.next_upcoming(),
+        "departments": vong_moi.open_departments() if vong_moi else None,
+        "reason": eligibility(request.user, vong_moi),
         "kma_only_reason": KMA_ONLY_REASON,
-        "my_app": my_app,
+        "my_app": don_cua_toi,
         "profile": CLUB_PROFILE,
         "profile_highlights": HIGHLIGHTS,
-        "all_departments": Department.objects.all(),
+        "all_departments": Department.objects.active(),
     })
 
 
 @login_required
 def apply(request):
-    rnd = RecruitmentRound.current()
-    reason = eligibility(request.user, rnd)
-    if reason:
-        messages.info(request, reason)
+    """Trang nộp đơn ứng tuyển; gửi trùng chỉ tính một lần."""
+    vong_moi = RecruitmentRound.current()
+    ly_do = eligibility(request.user, vong_moi)
+    if ly_do:
+        messages.info(request, ly_do)
         return redirect("recruitment:home")
-    form = ApplicationForm(request.POST or None, rnd=rnd)
+    form = ApplicationForm(request.POST or None, rnd=vong_moi)
     if request.method == "POST" and not once.consume(request):
         messages.info(request, "Yêu cầu này đã được gửi rồi - bỏ qua lần bấm trùng.")
         return redirect("recruitment:my_application")
     if request.method == "POST" and form.is_valid():
         try:
-            submit_application(request.user, rnd, form.save(commit=False))
+            submit_application(request.user, vong_moi, form.save(commit=False))
         except RecruitmentError as e:
             messages.error(request, str(e))
             return redirect("recruitment:home")
         messages.success(request, "Đã nộp đơn! Bạn sẽ nhận thông báo và email khi có kết quả.")
         return redirect("recruitment:my_application")
-    return render(request, "recruitment/apply.html", {"form": form, "round": rnd})
+    return render(request, "recruitment/apply.html", {"form": form, "round": vong_moi})
 
 
 @login_required
 def my_application(request):
-    apps = (Application.objects.filter(user=request.user)
-            .select_related("round", "department", "reviewer"))
+    cac_don = list(Application.objects.filter(user=request.user)
+                   .select_related("round", "department", "second_department", "reviewer"))
+    for don in cac_don:
+        if don.status == ApplicationStatus.NEED_INFO:
+            don.supplement_form = SupplementForm(instance=don)
     return render(request, "recruitment/my_application.html", {
-        "apps": apps, "round": RecruitmentRound.current()})
+        "apps": cac_don, "round": RecruitmentRound.current()})
 
 
 @require_POST
 @login_required
 def withdraw(request, pk):
-    app = get_object_or_404(Application, pk=pk, user=request.user)
+    don = get_object_or_404(Application, pk=pk, user=request.user)
     try:
-        withdraw_application(request.user, app)
+        withdraw_application(request.user, don)
         messages.success(request, "Đã rút đơn.")
     except RecruitmentError as e:
         messages.error(request, str(e))
@@ -98,78 +105,126 @@ def _reviewer_or_403(user):
 
 @staff_required
 def review_list(request):
+    """Danh sách đơn cho người xét, lọc theo đợt tuyển và trạng thái, kèm số lượng từng loại."""
     _reviewer_or_403(request.user)
-    rounds = RecruitmentRound.objects.all()
-    rnd_id = request.GET.get("dot", "")
-    rnd = (rounds.filter(pk=rnd_id).first() if rnd_id.isdigit() else None) \
-        or RecruitmentRound.current() or rounds.first()
-    status = request.GET.get("status", "")
+    ds_vong_xet = RecruitmentRound.objects.all()
+    ma_vong = request.GET.get("dot", "")
+    vong_moi = (ds_vong_xet.filter(pk=ma_vong).first() if ma_vong.isdigit() else None) \
+        or RecruitmentRound.current() or ds_vong_xet.first()
+    trang_thai = request.GET.get("status", "")
 
-    base = applications_for_reviewer(request.user)
-    if rnd:
-        base = base.filter(round=rnd)
-    counts = base.aggregate(
+    goc = applications_for_reviewer(request.user)
+    if vong_moi:
+        goc = goc.filter(round=vong_moi)
+    cac_so_luong = goc.aggregate(
         all=Count("id"),
         **{s.lower(): Count("id", filter=Q(status=s)) for s in ApplicationStatus.values})
-    qs = base.filter(status=status) if status in ApplicationStatus.values else base
-    if status not in ApplicationStatus.values:
-        status = ""
-    page_obj, querystring = paginate(request, qs.order_by("status", "-created_at"), per_page=20)
+    qs = goc.filter(status=trang_thai) if trang_thai in ApplicationStatus.values else goc
+    if trang_thai not in ApplicationStatus.values:
+        trang_thai = ""
+    trang_hien_tai, chuoi_truy_van = paginate(request, qs.order_by("status", "-created_at"), per_page=20)
     return render(request, "recruitment/review_list.html", {
-        "apps": page_obj, "page_obj": page_obj, "querystring": querystring,
-        "rounds": rounds, "round": rnd, "counts": counts, "current_status": status,
+        "apps": trang_hien_tai, "page_obj": trang_hien_tai, "querystring": chuoi_truy_van,
+        "rounds": ds_vong_xet, "round": vong_moi, "counts": cac_so_luong, "current_status": trang_thai,
         "statuses": ApplicationStatus.choices,
     })
 
 
-@staff_required
+@login_required
 def review_detail(request, pk):
-    _reviewer_or_403(request.user)
-    app = get_object_or_404(applications_for_reviewer(request.user), pk=pk)
-    form = ReviewForm(request.POST or None, app=app) if app.next_statuses() else None
+    """Người duyệt thấy toàn bộ đơn; giám khảo của Ban chỉ thấy phần cần để chấm."""
+    don = get_object_or_404(Application.objects.select_related("user", "department", "second_department", "round"), pk=pk)
+    duoc_quyet_dinh = don.can_be_reviewed_by(request.user)
+    if not duoc_quyet_dinh and not casting.can_score(request.user, don):
+        raise Http404("Không có đơn này trong phạm vi của bạn.")
+    hanh_dong = request.POST.get("action", "")
+    if hanh_dong in ("score", "absent"):
+        try:
+            if hanh_dong == "score":
+                da_luu = casting.save_score(request.user, don, {
+                    khoa.removeprefix("mark_"): gia_tri for khoa, gia_tri in request.POST.items() if khoa.startswith("mark_")},
+                    request.POST.get("comment", ""))
+                messages.success(request, f"Đã lưu phiếu chấm: {da_luu.total}/100.")
+            else:
+                record_casting_absence(request.user, don)
+                messages.success(request, "Đã ghi ứng viên vắng casting. Bạn có thể đổi lịch hoặc kết luận.")
+        except RecruitmentError as e:
+            messages.error(request, str(e))
+        return redirect("recruitment:review_detail", pk=don.pk)
+    form = ReviewForm(request.POST or None, app=don, reviewer=request.user) if duoc_quyet_dinh and don.next_statuses() else None
     if request.method == "POST" and form and form.is_valid():
         try:
-            review_application(request.user, app, form.cleaned_data["status"],
+            review_application(request.user, don, form.cleaned_data["status"],
                                note=form.cleaned_data["note"],
+                               departments=form.cleaned_data.get("departments"),
+                               special_reason=form.cleaned_data.get("special_reason", ""),
                                interview_at=form.cleaned_data["interview_at"])
         except RecruitmentError as e:
             messages.error(request, str(e))
         else:
-            app.refresh_from_db()
-            messages.success(request, f"Đã cập nhật: {app.get_status_display()}. "
+            don.refresh_from_db()
+            messages.success(request, f"Đã cập nhật: {don.get_status_display()}. "
                                       f"Ứng viên đã được thông báo.")
             return redirect("recruitment:review_list")
-    others = (Application.objects.filter(user=app.user).exclude(pk=app.pk)
-              .select_related("round", "department"))
+    nguoi_khac = (Application.objects.filter(user=don.user).exclude(pk=don.pk)
+                  .select_related("round", "department"))
 
-    ai_screening = None
-    ai_used = False
-    if request.GET.get("ai") == "1":
+    sang_loc_ai = None
+    co_dung_ai = False
+    if duoc_quyet_dinh and request.GET.get("ai") == "1":
         from aiassist.services import screen_application
-        ai_screening, ai_used, ai_error = screen_application(app)
-        if not ai_used and ai_error:
-            messages.warning(request, f"Không gọi được AI ({ai_error}), đang hiển thị câu hỏi gợi ý mặc định.")
+        sang_loc_ai, co_dung_ai, loi_ai = screen_application(don)
+        if not co_dung_ai and loi_ai:
+            messages.warning(request, f"{loi_ai} Câu hỏi gợi ý dưới đây lấy từ mẫu có sẵn.")
 
     return render(request, "recruitment/review_detail.html", {
-        "app": app, "form": form, "others": others,
-        "ai_screening": ai_screening, "ai_used": ai_used,
+        "app": don, "form": form, "others": nguoi_khac if duoc_quyet_dinh else [], "can_decide": duoc_quyet_dinh,
+        "casting": casting.summary(don), "score_form": _score_form(request.user, don),
+        "can_mark_absent": duoc_quyet_dinh and don.status == ApplicationStatus.INTERVIEW
+                           and don.interview_at and don.interview_at <= timezone.now(),
+        "ai_screening": sang_loc_ai, "ai_used": co_dung_ai,
     })
 
 
-@lead_required
+def _score_form(user, app):
+    if app.status not in (ApplicationStatus.INTERVIEW, ApplicationStatus.RESERVE) or not casting.can_score(user, app):
+        return None
+    cua_toi = app.current_scores.filter(judge=user).first()
+    return {"comment": cua_toi.comment if cua_toi else "", "rows": [
+        {**dong_du_lieu, "value": cua_toi.marks.get(dong_du_lieu["key"], "") if cua_toi else ""} for dong_du_lieu in casting.rubric_for(app)]}
+
+
+@require_POST
+@login_required
+def supplement(request, pk):
+    don = get_object_or_404(Application, pk=pk, user=request.user)
+    form = SupplementForm(request.POST, instance=don)
+    if not form.is_valid():
+        messages.error(request, "Chưa gửi được: " + " ".join(e for ds_loi in form.errors.values() for e in ds_loi))
+        return redirect("recruitment:my_application")
+    try:
+        supplement_application(request.user, don, form.cleaned_data)
+        messages.success(request, "Đã gửi hồ sơ bổ sung. Đơn quay lại hàng chờ duyệt.")
+    except RecruitmentError as e:
+        messages.error(request, str(e))
+    return redirect("recruitment:my_application")
+
+
+@recruitment_manager_required
 def round_form(request, pk=None):
-    rnd = get_object_or_404(RecruitmentRound, pk=pk) if pk else None
-    form = RoundForm(request.POST or None, instance=rnd)
+    """Trang tạo hoặc sửa đợt tuyển."""
+    vong_moi = get_object_or_404(RecruitmentRound, pk=pk) if pk else None
+    form = RoundForm(request.POST or None, instance=vong_moi)
     if request.method == "POST" and not once.consume(request):
         messages.info(request, "Yêu cầu này đã được gửi rồi - bỏ qua lần bấm trùng.")
         return redirect("recruitment:review_list")
     if request.method == "POST" and form.is_valid():
-        obj = form.save(commit=False)
-        if not obj.created_by_id:
-            obj.created_by = request.user
-        obj.save()
+        doi_tuong = form.save(commit=False)
+        if not doi_tuong.created_by_id:
+            doi_tuong.created_by = request.user
+        doi_tuong.save()
         form.save_m2m()
         cache.delete("recruit_open")      # menu "Đang mở" cập nhật ngay
-        messages.success(request, f"Đã lưu đợt tuyển '{obj.name}'.")
-        return redirect(reverse("recruitment:review_list") + f"?dot={obj.pk}")
-    return render(request, "recruitment/round_form.html", {"form": form, "round": rnd})
+        messages.success(request, f"Đã lưu đợt tuyển '{doi_tuong.name}'.")
+        return redirect(reverse("recruitment:review_list") + f"?dot={doi_tuong.pk}")
+    return render(request, "recruitment/round_form.html", {"form": form, "round": vong_moi})

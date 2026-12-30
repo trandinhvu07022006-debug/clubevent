@@ -40,7 +40,7 @@ class DesignSystemSprint1Tests(TestCase):
         self.assertIn("&lt;script&gt;", rendered)
 
     def test_portal_and_base_include_editorial_css_and_clean_sidebar_icon(self):
-        portal_resp = self.client.get(reverse("public_portal:home"))
+        portal_resp = self.client.get(reverse("public_portal:contact"))
         self.assertEqual(portal_resp.status_code, 200)
         self.assertContains(portal_resp, "css/tokens.css")
         self.assertContains(portal_resp, "css/kmg_editorial.css")

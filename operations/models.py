@@ -683,6 +683,7 @@ class EventAttendanceHistory(models.Model):
 # 3. ĐỘNG CƠ CẢNH BÁO KỶ LUẬT MINH BẠCH & HỆ THỐNG KHIẾU NẠI ĐỘC LẬP (`WF23`, `WF24`)
 # ---------------------------------------------------------------------------
 class DisciplineTriggerType(models.TextChoices):
+    """Lý do mở hồ sơ kỷ luật: vắng sự kiện quá ngưỡng, bỏ việc quá ngưỡng, hoặc do người quản lý đề nghị."""
     EVENT_ATTENDANCE_THRESHOLD = (
         "EVENT_ATTENDANCE_THRESHOLD",
         "Vượt ngưỡng > 3 lần vắng sự kiện cấp CLB không phép",
@@ -788,6 +789,7 @@ class DisciplineCase(models.Model):
 
 
 class AppealTargetType(models.TextChoices):
+    """Quyết định mà thành viên được khiếu nại: đình chỉ, hồ sơ kỷ luật hoặc kết quả nghiệm thu công việc."""
     MEMBERSHIP_SUSPENSION = (
         "MEMBERSHIP_SUSPENSION",
         "Khiếu nại quyết định tạm khoá tư cách thành viên",
@@ -919,5 +921,5 @@ class ClubAnnouncement(models.Model):
         ordering = ["-is_pinned", "-created_at"]
 
     def __str__(self) -> str:
-        scope = self.department.name if self.department_id else "Toàn CLB"
-        return f"[{scope}] {self.title}"
+        pham_vi = self.department.name if self.department_id else "Toàn CLB"
+        return f"[{pham_vi}] {self.title}"

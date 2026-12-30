@@ -110,6 +110,24 @@ class PublicPagesTests(Base):
         self.assertContains(r, "Ban Quản trị")
         self.assertContains(r, reverse("recruitment:home"))
 
+    def test_board_follows_the_current_appointments(self):
+        """Người đã thôi chức không còn trên trang công khai dù bảng nhập tay chưa sửa; người mới hiện ngay."""
+        from organization.models import PositionCode
+        from organization.services import appoint_officer, bootstrap_organization_catalog, end_appointment
+        from pages.models import ClubOfficer
+
+        positions = bootstrap_organization_catalog()["positions"]
+        old, new = (User.objects.create_user(username=u, password="x", full_name=n)
+                    for u, n in (("cu", "Đinh Cựu Nhiệm"), ("moi", "Phạm Tân Nhiệm")))
+        ClubOfficer.objects.create(name=old.full_name, position="Chủ nhiệm", user=old, term="2026 - 2027")
+        term = appoint_officer(self.admin, old, positions[PositionCode.CHAIRMAN])
+        self.assertContains(self.client.get("/"), old.full_name, count=1)
+        end_appointment(self.admin, term, reason="Hết nhiệm kỳ")
+        appoint_officer(self.admin, new, positions[PositionCode.CHAIRMAN])
+        for page in ("/", reverse("pages:about")):
+            self.assertNotContains(self.client.get(page), old.full_name)
+            self.assertContains(self.client.get(page), new.full_name)
+
     def test_event_list_moved_but_reachable(self):
         self.assertEqual(reverse("events:list"), "/sukien/")
         self.assertEqual(self.client.get("/sukien/").status_code, 200)
@@ -222,7 +240,7 @@ class SidebarNavigationTests(Base):
     def test_member_has_no_org_or_admin_menu(self):
         html = self.nav(self.member)
         self.assertIn('aria-label="Điều hướng chính"', html)
-        for label in ("Trang chủ", "Sự kiện", "KMG AI", "Thông báo", "Cá nhân"):
+        for label in ("Tổng quan", "Lịch", "Sự kiện", "Vé", "KMG AI", "Thông báo", "Hồ sơ"):
             self.assertIn(label, html)
         self.assertNotIn(reverse("social:music_hub"), html)
         self.assertNotIn("Quản lý", html)

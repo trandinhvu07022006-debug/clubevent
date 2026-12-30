@@ -54,6 +54,48 @@ class FundCategory(models.Model):
         return f"[{self.get_tx_type_display()}] {self.name}"
 
 
+class FundPeriodStatus(models.TextChoices):
+    OPEN = "OPEN", "Đang thu"
+    CLOSED = "CLOSED", "Đã chốt"
+
+
+class FundPeriod(models.Model):
+    """Một kỳ thu quỹ thành viên, ví dụ cả năm học hoặc một học kỳ, với mức quỹ quy định chung."""
+
+    name = models.CharField("Tên kỳ quỹ", max_length=60, unique=True)
+    standard_amount = models.PositiveBigIntegerField("Mức quỹ quy định (VND)")
+    starts_on = models.DateField("Bắt đầu thu")
+    due_on = models.DateField("Hạn nộp", null=True, blank=True)
+    status = models.CharField(
+        "Trạng thái", max_length=8, choices=FundPeriodStatus.choices, default=FundPeriodStatus.OPEN
+    )
+    note = models.CharField("Ghi chú", max_length=255, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", verbose_name="Người mở kỳ"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Kỳ quỹ thành viên"
+        verbose_name_plural = "Kỳ quỹ thành viên"
+        ordering = ["-starts_on", "-id"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(standard_amount__gt=0), name="fin_period_amount_positive"),
+            models.CheckConstraint(
+                condition=models.Q(due_on__isnull=True) | models.Q(due_on__gte=models.F("starts_on")),
+                name="fin_period_due_after_start",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+    @property
+    def is_open(self) -> bool:
+        return self.status == FundPeriodStatus.OPEN
+
+
 class TransactionType(models.TextChoices):
     INCOME = "INCOME", "Phiếu thu quỹ"
     EXPENSE = "EXPENSE", "Phiếu chi quỹ"
@@ -62,7 +104,7 @@ class TransactionType(models.TextChoices):
 
 class TransactionStatus(models.TextChoices):
     PENDING_APPROVAL = "PENDING_APPROVAL", "Chờ duyệt độc lập"
-    CONFIRMED = "CONFIRMED", "Đã duyệt ghi sổ (Bất biến)"
+    CONFIRMED = "CONFIRMED", "Đã ghi sổ"
     REJECTED = "REJECTED", "Từ chối"
 
 
@@ -72,9 +114,9 @@ class AdjustmentDirection(models.TextChoices):
 
 
 def finance_receipt_upload_to(instance, filename: str) -> str:
-    _, ext = os.path.splitext(os.path.basename(filename or ""))
-    safe_ext = ext.lower() if ext else ".bin"
-    return f"finance/receipts/{timezone.now():%Y/%m}/{uuid.uuid4().hex}{safe_ext}"
+    _, duoi_tep = os.path.splitext(os.path.basename(filename or ""))
+    duoi_an_toan = duoi_tep.lower() if duoi_tep else ".bin"
+    return f"finance/receipts/{timezone.now():%Y/%m}/{uuid.uuid4().hex}{duoi_an_toan}"
 
 
 LEDGER_IMMUTABLE_MESSAGE = (
@@ -96,12 +138,12 @@ class FinancialTransactionQuerySet(models.QuerySet):
 
     def delete(self):
         with transaction.atomic(using=self.db):
-            rows = list(self.select_for_update().order_by("pk").values_list("pk", "status"))
-            if any(status == TransactionStatus.CONFIRMED for _, status in rows):
+            ds_dong_du_lieu = list(self.select_for_update().order_by("pk").values_list("pk", "status"))
+            if any(trang_thai == TransactionStatus.CONFIRMED for _, trang_thai in ds_dong_du_lieu):
                 raise ValidationError(LEDGER_IMMUTABLE_MESSAGE)
             # Chỉ xoá tập đã khóa, tránh quét thêm bản ghi vừa được tạo đồng thời.
-            locked = self.filter(pk__in=[pk for pk, _ in rows])
-            return super(FinancialTransactionQuerySet, locked).delete()
+            ban_da_khoa = self.filter(pk__in=[pk for pk, _ in ds_dong_du_lieu])
+            return super(FinancialTransactionQuerySet, ban_da_khoa).delete()
 
 
 class FinancialTransaction(models.Model):
@@ -131,6 +173,7 @@ class FinancialTransaction(models.Model):
         "adjusted_from_id",
         "transaction_date",
         "created_by_id",
+        "handled_by_id",
         "approved_by_id",
         "approved_at",
     )
@@ -208,6 +251,15 @@ class FinancialTransaction(models.Model):
         related_name="created_finance_transactions",
         verbose_name="Người lập phiếu",
     )
+    handled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="handled_finance_transactions",
+        verbose_name="Người phụ trách",
+        help_text="Người trực tiếp thu hoặc chi khoản này, có thể khác người lập phiếu.",
+    )
     approved_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
@@ -262,6 +314,9 @@ class FinancialTransaction(models.Model):
         return self.status == TransactionStatus.CONFIRMED
 
     def clean(self):
+        """Ba luật của sổ quỹ: số tiền phải dương, phiếu ghi sổ phải do người khác người lập duyệt,
+        bút toán điều chỉnh phải trỏ về phiếu gốc và nêu rõ tăng hay giảm.
+        """
         super().clean()
         if not self.amount or self.amount <= 0:
             raise ValidationError("Số tiền giao dịch phải lớn hơn 0 VND.")
@@ -278,48 +333,52 @@ class FinancialTransaction(models.Model):
                 raise ValidationError("Bút toán điều chỉnh phải chỉ định chiều CREDIT hoặc DEBIT.")
 
     def save(self, *args, **kwargs):
-        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
-        with transaction.atomic(using=using):
+        """Lưu phiếu quỹ dưới khóa dòng.
+        Khóa khoản chi trước, phiếu quỹ sau, theo cùng một thứ tự để không khóa chéo nhau.
+        Phiếu đã ghi sổ thì không sửa được nữa; khoản chi nguồn đã đổi số tiền hoặc ngày thì phải đối soát lại.
+        """
+        ket_noi_dung = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        with transaction.atomic(using=ket_noi_dung):
             # Cùng thứ tự khóa với Expense: khoản chi trước, phiếu sổ quỹ sau.
             # Kể cả khi kết chuyển lần đầu, giữ khóa khoản chi đến hết transaction.
             from organizing.models import Expense
-            old_expense_id = None
+            ma_khoan_chi_cu = None
             if self.pk:
-                old_expense_id = type(self).objects.using(using).filter(pk=self.pk).values_list(
+                ma_khoan_chi_cu = type(self).objects.using(ket_noi_dung).filter(pk=self.pk).values_list(
                     "legacy_expense_id", flat=True
                 ).first()
-            expense_ids = {pk for pk in (old_expense_id, self.legacy_expense_id) if pk}
-            if expense_ids:
-                list(Expense.objects.using(using).select_for_update().filter(
-                    pk__in=expense_ids
+            ds_ma_khoan_chi = {pk for pk in (ma_khoan_chi_cu, self.legacy_expense_id) if pk}
+            if ds_ma_khoan_chi:
+                list(Expense.objects.using(ket_noi_dung).select_for_update().filter(
+                    pk__in=ds_ma_khoan_chi
                 ).order_by("pk").values_list("pk", flat=True))
             if self.pk:
-                existing_status = type(self).objects.using(using).select_for_update().filter(
+                trang_thai_da_co = type(self).objects.using(ket_noi_dung).select_for_update().filter(
                     pk=self.pk
                 ).values_list("status", flat=True).first()
-                if existing_status == TransactionStatus.CONFIRMED:
+                if trang_thai_da_co == TransactionStatus.CONFIRMED:
                     raise ValidationError(LEDGER_IMMUTABLE_MESSAGE)
             if self.status == TransactionStatus.CONFIRMED and self.legacy_expense_id:
-                source = Expense.objects.using(using).get(pk=self.legacy_expense_id)
-                if source.amount != self.amount or source.spent_on != self.transaction_date:
+                nguon = Expense.objects.using(ket_noi_dung).get(pk=self.legacy_expense_id)
+                if nguon.amount != self.amount or nguon.spent_on != self.transaction_date:
                     raise ValidationError("Khoản chi nguồn đã thay đổi. Cần đối soát trước khi ghi sổ.")
             self.clean()
             return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
-        with transaction.atomic(using=using):
-            _protect_confirmed_transaction(type(self), self, using=using)
+        ket_noi_dung = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        with transaction.atomic(using=ket_noi_dung):
+            _protect_confirmed_transaction(type(self), self, using=ket_noi_dung)
             return super().delete(*args, **kwargs)
 
 
 @receiver(pre_delete, sender=FinancialTransaction)
 def _protect_confirmed_transaction(sender, instance, using, **kwargs):
     # Collector không gọi model.delete(); kiểm tra lại DB cũng bảo vệ instance cũ.
-    status = sender.objects.using(using).select_for_update().filter(pk=instance.pk).values_list(
+    trang_thai = sender.objects.using(using).select_for_update().filter(pk=instance.pk).values_list(
         "status", flat=True
     ).first()
-    if status == TransactionStatus.CONFIRMED:
+    if trang_thai == TransactionStatus.CONFIRMED:
         raise ValidationError(LEDGER_IMMUTABLE_MESSAGE)
 
 
@@ -347,7 +406,16 @@ class MemberContribution(models.Model):
         related_name="member_contributions",
         verbose_name="Ban trực thuộc",
     )
-    period_label = models.CharField("Kỳ quỹ", max_length=60)
+    period = models.ForeignKey(
+        FundPeriod,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="contributions",
+        verbose_name="Kỳ quỹ",
+        help_text="Để trống với khoản đóng góp ngoài kỳ quỹ và với dữ liệu có trước bảng kỳ quỹ.",
+    )
+    period_label = models.CharField("Tên kỳ ghi trên phiếu", max_length=60)
     title = models.CharField("Khoản đóng góp", max_length=200)
     amount = models.PositiveBigIntegerField("Số tiền (VND)")
     status = models.CharField(
@@ -385,3 +453,60 @@ class MemberContribution(models.Model):
 
     def __str__(self) -> str:
         return f"{self.member} · {self.period_label} ({self.amount:,}đ)"
+
+
+class FundDue(models.Model):
+    """Mức quỹ một thành viên phải nộp trong một kỳ.
+
+    Bảng này không lưu số đã nộp hay trạng thái nộp: hai thứ đó luôn tính từ sổ cái (`finance.dues`),
+    nên không thể lệch với phiếu thu.
+    """
+
+    period = models.ForeignKey(FundPeriod, on_delete=models.PROTECT, related_name="dues", verbose_name="Kỳ quỹ")
+    member = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="fund_dues", verbose_name="Thành viên"
+    )
+    department = models.ForeignKey(
+        Department, null=True, blank=True, on_delete=models.PROTECT, related_name="fund_dues",
+        verbose_name="Ban trong kỳ",
+    )
+    is_executive = models.BooleanField("Thuộc Ban Chủ nhiệm", default=False)
+    amount = models.PositiveBigIntegerField("Mức phải nộp (VND)")
+    is_exempt = models.BooleanField("Miễn quỹ", default=False)
+    exempt_reason = models.CharField("Lý do miễn", max_length=255, blank=True)
+    exempted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+",
+        verbose_name="Người duyệt miễn",
+    )
+    note = models.CharField("Ghi chú", max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Mức quỹ của thành viên"
+        verbose_name_plural = "Mức quỹ của thành viên"
+        ordering = ["-is_executive", "department__display_order", "member__full_name", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["period", "member"], name="uniq_fin_due_period_member"),
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="fin_due_amount_positive"),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(is_exempt=False, exempt_reason="", exempted_by__isnull=True)
+                    | (models.Q(is_exempt=True, exempted_by__isnull=False) & ~models.Q(exempt_reason=""))
+                ),
+                name="fin_due_exempt_has_reason",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(exempted_by__isnull=True) | ~models.Q(exempted_by=models.F("member")),
+                name="fin_due_no_self_exemption",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.member} · {self.period} ({self.amount:,}đ)"
+
+    @property
+    def unit(self) -> str:
+        if self.is_executive:
+            return "Ban Chủ nhiệm"
+        return self.department.name if self.department_id else "Chưa có Ban"

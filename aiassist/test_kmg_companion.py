@@ -97,7 +97,7 @@ class RouterMusicAndSecurityTests(TestCase):
         self.assertEqual(res_practice["intent"], "my_practice")
 
         res_reg = answer("e ck roi sao ve van pending", user=None, allow_ai=False)
-        self.assertEqual(res_reg["intent"], "how_to_register")
+        self.assertEqual(res_reg["intent"], "my_tickets")
 
         res_chord = answer("bam F kho qua", user=None, allow_ai=False)
         self.assertEqual(res_chord["intent"], "music_tutor")

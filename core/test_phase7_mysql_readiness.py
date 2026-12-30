@@ -116,6 +116,8 @@ class Phase7ConfigFailClosedTests(TestCase):
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            encoding="utf-8",
+            errors="replace",
         )
         self.assertNotEqual(res.returncode, 0)
         self.assertIn("MySQL 8.4", res.stderr + res.stdout)

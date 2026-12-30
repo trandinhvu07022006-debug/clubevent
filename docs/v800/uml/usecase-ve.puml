@@ -1,0 +1,43 @@
+@startuml
+!include _style.puml
+left to right direction
+title UC05 · Vé, thanh toán và check-in
+actor "Người mua vé" as U
+actor "Người nhận vé" as R
+actor "Nhân sự thanh toán" as P
+actor "Nhân sự check-in" as C
+actor "Ban Chủ nhiệm" as E
+actor "Ngân hàng" as Bank <<hệ thống ngoài>>
+rectangle "Vé" {
+  usecase "Đặt vé" as A1
+  usecase "Kiểm tra số chỗ và hạn mức" as A1a
+  usecase "Vào danh sách chờ" as A2
+  usecase "Báo đã chuyển khoản" as A3
+  usecase "Đối soát và xác nhận tiền" as A4
+  usecase "Xử lý khoản không khớp" as A5
+  usecase "Chuyển nhượng vé" as A6
+  usecase "Đồng ý nhận vé" as A7
+  usecase "Huỷ vé" as A8
+  usecase "Soát vé tại cổng" as A9
+  usecase "Đối chiếu giấy tờ" as A10
+  usecase "Kiểm tra yêu cầu hoàn tiền" as A11
+  usecase "Duyệt hoàn tiền" as A12
+}
+U --> A1
+U --> A2
+U --> A3
+U --> A6
+U --> A8
+R --> A7
+P --> A4
+P --> A5
+P --> A11
+C --> A9
+E --> A12
+A4 --> Bank
+A1 ..> A1a : <<include>>
+A2 ..> A1 : <<extend>>\nkhi hết chỗ
+A5 ..> A4 : <<extend>>\nthiếu, thừa, trùng, muộn
+A10 ..> A9 : <<extend>>\nsự kiện vé ghi danh
+A11 ..> A8 : <<extend>>\nvé đã trả tiền
+@enduml

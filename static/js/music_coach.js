@@ -23,6 +23,9 @@
   }
   let marker = null;
   const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  const manual = $('manual');
+  const limit = () => manual.checked ? 8 : 4;
+  const complete = () => points.length >= (manual.checked ? 5 : 4);
   const bound = value => Math.max(0, Math.min(1, value));
 
   function imageBounds() {
@@ -57,8 +60,8 @@
     ctx.restore();
     ctx.lineWidth = 3; ctx.strokeStyle = '#fbbf24';
     if (points.length) {
-      ctx.beginPath(); points.forEach(([x,y],i)=>i?ctx.lineTo(x*canvas.width,y*canvas.height):ctx.moveTo(x*canvas.width,y*canvas.height));
-      if(points.length===4)ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); points.slice(0,4).forEach(([x,y],i)=>i?ctx.lineTo(x*canvas.width,y*canvas.height):ctx.moveTo(x*canvas.width,y*canvas.height));
+      if(points.length>=4)ctx.closePath(); ctx.stroke();
     }
     const unit = canvas.width / (imageBounds().width || canvas.width);
     function dot(x, y, label, color) {
@@ -76,16 +79,19 @@
       ctx.strokeText?.(label, tx, ty);
       ctx.fillText(label, tx, ty);
     }
-    points.forEach(([x,y],i)=>dot(x,y,String(i+1),'#fbbf24'));
+    points.forEach(([x,y],i)=>i<4?dot(x,y,String(i+1),'#fbbf24'):dot(x,y,`ngón ${i-3}`,'#7dd3fc'));
     hits.forEach(h=>dot(viewX(h.x),h.y,`${h.string}/${h.fret}`,'#34d399'));
-    if (marker && points.length < 4) {
+    if (marker && points.length < limit()) {
       ctx.beginPath();
       ctx.arc(marker[0] * canvas.width, marker[1] * canvas.height, 11, 0, Math.PI * 2);
       ctx.strokeStyle = '#fff';
       ctx.stroke();
     }
-    $('step').textContent = points.length===4?'Đã chọn đủ mốc. Chọn hợp âm và phân tích.':`Mốc ${points.length+1}: ${steps[points.length]}`;
-    $('submit').disabled = busy || points.length !== 4 || $('camera').hidden;
+    $('step').textContent = points.length < 4 ? `Mốc ${points.length+1}: ${steps[points.length]}`
+      : !manual.checked ? 'Đã chọn đủ mốc. Chọn hợp âm và phân tích.'
+      : points.length === 4 ? 'Đủ bốn mốc. Giờ chạm vào đầu từng ngón đang bấm.'
+      : `Đã chỉ ${points.length-4} ngón. Chỉ tiếp (tối đa 4) hoặc phân tích.`;
+    $('submit').disabled = busy || !complete() || $('camera').hidden;
     $('reset').disabled = !points.length;
   }
   function clearResult(){ request?.abort(); delete $('message').dataset.state; hits=[]; $('result').replaceChildren(); $('message').textContent='Chưa phân tích.'; }
@@ -144,6 +150,10 @@
   };
 
   async function openCamera(mode, switching = false, deviceId = '') {
+    if (request) {
+      generation++;
+      clearResult();
+    }
     const previous = facing;
     const previousMirror = liveMirrored;
     const previousId = stream?.getVideoTracks()[0]?.getSettings?.().deviceId;
@@ -197,7 +207,7 @@
           const other = devices.find(d => d.kind === 'videoinput' && d.deviceId && d.deviceId !== previousId);
           if (other && error.name !== 'NotReadableError') {
             // Retry the original only on acquisition failure, never after an explicit stop.
-            const failed = await openCamera(previous, false, other.deviceId);
+            const failed = await openCamera(mode, false, other.deviceId);
             if (!failed || failed !== cameraEpoch || stream) return;
           }
         }
@@ -238,6 +248,9 @@
   });
   $('stop').addEventListener('click', stop);
   window.addEventListener('resize', redraw);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && (stream || !$('stop').hidden)) stop();
+  });
   window.addEventListener('pagehide', () => {
     loadId++;
     generation++;
@@ -246,7 +259,7 @@
   });
   $('reset').disabled = true;
   function addPoint(point) {
-    if (!source || busy || points.length === 4) return;
+    if (!source || busy || points.length >= limit()) return;
     points.push(point);
     redraw();
     window.KMGInteraction?.feedback($('step'), 'press');
@@ -268,7 +281,7 @@
     redraw();
   });
   canvas.addEventListener('keydown', event => {
-    if (!source || !marker || busy || points.length === 4) return;
+    if (!source || !marker || busy || points.length >= limit()) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       if (!event.repeat) addPoint([...marker]);
@@ -281,9 +294,10 @@
     }
   });
   $('reset').addEventListener('click',()=>{generation++;points=[];clearResult();redraw();});
+  manual.addEventListener('change',()=>{generation++;points=points.slice(0,4);clearResult();redraw();});
   $('chord').addEventListener('change',()=>{generation++;clearResult();redraw();});
   $('form').addEventListener('submit',async e=>{
-    e.preventDefault();if(busy||!source||canvas.hidden||points.length!==4)return;
+    e.preventDefault();if(busy||!source||canvas.hidden||!complete())return;
     busy=true;const current=generation;clearResult();redraw();
     $('form').setAttribute('aria-busy', 'true');
     $('message').dataset.state = 'busy';
@@ -293,9 +307,12 @@
     const timeout = setTimeout(()=>controller.abort(),45000);
     try{
       // Encode the untouched frame, not the canvas with calibration dots.
-      const data=source.toDataURL('image/jpeg',.78).split(',')[1];
-      if(data.length>1333336)throw Error('Ảnh quá lớn, thử chụp lại.');
-      const resp=await fetch(root.dataset.endpoint,{method:'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:{'Content-Type':'application/json','X-CSRFToken':$('form').querySelector('[name=csrfmiddlewaretoken]').value},body:JSON.stringify({chord:$('chord').value,corners:points.map(([x,y])=>[viewX(x),y]),image:data})});
+      const place=([x,y])=>[viewX(x),y];
+      const payload={chord:$('chord').value,corners:points.slice(0,4).map(place)};
+      if(manual.checked)payload.fingers=points.slice(4).map(place);
+      else payload.image=source.toDataURL('image/jpeg',.78).split(',')[1];
+      if(payload.image?.length>1333336)throw Error('Ảnh quá lớn, thử chụp lại.');
+      const resp=await fetch(root.dataset.endpoint,{method:'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:{'Content-Type':'application/json','X-CSRFToken':$('form').querySelector('[name=csrfmiddlewaretoken]').value},body:JSON.stringify(payload)});
       const result=await resp.json().catch(()=>({error:'Không nhận được kết quả. Hãy kiểm tra đăng nhập và thử lại.'}));
       if(current!==generation)return;if(!resp.ok)throw Error(result.error||'Không thể phân tích.');
       $('message').textContent=result.message;hits=result.candidates||[];

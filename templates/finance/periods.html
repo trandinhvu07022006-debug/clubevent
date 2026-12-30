@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Kỳ quỹ thành viên · KMG{% endblock %}
+
+{% block content %}
+<a href="{% url 'finance:hub' %}" class="small text-decoration-none">{% kmg_icon "arrow-left" "sm" "me-1" %}Quỹ CLB</a>
+<h1 class="h3 fw-bold mt-2 mb-4">Kỳ quỹ thành viên</h1>
+
+<div class="row g-4">
+  <div class="{% if can_collect %}col-lg-7{% else %}col-12{% endif %} min-w-0">
+    {% for board in boards %}
+    <a href="{% url 'finance:period' board.period.pk %}" class="kmg-card d-block p-3 p-sm-4 mb-3 text-decoration-none text-body">
+      <div class="d-flex flex-wrap justify-content-between gap-2">
+        <h2 class="h5 fw-bold mb-0">{{ board.period.name }}</h2>
+        <span class="badge {% if board.period.is_open %}text-bg-success{% else %}text-bg-secondary{% endif %} align-self-start">{{ board.period.get_status_display }}</span>
+      </div>
+      <p class="small text-body-secondary mb-2">{{ board.period.standard_amount|vnd }}đ mỗi người{% if board.period.due_on %} · Hạn nộp {{ board.period.due_on|date:"d/m/Y" }}{% endif %}</p>
+      <progress class="w-100" max="100" value="{{ board.percent }}" aria-label="Tiến độ thu quỹ {{ board.period.name }}">{{ board.percent }}%</progress>
+      <div class="small">{{ board.counts.PAID }}/{{ board.paying }} người đã nộp đủ · còn thiếu {{ board.remaining|vnd }}đ</div>
+    </a>
+    {% empty %}
+    <div class="kmg-card p-4"><p class="mb-0">Chưa có kỳ quỹ nào.</p></div>
+    {% endfor %}
+  </div>
+
+  {% if can_collect %}
+  <div class="col-lg-5 min-w-0">
+    <div class="kmg-card p-3 p-sm-4">
+      <h2 class="h6 fw-bold mb-3">Mở kỳ quỹ mới</h2>
+      <form method="post" class="row g-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="open_period">
+        <div class="col-12"><label class="form-label small fw-semibold" for="period-name">Tên kỳ</label><input id="period-name" name="name" class="form-control" maxlength="60" placeholder="Năm học 2026-2027" required value="{{ request.POST.name }}"></div>
+        <div class="col-12"><label class="form-label small fw-semibold" for="period-amount">Mức quỹ mỗi người (VND)</label><input id="period-amount" name="standard_amount" type="number" min="1" class="form-control" required value="{{ request.POST.standard_amount }}"></div>
+        <div class="col-6"><label class="form-label small fw-semibold" for="period-start">Bắt đầu thu</label><input id="period-start" name="starts_on" type="date" class="form-control" value="{% if request.POST.starts_on %}{{ request.POST.starts_on }}{% else %}{{ today|date:'Y-m-d' }}{% endif %}"></div>
+        <div class="col-6"><label class="form-label small fw-semibold" for="period-due">Hạn nộp</label><input id="period-due" name="due_on" type="date" class="form-control" value="{{ request.POST.due_on }}"></div>
+        <div class="col-12"><label class="form-label small fw-semibold" for="period-note">Ghi chú</label><input id="period-note" name="note" class="form-control" maxlength="255" value="{{ request.POST.note }}"></div>
+        <div class="col-12"><p class="small text-body-secondary mb-2">Mọi thành viên chính thức được đưa vào kỳ với mức này. Bạn có thể miễn hoặc đổi mức cho từng người sau.</p><button class="btn btn-primary">Mở kỳ quỹ</button></div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

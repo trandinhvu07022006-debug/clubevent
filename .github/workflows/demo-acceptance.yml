@@ -1,0 +1,27 @@
+﻿name: KMG demo acceptance
+on:
+  push:
+    branches:
+      - demo/v7.3.6.5-final-presentation
+      - fix/kmg-v7366
+      - fix/kmg-v7367
+      - fix/kmg-v7368-public-registration
+permissions:
+  contents: read
+jobs:
+  django:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings_test
+      MUSIC_COACH_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - run: python manage.py check
+      - run: python manage.py test accounts.test_otp_release deployment.access_c.test_gmail aiassist.test_foundation_integration deployment.access_c.test_forms deployment.access_c.test_demo_flow aiassist.test_chat_boundaries aiassist.test_v7367 aiassist.test_v7368 deployment.access_c.test_local_mail deployment.access_c.test_public_mail --noinput
+      - run: node --test deployment/access_c/test_worker.mjs
+

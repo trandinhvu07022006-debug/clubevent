@@ -1,0 +1,192 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 6
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3B4A6B
+  HeaderBackgroundColor #E4E9F7
+  ArrowColor #3B4A6B
+}
+hide circle
+
+title ERD · Dữ liệu nghiên cứu Music Coach
+entity "music_instrument" as music_instrument {
+  * id : BigAuto <<PK>>
+  --
+  * code : Char(32) <<UQ>>
+  * name : Char(120)
+  * string_count : PositiveInteger
+  * tuning : JSON
+  * enabled : Boolean
+}
+entity "music_chord" as music_chord {
+  * id : BigAuto <<PK>>
+  --
+  * instrument_id : → music_instrument <<FK>>
+  * symbol : Char(24)
+  * name : Char(120)
+  * root_pc : PositiveInteger
+  * intervals : JSON
+  * status : Char(16)
+}
+entity "music_voicing" as music_voicing {
+  * id : BigAuto <<PK>>
+  --
+  * chord_id : → music_chord <<FK>>
+  * code : Char(48)
+  * frets : JSON
+  * source : Char(160)
+  * status : Char(16)
+  * notes : Text
+}
+entity "music_finger_position" as music_finger_position {
+  * id : BigAuto <<PK>>
+  --
+  * voicing_id : → music_voicing <<FK>>
+  * string : PositiveInteger
+  * fret : SmallInteger
+    finger : PositiveSmallInteger
+}
+entity "music_error_type" as music_error_type {
+  * id : BigAuto <<PK>>
+  --
+  * code : Char(48) <<UQ>>
+  * name : Char(120)
+  * modality : Char(24)
+  * guidance : Text
+  * status : Char(16)
+}
+entity "music_exercise" as music_exercise {
+  * id : BigAuto <<PK>>
+  --
+  * instrument_id : → music_instrument <<FK>>
+  * code : Char(48) <<UQ>>
+  * title : Char(160)
+  * level : PositiveInteger
+  * kind : Char(32)
+  * targets : JSON
+  * instructions : Text
+  * status : Char(16)
+}
+entity "music_metric_definition" as music_metric_definition {
+  * id : BigAuto <<PK>>
+  --
+  * code : Char(48) <<UQ>>
+  * name : Char(120)
+  * unit : Char(32)
+  * definition : Text
+}
+entity "music_model_version" as music_model_version {
+  * id : BigAuto <<PK>>
+  --
+  * code : Char(64)
+  * version : Char(40)
+  * modality : Char(24)
+  * artifact_ref : Char(255)
+  * sha256 : Char(64)
+  * config : JSON
+  * status : Char(16)
+  .. còn 1 cột ..
+}
+entity "music_dataset" as music_dataset {
+  * id : BigAuto <<PK>>
+  --
+    owner_id : → accounts_user <<FK>>
+    reviewer_id : → accounts_user <<FK>>
+  * code : Char(64)
+  * version : Char(40)
+  * title : Char(180)
+  * source_url : URL(500)
+  * modality : Char(32)
+  * license_note : Text
+  * status : Char(24)
+  .. còn 2 cột ..
+}
+entity "music_dataset_subject" as music_dataset_subject {
+  * id : BigAuto <<PK>>
+  --
+  * dataset_id : → music_dataset <<FK>>
+  * subject_code : Char(64)
+  * split : Char(16)
+  * consent_ref : Char(160)
+  * consent_status : Char(16)
+}
+entity "music_dataset_sample" as music_dataset_sample {
+  * id : BigAuto <<PK>>
+  --
+  * subject_id : → music_dataset_subject <<FK>>
+  * sample_key : Char(96)
+  * media_ref : Char(255)
+  * sha256 : Char(64)
+  * annotation : JSON
+  * review_status : Char(16)
+  * created_at : DateTime
+}
+entity "music_learning_profile" as music_learning_profile {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK, UQ>>
+  * level : PositiveInteger
+  * preferences : JSON
+  * updated_at : DateTime
+}
+entity "music_practice_session" as music_practice_session {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK>>
+    exercise_id : → music_exercise <<FK>>
+  * instrument_id : → music_instrument <<FK>>
+  * client_key : Char(64)
+  * started_at : DateTime
+    ended_at : DateTime
+}
+entity "music_analysis_result" as music_analysis_result {
+  * id : BigAuto <<PK>>
+  --
+  * session_id : → music_practice_session <<FK>>
+  * model_version_id : → music_model_version <<FK>>
+  * target_chord_id : → music_chord <<FK>>
+  * client_key : Char(64)
+  * status : Char(32)
+  * schema_version : PositiveInteger
+  * evidence : JSON
+  * created_at : DateTime
+}
+entity "music_analysis_error" as music_analysis_error {
+  * id : BigAuto <<PK>>
+  --
+  * result_id : → music_analysis_result <<FK>>
+  * error_type_id : → music_error_type <<FK>>
+  * detail : JSON
+}
+entity "music_evaluation_run" as music_evaluation_run {
+  * id : BigAuto <<PK>>
+  --
+  * model_version_id : → music_model_version <<FK>>
+  * dataset_id : → music_dataset <<FK>>
+  * code : Char(80) <<UQ>>
+  * split : Char(16)
+  * protocol : JSON
+  * metrics : JSON
+  * status : Char(16)
+  * created_at : DateTime
+}
+music_chord }o--|| music_instrument : instrument
+music_voicing }o--|| music_chord : chord
+music_finger_position }o--|| music_voicing : voicing
+music_exercise }o--|| music_instrument : instrument
+music_dataset_subject }o--|| music_dataset : dataset
+music_dataset_sample }o--|| music_dataset_subject : subject
+music_practice_session }o--o| music_exercise : exercise
+music_practice_session }o--|| music_instrument : instrument
+music_analysis_result }o--|| music_practice_session : session
+music_analysis_result }o--|| music_model_version : model_version
+music_analysis_result }o--|| music_chord : target_chord
+music_analysis_error }o--|| music_analysis_result : result
+music_analysis_error }o--|| music_error_type : error_type
+music_evaluation_run }o--|| music_model_version : model_version
+music_evaluation_run }o--|| music_dataset : dataset
+note "Các cột trỏ tới accounts_user\nkhông vẽ để sơ đồ dễ đọc." as N1
+@enduml

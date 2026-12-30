@@ -1,0 +1,1 @@
+{% if resend %}Mã xác minh mới{% else %}Xác minh tài khoản{% endif %} · KMG Club

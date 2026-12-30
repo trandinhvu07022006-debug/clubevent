@@ -274,6 +274,7 @@
       "updated_at": "2026-11-30",
       "approval": "AWAITING_DATA",
       "sensitivity": [
+        "LOW_INTERNAL",
         "LOW_PUBLIC"
       ],
       "targets": [
@@ -344,6 +345,20 @@
         {
           "table": "finance_fundcategory",
           "model": "finance.FundCategory",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "finance_funddue",
+          "model": "finance.FundDue",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "finance_fundperiod",
+          "model": "finance.FundPeriod",
           "key": [
             "id"
           ]
@@ -962,6 +977,7 @@
       "updated_at": "2026-11-30",
       "approval": "AWAITING_DATA",
       "sensitivity": [
+        "HIGH_FINANCIAL",
         "LOW_INTERNAL"
       ],
       "targets": [
@@ -1571,6 +1587,17 @@
       "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
     },
     {
+      "table": "events_eventstaff",
+      "model": "events.EventStaff",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-EVENTS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
       "table": "events_tickettype",
       "model": "events.TicketType",
       "classification": "OPERATIONAL",
@@ -1624,6 +1651,28 @@
         "id"
       ],
       "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "finance_funddue",
+      "model": "finance.FundDue",
+      "classification": "RESTRICTED",
+      "source_id": "APP-FINANCE",
+      "sensitivity": "HIGH_FINANCIAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Phát sinh trong quy trình trên hệ thống, không nhập từ nguồn ngoài."
+    },
+    {
+      "table": "finance_fundperiod",
+      "model": "finance.FundPeriod",
+      "classification": "RESTRICTED",
+      "source_id": "APP-FINANCE",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Phát sinh trong quy trình trên hệ thống, không nhập từ nguồn ngoài."
     },
     {
       "table": "finance_membercontribution",
@@ -2451,6 +2500,28 @@
       "policy": "Giữ tương thích và kiểm kê. Đối chiếu khóa tường minh nếu có đề xuất hợp nhất."
     },
     {
+      "table": "registrations_paymentrecord",
+      "model": "registrations.PaymentRecord",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-REGISTRATIONS",
+      "sensitivity": "HIGH_FINANCIAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "registrations_refundrequest",
+      "model": "registrations.RefundRequest",
+      "classification": "OPERATIONAL",
+      "source_id": "APP-REGISTRATIONS",
+      "sensitivity": "HIGH_FINANCIAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
       "table": "registrations_ticket",
       "model": "registrations.Ticket",
       "classification": "OPERATIONAL",
@@ -2669,6 +2740,28 @@
         "id"
       ],
       "policy": "Nguồn nghiệp vụ cần chủ sở hữu cung cấp và xác thực theo workflow hiện có."
+    },
+    {
+      "table": "organization_departmenttransferrequest",
+      "model": "organization.DepartmentTransferRequest",
+      "classification": "OPERATIONAL",
+      "source_id": "ORG-MEMBERS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Phát sinh trong quy trình trên hệ thống, không nhập từ nguồn ngoài."
+    },
+    {
+      "table": "recruitment_castingscore",
+      "model": "recruitment.CastingScore",
+      "classification": "OPERATIONAL",
+      "source_id": "ORG-MEMBERS",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Phát sinh trong quy trình trên hệ thống, không nhập từ nguồn ngoài."
     }
   ],
   "templates": [

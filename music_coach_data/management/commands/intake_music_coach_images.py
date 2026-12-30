@@ -1,4 +1,4 @@
-"""Dry-run or import an owner-supplied research image manifest locally."""
+"""Chạy thử hoặc nhập danh sách ảnh nghiên cứu do chủ dữ liệu cung cấp, trong máy."""
 
 import json
 import re

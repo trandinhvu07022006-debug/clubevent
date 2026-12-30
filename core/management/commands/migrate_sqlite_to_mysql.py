@@ -22,6 +22,7 @@ class Command(BaseCommand):
         parser.add_argument("--report-json", default="", help="Xuất báo cáo đối soát ra JSON")
 
     def handle(self, *args, **options):
+        """Chạy chuyển đổi, ghi báo cáo đối soát ra tệp; có lệch số liệu thì dừng với mã lỗi."""
         report = run_sqlite_to_mysql_migration(
             source_sqlite=options["source"],
             target_alias=options["target_alias"],

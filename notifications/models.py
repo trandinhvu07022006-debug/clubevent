@@ -4,6 +4,7 @@ from accounts.models import User
 
 
 class NotificationKind(models.TextChoices):
+    """Các loại thông báo trong hệ thống; loại quyết định biểu tượng và cách gom nhóm."""
     TICKET_CONFIRMED = "TICKET_OK", "Vé đã xác nhận"
     TICKET_PENDING = "TICKET_PEND", "Vé chờ thanh toán"
     TICKET_EXPIRED = "TICKET_EXP", "Vé hết hạn thanh toán"
@@ -20,17 +21,17 @@ class NotificationKind(models.TextChoices):
     DISCIPLINE_ALERT = "DISCIPLINE", "Cảnh báo tư cách / kỷ luật"
     APPEAL_UPDATE = "APPEAL", "Cập nhật khiếu nại"
     GOVERNANCE = "GOVERNANCE", "Quyết định tổ chức"
-    # Phase 3 — Department Management, Training, Practice, Proposals & Vault
+    # Giai đoạn 3: quản lý Ban, đào tạo, buổi tập, đề xuất và kho tài liệu
     TRAINING_REMINDER = "TRAINING", "Nhắc lịch đào tạo"
     PRACTICE_REMINDER = "PRACTICE", "Nhắc lịch tập luyện"
     PROPOSAL_UPDATE = "PROPOSAL", "Cập nhật đề xuất"
     DOCUMENT_SECURITY = "DOC_SEC", "Cảnh báo bảo mật tài liệu"
-    # Phase 4 — Internal Social, Messaging & Music Playlist
+    # Giai đoạn 4: mạng nội bộ, nhắn tin và playlist
     SOCIAL_INTERACTION = "SOCIAL", "Tương tác mạng xã hội"
     CHAT_MESSAGE = "CHAT", "Tin nhắn nội bộ mới"
     MUSIC_SHARE = "MUSIC_SHARE", "Được tặng bài hát"
     ABUSE_REPORT = "ABUSE", "Báo cáo vi phạm nội dung"
-    # Phase 5 — Immutable Finance, 7-Criteria Evaluation & Recognition
+    # Giai đoạn 5: sổ quỹ không sửa được, đánh giá 7 tiêu chí và vinh danh
     FINANCE_TX = "FINANCE", "Cập nhật Quỹ & Tài chính CLB"
     EVALUATION = "EVAL", "Đánh giá định kỳ & Phản hồi"
     RECOGNITION = "RECOG", "Vinh danh thành viên KMG"
@@ -43,6 +44,7 @@ NotificationKind.TASK_DEADLINE = NotificationKind.TASK_DUE
 
 
 class Notification(models.Model):
+    """Một thông báo của một người dùng, có đường dẫn mở đúng trang liên quan và trạng thái đã đọc."""
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
     kind = models.CharField(max_length=16, choices=NotificationKind.choices)
     title = models.CharField(max_length=120)

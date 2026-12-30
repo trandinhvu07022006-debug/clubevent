@@ -183,8 +183,9 @@ class CategoryFilterTests(Base):
         self.assertEqual(self.client.get(ev.get_absolute_url()).status_code, 404)
 
     def test_calendar_page(self):
-        r = self.client.get(reverse("events:calendar"),
-                            {"y": self.music.starts_at.year, "m": self.music.starts_at.month})
+        # Lịch xếp theo giờ Việt Nam; dùng tháng UTC thì sai vào 7 giờ cuối mỗi tháng.
+        day = timezone.localtime(self.music.starts_at)
+        r = self.client.get(reverse("events:calendar"), {"y": day.year, "m": day.month})
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Nhạc hội")
         self.assertEqual(self.client.get(reverse("events:calendar"), {"m": "13"}).status_code, 200)

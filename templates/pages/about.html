@@ -101,7 +101,25 @@
 </section>
 {% endif %}
 
-{# 6. CƠ CẤU 2 BAN #}
+{# 6. VINH DANH: chỉ những ghi nhận đã duyệt và được đồng ý công khai #}
+{% if honors %}
+<section class="lp-section" id="vinh-danh">
+  <div class="container">
+    <div class="lp-head"><h2 class="lp-title mt-1">Vinh danh</h2></div>
+    <div class="row g-3">
+      {% for h in honors %}
+        <div class="col-md-6 col-lg-4"><div class="card card-body h-100">
+          <div class="fw-bold">{% nhip_icon "award" "md" "me-1" %}{{ h.title }}</div>
+          <div class="small text-body-secondary mb-2">{{ h.recipient.public_name }}{% if h.department %} · {{ h.department.name }}{% endif %}</div>
+          <p class="mb-0">{{ h.citation }}</p>
+        </div></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# 7. CÁC BAN #}
 {% if departments %}
 <section class="lp-section" id="cac-ban">
   <div class="container">

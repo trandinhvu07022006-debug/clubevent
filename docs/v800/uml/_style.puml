@@ -1,0 +1,17 @@
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 6
+skinparam ArrowColor #3B4A6B
+skinparam ActorBorderColor #3B4A6B
+skinparam UsecaseBackgroundColor #F5F7FD
+skinparam UsecaseBorderColor #3B4A6B
+skinparam RectangleBorderColor #8A96B4
+skinparam ComponentBackgroundColor #F5F7FD
+skinparam NodeBackgroundColor #FAFBFE
+skinparam StateBackgroundColor #F5F7FD
+skinparam StateBorderColor #3B4A6B
+skinparam ActivityBackgroundColor #F5F7FD
+skinparam ActivityBorderColor #3B4A6B
+skinparam NoteBackgroundColor #FFF9E3
+hide empty description

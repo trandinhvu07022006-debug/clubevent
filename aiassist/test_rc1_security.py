@@ -317,7 +317,7 @@ class CanonicalAIRBACAndMigrationTests(TestCase):
             grantee=self.vc_fin,
             bound_appointment=vc_fin_appt,
             scope_type=ScopeType.CLUB,
-            bundle_code=GrantBundleCode.PORTFOLIO_FINANCE_DOC,
+            bundle_code=GrantBundleCode.CONFIDENTIAL_DOCUMENT,
             granted_by=self.vc_fin,
             reason="Test Finance/Doc",
         )

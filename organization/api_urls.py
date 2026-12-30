@@ -84,7 +84,7 @@ urlpatterns = [
         public_views.api_public_contact,
         name="public_contact",
     ),
-    # --- Phase 2: Core Management ---
+    # --- Giai đoạn 2: quản lý cốt lõi ---
     path("tasks/", ops_api.api_tasks, name="tasks"),
     path("tasks/<int:pk>/", ops_api.api_task_detail, name="task_detail"),
     path("tasks/<int:pk>/progress/", ops_api.api_task_progress, name="task_progress"),
@@ -108,7 +108,7 @@ urlpatterns = [
         name="notification_preferences",
     ),
     path("notifications/push-subscribe/", ops_api.api_push_subscribe, name="push_subscribe"),
-    # --- Phase 3: Department Management, Vault ACL, Proposals & Training/Practice ---
+    # --- Giai đoạn 3: quản lý Ban, quyền kho tài liệu, đề xuất, đào tạo và buổi tập ---
     path("documents/", prog_api.api_documents, name="documents"),
     path("documents/<int:pk>/", prog_api.api_document_detail, name="document_detail"),
     path("documents/<int:pk>/download/", prog_api.api_document_download, name="document_download"),
@@ -122,7 +122,7 @@ urlpatterns = [
     path("training-courses/<int:pk>/enroll/", prog_api.api_training_enroll, name="training_enroll"),
     path("practice-sessions/", prog_api.api_practice_sessions, name="practice_sessions"),
     path("practice-sessions/<int:pk>/attendance/", prog_api.api_practice_attendance, name="practice_attendance"),
-    # --- Phase 4: Internal Social, Encrypted AES-256-GCM Messaging & Music Playlists ---
+    # --- Giai đoạn 4: mạng nội bộ, nhắn tin mã hóa AES-256-GCM và playlist ---
     path("social/posts/", social_api.api_social_posts, name="social_posts"),
     path("social/posts/<int:pk>/", social_api.api_social_post_detail, name="social_post_detail"),
     path("social/posts/<int:pk>/react/", social_api.api_social_post_react, name="social_post_react"),

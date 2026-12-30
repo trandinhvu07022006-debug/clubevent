@@ -1,4 +1,4 @@
-"""Run a KMG recovery drill on two temporary loopback MySQL 8.4 instances."""
+"""Diễn tập khôi phục KMG trên hai máy chủ MySQL 8.4 tạm, chỉ trong máy."""
 
 import argparse
 from contextlib import closing, contextmanager
@@ -67,8 +67,8 @@ def disposable_mysql(directory):
                 credentials["password"] = password
         yield credentials, uuid, version
     finally:
-        # Windows can replace the launcher with a second server process. Shut down
-        # using the same verified instance identity before touching the launcher.
+        # Windows có thể thay tiến trình khởi động bằng tiến trình máy chủ thứ hai. Tắt máy chủ
+        # theo đúng danh tính đã xác minh trước, rồi mới động tới tiến trình khởi động.
         if verified:
             try:
                 with closing(dr_checks.connect(**credentials)) as admin, admin.cursor() as cursor:
@@ -77,7 +77,7 @@ def disposable_mysql(directory):
                         raise RuntimeError("Refusing to shut down a server outside the drill directory")
                     cursor.execute("SHUTDOWN")
             except OperationalError:
-                # MySQL may disconnect the caller as it accepts SHUTDOWN.
+                # MySQL có thể ngắt kết nối ngay khi nhận lệnh SHUTDOWN.
                 pass
             until = monotonic() + 20
             while pid_file.exists() and monotonic() < until:

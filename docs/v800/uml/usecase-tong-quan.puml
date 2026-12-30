@@ -1,0 +1,57 @@
+@startuml
+!include _style.puml
+left to right direction
+title Use case tổng quan · KMG WEB V8
+actor "Khách vãng lai" as V
+actor "Người có tài khoản" as U
+actor "Thành viên CLB" as M
+actor "Cán bộ Ban" as D
+actor "Ban Chủ nhiệm" as E
+actor "Cố vấn" as A
+actor "Quản trị kỹ thuật" as S
+actor "Nhân sự sự kiện" as B
+actor "Thủ quỹ" as F
+actor "Máy chủ thư" as Mail <<hệ thống ngoài>>
+actor "Ngân hàng" as Bank <<hệ thống ngoài>>
+V <|-- U
+U <|-- M
+M <|-- D
+M <|-- E
+M <|-- B
+M <|-- F
+rectangle "KMG WEB" {
+  usecase "UC01 Tài khoản và xác minh" as UC1
+  usecase "UC02 Tuyển thành viên" as UC2
+  usecase "UC03 Tổ chức và phân quyền" as UC3
+  usecase "UC04 Sự kiện" as UC4
+  usecase "UC05 Vé, thanh toán, check-in" as UC5
+  usecase "UC06 Công việc" as UC6
+  usecase "UC07 Tài chính" as UC7
+  usecase "UC08 Tài liệu và đào tạo" as UC8
+  usecase "UC09 Cộng đồng và nhắn tin" as UC9
+  usecase "UC10 Đánh giá và vinh danh" as UC10
+  usecase "UC11 Chuyên cần và kỷ luật" as UC11
+  usecase "UC12 KMG AI và Music Coach" as UC12
+}
+V --> UC1
+V --> UC4
+V --> UC12
+U --> UC2
+U --> UC5
+M --> UC6
+M --> UC8
+M --> UC9
+M --> UC11
+D --> UC6
+D --> UC10
+E --> UC3
+E --> UC4
+E --> UC7
+B --> UC5
+F --> UC7
+A --> UC10
+S --> UC3
+UC1 --> Mail
+UC5 --> Bank
+note bottom of A : Cố vấn chỉ đọc số liệu tổng hợp
+@enduml

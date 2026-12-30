@@ -134,6 +134,20 @@
     </div>
   </div>
 {% endif %}
+{% if club_items %}
+  <section class="card shadow-sm mt-4" aria-labelledby="ban-work">
+    <div class="card-body pb-1"><h2 class="h6 fw-bold mb-0" id="ban-work">Nhiệm vụ các Ban cho sự kiện này</h2></div>
+    {% for item in club_items %}
+      <a href="{{ item.url }}" class="icon-list-item px-3 text-reset text-decoration-none">
+        <div class="icon-list-item-content">
+          <div class="icon-list-item-title">{{ item.title }}</div>
+          <div class="icon-list-item-subtitle">{{ item.department_name }} · Hạn: {{ item.deadline|date:"H:i d/m" }}{% if item.is_overdue %} <strong class="text-danger">(Quá hạn)</strong>{% endif %}</div>
+        </div>
+        <div class="icon-list-item-right"><span class="badge bg-secondary-subtle text-secondary-emphasis">{{ item.status_label }}</span></div>
+      </a>
+    {% endfor %}
+  </section>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}<script src="{% static 'js/kanban.js' %}" defer></script>{% endblock %}

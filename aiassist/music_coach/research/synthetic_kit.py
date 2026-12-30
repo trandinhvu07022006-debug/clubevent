@@ -1,4 +1,4 @@
-"""Read the versioned synthetic kit without registering human subjects."""
+"""Đọc bộ dữ liệu tổng hợp có phiên bản, không đăng ký người tham gia nào."""
 
 import hashlib
 import json
@@ -195,7 +195,7 @@ def load_kit(directory):
 
 
 def validate_kit(kit):
-    """Verify bytes, labels and media metadata before any benchmark executes."""
+    """Xác nhận tệp, nhãn và thông tin đi kèm trước khi chạy bài đo."""
     seen_ids, seen_hashes = set(), set()
     sizes, durations, corrupt = set(), [], 0
     for group, rows in (("cv", kit.cv), ("audio", kit.audio)):

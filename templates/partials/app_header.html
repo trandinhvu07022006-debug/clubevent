@@ -6,38 +6,42 @@
       <span><strong>KMG</strong><small>CLB Âm nhạc</small></span>
     </a>
 
+    <form class="app-search" role="search" action="{% url 'pages:search' %}">
+      <label class="visually-hidden" for="globalSearch">Tìm trong KMG</label>
+      {% kmg_icon "search" "sm" %}
+      <input id="globalSearch" class="form-control" type="search" name="q" placeholder="Tìm sự kiện, công việc, tài liệu, chức năng" autocomplete="off" aria-keyshortcuts="Control+k Meta+k" maxlength="80">
+    </form>
+
     <nav class="app-primary" aria-label="Điều hướng chính">
-      <a class="app-tab" href="{% url 'pages:dashboard' %}" {% if rm.namespace == 'pages' and rm.url_name == 'dashboard' %}aria-current="page"{% endif %}>
-        {% kmg_icon "home" %}<span>Trang chủ</span>
+      {% for link, icon in nav.dock %}
+      <a class="app-tab" href="{{ link.url }}"{% if link.current %} aria-current="page"{% endif %}>
+        {% kmg_icon icon %}<span>{{ link.label }}</span>
+        {% if link.route == "notifications:list" and unread_count %}<small class="bell-badge" aria-label="{{ unread_count }} chưa đọc">{% if unread_count > 9 %}9+{% else %}{{ unread_count }}{% endif %}</small>{% endif %}
       </a>
-      <a class="app-tab" href="{% url 'events:list' %}" {% if rm.namespace == 'events' or rm.namespace == 'registrations' %}aria-current="page"{% endif %}>
-        {% kmg_icon "calendar" %}<span>Sự kiện</span>
-      </a>
-      <a class="app-tab" href="{% url 'aiassist:chat' %}" {% if rm.namespace == 'aiassist' %}aria-current="page"{% endif %}>
-        {% kmg_icon "sparkles" %}<span>KMG AI</span>
-      </a>
-      <a class="app-tab" href="{% url 'notifications:list' %}" {% if rm.namespace == 'notifications' %}aria-current="page"{% endif %}>
-        {% kmg_icon "bell" %}<span>Thông báo</span>
-      </a>
-      <a class="app-tab" href="{% url 'accounts:profile' %}" {% if rm.namespace == 'accounts' %}aria-current="page"{% endif %}>
-        {% kmg_icon "user" %}<span>Cá nhân</span>
-      </a>
+      {% endfor %}
     </nav>
 
     <div class="app-actions">
       <button class="app-action app-menu-trigger" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Mở menu" title="Mở menu">
         {% nhip_icon "sidebar" "lg" %}
       </button>
+      <a class="app-action app-search-link" href="{% url 'pages:search' %}" aria-label="Tìm kiếm" title="Tìm kiếm">{% kmg_icon "search" %}</a>
+      {% if nav.create %}
+      <div class="dropdown">
+        <button class="app-action" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Tạo nhanh" title="Tạo nhanh">{% kmg_icon "plus" %}</button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li class="dropdown-header">Tạo nhanh</li>
+          {% for link in nav.create %}<li><a class="dropdown-item" href="{{ link.url }}">{{ link.label }}</a></li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      <a class="app-action" href="{% url 'aiassist:chat' %}" aria-label="KMG AI" title="KMG AI"{% if rm.view_name == 'aiassist:chat' %} aria-current="page"{% endif %}>{% kmg_icon "sparkles" %}</a>
       {% if club_access %}
       <a class="app-action" id="chat-trigger" aria-controls="chat-popup" aria-expanded="false" href="{% url 'social:messaging_inbox' %}" aria-label="Tin nhắn" title="Tin nhắn" {% if rm.namespace == 'social' and rm.url_name == 'messaging_inbox' or rm.namespace == 'social' and rm.url_name == 'conversation_detail' %}aria-current="page"{% endif %}>
         {% kmg_icon "message" %}<span id="chat-count" class="km-count" hidden></span>
       </a>
       {% endif %}
       {% include "partials/app_notifications.html" %}
-      <button type="button" class="app-action nhip-sound-switch" data-nhip-toggle-sound aria-label="Bật âm thanh giao diện" aria-pressed="false">
-        {% nhip_icon "volume" %}
-      </button>
-
       <div class="dropdown">
         <button class="app-action app-account" data-bs-auto-close="outside" type="button" data-bs-toggle="dropdown" aria-label="Tài khoản" title="Tài khoản" aria-expanded="false">
           {% include "partials/avatar.html" with person=user size="avatar-sm" %}
@@ -52,17 +56,16 @@
           </details></li>
           {% endif %}
           <li class="dropdown-header text-truncate">{{ user.full_name|default:user.username }}</li>
-          <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">Trang cá nhân</a></li>
+          <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">Hồ sơ</a></li>
+          {% if club_access %}<li><a class="dropdown-item" href="{% url 'organization:workspace_home' %}">Thẻ thành viên</a></li>{% endif %}
+          <li><a class="dropdown-item" href="{% url 'recruitment:my_application' %}">Đơn đăng ký</a></li>
+          <li><a class="dropdown-item" href="{% url 'accounts:sessions' %}">Bảo mật và thiết bị</a></li>
           <li><a class="dropdown-item" href="{% url 'accounts:password_change' %}">Đổi mật khẩu</a></li>
-          <li><a class="dropdown-item" href="{% url 'pages:home' %}?xem=1">Giới thiệu CLB</a></li>
-          {% if user.is_admin_role or debug %}
+          {% if user.is_server_admin %}<li><a class="dropdown-item" href="{% url 'admin:index' %}">Quản trị hệ thống</a></li>{% endif %}
+          {% if debug and nhip_lab_available %}
           <li><a class="dropdown-item" href="{% url 'pages:design_system' %}">Hệ thống thiết kế</a></li>
-          {% endif %}
-          {% if nhip_lab_available %}
           <li><a class="dropdown-item" href="{% url 'pages:nhip_showcase' %}">Kiểm tra KMG Nhịp</a></li>
           {% endif %}
-
-          <li><a class="dropdown-item" href="{% url 'accounts:sessions' %}">Thiết bị và phiên đăng nhập</a></li>
           <li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#experienceSettings">Âm thanh và chuyển động</button></li>
           <li><hr class="dropdown-divider"></li>
           <li><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}

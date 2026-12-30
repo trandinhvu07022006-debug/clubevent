@@ -22,6 +22,7 @@ class EvaluationCycleStatus(models.TextChoices):
 
 
 class EvaluationCycle(models.Model):
+    """Một kỳ đánh giá: khoảng thời gian, hạn phản hồi và trạng thái mở hay đã khóa."""
     code = models.CharField("Mã kỳ", max_length=32, unique=True)
     name = models.CharField("Tên kỳ đánh giá", max_length=160)
     starts_on = models.DateField("Từ ngày")
@@ -82,6 +83,7 @@ class EvaluationStatus(models.TextChoices):
 
 
 class MemberEvaluation(models.Model):
+    """Phiếu đánh giá một thành viên trong một Ban ở một kỳ, kèm số liệu hoạt động chụp lại lúc lập."""
     cycle = models.ForeignKey(EvaluationCycle, on_delete=models.PROTECT, related_name="evaluations")
     member = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="evaluations_received"
@@ -131,6 +133,7 @@ class MemberEvaluation(models.Model):
 
 
 class EvaluationCriterionScore(models.Model):
+    """Mức đánh giá cho từng tiêu chí, gồm bằng chứng hệ thống tự lấy và nhận xét của người đánh giá."""
     evaluation = models.ForeignKey(MemberEvaluation, on_delete=models.CASCADE, related_name="criterion_scores")
     criterion = models.CharField("Tiêu chí", max_length=24, choices=EvaluationCriterion.choices)
     rating_level = models.PositiveSmallIntegerField(
@@ -181,6 +184,7 @@ class RecognitionStatus(models.TextChoices):
 
 
 class MemberRecognition(models.Model):
+    """Một lượt vinh danh: do người này đề cử và phải có người khác xác nhận."""
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="recognitions_received"
     )

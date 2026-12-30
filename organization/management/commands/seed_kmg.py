@@ -319,12 +319,12 @@ class Command(BaseCommand):
             admin_server, phocn_nhansu, PositionCode.VICE_CHAIRMAN, title_note="Mảng Nhân sự & Tổ chức"
         )
         ensure_grant(chunhiem, appt_pcn_hr, GrantBundleCode.PORTFOLIO_HR, "Phân công phụ trách Nhân sự CLB")
-        ensure_grant(
-            chunhiem,
-            appt_pcn_hr,
-            GrantBundleCode.PORTFOLIO_FINANCE_DOC,
-            "Phân công phụ trách Tài chính & Hồ sơ CLB",
-        )
+        for duty, reason in (
+            (GrantBundleCode.FINANCE_CHECKER, "Phân công duyệt phiếu thu chi"),
+            (GrantBundleCode.FINANCE_EXPORT, "Phân công xuất báo cáo tài chính"),
+            (GrantBundleCode.CONFIDENTIAL_DOCUMENT, "Phân công quản lý hồ sơ mật"),
+        ):
+            ensure_grant(chunhiem, appt_pcn_hr, duty, reason)
 
         phocn_sukien = ensure_user(
             "phocn_sukien",

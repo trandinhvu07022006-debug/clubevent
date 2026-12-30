@@ -1,1 +1,1 @@
-"""Management commands for operations."""
+"""Các lệnh quản trị của phân hệ operations."""

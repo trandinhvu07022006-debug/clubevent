@@ -1,0 +1,94 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 6
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3B4A6B
+  HeaderBackgroundColor #E4E9F7
+  ArrowColor #3B4A6B
+}
+hide circle
+
+title ERD · Đánh giá và vinh danh
+entity "organization_department" as organization_department #EEEEEE
+entity "accounts_user" as accounts_user #EEEEEE
+entity "evaluations_evaluationcycle" as evaluations_evaluationcycle {
+  * id : BigAuto <<PK>>
+  --
+    created_by_id : → accounts_user <<FK>>
+  * code : Char(32) <<UQ>>
+  * name : Char(160)
+  * starts_on : Date
+  * ends_on : Date
+    response_deadline : Date
+  * status : Char(10)
+  * created_at : DateTime
+}
+entity "evaluations_memberevaluation" as evaluations_memberevaluation {
+  * id : BigAuto <<PK>>
+  --
+  * cycle_id : → evaluations_evaluationcycle <<FK>>
+  * member_id : → accounts_user <<FK>>
+  * department_id : → organization_department <<FK>>
+  * drafted_by_id : → accounts_user <<FK>>
+    finalized_by_id : → accounts_user <<FK>>
+  * status : Char(12)
+  * overall_rating : Char(16)
+  * strengths : Text
+  * growth_areas : Text
+  * development_plan : Text
+  * telemetry_snapshot : JSON
+    finalized_at : DateTime
+  .. còn 2 cột ..
+}
+entity "evaluations_evaluationcriterionscore" as evaluations_evaluationcriterionscore {
+  * id : BigAuto <<PK>>
+  --
+  * evaluation_id : → evaluations_memberevaluation <<FK>>
+  * criterion : Char(24)
+  * rating_level : PositiveSmallInteger
+  * auto_evidence : Char(255)
+  * comment : Char(500)
+}
+entity "evaluations_evaluationresponse" as evaluations_evaluationresponse {
+  * id : BigAuto <<PK>>
+  --
+  * evaluation_id : → evaluations_memberevaluation <<FK>>
+  * author_id : → accounts_user <<FK>>
+  * is_member_response : Boolean
+  * message : Text
+  * created_at : DateTime
+}
+entity "evaluations_memberrecognition" as evaluations_memberrecognition {
+  * id : BigAuto <<PK>>
+  --
+  * recipient_id : → accounts_user <<FK>>
+    department_id : → organization_department <<FK>>
+    cycle_id : → evaluations_evaluationcycle <<FK>>
+  * proposed_by_id : → accounts_user <<FK>>
+    verified_by_id : → accounts_user <<FK>>
+  * scope : Char(12)
+  * title : Char(160)
+  * citation : Text
+  * status : Char(12)
+  * is_public : Boolean
+    verified_at : DateTime
+  * created_at : DateTime
+}
+evaluations_evaluationcycle }o--o| accounts_user : created_by
+evaluations_memberevaluation }o--|| evaluations_evaluationcycle : cycle
+evaluations_memberevaluation }o--|| accounts_user : member
+evaluations_memberevaluation }o--|| organization_department : department
+evaluations_memberevaluation }o--|| accounts_user : drafted_by
+evaluations_memberevaluation }o--o| accounts_user : finalized_by
+evaluations_evaluationcriterionscore }o--|| evaluations_memberevaluation : evaluation
+evaluations_evaluationresponse }o--|| evaluations_memberevaluation : evaluation
+evaluations_evaluationresponse }o--|| accounts_user : author
+evaluations_memberrecognition }o--|| accounts_user : recipient
+evaluations_memberrecognition }o--o| organization_department : department
+evaluations_memberrecognition }o--o| evaluations_evaluationcycle : cycle
+evaluations_memberrecognition }o--|| accounts_user : proposed_by
+evaluations_memberrecognition }o--o| accounts_user : verified_by
+@enduml

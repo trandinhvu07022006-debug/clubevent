@@ -12,7 +12,7 @@
     </details>
   </div>
   <a href="{% url 'social:messaging_inbox' %}" class="btn btn-sm btn-outline-secondary">
-    {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Nhắn tin
+    {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại nhắn tin
   </a>
 </div>
 
@@ -21,7 +21,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
       <div>
         <strong>Hồ sơ #{{ it.report.id }}</strong> · Người tố cáo: <strong>{{ it.report.reporter.public_name }}</strong>
-        → Đối tượng bị phản ánh: <strong class="text-danger">{{ it.report.reported_user.public_name }}</strong>
+        → đối tượng bị phản ánh: <strong class="text-danger">{{ it.report.reported_user.public_name }}</strong>
       </div>
       <div class="d-flex gap-1">
         {% if it.hmac_valid %}
@@ -46,7 +46,7 @@
       {% csrf_token %}
       <input type="hidden" name="report_id" value="{{ it.report.id }}">
       <div class="col-md-4">
-        <select name="status" class="form-select form-select-sm">
+        <select aria-label="Trạng thái" name="status" class="form-select form-select-sm">
           {% for s_code, s_label in status_choices %}
             <option value="{{ s_code }}">{{ s_label }}</option>
           {% endfor %}

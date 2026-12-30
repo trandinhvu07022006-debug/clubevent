@@ -59,15 +59,15 @@ def safe_csv_cell(value):
         return "Có" if value else "Không"
     if isinstance(value, (int, float, Decimal)):
         return value
-    text = str(value)
-    if not text:
+    van_ban_thuan = str(value)
+    if not van_ban_thuan:
         return ""
-    stripped = text.lstrip(" ")
-    if text[0] in _DANGEROUS_CSV_CONTROL or (
-        stripped and stripped[0] in _DANGEROUS_CSV_PREFIXES
+    da_cat = van_ban_thuan.lstrip(" ")
+    if van_ban_thuan[0] in _DANGEROUS_CSV_CONTROL or (
+        da_cat and da_cat[0] in _DANGEROUS_CSV_PREFIXES
     ):
-        return f"'{text}"
-    return text
+        return f"'{van_ban_thuan}"
+    return van_ban_thuan
 
 
 def safe_csv_row(values: Iterable) -> list:
@@ -91,42 +91,46 @@ def get_client_ip(request) -> str:
 
 
 def _rate_cache_key(scope: str, ip: str, identifier: str = "") -> str:
-    raw = f"{scope}|{ip}|{(identifier or '').strip().lower()}"
-    digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
-    return f"kmg_rl:{scope}:{digest}"
+    tho = f"{scope}|{ip}|{(identifier or '').strip().lower()}"
+    ma_bam = hashlib.sha256(tho.encode("utf-8")).hexdigest()[:32]
+    return f"kmg_rl:{scope}:{ma_bam}"
 
 
 def _active_timestamps(key: str, window_seconds: int, now: float | None = None) -> list[float]:
     now = time.time() if now is None else now
-    stamps = cache.get(key) or []
-    return [t for t in stamps if now - t < window_seconds]
+    ds_dau_thoi_gian = cache.get(key) or []
+    return [t for t in ds_dau_thoi_gian if now - t < window_seconds]
 
 
 def _rate_event(key: str, window_seconds: int, limit: int, record: bool) -> bool:
+    """Đếm số lần thực hiện trong khoảng thời gian và trả về True khi đã vượt giới hạn.
+    Trên Redis, việc đếm và ghi chạy trong một đoạn mã Lua nên nhiều tiến trình không vượt rào được.
+    Bộ nhớ trong tiến trình chỉ dùng cho máy phát triển và kiểm thử.
+    """
     if window_seconds <= 0:
         raise ValueError("window_seconds phải lớn hơn 0")
     backend = caches["default"]
     if isinstance(backend, RedisCache):
         # Adapter dành cho backend Redis tích hợp Django 5.2; tách namespace
         # khỏi danh sách timestamp cũ để nâng cấp không gây WRONGTYPE.
-        redis_key = backend.make_and_validate_key(f"rl-v2:{key}")
-        client = backend._cache.get_client(redis_key, write=True)
-        return bool(client.eval(
-            _RATE_SCRIPT, 1, redis_key, window_seconds, limit,
+        khoa_redis = backend.make_and_validate_key(f"rl-v2:{key}")
+        trinh_khach = backend._cache.get_client(khoa_redis, write=True)
+        return bool(trinh_khach.eval(
+            _RATE_SCRIPT, 1, khoa_redis, window_seconds, limit,
             "1" if record else "0", uuid.uuid4().hex,
         ))
     if not isinstance(backend, LocMemCache):
         raise RuntimeError("Rate limit yêu cầu Redis hoặc LocMemCache dành cho dev/test")
     # LocMem chỉ dùng dev/test; khóa bao cả đọc–sửa–ghi giữa các thread.
-    lock = _rate_locks[int(hashlib.sha256(key.encode()).hexdigest()[:8], 16) % len(_rate_locks)]
-    with lock:
-        now = time.time()
-        stamps = _active_timestamps(key, window_seconds, now=now)
-        if limit >= 0 and len(stamps) >= limit:
+    khoa_ghi = _rate_locks[int(hashlib.sha256(key.encode()).hexdigest()[:8], 16) % len(_rate_locks)]
+    with khoa_ghi:
+        bay_gio = time.time()
+        ds_dau_thoi_gian = _active_timestamps(key, window_seconds, now=bay_gio)
+        if limit >= 0 and len(ds_dau_thoi_gian) >= limit:
             return True
         if record:
-            stamps.append(now)
-            cache.set(key, stamps, timeout=window_seconds)
+            ds_dau_thoi_gian.append(bay_gio)
+            cache.set(key, ds_dau_thoi_gian, timeout=window_seconds)
         return False
 
 
@@ -146,9 +150,9 @@ def is_rate_limited(
     `per_ip=False` thì đếm chung cho mọi IP (ví dụ theo tài khoản).
     """
     ip = get_client_ip(request) if per_ip else "*"
-    key = _rate_cache_key(scope, ip, identifier)
+    khoa = _rate_cache_key(scope, ip, identifier)
     try:
-        return _rate_event(key, window_seconds, limit, record)
+        return _rate_event(khoa, window_seconds, limit, record)
     except Exception as exc:
         # Không mở cửa bỏ qua chống spam khi Redis mất kết nối, không log URL/secret.
         logger.warning("Rate limit unavailable: %s", type(exc).__name__)
@@ -157,17 +161,31 @@ def is_rate_limited(
 
 def reset_global_rate_limit(scope: str, identifier: str) -> None:
     """Xoá bộ đếm đã tạo bằng `is_rate_limited(..., per_ip=False)`."""
-    key = _rate_cache_key(scope, "*", identifier)
+    khoa = _rate_cache_key(scope, "*", identifier)
     try:
         backend = caches["default"]
         if isinstance(backend, RedisCache):
-            redis_key = backend.make_and_validate_key(f"rl-v2:{key}")
-            backend._cache.get_client(redis_key, write=True).delete(redis_key)
+            khoa_redis = backend.make_and_validate_key(f"rl-v2:{khoa}")
+            backend._cache.get_client(khoa_redis, write=True).delete(khoa_redis)
         else:
-            cache.delete(key)
+            cache.delete(khoa)
     except Exception as exc:
         # Không xoá được thì bộ đếm tự hết hạn, không làm hỏng việc đăng nhập
         logger.warning("Rate reset unavailable: %s", type(exc).__name__)
+
+
+def refund_rate_event(request, scope: str) -> None:
+    """Trả lại lượt gần nhất của địa chỉ này, dùng khi lượt đã ghi hoá ra là hợp lệ."""
+    khoa = _rate_cache_key(scope, get_client_ip(request))
+    try:
+        backend = caches["default"]
+        if isinstance(backend, RedisCache):
+            khoa_redis = backend.make_and_validate_key(f"rl-v2:{khoa}")
+            backend._cache.get_client(khoa_redis, write=True).zpopmax(khoa_redis)
+        elif ds_dau_thoi_gian := cache.get(khoa):
+            cache.set(khoa, ds_dau_thoi_gian[:-1])
+    except Exception as exc:
+        logger.warning("Rate refund unavailable: %s", type(exc).__name__)
 
 
 def record_rate_event(
@@ -178,8 +196,8 @@ def record_rate_event(
 ) -> None:
     """Chỉ ghi nhận 1 lượt tiêu thụ hạn mức (dùng cho ngân sách AI sau khi gọi thành công)."""
     ip = get_client_ip(request)
-    key = _rate_cache_key(scope, ip, identifier)
+    khoa = _rate_cache_key(scope, ip, identifier)
     try:
-        _rate_event(key, window_seconds, limit=-1, record=True)
+        _rate_event(khoa, window_seconds, limit=-1, record=True)
     except Exception as exc:
         logger.warning("Rate event unavailable: %s", type(exc).__name__)

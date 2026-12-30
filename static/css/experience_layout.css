@@ -33,6 +33,14 @@ html[data-bs-theme="dark"] {
 .app-wordmark strong { letter-spacing: -.025em; }
 .app-wordmark img { width: 38px; height: 38px; }
 .app-primary { display: none; }
+.app-search { display: none; position: relative; justify-self: center; width: min(100%, 34rem); }
+.app-search > svg { position: absolute; inset-block: 0; left: .75rem; margin-block: auto; pointer-events: none; }
+.app-search .form-control { min-height: 44px; padding-left: 2.5rem; }
+@media (min-width: 992px) {
+  .app-search { display: block; }
+  .app-shell-bar { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .app-search-link { display: none; }
+}
 .app-account-menu .dropdown-item { min-height: 44px; }
 .app-content--reading { --kmg-page-width: 70rem; }
 .app-content--management { --kmg-page-width: 99rem; }

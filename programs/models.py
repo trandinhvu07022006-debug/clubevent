@@ -320,10 +320,11 @@ class DocumentACLEntry(models.Model):
 
     @property
     def is_currently_effective(self) -> bool:
-        now = timezone.now()
+        """Quyền chỉ còn hiệu lực khi chưa bị thu hồi, chưa hết hạn và tư cách gắn kèm (ở Ban hoặc chức vụ) vẫn còn."""
+        bay_gio = timezone.now()
         if not self.is_active or self.revoked_at is not None:
             return False
-        if self.expires_at is not None and self.expires_at <= now:
+        if self.expires_at is not None and self.expires_at <= bay_gio:
             return False
         if self.bound_dept_membership_id is not None:
             if self.bound_dept_membership.status != DeptMembershipStatus.ACTIVE:
@@ -386,8 +387,8 @@ class DocumentAccessLog(models.Model):
         raise ValueError("Nhật ký truy cập tài liệu là dữ liệu bất biến, không được xoá.")
 
     def __str__(self):
-        who = self.actor.public_name if self.actor_id else "Ẩn danh"
-        return f"[{self.created_at:%d/%m %H:%M}] {who} -> {self.action} ({self.document.code})"
+        ai_do = self.actor.public_name if self.actor_id else "Ẩn danh"
+        return f"[{self.created_at:%d/%m %H:%M}] {ai_do} -> {self.action} ({self.document.code})"
 
 
 # ---------------------------------------------------------------------------

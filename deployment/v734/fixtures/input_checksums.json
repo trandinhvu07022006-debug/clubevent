@@ -1,0 +1,11 @@
+{
+  "kmg_ai_knowledge_candidates.jsonl": "4114ccc2d92a996da3930ab1f7027ab9034e8a3e7be1170477c369ee224d5ab1",
+  "kmg_ai_music_knowledge_delta.jsonl": "66df87699c2560a1a927bc44daf490e8db973ca2c3019635d94e468aaaeffa8f",
+  "kmg_ai_music_scenarios_delta.jsonl": "8f38c5cfd89ca92a876cb2dc0b82fccf9aaa6abd92c4a3fa362421688e9b473e",
+  "kmg_ai_scenario_bank.jsonl": "f054a0171fb5d5cb2099b1a671bde3548deffe005733da97387bb2ddfaf1f560",
+  "manifest.json": "83ec48342ee6d79d5193f981224cc73f3a782dbbf2038d42864b9ef9567a0407",
+  "review_v733.json": "b93d04750a853ceb1155afa46c1f60f2656e2e637721fb9847c5a97753938f11",
+  "fixtures/baseline_assertions.json": "15fafa2926a13baa352bac838d87031ae6c20d4d5060277fa3c42d176fb7e60c",
+  "fixtures/labels.json": "452225ecf17785ca96184bc7556644b998ac261fd6ac74b4eba20c13e057570a",
+  "fixtures/rehearsal_ids.txt": "2279d4770513e4bd6fc6cf2ee091a4a30d5c32577dc80fd03ef3c6c2b32abd68"
+}

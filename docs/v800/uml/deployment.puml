@@ -1,0 +1,39 @@
+@startuml
+!include _style.puml
+title Triển khai · Ba bản chạy độc lập trên một máy Windows
+actor "Người trình bày" as P
+actor "Người xem từ xa" as R
+cloud "Cloudflare (gói miễn phí)" {
+  node "Worker\nkmg.vudz.workers.dev" as W
+  node "Tunnel" as T
+}
+node "Máy Windows của chủ dự án" {
+  node "Bản V7.3.6.9 trình diễn an toàn" as SAFE {
+    [Waitress V7369] as WS
+    database "MySQL demo cũ" as DS
+  }
+  node "Bản V8 trình diễn" as V8 {
+    [Waitress :18800] as W8
+    [Bộ định kỳ] as S8
+    database "MySQL :18980" as D8
+    database "Redis :18970" as R8
+    folder "Kho tệp, thư thử" as F8
+  }
+  node "Bản dùng thật" as PROD {
+    [Waitress Production] as WP
+    database "MySQL Production" as DP
+  }
+}
+P --> W8 : http://localhost:18800
+R --> W : https
+W --> T
+T --> WS
+W8 --> D8
+W8 --> R8
+W8 --> F8
+S8 --> D8
+WS --> DS
+WP --> DP
+note bottom of PROD : V8 không đọc và không ghi vào đây
+note bottom of V8 : Chỉ nghe ở 127.0.0.1
+@enduml

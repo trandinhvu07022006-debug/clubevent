@@ -1,0 +1,29 @@
+@startuml
+!include _style.puml
+title Tuần tự · Đăng ký và xác minh email
+actor "Người dùng" as U
+participant "Trang đăng ký" as W
+participant "accounts.services" as S
+database "MySQL" as D
+participant "Redis (giới hạn)" as R
+actor "Máy chủ thư" as M
+U -> W : Họ tên, email, mật khẩu
+W -> R : Đếm lượt theo địa chỉ mạng
+W -> S : Tạo tài khoản
+S -> D : User (chưa xác minh)
+S -> S : Sinh mã 6 số ngẫu nhiên
+S -> M : Gửi thư chứa mã
+M --> S : Đã nhận thư
+S -> D : Lưu HMAC của mã, hạn 5 phút
+note right of D : Không lưu mã gốc
+U -> W : Nhập mã
+W -> S : verify_otp_challenge
+S -> D : Khoá dòng, so HMAC
+alt Mã đúng, còn hạn
+  S -> D : Đánh dấu đã xác minh
+  S --> U : Đăng nhập, vai trò Khách
+else Sai
+  S -> D : Tăng số lần sai (lưu ngay)
+  S --> U : Còn lại mấy lần, tối đa 5
+end
+@enduml

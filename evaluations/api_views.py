@@ -1,6 +1,4 @@
-"""
-REST API `/api/v1/evaluations/...`, `/api/v1/recognitions/...`, `/api/v1/analytics/...`.
-"""
+"""REST API `/api/v1/evaluations/...`, `/api/v1/recognitions/...`, `/api/v1/analytics/...`: đánh giá, vinh danh và phân tích."""
 from __future__ import annotations
 
 from functools import wraps
@@ -50,6 +48,7 @@ from .services import (
 
 
 def _api_guard(view_func):
+    """Bọc API đánh giá: đổi lỗi nghiệp vụ, thiếu quyền, không tìm thấy thành JSON có mã lỗi."""
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
         try:
@@ -67,6 +66,7 @@ def _api_guard(view_func):
 
 
 def evaluation_to_json(ev: MemberEvaluation) -> dict:
+    """Đổi phiếu đánh giá sang JSON."""
     return {
         "id": ev.id,
         "cycle_code": ev.cycle.code,
@@ -94,6 +94,7 @@ def evaluation_to_json(ev: MemberEvaluation) -> dict:
 
 
 def recognition_to_json(r: MemberRecognition) -> dict:
+    """Đổi một lượt vinh danh sang JSON."""
     return {
         "id": r.id,
         "title": r.title,
@@ -114,47 +115,48 @@ def recognition_to_json(r: MemberRecognition) -> dict:
 @_api_guard
 def api_evaluations_my(request):
     """Thành viên (kể cả SUSPENDED) xem các phiếu đánh giá của chính mình đã chốt."""
-    evals = MemberEvaluation.objects.select_related("cycle", "department").prefetch_related(
+    cac_danh_gia = MemberEvaluation.objects.select_related("cycle", "department").prefetch_related(
         "criterion_scores"
     ).filter(member=request.user, status=EvaluationStatus.CONFIRMED)
-    return api_ok([evaluation_to_json(e) for e in evals])
+    return api_ok([evaluation_to_json(e) for e in cac_danh_gia])
 
 
 @require_http_methods(["GET", "POST"])
 @api_login_required
 @_api_guard
 def api_evaluations_list(request):
-    actor = request.user
+    """API phiếu đánh giá: xem theo Ban và lập bản nháp."""
+    nguoi_thuc_hien = request.user
     if request.method == "GET":
-        dept_id = request.GET.get("department_id")
-        if not dept_id:
+        id_ban = request.GET.get("department_id")
+        if not id_ban:
             raise GovernanceError("Vui lòng truyền department_id để lọc phiếu đánh giá theo Ban.")
-        dept = get_object_or_404(Department, pk=dept_id)
-        if not can_draft_in_department(actor, dept):
+        ban = get_object_or_404(Department, pk=id_ban)
+        if not can_draft_in_department(nguoi_thuc_hien, ban):
             raise PermissionDenied("Bạn không có quyền xem danh sách đánh giá của Ban này.")
-        evals = MemberEvaluation.objects.select_related("cycle", "department", "member").prefetch_related(
+        cac_danh_gia = MemberEvaluation.objects.select_related("cycle", "department", "member").prefetch_related(
             "criterion_scores"
-        ).filter(department=dept)
-        return api_ok([evaluation_to_json(e) for e in evals])
+        ).filter(department=ban)
+        return api_ok([evaluation_to_json(e) for e in cac_danh_gia])
 
-    payload = _parse_json_body(request)
-    member = get_object_or_404(User, pk=payload.get("member_id"))
-    dept = get_object_or_404(Department, pk=payload.get("department_id"), is_active=True)
-    cycle = get_current_cycle()
-    if not cycle:
+    du_lieu_gui = _parse_json_body(request)
+    thanh_vien = get_object_or_404(User, pk=du_lieu_gui.get("member_id"))
+    ban = get_object_or_404(Department, pk=du_lieu_gui.get("department_id"), is_active=True)
+    dot = get_current_cycle()
+    if not dot:
         raise GovernanceError("Không có kỳ đánh giá nào đang mở.")
 
     ev = create_or_update_evaluation_draft(
-        actor,
-        cycle=cycle,
-        member=member,
-        department=dept,
-        criteria=payload.get("criteria"),
-        comments=payload.get("comments"),
-        overall_rating=payload.get("overall_rating", ""),
-        strengths=payload.get("strengths", ""),
-        growth_areas=payload.get("growth_areas", ""),
-        development_plan=payload.get("development_plan", ""),
+        nguoi_thuc_hien,
+        cycle=dot,
+        member=thanh_vien,
+        department=ban,
+        criteria=du_lieu_gui.get("criteria"),
+        comments=du_lieu_gui.get("comments"),
+        overall_rating=du_lieu_gui.get("overall_rating", ""),
+        strengths=du_lieu_gui.get("strengths", ""),
+        growth_areas=du_lieu_gui.get("growth_areas", ""),
+        development_plan=du_lieu_gui.get("development_plan", ""),
     )
     return api_ok(evaluation_to_json(ev), status=201)
 
@@ -187,16 +189,17 @@ def api_evaluation_finalize(request, pk: int):
 @api_login_required
 @_api_guard
 def api_evaluation_response(request, pk: int):
+    """API để thành viên phản hồi phiếu đánh giá của chính mình."""
     ev = get_object_or_404(MemberEvaluation, pk=pk)
-    payload = _parse_json_body(request)
-    resp = submit_evaluation_response(request.user, ev, payload.get("message", ""))
+    du_lieu_gui = _parse_json_body(request)
+    phan_hoi_ngan = submit_evaluation_response(request.user, ev, du_lieu_gui.get("message", ""))
     return api_ok(
         {
-            "id": resp.id,
-            "author_id": resp.author_id,
-            "is_member_response": resp.is_member_response,
-            "message": resp.message,
-            "created_at": resp.created_at.isoformat(),
+            "id": phan_hoi_ngan.id,
+            "author_id": phan_hoi_ngan.author_id,
+            "is_member_response": phan_hoi_ngan.is_member_response,
+            "message": phan_hoi_ngan.message,
+            "created_at": phan_hoi_ngan.created_at.isoformat(),
         },
         status=201,
     )
@@ -206,32 +209,33 @@ def api_evaluation_response(request, pk: int):
 @api_login_before_csrf
 @_api_guard
 def api_recognitions(request):
-    actor = request.user
-    public_only = request.method == "GET" and request.GET.get("public_only") == "1"
-    if not public_only:
-        require_club_api_access(actor)
+    """API vinh danh: xem danh sách và gửi đề cử."""
+    nguoi_thuc_hien = request.user
+    chi_cong_khai = request.method == "GET" and request.GET.get("public_only") == "1"
+    if not chi_cong_khai:
+        require_club_api_access(nguoi_thuc_hien)
 
     if request.method == "GET":
         qs = MemberRecognition.objects.select_related("recipient", "department")
-        if public_only:
+        if chi_cong_khai:
             qs = qs.filter(status=RecognitionStatus.VERIFIED, is_public=True)
         return api_ok([recognition_to_json(r) for r in qs[:100]])
 
-    payload = _parse_json_body(request)
-    recipient = get_object_or_404(User, pk=payload.get("recipient_id"))
-    dept = None
-    if payload.get("department_id"):
-        dept = get_object_or_404(Department, pk=payload.get("department_id"))
-    rec = nominate_recognition(
-        actor,
-        recipient=recipient,
-        title=payload.get("title", ""),
-        citation=payload.get("citation", ""),
-        scope=payload.get("scope", RecognitionScope.DEPARTMENT),
-        department=dept,
-        is_public=bool(payload.get("is_public", False)),
+    du_lieu_gui = _parse_json_body(request)
+    nguoi_nhan = get_object_or_404(User, pk=du_lieu_gui.get("recipient_id"))
+    ban = None
+    if du_lieu_gui.get("department_id"):
+        ban = get_object_or_404(Department, pk=du_lieu_gui.get("department_id"))
+    ghi_nhan = nominate_recognition(
+        nguoi_thuc_hien,
+        recipient=nguoi_nhan,
+        title=du_lieu_gui.get("title", ""),
+        citation=du_lieu_gui.get("citation", ""),
+        scope=du_lieu_gui.get("scope", RecognitionScope.DEPARTMENT),
+        department=ban,
+        is_public=bool(du_lieu_gui.get("is_public", False)),
     )
-    return api_ok(recognition_to_json(rec), status=201)
+    return api_ok(recognition_to_json(ghi_nhan), status=201)
 
 
 @require_POST
@@ -239,50 +243,48 @@ def api_recognitions(request):
 @_api_guard
 @api_club_access_required
 def api_recognition_verify(request, pk: int):
-    rec = get_object_or_404(MemberRecognition, pk=pk)
-    payload = _parse_json_body(request)
-    decision = (payload.get("decision") or "").upper()
-    is_pub = payload.get("is_public")
-    rec = verify_recognition(
-        request.user, rec, approve=(decision == "APPROVE"), is_public=is_pub
+    ghi_nhan = get_object_or_404(MemberRecognition, pk=pk)
+    du_lieu_gui = _parse_json_body(request)
+    quyet_dinh = (du_lieu_gui.get("decision") or "").upper()
+    la_cong_khai = du_lieu_gui.get("is_public")
+    ghi_nhan = verify_recognition(
+        request.user, ghi_nhan, approve=(quyet_dinh == "APPROVE"), is_public=la_cong_khai
     )
-    return api_ok(recognition_to_json(rec))
+    return api_ok(recognition_to_json(ghi_nhan))
 
 
 @require_GET
 @api_login_required
 @_api_guard
 def api_analytics_summary(request):
-    actor = request.user
-    dept_id = request.GET.get("department_id")
-    if dept_id:
-        dept = get_object_or_404(Department, pk=dept_id)
-        data = build_department_analytics(actor, dept)
+    """API số liệu tổng hợp theo Ban hoặc toàn CLB, tùy phạm vi người dùng được xem."""
+    nguoi_thuc_hien = request.user
+    id_ban = request.GET.get("department_id")
+    if id_ban:
+        ban = get_object_or_404(Department, pk=id_ban)
+        du_lieu = build_department_analytics(nguoi_thuc_hien, ban)
         return api_ok(
             {
-                "department": {"id": dept.id, "name": dept.name},
-                "active_members_count": data["active_members_count"],
-                "tasks": data["tasks"],
-                "events": data["events"],
-                "training": data["training"],
-                "proposals": data["proposals"],
-                "documents_count": data["documents_count"],
-                "evaluations": {
-                    "total": data["evaluations"]["total"],
-                    "confirmed": data["evaluations"]["confirmed"],
-                    "draft": data["evaluations"]["draft"],
-                    "distribution": data["evaluations"]["distribution"],
+                "department": {"id": ban.id, "name": ban.name},
+                "active_members_count": du_lieu["active_members_count"],
+                "tasks": du_lieu["tasks"],
+                "events": du_lieu["events"],
+                "training": du_lieu["training"],
+                "proposals": du_lieu["proposals"],
+                "documents_count": du_lieu["documents_count"],
+                "evaluations": du_lieu["evaluations"] and {
+                    khoa: du_lieu["evaluations"][khoa] for khoa in ("total", "confirmed", "draft", "distribution")
                 },
-                "recognitions_count": data["recognitions_count"],
+                "recognitions_count": du_lieu["recognitions_count"],
             }
         )
 
-    if can_view_club_analytics(actor):
-        data = build_executive_analytics(actor)
+    if can_view_club_analytics(nguoi_thuc_hien):
+        du_lieu = build_executive_analytics(nguoi_thuc_hien)
         return api_ok(
             {
-                "is_advisor": data["is_advisor"],
-                "club_kpis": data["club_kpis"],
+                "is_advisor": du_lieu["is_advisor"],
+                "club_kpis": du_lieu["club_kpis"],
                 "departments": [
                     {
                         "id": d["department"].id,
@@ -292,9 +294,9 @@ def api_analytics_summary(request):
                         "attendance_rate": d["events"]["attendance_rate"],
                         "evals_confirmed": d["evaluations"]["confirmed"],
                     }
-                    for d in data["dept_summaries"]
+                    for d in du_lieu["dept_summaries"]
                 ],
-                "recent_recognitions": data["recent_recognitions"],
+                "recent_recognitions": du_lieu["recent_recognitions"],
             }
         )
     raise PermissionDenied("Bạn không có quyền truy cập tổng quan toàn CLB.")
@@ -304,8 +306,8 @@ def api_analytics_summary(request):
 @api_login_required
 @_api_guard
 def api_analytics_export_csv(request):
-    content = export_analytics_csv(request.user)
-    resp = HttpResponse(content, content_type="text/csv; charset=utf-8")
-    resp["Content-Disposition"] = 'attachment; filename="bao-cao-phan-tich-kmg.csv"'
-    resp["Cache-Control"] = "private, no-store"
-    return resp
+    noi_dung = export_analytics_csv(request.user)
+    phan_hoi_ngan = HttpResponse(noi_dung, content_type="text/csv; charset=utf-8")
+    phan_hoi_ngan["Content-Disposition"] = 'attachment; filename="bao-cao-phan-tich-kmg.csv"'
+    phan_hoi_ngan["Cache-Control"] = "private, no-store"
+    return phan_hoi_ngan

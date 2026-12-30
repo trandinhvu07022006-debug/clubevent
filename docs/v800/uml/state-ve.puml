@@ -1,0 +1,17 @@
+@startuml
+!include _style.puml
+title Trạng thái · Vé (registrations.Ticket)
+state "Chờ thanh toán" as PENDING
+state "Đã xác nhận" as CONFIRMED
+state "Đã check-in" as CHECKED_IN
+state "Đã huỷ" as CANCELLED
+[*] --> PENDING : vé có phí, giữ chỗ 15 phút\n(120 phút nếu từ danh sách chờ)
+[*] --> CONFIRMED : vé miễn phí
+PENDING --> CONFIRMED : tiền khớp
+PENDING --> CANCELLED : quá hạn giữ chỗ hoặc người mua huỷ
+CONFIRMED --> CHECKED_IN : soát vé, một lần duy nhất
+CONFIRMED --> CONFIRMED : chuyển nhượng, cấp mã mới,\nmã cũ hết hiệu lực
+CONFIRMED --> CANCELLED : trước giờ diễn ra 24 giờ
+CHECKED_IN --> [*]
+CANCELLED --> [*]
+@enduml

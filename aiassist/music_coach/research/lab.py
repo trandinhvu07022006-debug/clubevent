@@ -1,4 +1,4 @@
-"""Serve the CV Debug Mode and Dataset Lab on IPv4 loopback only."""
+"""Mở chế độ soi lỗi hình ảnh và Dataset Lab, chỉ trên địa chỉ IPv4 của máy này."""
 
 import argparse
 import base64

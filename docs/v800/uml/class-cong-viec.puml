@@ -1,0 +1,110 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 6
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3B4A6B
+  HeaderBackgroundColor #E4E9F7
+  ArrowColor #3B4A6B
+}
+hide circle
+
+title Sơ đồ lớp · Công việc
+class Task {
+  title : Char
+  description : Text
+  deadline : DateTime
+  status : Char
+  priority : Char
+  note : Char
+  created_by_ai : Boolean
+  created_at : DateTime
+  done_at : DateTime
+  --
+  scope_label
+  is_overdue
+  is_done_on_time
+  can_be_edited_by()
+  can_be_claimed_by()
+  mark()
+}
+class ClubTask {
+  title : Char
+  description : Text
+  category_tag : Char
+  priority : Char
+  workflow_status : Char
+  submission_mode : Char
+  progress_percent : PositiveSmallInteger
+  deadline : DateTime
+  reassignment_needed : Boolean
+  --
+  is_finalized
+  is_overdue
+  assignee_user_ids
+}
+class ClubTaskAssignee {
+  role : Char
+  personal_status : Char
+  progress_percent : PositiveSmallInteger
+  is_active : Boolean
+  accepted_at : DateTime
+  assigned_at : DateTime
+}
+class TaskSubmission {
+  submission_note : Text
+  evidence_url : URL
+  attachment : File
+  is_late : Boolean
+  submitted_at : DateTime
+}
+class TaskReview {
+  decision : Char
+  quality_score : PositiveSmallInteger
+  feedback : Text
+  created_at : DateTime
+  --
+  delete()
+}
+class TaskExtensionRequest {
+  requested_deadline : DateTime
+  reason : Char
+  status : Char
+  reviewed_at : DateTime
+  review_note : Char
+  created_at : DateTime
+}
+class ClubEventProfile {
+  event_scope : Char
+  approval_status : Char
+  require_club_rsvp : Boolean
+  default_opt_out_rsvp : Boolean
+  rsvp_freeze_at : DateTime
+  rsvp_frozen_at : DateTime
+  proposal_note : Text
+  review_note : Char
+  approved_at : DateTime
+  --
+  is_rsvp_frozen
+}
+class EventAttendance {
+  rsvp_status : Char
+  decline_reason : Char
+  exemption_reviewed_at : DateTime
+  exemption_note : Char
+  checkin_status : Char
+  checked_in_at : DateTime
+  responded_at : DateTime
+  updated_at : DateTime
+  --
+  counts_as_unexcused_violation
+}
+ClubTaskAssignee "*" --> "1" ClubTask : task
+TaskSubmission "*" --> "1" ClubTask : task
+TaskReview "*" --> "1" ClubTask : task
+TaskReview "*" --> "0..1" TaskSubmission : submission
+TaskExtensionRequest "*" --> "1" ClubTask : task
+EventAttendance "*" --> "1" ClubEventProfile : club_event
+@enduml

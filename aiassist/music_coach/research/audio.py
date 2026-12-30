@@ -1,4 +1,4 @@
-"""Contracts for offline audio experiments, independent of the web and CV code."""
+"""Khuôn mẫu cho thử nghiệm âm thanh ngoại tuyến, tách khỏi trang web và phần xử lý ảnh."""
 
 from dataclasses import dataclass
 from typing import Literal, Protocol
@@ -43,5 +43,5 @@ class AudioAnalysis:
 
 class AudioEngine(Protocol):
     def analyze(self, clip: AudioClip) -> AudioAnalysis:
-        """Implement offline using stages specified in AUDIO_BASELINE_DESIGN.md."""
+        """Phần cài đặt chạy ngoại tuyến theo các bước trong AUDIO_BASELINE_DESIGN.md."""
         ...

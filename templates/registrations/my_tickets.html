@@ -120,8 +120,19 @@
                 <span class="value checkin-code">{{ p.content }}
                   <button type="button" class="btn btn-link btn-sm p-0 ms-1 copy-btn" data-copy="{{ p.content }}" aria-label="Sao chép nội dung chuyển khoản">{% nhip_icon "copy" "md" %}</button></span></div>
               <p class="small text-muted mt-2 mb-0">{% kmg_icon "info" "sm" %}
-                Ghi đúng nội dung để BTC đối chiếu. Vé chỉ có hiệu lực sau khi BTC xác nhận; quá hạn vé sẽ tự huỷ.
+                Ghi đúng nội dung để BTC đối chiếu. Vé chỉ có hiệu lực sau khi BTC xác nhận.
                 {% if not p.bank %}Liên hệ BTC để nhận thông tin chuyển khoản.{% endif %}</p>
+              {% if p.claimed %}
+                <div class="alert alert-info small py-2 mt-2 mb-0">Bạn báo đã chuyển lúc {{ p.claimed|date:"H:i d/m" }}. BTC đang đối soát.</div>
+              {% elif p.expired %}
+                <div class="alert alert-danger small py-2 mt-2 mb-0">Đã hết thời gian giữ chỗ. Đừng chuyển khoản nữa; nếu tiền đã trừ, hãy liên hệ BTC kèm mã giao dịch.</div>
+              {% else %}
+                <form method="post" action="{% url 'registrations:payment_claim' p.ref %}" class="mt-2">
+                  {% csrf_token %}
+                  <button class="btn btn-success w-100">Tôi đã chuyển khoản</button>
+                  <div class="form-text">Bấm sau khi chuyển xong để giữ chỗ trong lúc BTC đối soát.</div>
+                </form>
+              {% endif %}
             </div>
           </div>
         </div>
@@ -154,6 +165,45 @@
   </section>
 {% endif %}
 
+{% if tab != 'history' and incoming_offers %}
+  <section class="card border-0 shadow-sm mb-4" aria-labelledby="offer-title">
+    <div class="card-body">
+      <h2 class="h6 fw-bold mb-3" id="offer-title">Lời mời nhận vé</h2>
+      {% for o in incoming_offers %}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+          <div>
+            <div class="fw-semibold">{{ o.ticket.event.name }}</div>
+            <div class="small text-muted">{{ o.from_user.full_name|default:o.from_user.username }} chuyển cho bạn vé {{ o.ticket.ticket_type.name }} · trả lời trước {{ o.expires_at|date:"H:i d/m" }}</div>
+          </div>
+          <form method="post" action="{% url 'registrations:transfer_answer' o.pk %}" class="d-flex gap-2">
+            {% csrf_token %}
+            <button name="answer" value="accept" class="btn btn-sm btn-success">Nhận vé</button>
+            <button name="answer" value="decline" class="btn btn-sm btn-outline-secondary">Từ chối</button>
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+
+{% if refunds %}
+  <section class="card border-0 shadow-sm mb-4" aria-labelledby="refund-title">
+    <div class="card-body">
+      <h2 class="h6 fw-bold mb-2" id="refund-title">Hoàn tiền vé</h2>
+      {% for r in refunds %}
+        <div class="d-flex flex-wrap justify-content-between gap-2 py-2">
+          <div>
+            <span class="fw-semibold">{{ r.amount|vnd }}đ</span>{% if r.event %} · {{ r.event.name }}{% endif %}
+            <div class="small text-muted">{{ r.get_reason_display }}{% if r.status == 'REJECTED' and r.note %} · Lý do: {{ r.note }}{% endif %}{% if r.transfer_reference %} · Mã giao dịch {{ r.transfer_reference }}{% endif %}</div>
+          </div>
+          <span class="badge align-self-start {% if r.status == 'DONE' %}bg-success{% elif r.status == 'REJECTED' %}bg-secondary{% else %}bg-warning-subtle text-warning-emphasis{% endif %}">{{ r.get_status_display }}</span>
+        </div>
+      {% endfor %}
+      <p class="small text-muted mb-0">Tiền được chuyển lại vào tài khoản bạn đã dùng để thanh toán.</p>
+    </div>
+  </section>
+{% endif %}
+
 <div class="row g-4">
   {% for ticket in tickets %}
     <div class="col-12">
@@ -162,9 +212,8 @@
           <div class="d-flex justify-content-between align-items-start mb-3">
             <div>
               <h2 class="h5 fw-bold mb-1">{{ ticket.event.name }}</h2>
-              <div class="text-muted small d-flex align-items-center gap-2">
+              <div class="text-muted small d-flex flex-wrap column-gap-3">
                 <span>{% kmg_icon "calendar" "sm" %} {{ ticket.event.starts_at|date:"H:i · d/m/Y" }}</span>
-                <span>•</span>
                 <span>{% kmg_icon "map-pin" "sm" %} {{ ticket.event.location }}</span>
               </div>
             </div>
@@ -207,8 +256,8 @@
             <div class="alert alert-warning d-flex align-items-center gap-2 py-2 px-3 mb-3 border-warning-subtle">
               <span class="fs-5">{% nhip_icon "clock" "md" %}</span>
               <div class="small">
-                <strong>Vui lòng thanh toán trước {{ ticket.payment_deadline|date:"H:i d/m" }}</strong><br>
-                Nội dung chuyển khoản: <span class="checkin-code">KMG {{ ticket.booking_ref }}</span>. Quá hạn vé sẽ tự huỷ.
+                {% if ticket.payment_claimed_at %}<strong>Đang chờ BTC đối soát</strong>{% else %}<strong>Vui lòng thanh toán trước {{ ticket.payment_deadline|date:"H:i d/m" }}</strong> <span data-countdown="{{ ticket.payment_deadline|date:"c" }}" data-now="{% now "c" %}"></span>{% endif %}<br>
+                Nội dung chuyển khoản: <span class="checkin-code">KMG {{ ticket.booking_ref }}</span>.{% if not ticket.payment_claimed_at %} Quá hạn vé sẽ tự huỷ.{% endif %}
               </div>
             </div>
           {% endif %}
@@ -216,12 +265,19 @@
           <div class="d-flex flex-wrap align-items-center gap-2 mt-auto">
             {% if ticket.can_cancel %}
               <form method="post" action="{% url 'registrations:cancel' ticket.pk %}"
-                    onsubmit="return confirm('Bạn có chắc muốn huỷ vé này? Chỗ sẽ được nhường lại cho người khác.')">
+                    onsubmit="return confirm('Bạn có chắc muốn huỷ vé này? Chỗ sẽ được nhường lại cho người khác.{% if ticket.price and ticket.status == 'CONFIRMED' %} Yêu cầu hoàn tiền được tạo tự động và chờ BTC duyệt.{% endif %}')">
                 {% csrf_token %}
                 <button class="btn btn-sm btn-outline-danger px-4 rounded-pill fw-medium">{% nhip_icon "reject" "sm" %} Huỷ vé</button>
               </form>
             {% endif %}
             <a href="{% url 'events:detail' ticket.event.pk %}" class="btn btn-sm btn-outline-secondary px-4 rounded-pill fw-medium">{% nhip_icon "calendar" "sm" %} Xem sự kiện</a>
+            {% if ticket.offer %}
+              <form method="post" action="{% url 'registrations:transfer_answer' ticket.offer.pk %}" class="d-flex align-items-center gap-2">
+                {% csrf_token %}
+                <span class="small text-muted">Chờ {{ ticket.offer.to_user.full_name|default:ticket.offer.to_user.username }} trả lời</span>
+                <button name="answer" value="withdraw" class="btn btn-sm btn-outline-secondary rounded-pill">Rút lời mời</button>
+              </form>
+            {% endif %}
             {% if ticket.can_transfer %}
               <a href="{% url 'registrations:transfer' ticket.pk %}" class="btn btn-sm btn-outline-secondary px-3 rounded-pill fw-medium">{% nhip_icon "ticket-transfer" "md" %} Chuyển vé</a>
             {% endif %}
@@ -231,7 +287,7 @@
                 <a href="{% url 'events:ics' ticket.event.pk %}" class="btn btn-sm btn-outline-secondary px-3 rounded-pill fw-medium">{% kmg_icon "calendar" "sm" %} Thêm vào lịch</a>
               {% endif %}
             {% endif %}
-            {% if ticket.status == 'CHECKED_IN' and ticket.event.status == 'DONE' %}
+            {% if ticket.status == 'CHECKED_IN' and ticket.event.is_past and ticket.event.status != 'CANCELLED' %}
               <a href="{% url 'events:certificate' ticket.event.pk %}" class="btn btn-sm btn-warning px-3 rounded-pill fw-medium">{% kmg_icon "award" "sm" %} Chứng nhận</a>
               <a href="{% url 'feedback:send' ticket.event.pk %}" class="btn btn-sm btn-outline-primary px-3 rounded-pill fw-medium">{% nhip_icon "star" "md" %} Đánh giá</a>
             {% endif %}
@@ -288,6 +344,18 @@
 {% block scripts %}
 <template id="copy-confirmed">{% nhip_icon "approve" %}</template>
 <script>
+  // Đếm ngược theo giờ máy chủ, không phụ thuộc đồng hồ trên máy người xem.
+  document.querySelectorAll("[data-countdown]").forEach(function (el) {
+    const left = (Date.parse(el.dataset.countdown) - Date.parse(el.dataset.now)) / 1000;
+    const opened = performance.now();
+    function show() {
+      const s = Math.max(0, Math.floor(left - (performance.now() - opened) / 1000));
+      if (s >= 3600) return;
+      el.textContent = s ? "(còn " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + ")" : "(đã hết hạn, hãy tải lại trang)";
+    }
+    show();
+    setInterval(show, 1000);
+  });
   // Nút sao chép số tài khoản / số tiền / nội dung chuyển khoản
   document.querySelectorAll(".copy-btn").forEach(function (b) {
     const previous = b.querySelector("svg");

@@ -5,7 +5,7 @@
 {% block content %}
 <div class="mb-3 d-flex justify-content-between align-items-center">
   <a href="{% url 'social:music_hub' %}" class="btn btn-sm btn-outline-secondary">
-    {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Kho Playlist &amp; Tặng nhạc
+    {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Nhạc
   </a>
   <span class="badge {% if playlist.visibility == 'PRIVATE' %}text-bg-dark{% else %}text-bg-success{% endif %}">
     {{ playlist.get_visibility_display }}
@@ -42,7 +42,7 @@
       <form method="post" class="input-group input-group-sm">
         {% csrf_token %}
         <input type="hidden" name="action" value="update_playlist">
-        <select name="visibility" class="form-select">
+        <select aria-label="Phạm vi chia sẻ" name="visibility" class="form-select">
           {% for v_code, v_label in visibility_choices %}
             <option value="{{ v_code }}" {% if playlist.visibility == v_code %}selected{% endif %}>{{ v_label }}</option>
           {% endfor %}

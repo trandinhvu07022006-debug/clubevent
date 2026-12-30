@@ -9,9 +9,7 @@
     <span class="name">{{ ev.name }}</span>
     <span class="meta">{{ ev.location }}</span>
     <span class="meta mt-auto pt-2 d-flex justify-content-between">
-      {% with tt=ev.ticket_types.all %}
-        <span>{% if tt %}{% if tt.0.is_free %}Miễn phí{% else %}Từ {{ tt.0.price|vnd }}đ{% endif %}{% else %}Chưa mở bán{% endif %}</span>
-      {% endwith %}
+      <span>{{ ev.price_label }}</span>
       {% if ev.total_quota %}
         <span class="{% if not ev.seats_left %}text-danger fw-semibold{% endif %}">{% if ev.seats_left %}Còn {{ ev.seats_left }} chỗ{% else %}Hết chỗ{% endif %}</span>
       {% endif %}

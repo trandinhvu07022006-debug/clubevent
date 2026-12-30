@@ -1,0 +1,76 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 6
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3B4A6B
+  HeaderBackgroundColor #E4E9F7
+  ArrowColor #3B4A6B
+}
+hide circle
+
+title Sơ đồ lớp · Tài chính
+class FundCategory {
+  code : Char
+  name : Char
+  tx_type : Char
+  description : Char
+  is_active : Boolean
+  display_order : PositiveSmallInteger
+  created_at : DateTime
+}
+class FinancialTransaction {
+  tx_code : Char
+  tx_type : Char
+  status : Char
+  title : Char
+  description : Text
+  amount : PositiveBigInteger
+  adjustment_direction : Char
+  transaction_date : Date
+  receipt : File
+  --
+  signed_amount
+  is_immutable
+  delete()
+}
+class MemberContribution {
+  period_label : Char
+  title : Char
+  amount : PositiveBigInteger
+  status : Char
+  paid_on : Date
+  note : Char
+  created_at : DateTime
+}
+class FundPeriod {
+  name : Char
+  standard_amount : PositiveBigInteger
+  starts_on : Date
+  due_on : Date
+  status : Char
+  note : Char
+  created_at : DateTime
+  updated_at : DateTime
+  --
+  is_open
+}
+class FundDue {
+  is_executive : Boolean
+  amount : PositiveBigInteger
+  is_exempt : Boolean
+  exempt_reason : Char
+  note : Char
+  created_at : DateTime
+  updated_at : DateTime
+  --
+  unit
+}
+FinancialTransaction "*" --> "1" FundCategory : category
+FinancialTransaction "*" --> "0..1" FinancialTransaction : adjusted_from
+MemberContribution "*" --> "0..1" FundPeriod : period
+MemberContribution "0..1" -- "0..1" FinancialTransaction : ledger_transaction
+FundDue "*" --> "1" FundPeriod : period
+@enduml

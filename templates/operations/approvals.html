@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Chờ duyệt{% endblock %}
+{% block content %}
+<header class="page-header"><h1 class="h3 fw-bold mb-1">Chờ duyệt</h1>
+  <p class="text-body-secondary mb-0">{% if total %}{{ total }} việc đang chờ bạn. Bấm vào từng dòng để xem và quyết định.{% elif queues %}Không có việc nào đang chờ bạn.{% else %}Bạn chưa phụ trách mục phê duyệt nào.{% endif %}</p></header>
+<div class="approval-grid">
+  {% for q in queues %}{% if q.count %}
+  <section class="panel" aria-labelledby="q-{{ q.key }}">
+    <div class="panel-head"><h2 id="q-{{ q.key }}">{{ q.label }} ({{ q.count }})</h2><a href="{{ q.url }}">Mở trang</a></div>
+    {% for row in q.rows %}
+    <a class="panel-row" href="{{ row.url }}"><div class="main"><div class="title">{{ row.title }}</div><div class="meta">{{ row.meta }}</div></div>
+      {% if row.since %}<span class="small text-body-secondary text-nowrap">{{ row.since|khoang }}</span>{% endif %}</a>
+    {% endfor %}
+    {% if q.count > q.rows|length %}<p class="panel-empty text-body-secondary">Còn {{ q.more }} mục nữa ở trang gốc.</p>{% endif %}
+  </section>
+  {% endif %}{% endfor %}
+</div>
+{% if empty_labels %}<p class="small text-body-secondary mt-3">Đang trống: {{ empty_labels|join:", " }}.</p>{% endif %}
+{% endblock %}

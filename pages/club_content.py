@@ -40,7 +40,7 @@ HIGHLIGHTS = [
     ("bi-mortarboard", "Học và rèn luyện kỹ năng",
      "Chơi nhạc cụ, hát, giao tiếp, tổ chức sự kiện, làm việc nhóm, truyền thông."),
     ("bi-mic", "Biểu diễn trên sân khấu thật",
-     "Trực tiếp biểu diễn tại các sự kiện do Học viện tổ chức và các show âm nhạc "
+     "Trực tiếp biểu diễn tại các sự kiện do Học viện tổ chức và các đêm nhạc "
      "của CLB."),
     ("bi-arrow-left-right", "Giao lưu ngoài Học viện",
      "Giao lưu với các CLB Guitar khác và tham dự sự kiện âm nhạc cho sinh viên "

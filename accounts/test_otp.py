@@ -131,11 +131,14 @@ class VerifyServiceTests(OTPBase):
             send_email_otp(self.guest)
         self.assertEqual(len(mail.outbox), 1)
 
-    def test_hourly_cap(self):
+    def test_many_sends_slow_down_but_never_lock_out(self):
         for _ in range(5):
             send_email_otp(self.guest)
             self.age_otps(61)
-        with self.assertRaisesMessage(OTPError, "quá nhiều"):
+        for wait in (120, 240, 480):
+            with self.assertRaisesMessage(OTPError, "chờ"):
+                send_email_otp(self.guest)
+            self.age_otps(wait)
             send_email_otp(self.guest)
 
     def test_smtp_failure_does_not_consume_quota(self):
@@ -224,5 +227,5 @@ class CanonicalEmailTests(TestCase):
                 "affiliation": "PUBLIC", "full_name": "Phe vé", "username": "phe",
                 "email": alias, "password1": "MatKhau@2026x", "password2": "MatKhau@2026x"})
             self.assertEqual(r.status_code, 200, alias)
-            self.assertContains(r, "Hộp thư này đã có tài khoản")
+            self.assertContains(r, "Không thể dùng thông tin này")
         self.assertFalse(User.objects.filter(username="phe").exists())

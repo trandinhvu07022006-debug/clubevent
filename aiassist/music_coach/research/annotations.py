@@ -1,4 +1,4 @@
-"""Validate manually authored Dataset Lab records and split boundaries."""
+"""Kiểm tra nhãn chấm tay của Dataset Lab và ranh giới chia tập."""
 
 from datetime import date
 from hashlib import file_digest
@@ -93,7 +93,7 @@ def validate_sample(sample, *, reviewed=True):
 
 
 def validate_splits(samples, protected_digests=()):
-    """Reject shared people, recording sessions or images across evaluation splits."""
+    """Từ chối khi một người, một buổi ghi hoặc một ảnh nằm ở hai tập đánh giá."""
     subjects, sessions, digests, keys = {}, {}, set(protected_digests), set()
     for sample in samples:
         annotation = validate_sample(sample)

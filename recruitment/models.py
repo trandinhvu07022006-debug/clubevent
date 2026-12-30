@@ -38,6 +38,10 @@ class RecruitmentRound(models.Model):
         return self.name
 
     @property
+    def days_left(self):
+        return max((timezone.localdate(self.closes_at) - timezone.localdate()).days, 0)
+
+    @property
     def is_open(self):
         return self.opens_at <= timezone.now() <= self.closes_at
 
@@ -47,14 +51,14 @@ class RecruitmentRound(models.Model):
 
     def open_departments(self):
         """Ban nhận đơn trong đợt này (để trống = tất cả)."""
-        chosen = self.departments.all()
-        return chosen if chosen.exists() else Department.objects.all()
+        da_chon = self.departments.all()
+        return da_chon if da_chon.exists() else Department.objects.active()
 
     @classmethod
     def current(cls):
         """Đợt đang mở (sắp hết hạn trước), hoặc None."""
-        now = timezone.now()
-        return (cls.objects.filter(opens_at__lte=now, closes_at__gte=now)
+        bay_gio = timezone.now()
+        return (cls.objects.filter(opens_at__lte=bay_gio, closes_at__gte=bay_gio)
                 .order_by("closes_at").first())
 
     @classmethod
@@ -64,17 +68,26 @@ class RecruitmentRound(models.Model):
 
 class ApplicationStatus(models.TextChoices):
     PENDING = "PENDING", "Chờ duyệt"
+    NEED_INFO = "NEED_INFO", "Cần bổ sung hồ sơ"
     INTERVIEW = "INTERVIEW", "Hẹn casting / phỏng vấn"
+    RESERVE = "RESERVE", "Dự bị"
     ACCEPTED = "ACCEPTED", "Đã nhận"
     REJECTED = "REJECTED", "Chưa phù hợp"
     WITHDRAWN = "WITHDRAWN", "Đã rút đơn"
 
 
+# Quyết định chuyển đơn sang Ban nguyện vọng 2, không phải một trạng thái của đơn.
+SECOND_CHOICE = "SECOND"
+
 # Chuyển trạng thái hợp lệ khi DUYỆT (rút đơn là việc của ứng viên, xử lý riêng)
 REVIEW_TRANSITIONS = {
-    ApplicationStatus.PENDING: [ApplicationStatus.INTERVIEW, ApplicationStatus.ACCEPTED,
-                                ApplicationStatus.REJECTED],
-    ApplicationStatus.INTERVIEW: [ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED],
+    ApplicationStatus.PENDING: [ApplicationStatus.INTERVIEW, ApplicationStatus.NEED_INFO,
+                                ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED],
+    ApplicationStatus.NEED_INFO: [ApplicationStatus.INTERVIEW, ApplicationStatus.REJECTED],
+    # INTERVIEW -> INTERVIEW là đổi lịch casting.
+    ApplicationStatus.INTERVIEW: [ApplicationStatus.INTERVIEW, ApplicationStatus.RESERVE,
+                                  ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED],
+    ApplicationStatus.RESERVE: [ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED],
 }
 
 
@@ -106,6 +119,9 @@ class Application(models.Model):
     status = models.CharField("Trạng thái", max_length=10,
                               choices=ApplicationStatus.choices,
                               default=ApplicationStatus.PENDING, db_index=True)
+    second_department = models.ForeignKey(Department, on_delete=models.SET_NULL, null=True, blank=True,
+                                          related_name="+", verbose_name="Ban nguyện vọng 2")
+    casting_absences = models.PositiveSmallIntegerField("Số lần vắng casting", default=0)
     interview_at = models.DateTimeField("Lịch casting / phỏng vấn", null=True, blank=True)
     review_note = models.CharField(
         "Lời nhắn cho ứng viên", max_length=255, blank=True,
@@ -128,15 +144,54 @@ class Application(models.Model):
 
     @property
     def is_active(self):
-        return self.status in (ApplicationStatus.PENDING, ApplicationStatus.INTERVIEW)
+        return self.status in (ApplicationStatus.PENDING, ApplicationStatus.NEED_INFO,
+                               ApplicationStatus.INTERVIEW, ApplicationStatus.RESERVE)
+
+    @property
+    def choices_made(self):
+        """Các Ban đã đăng ký theo thứ tự nguyện vọng."""
+        return [d for d in (self.department, self.second_department) if d]
 
     def next_statuses(self):
-        return [(s, ApplicationStatus(s).label)
-                for s in REVIEW_TRANSITIONS.get(self.status, [])]
+        ds_buoc = [(s, "Đổi lịch casting" if s == self.status else ApplicationStatus(s).label)
+                   for s in REVIEW_TRANSITIONS.get(self.status, [])]
+        if ds_buoc and self.second_department_id:
+            ds_buoc.append((SECOND_CHOICE, f"Chuyển sang nguyện vọng 2: {self.second_department.name}"))
+        return ds_buoc
+
+    @property
+    def current_scores(self):
+        """Phiếu chấm của Ban đang xét. Phiếu của nguyện vọng trước vẫn được giữ lại."""
+        return self.scores.filter(department_id=self.department_id)
 
     def can_be_reviewed_by(self, user):
-        """Ban chủ nhiệm duyệt mọi đơn; Trưởng ban duyệt đơn vào Ban mình."""
+        """Người phụ trách nhân sự duyệt mọi đơn; Trưởng ban duyệt đơn vào Ban mình."""
         if not user.is_authenticated:
             return False
-        return user.is_lead or bool(self.department_id
-                                    and self.department.lead_id == user.pk)
+        return bool(self.department_id and self.department.lead_id == user.pk) or user.manages_recruitment
+
+
+class CastingScore(models.Model):
+    """Phiếu chấm casting của một giám khảo, lưu kèm bộ tiêu chí đã dùng."""
+
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="scores", verbose_name="Đơn")
+    department = models.ForeignKey(Department, on_delete=models.SET_NULL, null=True, related_name="+",
+                                   verbose_name="Ban chấm")
+    judge = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+",
+                              verbose_name="Giám khảo")
+    rubric = models.JSONField("Bộ tiêu chí")
+    marks = models.JSONField("Điểm từng tiêu chí")
+    total = models.DecimalField("Tổng điểm /100", max_digits=4, decimal_places=1)
+    comment = models.CharField("Nhận xét", max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Phiếu chấm casting"
+        verbose_name_plural = "Phiếu chấm casting"
+        ordering = ["pk"]
+        constraints = [models.UniqueConstraint(fields=["application", "department", "judge"],
+                                               name="uniq_casting_score_judge")]
+
+    def __str__(self):
+        return f"{self.application_id}: {self.total}"

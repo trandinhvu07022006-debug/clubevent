@@ -408,34 +408,32 @@ class CanonicalPermissionMatrixV11Tests(TestCase):
     # 4. Phó Chủ nhiệm 3 Tầng + Trần Cứng Độc quyền Chủ nhiệm / Admin Server
     # ------------------------------------------------------------------
     def test_vice_chairman_portfolios_isolation_and_hard_ceiling(self):
-        """Phó CN mặc định được nâng role & phân ban thành viên; Mảng HR/Sự kiện tách biệt; cấm bổ nhiệm Trưởng ban."""
+        """Phó CN mặc định chỉ giám sát; quyền thay đổi đến từ từng mảng được giao; cấm bổ nhiệm Trưởng ban."""
         vc_hr = self._make_active_member("vc_hr", "Phó CN Nhân sự", [self.dept_tt])
         vc_ev = self._make_active_member("vc_ev", "Phó CN Sự kiện", [self.dept_tt])
         candidate_1 = self._make_user("vc_candidate_1", "Khách 1")
         candidate_2 = self._make_user("vc_candidate_2", "Khách 2")
 
-        # Chỉ Admin Server mới được nâng cấp Phó chủ nhiệm (Chủ nhiệm tự bổ nhiệm bị chặn 403!)
+        # Quyết định 09 (V8): Chủ nhiệm bổ nhiệm Phó chủ nhiệm; thành viên thường thì không.
         with self.assertRaises(PermissionDenied):
-            appoint_officer(
-                self.chairman, vc_hr, self.positions[PositionCode.VICE_CHAIRMAN]
-            )
+            appoint_officer(vc_ev, vc_hr, self.positions[PositionCode.VICE_CHAIRMAN])
 
         appt_hr = appoint_officer(
-            self.server_admin, vc_hr, self.positions[PositionCode.VICE_CHAIRMAN]
+            self.chairman, vc_hr, self.positions[PositionCode.VICE_CHAIRMAN]
         )
         appt_ev = appoint_officer(
             self.server_admin, vc_ev, self.positions[PositionCode.VICE_CHAIRMAN]
         )
 
-        # Theo chính sách v1.2: Cả Chủ nhiệm và Phó CN (kể cả chưa giao mảng riêng) đều được nâng role & phân ban cho Khách!
-        self.assertTrue(PermissionEngine.authorize(vc_hr, "club.member.approve"))
-        self.assertTrue(PermissionEngine.authorize(vc_ev, "club.member.approve"))
-        approve_club_member(vc_ev, candidate_1, [self.dept_cm])
-        approve_club_member(vc_hr, candidate_2, [self.dept_cm])
-
-        # Nhưng trước khi giao Mảng Nhân sự (`PORTFOLIO_HR`), Phó CN chưa được tạm khoá thành viên hay bổ nhiệm Phó ban!
-        self.assertFalse(PermissionEngine.authorize(vc_hr, "club.member.suspend_temporary"))
-        self.assertFalse(PermissionEngine.authorize(vc_ev, "club.event.approve"))
+        # Quyết định 08 (V8) thay chính sách v1.2: "Phó chủ nhiệm mặc định giám sát, quyền thay đổi nghiệp vụ
+        # thông qua các gói được giao". Trước đây mọi Phó CN đều duyệt được thành viên.
+        for vice in (vc_hr, vc_ev):
+            self.assertTrue(PermissionEngine.authorize(vice, "club.overview.supervise"))
+            for code in ("club.member.approve", "club.member.transfer_dept", "club.member.suspend_temporary",
+                         "club.event.approve"):
+                self.assertFalse(PermissionEngine.authorize(vice, code), code)
+        with self.assertRaises(PermissionDenied):
+            approve_club_member(vc_ev, candidate_1, [self.dept_cm])
 
         grant_delegated_permissions(
             self.chairman,
@@ -449,6 +447,9 @@ class CanonicalPermissionMatrixV11Tests(TestCase):
             GrantBundleCode.PORTFOLIO_EVENT,
             reason="Phụ trách Sự kiện",
         )
+        self.assertFalse(PermissionEngine.authorize(vc_ev, "club.member.approve"))
+        approve_club_member(vc_hr, candidate_1, [self.dept_cm])
+        approve_club_member(vc_hr, candidate_2, [self.dept_cm])
 
         # Phó CN Sự kiện cố tạm khoá thành viên / bổ nhiệm Phó ban -> bị chặn 403; nhưng duyệt sự kiện CLB thì được phép
         with self.assertRaises(PermissionDenied):
@@ -466,8 +467,8 @@ class CanonicalPermissionMatrixV11Tests(TestCase):
         )
         self.assertFalse(PermissionEngine.authorize(vc_hr, "club.event.approve"))
 
-        # Trần cứng: Cả Phó CN lẫn Chủ nhiệm đều TUYỆT ĐỐI KHÔNG bổ nhiệm được Trưởng ban (độc quyền Admin Server)!
-        for non_server_admin in (vc_hr, vc_ev, self.chairman):
+        # Quyết định 09 (V8): Phó CN không bổ nhiệm được Trưởng ban; Chủ nhiệm và Admin Server thì được.
+        for non_server_admin in (vc_hr, vc_ev):
             with self.assertRaises(PermissionDenied):
                 appoint_officer(
                     non_server_admin,
@@ -496,10 +497,10 @@ class CanonicalPermissionMatrixV11Tests(TestCase):
 
         create_url = reverse("api_v1:appointments_create")
 
-        # Chủ nhiệm gọi API bổ nhiệm Trưởng ban -> bị chặn 403 PERMISSION_DENIED (chỉ Admin Server được phép)!
-        c_chair = Client()
-        c_chair.force_login(self.chairman)
-        r_chair_forbidden = c_chair.post(
+        # Thành viên thường gọi API bổ nhiệm Trưởng ban -> 403 PERMISSION_DENIED
+        c_member = Client()
+        c_member.force_login(h2)
+        r_forbidden = c_member.post(
             create_url,
             data=json.dumps(
                 {
@@ -511,7 +512,7 @@ class CanonicalPermissionMatrixV11Tests(TestCase):
             ),
             content_type="application/json",
         )
-        self.assertEqual(r_chair_forbidden.status_code, 403)
+        self.assertEqual(r_forbidden.status_code, 403)
 
         c_admin = Client()
         c_admin.force_login(self.server_admin)

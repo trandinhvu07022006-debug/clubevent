@@ -1,0 +1,29 @@
+@startuml
+!include _style.puml
+title Thành phần · KMG AI
+actor "Người hỏi" as U
+package "aiassist" {
+  [Che thông tin riêng (privacy)] as P
+  [Bộ định tuyến, chặn câu dò (router)] as R
+  [Câu nối tiếp (followup)] as F
+  [Hiểu câu hỏi (understanding)] as Q
+  [27 chủ đề số liệu (insights)] as I
+  [Khớp tri thức (knowledge_match)] as K
+  [Kiểm soát dữ liệu ra ngoài (egress)] as E
+  [Nhà cung cấp (providers)] as X
+}
+database "Kho tri thức đã duyệt" as KB
+[Dịch vụ nghiệp vụ và PermissionEngine] as S
+cloud "Dịch vụ AI ngoài\n(mặc định tắt)" as C
+U --> P
+P --> R
+R --> F
+F --> Q
+Q --> I
+Q --> K
+I --> S
+K --> KB
+Q ..> E : chỉ khi được bật
+E ..> X
+X ..> C
+@enduml

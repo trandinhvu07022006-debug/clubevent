@@ -1,4 +1,4 @@
-"""Backup and restore on a dedicated, local MySQL 8.4 host."""
+"""Sao lưu và khôi phục trên máy chủ MySQL 8.4 riêng, trong máy."""
 
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
@@ -30,7 +30,7 @@ def resolve_mysql_tool(binary_name: str) -> str:
 
 @dataclass(frozen=True)
 class WriterMaintenance:
-    """Operator adapter for all DB/file writers, with bounded probes and stop/start calls."""
+    """Điều khiển mọi tiến trình ghi cơ sở dữ liệu và tệp: kiểm tra, dừng, mở lại, đều có giới hạn thời gian."""
 
     probe: Callable[[], dict[str, bool]]
     stop: Callable[[str], None]
@@ -135,7 +135,7 @@ def create_mysql_backup(
     key_env, writers: WriterMaintenance, maintenance=False, db_host="127.0.0.1", db_port="3306",
     timeout=recovery.DEFAULT_TIMEOUT,
 ) -> Path:
-    """Quiesce every app/file writer and hold a verified database read lock while capturing."""
+    """Dừng mọi tiến trình ghi và giữ khóa đọc đã xác minh trong lúc sao lưu."""
     if maintenance is not True or not isinstance(writers, WriterMaintenance):
         raise ValueError("A confirmed maintenance window and writer controls are required")
     keys = recovery.key_fingerprints(key_env)
@@ -187,7 +187,7 @@ def restore_mysql_backup(
     *, source_dir, target_db, db_user, db_password, target_server_uuid, storage_root, target_media, target_vault,
     state_dir, key_env, isolated_target=False, db_host="127.0.0.1", db_port="3306", timeout=recovery.DEFAULT_TIMEOUT,
 ) -> dict:
-    """Restore into an independently provisioned host and storage, then reconcile."""
+    """Khôi phục vào máy chủ và nơi lưu được dựng riêng, rồi đối chiếu."""
     if isolated_target is not True or not isinstance(target_db, str) or not target_db.startswith(("kmg_restore_", "test_kmg_dr_")):
         raise ValueError("Restore requires a confirmed dedicated recovery database")
     source = volume_archive.safe_path(source_dir)

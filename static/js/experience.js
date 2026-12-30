@@ -24,78 +24,7 @@
   }
 
   if (rail) {
-    const searchButton = document.getElementById("sidebarSearchBtn");
-    const searchPanel = document.getElementById("sidebarSearchPanel");
-    const searchInput = document.getElementById("sidebarSearchInput");
-    const results = searchPanel.querySelector(".rail-search-results");
-    const status = searchPanel.querySelector('[role="status"]');
-    const workspaceLinks = document.getElementById("workspaceTaskSearchLinks").content;
-    const menuLinks = [
-      ...sidebar.querySelectorAll("nav a[href]"),
-      ...workspaceLinks.querySelectorAll("a[href]"),
-    ];
-    // Only index links already rendered for this account, including Workspace shortcuts.
-    const index = new Map();
-    for (const link of menuLinks) {
-      const label = link.textContent.trim();
-      let keywords = link.dataset.keywords || '';
-      if (workspaceLinks.contains(link)) {
-        keywords = 'task, nhiệm vụ, nhận việc, nộp bài';
-        if (label.includes('Giao việc')) keywords += ', giao việc';
-      }
-      if (!index.has(link.href)) index.set(link.href, {link, label, keywords});
-    }
-    const normalize = value => value.toLocaleLowerCase("vi").normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").trim();
-
-    function closeSearch() {
-      searchPanel.hidden = true;
-      searchButton.setAttribute("aria-expanded", "false");
-      searchInput.value = "";
-      results.replaceChildren();
-      status.textContent = "";
-    }
-
-    searchButton.addEventListener("click", () => {
-      if (!searchPanel.hidden) return closeSearch();
-      if (desktop.matches && root.dataset.railCollapsed === "true") rememberRail(false);
-      searchPanel.hidden = false;
-      searchButton.setAttribute("aria-expanded", "true");
-      searchInput.focus();
-    });
-    searchInput.addEventListener("input", () => {
-      results.replaceChildren();
-      const query = normalize(searchInput.value);
-      if (query) {
-        for (const {link, label, keywords} of index.values()) {
-          if (!normalize(label + ', ' + keywords).includes(query)) continue;
-          const result = document.createElement("a");
-          result.href = link.href;
-          const icon = link.querySelector("svg");
-          if (icon) result.append(icon.cloneNode(true));
-          result.append(document.createTextNode(label));
-          results.append(result);
-        }
-      }
-      status.textContent = query && !results.childElementCount ? "Chưa tìm thấy chức năng." : "";
-    });
-    searchPanel.addEventListener("keydown", event => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        closeSearch();
-        searchButton.focus();
-      } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        event.preventDefault();
-        const links = [...results.children];
-        const next = links.indexOf(event.target) + (event.key === "ArrowDown" ? 1 : -1);
-        (links[next] || searchInput).focus();
-      } else if (event.key === "Enter" && !event.isComposing && event.target === searchInput) {
-        event.preventDefault();
-        results.firstElementChild?.click();
-      }
-    });
-
-    sidebar.addEventListener('hidden.bs.offcanvas', closeSearch);
+    const menuLinks = [...sidebar.querySelectorAll("nav a[href]")];
     let activeHint;
     function hideHint() {
       activeHint?.dispose();
@@ -103,7 +32,6 @@
     }
     function setCollapsed(collapsed) {
       hideHint();
-      if (collapsed) closeSearch();
       root.dataset.railCollapsed = String(collapsed);
       rail.setAttribute("aria-expanded", String(!collapsed));
       const label = collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên";
@@ -147,11 +75,14 @@
       const area = scrollArea();
       const key = positionKey();
       const entry = history.state?.kmgMenu;
-      const sameEntry = entry?.key === key;
-      let state = sameEntry ? entry : null;
+      // On reload Chrome may discard a history update made during pagehide.
+      const reload = performance.getEntriesByType("navigation")[0]?.type === "reload";
+      let state = !reload && entry?.key === key ? entry : null;
       if (!state) {
         try { state = JSON.parse(sessionStorage.getItem(key)); } catch (_) {}
       }
+      if (state?.key !== key || !Array.isArray(state?.opened)) state = null;
+      const sameEntry = !!state && (reload || state === entry);
       const active = sidebar.querySelector('nav a[aria-current="page"]');
       if (state) {
         for (const group of groups) group.open = state.opened.includes(group.dataset.menuSection);
@@ -219,9 +150,7 @@
           document.querySelector(".modal.show") ||
           event.target.closest("input,textarea,select,[contenteditable=true]")) return;
       event.preventDefault();
-      if (root.dataset.railCollapsed === "true") rememberRail(false);
-      if (searchPanel.hidden) searchButton.click();
-      searchInput.focus();
+      document.getElementById("globalSearch")?.focus();
     });
     sidebar.addEventListener("click", event => {
       const summary = event.target.closest(".app-menu-group > summary");
@@ -230,6 +159,18 @@
       rememberRail(false);
       summary.parentElement.open = true;
     });
+  }
+
+  // Nhiều biểu mẫu đặt nhãn ngay trước ô nhập mà không nối hai phần với nhau.
+  // Nối tại đây để trình đọc màn hình đọc đúng tên ô và bấm vào nhãn là chọn được ô.
+  let linked = 0;
+  for (const label of document.querySelectorAll("main label:not([for])")) {
+    const fields = "input:not([type=hidden]), select, textarea";
+    const next = label.nextElementSibling;
+    const field = label.control ? null : next?.matches(fields) ? next : next?.querySelector(fields);
+    if (!field || field.labels.length) continue;
+    field.id ||= "truong-" + ++linked;
+    label.htmlFor = field.id;
   }
 
   const phone = matchMedia("(max-width: 767.98px)");

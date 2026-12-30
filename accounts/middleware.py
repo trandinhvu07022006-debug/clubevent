@@ -21,14 +21,18 @@ class LockedUserMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        user = getattr(request, "user", None)
-        if user is not None and user.is_authenticated:
-            is_api = request.path.startswith("/api/v1/")
+        """Chặn ở mọi yêu cầu theo thứ tự: tài khoản bị khóa, phiên đã bị thu hồi từ xa, thành viên đang bị đình chỉ.
+        Nhờ kiểm tra lại mỗi lần, việc khóa có hiệu lực ngay cả với người đang đăng nhập.
+        Trang web được chuyển hướng, còn API nhận JSON kèm mã lỗi.
+        """
+        nguoi_dung = getattr(request, "user", None)
+        if nguoi_dung is not None and nguoi_dung.is_authenticated:
+            la_api = request.path.startswith("/api/v1/")
 
             # 1. Khoá tài khoản cấp hệ thống
-            if user.is_locked or user.account_status == AccountStatus.LOCKED:
+            if nguoi_dung.is_locked or nguoi_dung.account_status == AccountStatus.LOCKED:
                 logout(request)
-                if is_api:
+                if la_api:
                     return JsonResponse(
                         {
                             "ok": False,
@@ -47,14 +51,14 @@ class LockedUserMiddleware:
                 return redirect("accounts:login")
 
             # 2. Phiên thiết bị đã bị thu hồi từ xa
-            session_key = getattr(request.session, "session_key", None)
-            if session_key and UserSession.objects.filter(
-                user=user,
-                session_key=session_key,
+            khoa_phien = getattr(request.session, "session_key", None)
+            if khoa_phien and UserSession.objects.filter(
+                user=nguoi_dung,
+                session_key=khoa_phien,
                 revoked_at__isnull=False,
             ).exists():
                 logout(request)
-                if is_api:
+                if la_api:
                     return JsonResponse(
                         {
                             "ok": False,
@@ -73,15 +77,15 @@ class LockedUserMiddleware:
                 return redirect("accounts:login")
 
             # 3. Thành viên CLB đang bị tạm khoá (SUSPENDED): chặn vào không gian làm việc nội bộ
-            if user.club_status == "SUSPENDED":
+            if nguoi_dung.club_status == "SUSPENDED":
                 if request.path.startswith("/workspace/"):
                     messages.warning(
                         request,
-                        "Tư cách thành viên CLB của bạn đang bị tạm khoá. "
+                        f"Tư cách thành viên của bạn đang ở trạng thái {nguoi_dung.club_membership_record.state_label.lower()}. "
                         "Bạn chỉ có thể xem thông báo trạng thái và gửi phản hồi.",
                     )
                     return redirect("accounts:membership_status")
-                if is_api and not request.path.startswith(
+                if la_api and not request.path.startswith(
                     (
                         "/api/v1/auth/me/",
                         "/api/v1/auth/sessions/",

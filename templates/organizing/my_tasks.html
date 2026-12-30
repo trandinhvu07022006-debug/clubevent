@@ -1,42 +1,25 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}{% if view == 'assigned' %}Việc tôi đã giao{% else %}Việc của tôi{% endif %}{% endblock %}
-
-{% block topbar %}
-<div class="d-flex justify-content-center w-100 my-2 my-lg-0 min-w-0">
-  {% comment %} Segmented control dùng chung (app.css mục 17). Giữ lại ?view khi lọc trạng thái. {% endcomment %}
-  <nav class="segmented" aria-label="Lọc theo trạng thái">
-    <a href="?view={{ view }}" class="segmented-item {% if not current_status %}active{% endif %}">{% nhip_icon "grid" "sm" "me-1" %} Tất cả ({{ counts.all }})</a>
-    <a href="?view={{ view }}&status=TODO" class="segmented-item {% if current_status == 'TODO' %}active{% endif %}">{% nhip_icon "circle" "sm" "me-1" %} Chưa làm ({{ counts.todo }})</a>
-    <a href="?view={{ view }}&status=DOING" class="segmented-item {% if current_status == 'DOING' %}active{% endif %}">{% nhip_icon "clock" "sm" "me-1" %} Đang làm ({{ counts.doing }})</a>
-    <a href="?view={{ view }}&status=DONE" class="segmented-item {% if current_status == 'DONE' %}active{% endif %}">{% nhip_icon "check" "sm" "me-1" %} Hoàn thành ({{ counts.done }})</a>
-  </nav>
-</div>
-{% endblock %}
+{% block title %}{{ title }}{% endblock %}
 
 {% block content %}
 <header class="page-header">
   <div class="page-header-row d-flex flex-wrap justify-content-between align-items-end gap-3">
-    <div>
-      <h1 class="h3 fw-bold">{% if view == 'assigned' %}Việc tôi đã giao{% else %}Việc của tôi{% endif %}</h1>
-    </div>
+    <h1 class="h3 fw-bold mb-0">Công việc</h1>
     <div class="page-header-actions d-flex flex-wrap align-items-center gap-2">
-      {% if overdue_count %}
-        <span class="badge bg-danger px-3 py-2 fs-6 shadow-sm">{% kmg_icon "alert" "sm" %} {{ overdue_count }} việc quá hạn</span>
-      {% endif %}
-      {% if user.has_active_club_access %}
-        <a href="{% url 'operations:task_list' %}" class="btn btn-outline-secondary">{% nhip_icon "board" "sm" %} Công việc CLB</a>
-      {% endif %}
-      {% if can_assign %}
-        <nav class="segmented" aria-label="Chế độ xem">
-          <a href="?view=mine" class="segmented-item {% if view == 'mine' %}active{% endif %}">{% nhip_icon "board" "sm" "me-1" %} Việc của tôi</a>
-          <a href="?view=assigned" class="segmented-item {% if view == 'assigned' %}active{% endif %}">{% nhip_icon "send" "sm" "me-1" %} Tôi đã giao</a>
-        </nav>
-        <a href="{% url 'organizing:assign' %}" class="btn btn-primary fw-semibold">{% kmg_icon "send" "sm" %} Giao việc</a>
-      {% endif %}
+      {% if overdue_count %}<span class="badge bg-danger px-3 py-2">{{ overdue_count }} việc quá hạn</span>{% endif %}
+      {% if can_assign %}<a href="{% url 'organizing:assign' %}" class="btn btn-primary fw-semibold">Giao việc</a>{% endif %}
     </div>
   </div>
 </header>
+{% include "partials/work_tabs.html" %}
+{% if view != 'archive' and view != 'review' %}
+<nav class="d-flex flex-wrap gap-3 small mb-3" aria-label="Lọc theo trạng thái">
+  <a href="?view={{ view }}"{% if not current_status %} aria-current="true" class="fw-bold"{% endif %}>Tất cả ({{ counts.all }})</a>
+  <a href="?view={{ view }}&status=TODO"{% if current_status == 'TODO' %} aria-current="true" class="fw-bold"{% endif %}>Chưa bắt đầu ({{ counts.todo }})</a>
+  <a href="?view={{ view }}&status=DOING"{% if current_status == 'DOING' %} aria-current="true" class="fw-bold"{% endif %}>Đang làm và chờ nghiệm thu ({{ counts.doing }})</a>
+</nav>
+{% endif %}
 
 {% if claimable %}
 <section class="card shadow-sm mb-4 border-warning-subtle" id="cho-nhan" aria-labelledby="claim-title">
@@ -65,8 +48,18 @@
 
 <div class="card shadow-sm">
   <div class="card-body p-0">
-    {% for task in tasks %}
-      <div class="icon-list-item px-3 {% if task.is_overdue %}border-start border-4 border-danger{% endif %}">
+    {% for item in items %}
+      {% if item.is_club_task %}
+        <a href="{{ item.url }}" class="icon-list-item px-3 text-reset text-decoration-none {% if item.is_overdue %}border-start border-4 border-danger{% endif %}">
+          <div class="icon-list-item-icon"><div class="avatar-sm {% if item.is_done %}bg-success{% elif item.state == 'DOING' %}bg-primary{% else %}bg-secondary{% endif %} text-white d-flex align-items-center justify-content-center rounded-circle">{% if item.is_done %}{% kmg_icon "check" "sm" %}{% else %}{% kmg_icon "clipboard-list" "sm" %}{% endif %}</div></div>
+          <div class="icon-list-item-content">
+            <div class="icon-list-item-title {% if item.is_done %}text-decoration-line-through opacity-75{% endif %}">{{ item.title }}{% if item.priority == 'URGENT' %} <span class="badge bg-danger ms-1">Gấp</span>{% endif %}</div>
+            <div class="icon-list-item-subtitle">{{ item.department_name }}{% if item.event_name %} · {{ item.event_name }}{% endif %} · Hạn: {{ item.deadline|date:"H:i d/m" }}{% if item.is_overdue %} <strong class="text-danger">(Quá hạn)</strong>{% endif %}</div>
+          </div>
+          <div class="icon-list-item-right"><span class="badge bg-secondary-subtle text-secondary-emphasis">{{ item.status_label }}</span></div>
+        </a>
+      {% else %}{% with task=item.obj %}
+      <div id="viec-{{ task.pk }}" class="icon-list-item px-3 {% if task.is_overdue %}border-start border-4 border-danger{% endif %}">
         <div class="icon-list-item-icon">
           {% if task.status == 'DONE' %}
             <div class="avatar-sm bg-success text-white d-flex align-items-center justify-content-center rounded-circle">{% kmg_icon "check" "sm" %}</div>
@@ -93,7 +86,7 @@
             {% if task.is_overdue %}<strong class="text-danger">(Quá hạn)</strong>{% endif %}
           </div>
           <div class="small text-body-secondary mt-1">
-            {% if view == 'assigned' %}
+            {% if task.assignee_id != user.id %}
               {% kmg_icon "user" "sm" %} Giao cho <strong>{% if task.assignee %}{{ task.assignee.full_name|default:task.assignee.username }}{% elif task.department %}{{ task.department.name }} (chờ nhận){% else %}(chưa giao){% endif %}</strong>
             {% elif task.created_by and task.created_by != user %}
               {% nhip_icon "invite" "md" %} Giao bởi {{ task.created_by.full_name|default:task.created_by.username }}
@@ -110,12 +103,12 @@
               {% csrf_token %}
               <input type="hidden" name="next" value="{{ request.get_full_path }}">
               <select name="status" class="form-select form-select-sm" onchange="this.form.submit()" style="width: auto;" aria-label="Trạng thái công việc">
-                <option value="TODO" {% if task.status == 'TODO' %}selected{% endif %}>Chưa làm</option>
-                <option value="DOING" {% if task.status == 'DOING' %}selected{% endif %}>Đang làm</option>
+                <option value="TODO" {% if task.status == 'TODO' %}selected{% endif %}>Chưa bắt đầu</option>
+                <option value="DOING" {% if task.status == 'DOING' %}selected{% endif %}>Đang thực hiện</option>
                 <option value="DONE" {% if task.status == 'DONE' %}selected{% endif %}>Hoàn thành</option>
               </select>
             </form>
-            {% if user.is_lead %}
+            {% if user.manages_club_work %}
               <a href="{% url 'organizing:update' task.pk %}" class="btn btn-sm btn-outline-secondary border-0" title="Sửa / giao lại" aria-label="Sửa">{% kmg_icon "edit" "sm" %}</a>
               {% if task.status != 'DONE' and view == 'assigned' %}
                 <form method="post" action="{% url 'organizing:delete' task.pk %}" onsubmit="return confirm('Xoá việc này?')">
@@ -127,16 +120,13 @@
           </div>
         </div>
       </div>
+      {% endwith %}{% endif %}
     {% empty %}
       <div class="p-3">
-        {% if view == 'assigned' %}
-          {% url 'organizing:assign' as action_url %}
-          {% include "partials/empty_state.html" with icon="bi-send" title="Bạn chưa giao việc nào" desc="Giao việc cho thành viên BTC hoặc Ban chủ nhiệm, có thể gắn với sự kiện hoặc là việc chung của CLB." action_url=action_url action_label="Giao việc ngay" %}
-        {% else %}
-          {% include "partials/empty_state.html" with icon="check" title="Không còn việc nào - tuyệt vời!" desc="Bạn hiện không có công việc nào được giao." %}
-        {% endif %}
+        {% include "partials/empty_state.html" with icon="check" title=empty.0 desc=empty.1 %}
       </div>
     {% endfor %}
   </div>
 </div>
+{% include "partials/pagination.html" with page=page_obj %}
 {% endblock %}

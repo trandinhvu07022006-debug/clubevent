@@ -24,12 +24,7 @@ html[data-bs-theme="dark"] {
 }
 .app-shell-bar :is(.app-action, .app-wordmark) { min-height: 44px; }
 @media (min-width: 1200px) {
-  .app-shell-bar { grid-template-columns: minmax(12rem, 1fr) auto minmax(12rem, 1fr); }
   .app-shell-bar .app-actions { justify-self: end; }
-  .app-shell-bar .app-primary { display: flex; gap: .25rem; }
-  /* The same links form the icon dock on mobile. */
-  .app-shell-bar .app-primary .app-tab > svg { display: none; }
-  .app-shell-bar .app-tab { min-height: 44px; padding-inline: .75rem; border-radius: .75rem; }
 }
 .kmg-guest-dock { display: none; }
 @media (max-width: 767.98px) {

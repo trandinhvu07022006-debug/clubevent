@@ -1,0 +1,18 @@
+@startuml
+!include _style.puml
+title Trạng thái · Yêu cầu hoàn tiền (registrations.RefundRequest)
+state "Chờ kiểm tra" as REQUESTED
+state "Chờ duyệt" as CHECKED
+state "Chờ chuyển tiền" as APPROVED
+state "Đã hoàn tiền" as DONE
+state "Không hoàn" as REJECTED
+[*] --> REQUESTED : huỷ vé đã trả tiền, huỷ sự kiện,\nhoặc khoản thừa, trùng, muộn
+REQUESTED --> CHECKED : người kiểm tra
+CHECKED --> APPROVED : người duyệt, khác người kiểm tra
+APPROVED --> DONE : người chuyển, khác người duyệt,\nghi mã giao dịch ngân hàng
+REQUESTED --> REJECTED : ghi lý do
+CHECKED --> REJECTED : ghi lý do
+DONE --> [*]
+REJECTED --> [*]
+note bottom : Không ai xử lý tiền của chính mình.\nHệ thống không tự chuyển tiền.
+@enduml

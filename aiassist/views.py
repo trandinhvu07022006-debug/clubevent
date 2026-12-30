@@ -21,6 +21,7 @@ from django.views.decorators.http import require_POST
 from core.security import is_rate_limited
 from organization.permissions import PermissionEngine
 
+from . import followup
 from .chatbot import PRIVATE_INTENTS, SUGGESTIONS, answer, stream_answer
 from .egress import DataClassification, normalize_classification
 from .eval_data import to_jsonl
@@ -51,15 +52,12 @@ FEEDBACK_MAX_AGE = 24 * 3600   # giây
 
 def _has_studio_access(user, *, _preloaded=None) -> bool:
     """
-    Chỉ Chủ nhiệm / Server Admin / Phó CN có quyền `club.document.manage_confidential`
-    hoặc `club.event.approve` mới được truy cập AI Studio; chặn Cố vấn thuần túy và Guest.
+    AI Studio có quyền riêng (`ai.studio.*`, `ai.dataset.*`), không suy ra từ quyền xem
+    tài liệu mật. Cố vấn thuần túy và Khách không vào được.
     """
     if not user or not getattr(user, "is_authenticated", False) or getattr(user, "is_locked", False):
         return False
-    return bool(
-        PermissionEngine.authorize(user, "club.document.manage_confidential", _preloaded=_preloaded)
-        or PermissionEngine.authorize(user, "club.event.approve", _preloaded=_preloaded)
-    )
+    return PermissionEngine.authorize(user, "ai.studio.view", _preloaded=_preloaded)
 
 
 def _studio_required(view_func):
@@ -208,12 +206,15 @@ def music_profile_api(request):
 
 
 def _is_rate_limited(request):
-    """Kiểm tra rate limit dựa trên Cache + IP (SEC-06)."""
+    """Người đã đăng nhập có hạn mức riêng; khách vãng lai tính theo địa chỉ mạng."""
+    member = request.user.is_authenticated
     return is_rate_limited(
         request,
         scope="aiassist_chat",
         limit=RATE_LIMIT,
         window_seconds=RATE_WINDOW,
+        identifier=str(request.user.pk) if member else "",
+        per_ip=not member,
     )
 
 
@@ -226,6 +227,13 @@ def _reserve_ai_attempt(request):
         window_seconds=AI_WINDOW,
         record=True,
     )
+
+
+def _update_event_topic(request, result):
+    if result.get("intent") in {"upcoming_events", "seats_left"}:
+        request.session["event_topic_until"] = time.time() + 300
+        return True
+    return request.session.pop("event_topic_until", None) is not None
 
 
 def _load_chat_history(request):
@@ -241,6 +249,8 @@ def _load_chat_history(request):
         or request.session.get("chat_history_uid") != uid
     ):
         request.session["chat_history"] = []
+        request.session.pop("event_topic_until", None)
+        request.session.pop("chat_previous", None)
         request.session["chat_history_policy"] = CHAT_HISTORY_POLICY_VERSION
         request.session["chat_history_uid"] = uid
         return []
@@ -309,6 +319,25 @@ def _attach_feedback_token(question, result, user, started) -> str:
     return turn_cls
 
 
+def _previous_question(request) -> str:
+    kept = request.session.get("chat_previous") or {}
+    return kept.get("question", "") if kept.get("until", 0) > time.time() else ""
+
+
+def _keep_question(request, question, previous, result):
+    """
+    Nhớ câu hỏi đầy đủ gần nhất trong 10 phút để hiểu câu nối tiếp.
+
+    Nằm trong session ở máy chủ, không gồm câu trả lời và không bao giờ được gửi cho AI bên ngoài.
+    """
+    if result.get("intent") in {"unknown", "clarify", "security_deny", "greeting"}:
+        return
+    request.session["chat_previous"] = {
+        "question": redact(followup.resolve(question, previous, request.user), known_names(request.user))[:300],
+        "until": time.time() + 600,
+    }
+
+
 def _remember(chat_history, question, result, user,
               classification: str = DataClassification.INTERNAL.value):
     """
@@ -359,6 +388,8 @@ def chat_api(request):
         if not isinstance(payload, dict):
             raise ValueError
         if payload.get("action") == "clear":
+            request.session.pop("event_topic_until", None)
+            request.session.pop("chat_previous", None)
             request.session["chat_history"] = []
             request.session.modified = True
             return JsonResponse({"status": "cleared"})
@@ -371,11 +402,14 @@ def chat_api(request):
     started = time.monotonic()
     result = answer(question, user=request.user,
                     allow_ai=lambda: _reserve_ai_attempt(request),
-                    history=list(chat_history))
+                    history=list(chat_history), recent_events=request.session.get("event_topic_until", 0) > time.time(),
+                    previous=(previous := _previous_question(request)))
 
     turn_cls = _attach_feedback_token(question, result, request.user, started)
 
     # Cập nhật ngữ cảnh hội thoại đa lượt (tối đa 6 tin nhắn gần nhất)
+    _update_event_topic(request, result)
+    _keep_question(request, question, previous, result)
     if _remember(chat_history, question, result, request.user, classification=turn_cls):
         request.session["chat_history"] = chat_history[-6:]
         request.session.modified = True
@@ -398,6 +432,8 @@ def chat_stream_api(request):
         if not isinstance(payload, dict):
             raise ValueError
         if payload.get("action") == "clear":
+            request.session.pop("event_topic_until", None)
+            request.session.pop("chat_previous", None)
             request.session["chat_history"] = []
             request.session.modified = True
             return JsonResponse({"status": "cleared"})
@@ -407,6 +443,7 @@ def chat_stream_api(request):
                             status=400)
 
     chat_history = _load_chat_history(request)
+    previous = _previous_question(request)
 
     # Đảm bảo session key tồn tại trước khi mở stream để Set-Cookie được gửi đúng
     if not request.session.session_key:
@@ -418,7 +455,8 @@ def chat_stream_api(request):
         started = time.monotonic()
         for chunk in stream_answer(
             question, user=request.user,
-            allow_ai=lambda: _reserve_ai_attempt(request), history=list(chat_history),
+            allow_ai=lambda: _reserve_ai_attempt(request), history=list(chat_history), recent_events=request.session.get("event_topic_until", 0) > time.time(),
+            previous=previous,
         ):
             if chunk.get("done"):
                 final_result = chunk
@@ -426,9 +464,12 @@ def chat_stream_api(request):
             yield f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"
 
         if final_result:
+            topic_changed = _update_event_topic(request, final_result)
+            _keep_question(request, question, previous, final_result)
             if _remember(chat_history, question, final_result, request.user, classification=turn_cls):
                 request.session["chat_history"] = chat_history[-6:]
                 request.session.modified = True
+            if topic_changed or request.session.modified:
                 request.session.save()
 
     response = StreamingHttpResponse(sse_event_stream(), content_type="text/event-stream; charset=utf-8")
@@ -483,6 +524,10 @@ def ai_studio(request):
     allowed_levels = visible_knowledge_levels(request.user)
     if request.method == "POST":
         action = request.POST.get("action", "")
+        PermissionEngine.require(
+            request.user,
+            "ai.studio.evaluate" if action == "mark_log_up" else "ai.studio.manage",
+        )
         if action == "add_kb":
             title = request.POST.get("title", "").strip()[:160]
             content = request.POST.get("content", "").strip()
@@ -639,6 +684,7 @@ def ai_studio(request):
 @_studio_required
 def ai_studio_eval(request):
     """Chạy bộ kiểm định tự động evaluate_ai ngay từ giao diện web."""
+    PermissionEngine.require(request.user, "ai.studio.evaluate")
     buf = io.StringIO()
     try:
         call_command("evaluate_ai", stdout=buf)
@@ -651,6 +697,7 @@ def ai_studio_eval(request):
 @_studio_required
 def ai_studio_eval_export(request):
     """Xuất nhật ký đã đánh giá (👍/👎) đã che PII ra file Eval JSONL (mặc định chỉ PUBLIC)."""
+    PermissionEngine.require(request.user, "ai.dataset.export")
     only_down = request.GET.get("only_down") == "1"
     include_internal = (
         request.GET.get("include_internal") == "1"
@@ -680,6 +727,7 @@ def ai_studio_eval_export(request):
 @_studio_required
 def ai_studio_run_pipeline(request):
     """Chạy toàn bộ quy trình LLMOps (Seed -> Post-Mortem -> Evals -> Xuất JSONL)."""
+    PermissionEngine.require(request.user, "ai.dataset.manage")
     buf = io.StringIO()
     call_command("run_training_pipeline", stdout=buf)
     lines = [ln.strip() for ln in buf.getvalue().splitlines() if ln.strip()]
@@ -694,6 +742,7 @@ def ai_studio_run_pipeline(request):
 @_studio_required
 def ai_studio_export(request):
     """Xuất file .jsonl huấn luyện Fine-Tuning (mặc định chỉ dữ liệu PUBLIC)."""
+    PermissionEngine.require(request.user, "ai.dataset.export")
     fmt = request.GET.get("format", "gemini")
     if fmt not in ("gemini", "openai"):
         fmt = "gemini"

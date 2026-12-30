@@ -155,31 +155,37 @@ _LEVEL_RANK = {
 
 
 def _is_pure_advisor(actor: User, *, _preloaded: dict | None = None) -> bool:
+    """Người này có phải cố vấn thuần túy không, tức là có chức cố vấn và không giữ vai trò nào khác.
+    Cố vấn thuần túy chỉ được xem, mọi thao tác ghi đều bị từ chối.
+    """
     if not actor or not getattr(actor, "is_authenticated", False) or not actor.pk:
         return False
     if getattr(actor, "is_server_admin", False):
         return False
     cm = _preloaded["cm"] if _preloaded is not None else actor.club_membership_record
-    active_dept_ids = (
+    ma_ban_dang_hoat_dong = (
         _preloaded["active_dept_ids"] if _preloaded is not None else PermissionEngine.get_active_department_ids(actor)
     )
-    is_active_member = bool(
-        cm and cm.status == ClubMembershipStatus.ACTIVE and bool(active_dept_ids)
+    la_thanh_vien_hieu_luc = bool(
+        cm and cm.status == ClubMembershipStatus.ACTIVE and bool(ma_ban_dang_hoat_dong)
     )
-    appts = _preloaded["appointments"] if _preloaded is not None else PermissionEngine.get_active_appointments(actor)
-    club_pos = {a.position.code for a in appts if a.scope_type == ScopeType.CLUB}
-    exec_pos = {
+    cac_bo_nhiem = _preloaded["appointments"] if _preloaded is not None else PermissionEngine.get_active_appointments(actor)
+    chuc_vu_clb = {a.position.code for a in cac_bo_nhiem if a.scope_type == ScopeType.CLUB}
+    chuc_vu_dieu_hanh = {
         PositionCode.CHAIRMAN,
         PositionCode.VICE_CHAIRMAN,
         PositionCode.DEPT_HEAD,
         PositionCode.DEPUTY_HEAD,
         PositionCode.CORE_MEMBER,
     }
-    has_exec = is_active_member or any(a.position.code in exec_pos for a in appts)
-    return PositionCode.ADVISOR in club_pos and not has_exec
+    co_quyen_dieu_hanh = la_thanh_vien_hieu_luc or any(a.position.code in chuc_vu_dieu_hanh for a in cac_bo_nhiem)
+    return PositionCode.ADVISOR in chuc_vu_clb and not co_quyen_dieu_hanh
 
 
 def _is_active_club_actor(actor: User, *, _preloaded: dict | None = None) -> bool:
+    """Người này có đang được dùng khu vực nội bộ của CLB không.
+    Tài khoản bị khóa hoặc bị đình chỉ thì không; cựu thành viên chỉ được khi vẫn còn giữ một chức vụ.
+    """
     if not actor or not getattr(actor, "is_authenticated", False) or not actor.pk:
         return False
     if actor.is_locked or actor.account_status == AccountStatus.LOCKED:
@@ -190,22 +196,22 @@ def _is_active_club_actor(actor: User, *, _preloaded: dict | None = None) -> boo
     if cm and cm.status == ClubMembershipStatus.SUSPENDED:
         return False
     if cm and cm.status in (ClubMembershipStatus.ALUMNI, ClubMembershipStatus.LEFT):
-        appts = _preloaded["appointments"] if _preloaded is not None else PermissionEngine.get_active_appointments(actor)
-        return bool(appts)
-    active_depts = (
+        cac_bo_nhiem = _preloaded["appointments"] if _preloaded is not None else PermissionEngine.get_active_appointments(actor)
+        return bool(cac_bo_nhiem)
+    ban_dang_hoat_dong = (
         _preloaded["active_dept_ids"] if _preloaded is not None else PermissionEngine.get_active_department_ids(actor)
     )
-    if cm and cm.status == ClubMembershipStatus.ACTIVE and active_depts:
+    if cm and cm.status == ClubMembershipStatus.ACTIVE and ban_dang_hoat_dong:
         return True
-    appts = _preloaded["appointments"] if _preloaded is not None else PermissionEngine.get_active_appointments(actor)
-    return bool(appts)
+    cac_bo_nhiem = _preloaded["appointments"] if _preloaded is not None else PermissionEngine.get_active_appointments(actor)
+    return bool(cac_bo_nhiem)
 
 
 def _has_position_in_club(
     actor: User, pos_code: str, department: Department | None = None, *, appointments: list[Appointment] | None = None,
 ) -> bool:
-    appts = appointments if appointments is not None else PermissionEngine.get_active_appointments(actor)
-    for a in appts:
+    cac_bo_nhiem = appointments if appointments is not None else PermissionEngine.get_active_appointments(actor)
+    for a in cac_bo_nhiem:
         if a.position.code != pos_code:
             continue
         if department is None and a.scope_type == ScopeType.CLUB:
@@ -229,43 +235,43 @@ def validate_and_prepare_vault_file(uploaded_file) -> dict:
     if uploaded_file is None:
         raise GovernanceError("Vui lòng chọn tệp tài liệu để tải lên.")
 
-    raw_name = os.path.basename(getattr(uploaded_file, "name", "") or "").strip()
-    if not raw_name:
+    ten_tho = os.path.basename(getattr(uploaded_file, "name", "") or "").strip()
+    if not ten_tho:
         raise GovernanceError("Tên tệp tài liệu không hợp lệ.")
 
-    _, ext = os.path.splitext(raw_name)
-    ext = ext.lower()
-    if ext in FORBIDDEN_EXTENSIONS:
+    _, duoi_tep = os.path.splitext(ten_tho)
+    duoi_tep = duoi_tep.lower()
+    if duoi_tep in FORBIDDEN_EXTENSIONS:
         raise GovernanceError(
-            f"Định dạng tệp '{ext}' bị chặn vì lý do bảo mật (chống XSS/mã độc thực thi)."
+            f"Định dạng tệp '{duoi_tep}' bị chặn vì lý do bảo mật (chống XSS/mã độc thực thi)."
         )
-    if ext not in ALLOWED_EXTENSIONS:
+    if duoi_tep not in ALLOWED_EXTENSIONS:
         raise GovernanceError(
-            f"Định dạng tệp '{ext}' chưa được hỗ trợ trong Kho Tài liệu KMG."
+            f"Định dạng tệp '{duoi_tep}' chưa được hỗ trợ trong Kho Tài liệu KMG."
         )
 
-    size = getattr(uploaded_file, "size", None)
-    if size is not None and size > MAX_VAULT_FILE_BYTES:
+    kich_thuoc = getattr(uploaded_file, "size", None)
+    if kich_thuoc is not None and kich_thuoc > MAX_VAULT_FILE_BYTES:
         raise GovernanceError("Dung lượng tệp vượt quá giới hạn tối đa 20 MB.")
 
     try:
         uploaded_file.seek(0)
     except Exception:
         pass
-    data = uploaded_file.read()
+    du_lieu = uploaded_file.read()
     try:
         uploaded_file.seek(0)
     except Exception:
         pass
 
-    if not data:
+    if not du_lieu:
         raise GovernanceError("Tệp tài liệu rỗng (0 bytes), không thể lưu trữ.")
-    if len(data) > MAX_VAULT_FILE_BYTES:
+    if len(du_lieu) > MAX_VAULT_FILE_BYTES:
         raise GovernanceError("Dung lượng tệp vượt quá giới hạn tối đa 20 MB.")
 
-    head = data[:512]
-    head_l = head.lstrip().lower()
-    if head.startswith(b"MZ") or head.startswith(b"\x7fELF") or head[:4] in (
+    phan_dau_tep = du_lieu[:512]
+    head_l = phan_dau_tep.lstrip().lower()
+    if phan_dau_tep.startswith(b"MZ") or phan_dau_tep.startswith(b"\x7fELF") or phan_dau_tep[:4] in (
         b"\xfe\xed\xfa\xce",
         b"\xfe\xed\xfa\xcf",
         b"\xca\xfe\xba\xbe",
@@ -273,24 +279,24 @@ def validate_and_prepare_vault_file(uploaded_file) -> dict:
         raise GovernanceError("Phát hiện tệp nhị phân thực thi giả mạo đuôi mở rộng, đã chặn tải lên.")
     if head_l.startswith(b"#!"):
         raise GovernanceError("Phát hiện script shell thực thi, đã chặn tải lên.")
-    if ext not in (".txt", ".md", ".csv") and any(
+    if duoi_tep not in (".txt", ".md", ".csv") and any(
         sig in head_l for sig in (b"<script", b"<html", b"<!doctype html", b"<svg", b"<?php")
     ):
         raise GovernanceError("Phát hiện mã HTML/SVG/Script nhúng trái phép bên trong tệp tài liệu.")
 
-    checksum = hashlib.sha256(data).hexdigest()
-    guessed_ct, _ = mimetypes.guess_type(raw_name)
-    content_type = (
+    ma_kiem = hashlib.sha256(du_lieu).hexdigest()
+    guessed_ct, _ = mimetypes.guess_type(ten_tho)
+    loai_noi_dung = (
         getattr(uploaded_file, "content_type", "") or guessed_ct or "application/octet-stream"
     )[:120]
-    safe_storage_name = f"{uuid.uuid4().hex}{ext}"
+    ten_luu_an_toan = f"{uuid.uuid4().hex}{duoi_tep}"
     return {
-        "original_filename": raw_name[:255],
-        "storage_name": safe_storage_name,
-        "content_file": ContentFile(data, name=safe_storage_name),
-        "content_type": content_type,
-        "file_size": len(data),
-        "checksum_sha256": checksum,
+        "original_filename": ten_tho[:255],
+        "storage_name": ten_luu_an_toan,
+        "content_file": ContentFile(du_lieu, name=ten_luu_an_toan),
+        "content_type": loai_noi_dung,
+        "file_size": len(du_lieu),
+        "checksum_sha256": ma_kiem,
     }
 
 
@@ -302,7 +308,7 @@ def _active_document_acl_entries(entries):
 
 
 class _WorkspaceDocumentAccess:
-    """Permission snapshot owned by a single Workspace document scan."""
+    """Ảnh chụp quyền dùng riêng cho một lượt quét tài liệu của không gian làm việc."""
 
     def __init__(self, actor: User):
         self.actor = actor
@@ -326,12 +332,12 @@ class _WorkspaceDocumentAccess:
         return _is_pure_advisor(self.actor, _preloaded=self.preloaded)
 
     def authorize(self, permission_code: str, department: Department | None = None) -> bool:
-        key = (permission_code, department.pk if department is not None else None)
-        if key not in self._permissions:
-            self._permissions[key] = PermissionEngine.authorize(
+        khoa = (permission_code, department.pk if department is not None else None)
+        if khoa not in self._permissions:
+            self._permissions[khoa] = PermissionEngine.authorize(
                 self.actor, permission_code, department=department, _preloaded=self.preloaded,
             )
-        return self._permissions[key]
+        return self._permissions[khoa]
 
     @cached_property
     def assigned_task_ids(self) -> set[int]:
@@ -341,16 +347,17 @@ class _WorkspaceDocumentAccess:
 
     @cached_property
     def acl_by_document(self) -> dict[int, list[DocumentACLEntry]]:
-        candidates = (
+        """Lấy một lần mọi quyền có thể áp dụng cho người xem rồi gom theo tài liệu, tránh truy vấn lại cho từng tài liệu."""
+        ds_ung_vien = (
             Q(subject_type=AclSubjectType.USER, user=self.actor)
             | Q(subject_type=AclSubjectType.POSITION,
-                position_id__in={appt.position_id for appt in self.preloaded["appointments"]})
+                position_id__in={bo_nhiem.position_id for bo_nhiem in self.preloaded["appointments"]})
             | Q(subject_type=AclSubjectType.TASK, task_id__in=self.assigned_task_ids)
             | Q(subject_type=AclSubjectType.DEPARTMENT, department_id__in=self.preloaded["active_dept_ids"])
         )
-        entries = (
+        cac_muc_ghi = (
             _active_document_acl_entries(DocumentACLEntry.objects)
-            .filter(candidates, document__is_archived=False).order_by()
+            .filter(ds_ung_vien, document__is_archived=False).order_by()
             .select_related("bound_dept_membership", "bound_appointment")
             .only(
                 "document", "subject_type", "user", "position", "position_department", "task",
@@ -358,10 +365,10 @@ class _WorkspaceDocumentAccess:
                 "bound_appointment__is_active", "bound_appointment__ended_at", "bound_appointment__ends_at",
             )
         )
-        by_document = defaultdict(list)
-        for entry in entries.iterator(chunk_size=200):
-            by_document[entry.document_id].append(entry)
-        return by_document
+        theo_tai_lieu = defaultdict(list)
+        for muc_ghi in cac_muc_ghi.iterator(chunk_size=200):
+            theo_tai_lieu[muc_ghi.document_id].append(muc_ghi)
+        return theo_tai_lieu
 
 
 def _matching_acl_rank(
@@ -375,55 +382,55 @@ def _matching_acl_rank(
     Đánh giá mức quyền cao nhất từ các bản ghi `DocumentACLEntry` đang hiệu lực.
     KHÔNG BAO GIỜ đọc `UserSkill` (`INV-01`).
     """
-    entries = (
+    cac_muc_ghi = (
         context.acl_by_document.get(document.pk, ())
         if context is not None else _active_document_acl_entries(
             document.acl_entries.select_related("bound_dept_membership", "bound_appointment__position")
         )
     )
-    active_depts = context.preloaded["active_dept_ids"] if context is not None else None
-    active_appts = context.preloaded["appointments"] if context is not None else None
-    max_rank = 0
+    ban_dang_hoat_dong = context.preloaded["active_dept_ids"] if context is not None else None
+    ds_bo_nhiem_hieu_luc = context.preloaded["appointments"] if context is not None else None
+    hang_cao_nhat = 0
 
-    for entry in entries:
+    for muc_ghi in cac_muc_ghi:
         # PA-02: Kiểm tra ràng buộc vòng đời trực tiếp ngay lúc đánh giá
-        if entry.bound_dept_membership_id is not None:
-            if entry.bound_dept_membership.status != DeptMembershipStatus.ACTIVE:
+        if muc_ghi.bound_dept_membership_id is not None:
+            if muc_ghi.bound_dept_membership.status != DeptMembershipStatus.ACTIVE:
                 continue
-        if entry.bound_appointment_id is not None:
-            if not entry.bound_appointment.is_currently_effective:
+        if muc_ghi.bound_appointment_id is not None:
+            if not muc_ghi.bound_appointment.is_currently_effective:
                 continue
 
-        if only_user_entries and entry.subject_type != AclSubjectType.USER:
+        if only_user_entries and muc_ghi.subject_type != AclSubjectType.USER:
             continue
 
-        matched = False
-        if entry.subject_type == AclSubjectType.USER:
-            matched = entry.user_id == actor.id
-        elif entry.subject_type == AclSubjectType.POSITION:
-            if active_appts is None:
-                active_appts = PermissionEngine.get_active_appointments(actor)
-            for appt in active_appts:
-                if appt.position_id != entry.position_id:
+        da_khop = False
+        if muc_ghi.subject_type == AclSubjectType.USER:
+            da_khop = muc_ghi.user_id == actor.id
+        elif muc_ghi.subject_type == AclSubjectType.POSITION:
+            if ds_bo_nhiem_hieu_luc is None:
+                ds_bo_nhiem_hieu_luc = PermissionEngine.get_active_appointments(actor)
+            for bo_nhiem in ds_bo_nhiem_hieu_luc:
+                if bo_nhiem.position_id != muc_ghi.position_id:
                     continue
-                if entry.position_department_id is None or appt.department_id == entry.position_department_id:
-                    matched = True
+                if muc_ghi.position_department_id is None or bo_nhiem.department_id == muc_ghi.position_department_id:
+                    da_khop = True
                     break
-        elif entry.subject_type == AclSubjectType.TASK and entry.task_id:
-            matched = (
-                entry.task_id in context.assigned_task_ids if context is not None
-                else ClubTaskAssignee.objects.filter(task_id=entry.task_id, user_id=actor.id, is_active=True).exists()
+        elif muc_ghi.subject_type == AclSubjectType.TASK and muc_ghi.task_id:
+            da_khop = (
+                muc_ghi.task_id in context.assigned_task_ids if context is not None
+                else ClubTaskAssignee.objects.filter(task_id=muc_ghi.task_id, user_id=actor.id, is_active=True).exists()
             )
-        elif entry.subject_type == AclSubjectType.DEPARTMENT and entry.department_id:
-            if active_depts is None:
-                active_depts = PermissionEngine.get_active_department_ids(actor)
-            matched = entry.department_id in active_depts
+        elif muc_ghi.subject_type == AclSubjectType.DEPARTMENT and muc_ghi.department_id:
+            if ban_dang_hoat_dong is None:
+                ban_dang_hoat_dong = PermissionEngine.get_active_department_ids(actor)
+            da_khop = muc_ghi.department_id in ban_dang_hoat_dong
 
-        if matched:
-            rank = _LEVEL_RANK.get(entry.permission_level, 0)
-            if rank > max_rank:
-                max_rank = rank
-    return max_rank
+        if da_khop:
+            thu_hang = _LEVEL_RANK.get(muc_ghi.permission_level, 0)
+            if thu_hang > hang_cao_nhat:
+                hang_cao_nhat = thu_hang
+    return hang_cao_nhat
 
 
 def can_access_document(
@@ -449,61 +456,64 @@ def _can_access_document(
     actor: User, document: ConfidentialDocument, required_level: str, *,
     context: _WorkspaceDocumentAccess | None = None,
 ) -> bool:
-    is_active = context.is_active if context is not None else _is_active_club_actor(actor)
-    if not is_active:
+    """Quyết định người này có đạt mức quyền yêu cầu trên tài liệu không, xét theo độ mật.
+    Tài liệu càng mật thì càng ít cách có quyền; mức cao nhất chỉ nhận chủ sở hữu, Trưởng ban liên quan hoặc người được cấp đích danh.
+    """
+    con_hieu_luc = context.is_active if context is not None else _is_active_club_actor(actor)
+    if not con_hieu_luc:
         return False
 
-    req_rank = _LEVEL_RANK.get(required_level, 2)
+    hang_yeu_cau = _LEVEL_RANK.get(required_level, 2)
     if getattr(actor, "is_server_admin", False):
         return True
 
     # Cố vấn thuần túy (`INV-04`): Hard Read-Only, không bao giờ có quyền MANAGE; chỉ xem PUBLIC/CLUB_INTERNAL hoặc USER ACL.
-    is_pure_advisor = context.is_pure_advisor if context is not None else _is_pure_advisor(actor)
-    acl_rank = partial(_matching_acl_rank, actor, document, context=context)
-    if is_pure_advisor:
-        if req_rank >= _LEVEL_RANK[AclPermissionLevel.MANAGE]:
+    chi_la_co_van = context.is_pure_advisor if context is not None else _is_pure_advisor(actor)
+    hang_quyen_xem = partial(_matching_acl_rank, actor, document, context=context)
+    if chi_la_co_van:
+        if hang_yeu_cau >= _LEVEL_RANK[AclPermissionLevel.MANAGE]:
             return False
         if document.classification in (
             DocumentClassification.PUBLIC,
             DocumentClassification.CLUB_INTERNAL,
         ):
             return True
-        return acl_rank(only_user_entries=True) >= req_rank
+        return hang_quyen_xem(only_user_entries=True) >= hang_yeu_cau
 
-    appointments = context.preloaded["appointments"] if context is not None else None
-    has_position = partial(_has_position_in_club, actor, appointments=appointments)
+    ds_bo_nhiem = context.preloaded["appointments"] if context is not None else None
+    co_chuc_vu = partial(_has_position_in_club, actor, appointments=ds_bo_nhiem)
     authorize = context.authorize if context is not None else partial(PermissionEngine.authorize, actor)
 
     cls = document.classification
-    is_owner = bool(document.owner_id and document.owner_id == actor.id)
-    is_dept_head_here = bool(
+    la_chu_so_huu = bool(document.owner_id and document.owner_id == actor.id)
+    la_truong_ban_nay = bool(
         document.department_id
-        and has_position(PositionCode.DEPT_HEAD, document.department)
+        and co_chuc_vu(PositionCode.DEPT_HEAD, document.department)
     )
-    is_club_chair = has_position(PositionCode.CHAIRMAN)
+    la_chu_nhiem_clb = co_chuc_vu(PositionCode.CHAIRMAN)
 
     # Mức 5: Tuyệt mật (`HIGHLY_RESTRICTED`) — trần cứng nghiêm ngặt nhất
     if cls == DocumentClassification.HIGHLY_RESTRICTED:
-        if is_owner or is_dept_head_here or (document.department_id is None and is_club_chair):
+        if la_chu_so_huu or la_truong_ban_nay or (document.department_id is None and la_chu_nhiem_clb):
             return True
-        return acl_rank(only_user_entries=True) >= req_rank
+        return hang_quyen_xem(only_user_entries=True) >= hang_yeu_cau
 
     # Mức 4: Tài liệu mật theo ACL (`RESTRICTED`)
     if cls == DocumentClassification.RESTRICTED:
-        if is_owner or is_dept_head_here:
+        if la_chu_so_huu or la_truong_ban_nay:
             return True
         if document.department_id is None and (
-            is_club_chair or authorize("club.document.manage_confidential")
+            la_chu_nhiem_clb or authorize("club.document.manage_confidential")
         ):
             return True
-        if document.department_id and has_position(PositionCode.DEPUTY_HEAD, document.department):
+        if document.department_id and co_chuc_vu(PositionCode.DEPUTY_HEAD, document.department):
             if authorize("dept.document.manage", department=document.department):
                 return True
-        return acl_rank() >= req_rank
+        return hang_quyen_xem() >= hang_yeu_cau
 
     # Mức 3: Nội bộ Ban (`DEPT_INTERNAL`)
     if cls == DocumentClassification.DEPT_INTERNAL:
-        if is_owner or is_dept_head_here or is_club_chair:
+        if la_chu_so_huu or la_truong_ban_nay or la_chu_nhiem_clb:
             return True
         if authorize("club.document.manage_confidential"):
             return True
@@ -511,39 +521,39 @@ def _can_access_document(
             if authorize("dept.document.manage", department=document.department):
                 return True
             if (
-                req_rank <= _LEVEL_RANK[AclPermissionLevel.DOWNLOAD]
+                hang_yeu_cau <= _LEVEL_RANK[AclPermissionLevel.DOWNLOAD]
                 and document.department_id in (
                     context.preloaded["active_dept_ids"]
                     if context is not None else PermissionEngine.get_active_department_ids(actor)
                 )
             ):
                 return True
-        return acl_rank() >= req_rank
+        return hang_quyen_xem() >= hang_yeu_cau
 
     # Mức 1 & 2: `PUBLIC` / `CLUB_INTERNAL`
-    if is_owner or is_dept_head_here or is_club_chair:
+    if la_chu_so_huu or la_truong_ban_nay or la_chu_nhiem_clb:
         return True
     if authorize("club.document.manage_confidential"):
         return True
     if document.department_id and authorize("dept.document.manage", department=document.department):
         return True
-    if req_rank <= _LEVEL_RANK[AclPermissionLevel.DOWNLOAD]:
+    if hang_yeu_cau <= _LEVEL_RANK[AclPermissionLevel.DOWNLOAD]:
         return True
-    return acl_rank() >= req_rank
+    return hang_quyen_xem() >= hang_yeu_cau
 
 
 def _iter_accessible_document_ids(actor: User) -> Iterator[int]:
-    documents = ConfidentialDocument.objects.filter(is_archived=False).order_by().select_related("department").only(
+    ds_van_ban = ConfidentialDocument.objects.filter(is_archived=False).order_by().select_related("department").only(
         "classification", "owner", "department__id",
     )
-    context = _WorkspaceDocumentAccess(actor)
-    for document in documents.iterator(chunk_size=200):
-        if _can_access_document(actor, document, AclPermissionLevel.VIEW, context=context):
-            yield document.pk
+    ngu_canh = _WorkspaceDocumentAccess(actor)
+    for van_ban in ds_van_ban.iterator(chunk_size=200):
+        if _can_access_document(actor, van_ban, AclPermissionLevel.VIEW, context=ngu_canh):
+            yield van_ban.pk
 
 
 def count_accessible_documents(actor: User) -> int:
-    """Count non-archived documents using the same VIEW policy as the vault listing."""
+    """Đếm tài liệu chưa lưu trữ theo đúng chính sách quyền XEM của trang kho tài liệu."""
     return sum(1 for _ in _iter_accessible_document_ids(actor))
 
 
@@ -573,45 +583,45 @@ def filter_accessible_documents(
     if classification and classification in DocumentClassification.values:
         qs = qs.filter(classification=classification)
     if query_text:
-        q_clean = query_text.strip()
+        tu_tim_sach = query_text.strip()
         qs = qs.filter(
-            Q(title__icontains=q_clean)
-            | Q(code__icontains=q_clean)
-            | Q(description__icontains=q_clean)
-            | Q(custom_category_label__icontains=q_clean)
+            Q(title__icontains=tu_tim_sach)
+            | Q(code__icontains=tu_tim_sach)
+            | Q(description__icontains=tu_tim_sach)
+            | Q(custom_category_label__icontains=tu_tim_sach)
         )
 
     # Pha 1: Lọc bảo mật tuyệt đối ở tầng Service
-    authorized_docs = [
-        doc
-        for doc in qs
-        if can_access_document(actor, doc, required_level=AclPermissionLevel.VIEW)
+    tai_lieu_duoc_xem = [
+        tai_lieu
+        for tai_lieu in qs
+        if can_access_document(actor, tai_lieu, required_level=AclPermissionLevel.VIEW)
     ]
 
     # Pha 2: Áp dụng gợi ý / lọc theo Kỹ năng (UX only — KHÔNG thể làm tăng số bản ghi vượt quá Pha 1)
-    verified_skill_ids = set(
+    ma_ky_nang_da_xac_nhan = set(
         UserSkill.objects.filter(
             user=actor, verification_status=SkillVerificationStatus.VERIFIED
         ).values_list("skill_id", flat=True)
     )
-    results = []
-    for doc in authorized_docs:
-        doc_skills = list(doc.recommended_skills.all())
-        if skill is not None and not any(s.id == skill.id for s in doc_skills):
+    ds_ket_qua = []
+    for tai_lieu in tai_lieu_duoc_xem:
+        ky_nang_cua_tai_lieu = list(tai_lieu.recommended_skills.all())
+        if skill is not None and not any(s.id == skill.id for s in ky_nang_cua_tai_lieu):
             continue
-        matched_skills = [s for s in doc_skills if s.id in verified_skill_ids]
-        results.append(
+        ky_nang_khop = [s for s in ky_nang_cua_tai_lieu if s.id in ma_ky_nang_da_xac_nhan]
+        ds_ket_qua.append(
             {
-                "document": doc,
-                "latest_version": doc.latest_version,
-                "can_download": can_access_document(actor, doc, required_level=AclPermissionLevel.DOWNLOAD),
-                "can_manage": can_access_document(actor, doc, required_level=AclPermissionLevel.MANAGE),
-                "recommended_skills": doc_skills,
-                "matched_user_skills": matched_skills,
-                "is_skill_recommended": bool(matched_skills),
+                "document": tai_lieu,
+                "latest_version": tai_lieu.latest_version,
+                "can_download": can_access_document(actor, tai_lieu, required_level=AclPermissionLevel.DOWNLOAD),
+                "can_manage": can_access_document(actor, tai_lieu, required_level=AclPermissionLevel.MANAGE),
+                "recommended_skills": ky_nang_cua_tai_lieu,
+                "matched_user_skills": ky_nang_khop,
+                "is_skill_recommended": bool(ky_nang_khop),
             }
         )
-    return results
+    return ds_ket_qua
 
 
 def record_document_access(
@@ -624,9 +634,9 @@ def record_document_access(
     reason: str = "",
 ) -> DocumentAccessLog:
     """Ghi sổ cái kiểm toán bất biến `DocumentAccessLog`. Gọi ngoài khối atomic bị rollback nếu ghi `DENIED_ATTEMPT`."""
-    ip_addr = get_client_ip(request) if request is not None else None
-    if ip_addr == "unknown":
-        ip_addr = None
+    dia_chi_ip = get_client_ip(request) if request is not None else None
+    if dia_chi_ip == "unknown":
+        dia_chi_ip = None
     ua = ""
     if request is not None:
         ua = (request.META.get("HTTP_USER_AGENT", "") or "")[:255]
@@ -635,21 +645,21 @@ def record_document_access(
         version=version,
         actor=actor if getattr(actor, "is_authenticated", False) else None,
         action=action,
-        ip_address=ip_addr,
+        ip_address=dia_chi_ip,
         user_agent=ua,
         reason=(reason or "")[:255],
     )
 
 
 def _generate_document_code(department: Department | None = None) -> str:
-    prefix_dept = department.code[:4] if department else "CLUB"
+    tien_to_ban = department.code[:4] if department else "CLUB"
     yr = timezone.localdate().year
-    base = f"DOC-{prefix_dept}-{yr}"
-    for seq in range(ConfidentialDocument.objects.filter(code__startswith=base).count() + 1, 9999):
-        candidate = f"{base}-{seq:03d}"
-        if not ConfidentialDocument.objects.filter(code=candidate).exists():
-            return candidate
-    return f"{base}-{uuid.uuid4().hex[:6].upper()}"
+    goc = f"DOC-{tien_to_ban}-{yr}"
+    for day_so in range(ConfidentialDocument.objects.filter(code__startswith=goc).count() + 1, 9999):
+        ung_vien = f"{goc}-{day_so:03d}"
+        if not ConfidentialDocument.objects.filter(code=ung_vien).exists():
+            return ung_vien
+    return f"{goc}-{uuid.uuid4().hex[:6].upper()}"
 
 
 @transaction.atomic
@@ -669,7 +679,7 @@ def create_confidential_document(
 ) -> tuple[ConfidentialDocument, DocumentVersion]:
     """Khởi tạo tài liệu mật mới kèm phiên bản v1 trong `PrivateVaultStorage`."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only, không được tạo tài liệu.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem, không được tạo tài liệu.")
     if department is not None:
         if not (
             PermissionEngine.authorize(actor, "dept.document.manage", department=department)
@@ -679,8 +689,8 @@ def create_confidential_document(
     else:
         PermissionEngine.require(actor, "club.document.manage_confidential")
 
-    clean_title = (title or "").strip()
-    if not clean_title:
+    tieu_de_sach = (title or "").strip()
+    if not tieu_de_sach:
         raise GovernanceError("Tiêu đề tài liệu không được để trống.")
     if classification not in DocumentClassification.values:
         raise GovernanceError("Mức phân loại bảo mật tài liệu không hợp lệ.")
@@ -693,10 +703,10 @@ def create_confidential_document(
     ):
         raise PermissionDenied("Chỉ Trưởng ban hoặc Ban Chủ nhiệm mới được tạo tài liệu Tuyệt mật của Ban.")
 
-    prepared = validate_and_prepare_vault_file(uploaded_file)
-    doc = ConfidentialDocument.objects.create(
+    da_chuan_bi = validate_and_prepare_vault_file(uploaded_file)
+    tai_lieu = ConfidentialDocument.objects.create(
         code=_generate_document_code(department),
-        title=clean_title[:200],
+        title=tieu_de_sach[:200],
         description=(description or "").strip(),
         department=department,
         category=category,
@@ -705,23 +715,23 @@ def create_confidential_document(
         owner=actor,
     )
     if recommended_skills:
-        doc.recommended_skills.set(recommended_skills)
+        tai_lieu.recommended_skills.set(recommended_skills)
 
-    ver = DocumentVersion.objects.create(
-        document=doc,
+    phien_ban = DocumentVersion.objects.create(
+        document=tai_lieu,
         version_number=1,
-        file=prepared["content_file"],
-        original_filename=prepared["original_filename"],
-        content_type=prepared["content_type"],
-        file_size=prepared["file_size"],
-        checksum_sha256=prepared["checksum_sha256"],
+        file=da_chuan_bi["content_file"],
+        original_filename=da_chuan_bi["original_filename"],
+        content_type=da_chuan_bi["content_type"],
+        file_size=da_chuan_bi["file_size"],
+        checksum_sha256=da_chuan_bi["checksum_sha256"],
         change_note=(change_note or "Phiên bản đầu tiên")[:255],
         uploaded_by=actor,
         is_current=True,
     )
     record_document_access(
-        document=doc,
-        version=ver,
+        document=tai_lieu,
+        version=phien_ban,
         actor=actor,
         action=DocumentAccessAction.VERSION_UPLOAD,
         request=request,
@@ -730,10 +740,10 @@ def create_confidential_document(
     AuditLog.write(
         actor,
         "Tải lên tài liệu mật",
-        f"[{doc.code}] {doc.title}",
-        note=f"{doc.get_classification_display()} · {prepared['original_filename']}",
+        f"[{tai_lieu.code}] {tai_lieu.title}",
+        note=f"{tai_lieu.get_classification_display()} · {da_chuan_bi['original_filename']}",
     )
-    return doc, ver
+    return tai_lieu, phien_ban
 
 
 @transaction.atomic
@@ -749,36 +759,36 @@ def upload_document_version(
     if not can_access_document(actor, document, required_level=AclPermissionLevel.MANAGE):
         raise PermissionDenied("Bạn không có quyền cập nhật phiên bản cho tài liệu này.")
 
-    prepared = validate_and_prepare_vault_file(uploaded_file)
+    da_chuan_bi = validate_and_prepare_vault_file(uploaded_file)
     DocumentVersion.objects.select_for_update().filter(
         document=document, is_current=True
     ).update(is_current=False)
-    latest = document.versions.order_by("-version_number").first()
-    next_num = (latest.version_number + 1) if latest else 1
+    moi_nhat = document.versions.order_by("-version_number").first()
+    so_tiep_theo = (moi_nhat.version_number + 1) if moi_nhat else 1
 
-    ver = DocumentVersion.objects.create(
+    phien_ban = DocumentVersion.objects.create(
         document=document,
-        version_number=next_num,
-        file=prepared["content_file"],
-        original_filename=prepared["original_filename"],
-        content_type=prepared["content_type"],
-        file_size=prepared["file_size"],
-        checksum_sha256=prepared["checksum_sha256"],
-        change_note=(change_note or f"Cập nhật phiên bản v{next_num}")[:255],
+        version_number=so_tiep_theo,
+        file=da_chuan_bi["content_file"],
+        original_filename=da_chuan_bi["original_filename"],
+        content_type=da_chuan_bi["content_type"],
+        file_size=da_chuan_bi["file_size"],
+        checksum_sha256=da_chuan_bi["checksum_sha256"],
+        change_note=(change_note or f"Cập nhật phiên bản v{so_tiep_theo}")[:255],
         uploaded_by=actor,
         is_current=True,
     )
     document.save(update_fields=["updated_at"])
     record_document_access(
         document=document,
-        version=ver,
+        version=phien_ban,
         actor=actor,
         action=DocumentAccessAction.VERSION_UPLOAD,
         request=request,
-        reason=f"Tải lên v{next_num}",
+        reason=f"Tải lên v{so_tiep_theo}",
     )
-    AuditLog.write(actor, "Cập nhật phiên bản tài liệu", f"{document.code} v{next_num}", note=ver.change_note)
-    return ver
+    AuditLog.write(actor, "Cập nhật phiên bản tài liệu", f"{document.code} v{so_tiep_theo}", note=phien_ban.change_note)
+    return phien_ban
 
 
 @transaction.atomic
@@ -816,8 +826,8 @@ def grant_document_acl(
     if expires_at is not None and expires_at <= timezone.now():
         raise GovernanceError("Thời điểm hết hạn quyền truy cập phải sau thời điểm hiện tại.")
 
-    bound_dm = None
-    bound_appt = None
+    tu_cach_ban_gan = None
+    bo_nhiem_gan = None
 
     if subject_type == AclSubjectType.USER:
         if target_user is None:
@@ -828,17 +838,17 @@ def grant_document_acl(
         if cm and cm.status == ClubMembershipStatus.SUSPENDED:
             raise GovernanceError("Không thể cấp quyền cho thành viên đang bị tạm khoá tư cách CLB.")
         if document.department_id:
-            bound_dm = DepartmentMembership.objects.filter(
+            tu_cach_ban_gan = DepartmentMembership.objects.filter(
                 user=target_user,
                 department=document.department,
                 status=DeptMembershipStatus.ACTIVE,
             ).first()
-            if bound_dm is None:
+            if tu_cach_ban_gan is None:
                 # Nếu người nhận đang thuộc Ban khác, gắn với tư cách Ban hiện hữu gần nhất để đảm bảo vòng đời
-                bound_dm = DepartmentMembership.objects.filter(
+                tu_cach_ban_gan = DepartmentMembership.objects.filter(
                     user=target_user, status=DeptMembershipStatus.ACTIVE
                 ).first()
-            bound_appt = Appointment.objects.filter(
+            bo_nhiem_gan = Appointment.objects.filter(
                 user=target_user,
                 department=document.department,
                 is_active=True,
@@ -858,7 +868,7 @@ def grant_document_acl(
         if department is None:
             raise GovernanceError("Vui lòng chọn Ban nhận quyền.")
 
-    entry = DocumentACLEntry.objects.create(
+    muc_ghi = DocumentACLEntry.objects.create(
         document=document,
         subject_type=subject_type,
         user=target_user if subject_type == AclSubjectType.USER else None,
@@ -867,8 +877,8 @@ def grant_document_acl(
         task=task if subject_type == AclSubjectType.TASK else None,
         department=department if subject_type == AclSubjectType.DEPARTMENT else None,
         permission_level=permission_level,
-        bound_dept_membership=bound_dm,
-        bound_appointment=bound_appt,
+        bound_dept_membership=tu_cach_ban_gan,
+        bound_appointment=bo_nhiem_gan,
         reason=(reason or "Cấp quyền truy cập tài liệu theo nhu cầu công việc")[:255],
         expires_at=expires_at,
         granted_by=actor,
@@ -879,7 +889,7 @@ def grant_document_acl(
             user=target_user,
             kind=NotificationKind.DOCUMENT_SECURITY,
             title=f"Được cấp quyền tài liệu: {document.title}",
-            message=f"Mức quyền: {entry.get_permission_level_display()}. Lý do: {entry.reason}",
+            message=f"Mức quyền: {muc_ghi.get_permission_level_display()}. Lý do: {muc_ghi.reason}",
             url=f"/workspace/tai-lieu/{document.pk}/",
         )
     record_document_access(
@@ -889,8 +899,8 @@ def grant_document_acl(
         request=request,
         reason=f"{subject_type} -> {permission_level}",
     )
-    AuditLog.write(actor, "Cấp quyền truy cập tài liệu mật", document.code, note=f"{subject_type}: {entry.reason}")
-    return entry
+    AuditLog.write(actor, "Cấp quyền truy cập tài liệu mật", document.code, note=f"{subject_type}: {muc_ghi.reason}")
+    return muc_ghi
 
 
 @transaction.atomic
@@ -901,27 +911,28 @@ def revoke_document_acl(
     reason: str = "Thu hồi quyền truy cập tài liệu",
     request=None,
 ) -> DocumentACLEntry:
-    doc = acl_entry.document
-    if not can_access_document(actor, doc, required_level=AclPermissionLevel.MANAGE):
+    """Thu hồi một quyền truy cập tài liệu, giữ lại dòng cũ kèm người thu hồi và lý do để tra cứu."""
+    tai_lieu = acl_entry.document
+    if not can_access_document(actor, tai_lieu, required_level=AclPermissionLevel.MANAGE):
         raise PermissionDenied("Bạn không được thu hồi quyền truy cập tài liệu này.")
     if not acl_entry.is_active:
         return acl_entry
 
-    now = timezone.now()
+    bay_gio = timezone.now()
     acl_entry.is_active = False
-    acl_entry.revoked_at = now
+    acl_entry.revoked_at = bay_gio
     acl_entry.revoked_by = actor
     acl_entry.revoked_reason = (reason or "Thu hồi quyền truy cập")[:255]
     acl_entry.save(update_fields=["is_active", "revoked_at", "revoked_by", "revoked_reason"])
 
     record_document_access(
-        document=doc,
+        document=tai_lieu,
         actor=actor,
         action=DocumentAccessAction.ACL_REVOKE,
         request=request,
         reason=acl_entry.revoked_reason,
     )
-    AuditLog.write(actor, "Thu hồi quyền truy cập tài liệu", doc.code, note=acl_entry.revoked_reason)
+    AuditLog.write(actor, "Thu hồi quyền truy cập tài liệu", tai_lieu.code, note=acl_entry.revoked_reason)
     return acl_entry
 
 
@@ -942,7 +953,7 @@ def revoke_bound_document_acls(
       hoặc cấp theo chức vụ cũ tại Ban của quyết định đó.
     - Khi tạm khoá / rời CLB (cả `department` và `appointment` đều None): thu hồi TOÀN BỘ ACL `USER` của thành viên.
     """
-    now = timezone.now()
+    bay_gio = timezone.now()
     qs = DocumentACLEntry.objects.select_related("document").filter(
         is_active=True, revoked_at__isnull=True
     )
@@ -955,20 +966,20 @@ def revoke_bound_document_acls(
     else:
         qs = qs.filter(user=target_user)
 
-    entries = list(qs)
-    for entry in entries:
-        entry.is_active = False
-        entry.revoked_at = now
-        entry.revoked_by = actor
-        entry.revoked_reason = reason[:255]
-        entry.save(update_fields=["is_active", "revoked_at", "revoked_by", "revoked_reason"])
+    cac_muc_ghi = list(qs)
+    for muc_ghi in cac_muc_ghi:
+        muc_ghi.is_active = False
+        muc_ghi.revoked_at = bay_gio
+        muc_ghi.revoked_by = actor
+        muc_ghi.revoked_reason = reason[:255]
+        muc_ghi.save(update_fields=["is_active", "revoked_at", "revoked_by", "revoked_reason"])
         record_document_access(
-            document=entry.document,
+            document=muc_ghi.document,
             actor=actor,
             action=DocumentAccessAction.ACL_REVOKE,
             reason=f"Tự động thu hồi quyền ({target_user.public_name}): {reason[:160]}",
         )
-    return len(entries)
+    return len(cac_muc_ghi)
 
 
 @transaction.atomic
@@ -992,21 +1003,21 @@ def break_glass_document_access(
         or getattr(actor, "is_server_admin", False)
     ):
         raise PermissionDenied(
-            "Chỉ Chủ nhiệm CLB đương nhiệm mới được kích hoạt truy cập khẩn cấp Break-Glass."
+            "Chỉ Chủ nhiệm CLB đương nhiệm mới được mở quyền khẩn cấp."
         )
-    clean_reason = (reason or "").strip()
-    if len(clean_reason) < 8:
-        raise GovernanceError("Bắt buộc nhập lý do khẩn cấp cụ thể (tối thiểu 8 ký tự) khi mở Break-Glass.")
+    ly_do_sach = (reason or "").strip()
+    if len(ly_do_sach) < 8:
+        raise GovernanceError("Nhập lý do khẩn cấp cụ thể, tối thiểu 8 ký tự.")
 
-    expires_at = timezone.now() + timedelta(hours=max(1, min(72, int(duration_hours))))
-    entry = DocumentACLEntry.objects.create(
+    het_han_luc = timezone.now() + timedelta(hours=max(1, min(72, int(duration_hours))))
+    muc_ghi = DocumentACLEntry.objects.create(
         document=document,
         subject_type=AclSubjectType.USER,
         user=actor,
         permission_level=AclPermissionLevel.DOWNLOAD,
         is_break_glass=True,
-        reason=f"[BREAK-GLASS] {clean_reason}"[:255],
-        expires_at=expires_at,
+        reason=f"[BREAK-GLASS] {ly_do_sach}"[:255],
+        expires_at=het_han_luc,
         granted_by=actor,
     )
     record_document_access(
@@ -1015,38 +1026,38 @@ def break_glass_document_access(
         actor=actor,
         action=DocumentAccessAction.BREAK_GLASS,
         request=request,
-        reason=clean_reason,
+        reason=ly_do_sach,
     )
     AuditLog.write(
         actor,
-        "Mở khoá khẩn cấp Break-Glass tài liệu",
+        "Mở quyền khẩn cấp với tài liệu",
         f"[{document.code}] {document.title}",
-        note=clean_reason[:180],
+        note=ly_do_sach[:180],
     )
 
-    alert_users: list[User] = []
+    nguoi_can_bao: list[User] = []
     if document.owner_id and document.owner_id != actor.id:
-        alert_users.append(document.owner)
+        nguoi_can_bao.append(document.owner)
     if document.department_id:
-        head_appts = Appointment.objects.select_related("user").filter(
+        bo_nhiem_truong = Appointment.objects.select_related("user").filter(
             department=document.department,
             position__code=PositionCode.DEPT_HEAD,
             is_active=True,
             ended_at__isnull=True,
         )
-        for ha in head_appts:
-            if ha.user_id != actor.id and ha.user not in alert_users:
-                alert_users.append(ha.user)
-    for recipient in alert_users:
+        for ha in bo_nhiem_truong:
+            if ha.user_id != actor.id and ha.user not in nguoi_can_bao:
+                nguoi_can_bao.append(ha.user)
+    for nguoi_nhan in nguoi_can_bao:
         send_operational_alert(
-            user=recipient,
+            user=nguoi_nhan,
             kind=NotificationKind.DOCUMENT_SECURITY,
-            title=f"Cảnh báo Break-Glass: {document.code}",
-            message=f"{actor.public_name} vừa kích hoạt Break-Glass xem tài liệu '{document.title}'. Lý do: {clean_reason[:140]}",
+            title=f"Mở quyền khẩn cấp: {document.code}",
+            message=f"{actor.public_name} vừa mở quyền khẩn cấp để xem tài liệu '{document.title}'. Lý do: {ly_do_sach[:140]}",
             url=f"/workspace/tai-lieu/{document.pk}/",
             email_category="important",
         )
-    return entry
+    return muc_ghi
 
 
 # ---------------------------------------------------------------------------
@@ -1054,15 +1065,16 @@ def break_glass_document_access(
 # ---------------------------------------------------------------------------
 def _generate_proposal_code() -> str:
     yr = timezone.localdate().year
-    base = f"PROP-{yr}"
-    for seq in range(DepartmentProposal.objects.filter(code__startswith=base).count() + 1, 99999):
-        candidate = f"{base}-{seq:04d}"
-        if not DepartmentProposal.objects.filter(code=candidate).exists():
-            return candidate
-    return f"{base}-{uuid.uuid4().hex[:6].upper()}"
+    goc = f"PROP-{yr}"
+    for day_so in range(DepartmentProposal.objects.filter(code__startswith=goc).count() + 1, 99999):
+        ung_vien = f"{goc}-{day_so:04d}"
+        if not DepartmentProposal.objects.filter(code=ung_vien).exists():
+            return ung_vien
+    return f"{goc}-{uuid.uuid4().hex[:6].upper()}"
 
 
 def can_view_proposal(actor: User, proposal: DepartmentProposal) -> bool:
+    """Ai được xem đề xuất: tác giả, người trong Ban, người duyệt cấp CLB; cố vấn chỉ thấy đề xuất cấp CLB hoặc đã trình duyệt."""
     if not _is_active_club_actor(actor):
         return False
     if getattr(actor, "is_server_admin", False):
@@ -1103,8 +1115,9 @@ def create_proposal(
     attachment=None,
     submit_immediately: bool = False,
 ) -> DepartmentProposal:
+    """Tạo đề xuất ở dạng nháp hoặc gửi duyệt ngay, kèm tệp đính kèm đã được kiểm tra."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only, không được tạo đề xuất.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem, không được tạo đề xuất.")
     if not (
         PermissionEngine.authorize(actor, "dept.proposal.create_member", department=department)
         or PermissionEngine.authorize(actor, "dept.proposal.submit_to_bcn", department=department)
@@ -1112,53 +1125,54 @@ def create_proposal(
     ):
         PermissionEngine.require(actor, "dept.proposal.create_member", department=department)
 
-    clean_title = (title or "").strip()
-    clean_summary = (summary or "").strip()
-    if not clean_title or not clean_summary:
+    tieu_de_sach = (title or "").strip()
+    tom_tat_sach = (summary or "").strip()
+    if not tieu_de_sach or not tom_tat_sach:
         raise GovernanceError("Tiêu đề và nội dung kế hoạch đề xuất không được để trống.")
     if proposal_type not in ProposalType.values:
         proposal_type = ProposalType.OTHER
     if scope not in ProposalScope.values:
         scope = ProposalScope.DEPARTMENT
 
-    saved_file = None
+    tep_da_luu = None
     if attachment is not None:
-        prepared = validate_and_prepare_vault_file(attachment)
-        saved_file = prepared["content_file"]
+        da_chuan_bi = validate_and_prepare_vault_file(attachment)
+        tep_da_luu = da_chuan_bi["content_file"]
 
-    proposal = DepartmentProposal.objects.create(
+    de_xuat = DepartmentProposal.objects.create(
         code=_generate_proposal_code(),
-        title=clean_title[:200],
+        title=tieu_de_sach[:200],
         proposal_type=proposal_type,
         scope=scope,
         department=department,
         proposer=actor,
-        summary=clean_summary,
+        summary=tom_tat_sach,
         objectives=(objectives or "").strip(),
         estimated_budget=Decimal(str(estimated_budget or 0)),
         proposed_start_at=proposed_start_at,
         proposed_location=(proposed_location or "").strip()[:200],
         status=ProposalStatus.SUBMITTED if submit_immediately else ProposalStatus.DRAFT,
         submitted_at=timezone.now() if submit_immediately else None,
-        attachment=saved_file,
+        attachment=tep_da_luu,
     )
     if submit_immediately:
-        _notify_dept_leads_new_proposal(proposal)
-    AuditLog.write(actor, "Tạo đề xuất hoạt động", f"[{proposal.code}] {proposal.title}", note=department.name)
-    return proposal
+        _notify_dept_leads_new_proposal(de_xuat)
+    AuditLog.write(actor, "Tạo đề xuất hoạt động", f"[{de_xuat.code}] {de_xuat.title}", note=department.name)
+    return de_xuat
 
 
 def _notify_dept_leads_new_proposal(proposal: DepartmentProposal) -> None:
-    leads = Appointment.objects.select_related("user").filter(
+    """Báo cho người điều hành Ban biết có đề xuất mới cần xem."""
+    ds_phu_trach = Appointment.objects.select_related("user").filter(
         department=proposal.department,
         position__code__in=[PositionCode.DEPT_HEAD, PositionCode.DEPUTY_HEAD],
         is_active=True,
         ended_at__isnull=True,
     )
-    for appt in leads:
-        if appt.user_id != proposal.proposer_id:
+    for bo_nhiem in ds_phu_trach:
+        if bo_nhiem.user_id != proposal.proposer_id:
             send_operational_alert(
-                user=appt.user,
+                user=bo_nhiem.user,
                 kind=NotificationKind.PROPOSAL_UPDATE,
                 title=f"Đề xuất mới tại {proposal.department.name}",
                 message=f"[{proposal.code}] {proposal.title} đang chờ Ban xem xét.",
@@ -1168,13 +1182,14 @@ def _notify_dept_leads_new_proposal(proposal: DepartmentProposal) -> None:
 
 @transaction.atomic
 def submit_proposal(*, actor: User, proposal: DepartmentProposal) -> DepartmentProposal:
+    """Gửi duyệt đề xuất; chỉ áp dụng cho bản nháp hoặc bản bị trả lại để sửa."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only, không được gửi đề xuất.")
-    is_proposer = proposal.proposer_id == actor.id
-    can_manage = PermissionEngine.authorize(
+        raise PermissionDenied("Cố vấn chỉ có quyền xem, không được gửi đề xuất.")
+    la_nguoi_de_xuat = proposal.proposer_id == actor.id
+    duoc_quan_ly = PermissionEngine.authorize(
         actor, "dept.proposal.submit_to_bcn", department=proposal.department
     )
-    if not (is_proposer or can_manage or getattr(actor, "is_server_admin", False)):
+    if not (la_nguoi_de_xuat or duoc_quan_ly or getattr(actor, "is_server_admin", False)):
         raise PermissionDenied("Chỉ tác giả hoặc ban điều hành Ban mới được gửi duyệt đề xuất này.")
     if proposal.status not in (ProposalStatus.DRAFT, ProposalStatus.REJECTED):
         raise GovernanceError("Chỉ có thể gửi duyệt đề xuất ở trạng thái Bản nháp hoặc Đang chờ chỉnh sửa.")
@@ -1190,23 +1205,24 @@ def submit_proposal(*, actor: User, proposal: DepartmentProposal) -> DepartmentP
 
 @transaction.atomic
 def add_proposal_comment(*, actor: User, proposal: DepartmentProposal, body: str) -> ProposalComment:
+    """Thêm góp ý vào đề xuất và báo cho tác giả."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được gửi bình luận ghi dữ liệu.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem, không được gửi bình luận ghi dữ liệu.")
     if not can_view_proposal(actor, proposal):
         raise PermissionDenied("Bạn không có quyền truy cập đề xuất này.")
-    clean_body = (body or "").strip()
-    if not clean_body:
+    than_bai_sach = (body or "").strip()
+    if not than_bai_sach:
         raise GovernanceError("Nội dung góp ý không được để trống.")
-    comment = ProposalComment.objects.create(proposal=proposal, author=actor, body=clean_body)
+    binh_luan = ProposalComment.objects.create(proposal=proposal, author=actor, body=than_bai_sach)
     if proposal.proposer_id != actor.id:
         send_operational_alert(
             user=proposal.proposer,
             kind=NotificationKind.PROPOSAL_UPDATE,
             title=f"Góp ý mới cho đề xuất {proposal.code}",
-            message=f"{actor.public_name}: {clean_body[:140]}",
+            message=f"{actor.public_name}: {than_bai_sach[:140]}",
             url=f"/workspace/de-xuat/{proposal.pk}/",
         )
-    return comment
+    return binh_luan
 
 
 @transaction.atomic
@@ -1226,7 +1242,7 @@ def review_proposal(
     - Chặn cứng `INV-03`: Tác giả đề xuất không được tự phê duyệt (`APPROVE`) đề xuất của chính mình.
     """
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only (`INV-04`), không được thẩm định đề xuất.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem, không được thẩm định đề xuất.")
     if decision not in ProposalReviewDecision.values:
         raise GovernanceError("Quyết định thẩm định không hợp lệ.")
     if proposal.status in (ProposalStatus.APPROVED, ProposalStatus.IN_PROGRESS, ProposalStatus.COMPLETED):
@@ -1234,8 +1250,8 @@ def review_proposal(
     if proposal.status == ProposalStatus.DRAFT:
         raise GovernanceError("Đề xuất vẫn đang là Bản nháp, tác giả cần gửi duyệt trước.")
 
-    clean_feedback = (feedback or "").strip()
-    if decision in (ProposalReviewDecision.REJECT, ProposalReviewDecision.REQUEST_REVISION) and not clean_feedback:
+    phan_hoi_sach = (feedback or "").strip()
+    if decision in (ProposalReviewDecision.REJECT, ProposalReviewDecision.REQUEST_REVISION) and not phan_hoi_sach:
         raise GovernanceError("Bắt buộc nhập lý do / góp ý chỉnh sửa khi từ chối hoặc trả lại đề xuất.")
 
     if decision == ProposalReviewDecision.APPROVE and actor.id == proposal.proposer_id and not getattr(
@@ -1245,49 +1261,49 @@ def review_proposal(
             "Không thể tự phê duyệt đề xuất của chính mình."
         )
 
-    is_bcn_approver = (
+    la_nguoi_duyet_bcn = (
         PermissionEngine.authorize(actor, "club.event.approve")
         or PermissionEngine.authorize(actor, "club.dept.supervise_ops")
         or getattr(actor, "is_server_admin", False)
     )
-    is_dept_reviewer = PermissionEngine.authorize(
+    la_nguoi_xet_cua_ban = PermissionEngine.authorize(
         actor, "dept.proposal.submit_to_bcn", department=proposal.department
     ) or getattr(actor, "is_server_admin", False)
 
-    stage = "BCN" if (proposal.status == ProposalStatus.UNDER_REVIEW or proposal.is_escalated_to_bcn) else "DEPARTMENT"
+    giai_doan = "BCN" if (proposal.status == ProposalStatus.UNDER_REVIEW or proposal.is_escalated_to_bcn) else "DEPARTMENT"
 
     if decision == ProposalReviewDecision.ESCALATE_BCN:
-        if not (is_dept_reviewer or is_bcn_approver):
+        if not (la_nguoi_xet_cua_ban or la_nguoi_duyet_bcn):
             PermissionEngine.require(actor, "dept.proposal.submit_to_bcn", department=proposal.department)
         proposal.status = ProposalStatus.UNDER_REVIEW
         proposal.is_escalated_to_bcn = True
     elif decision == ProposalReviewDecision.APPROVE:
         if proposal.scope == ProposalScope.CLUB or proposal.status == ProposalStatus.UNDER_REVIEW:
-            if not is_bcn_approver:
+            if not la_nguoi_duyet_bcn:
                 raise PermissionDenied(
-                    "Đề xuất phạm vi Toàn CLB hoặc đã trình BCN chỉ Chủ nhiệm / Phó chủ nhiệm có thẩm quyền mới được phê duyệt."
+                    "Đề xuất phạm vi Toàn CLB hoặc đã trình Ban Chủ nhiệm chỉ Chủ nhiệm hoặc Phó chủ nhiệm có thẩm quyền mới được duyệt."
                 )
         else:
-            if not (is_dept_reviewer or is_bcn_approver):
+            if not (la_nguoi_xet_cua_ban or la_nguoi_duyet_bcn):
                 PermissionEngine.require(actor, "dept.proposal.submit_to_bcn", department=proposal.department)
         proposal.status = ProposalStatus.APPROVED
         proposal.approved_by = actor
         proposal.approved_at = timezone.now()
-        proposal.decision_note = (clean_feedback or "Đã phê duyệt thực hiện")[:255]
+        proposal.decision_note = (phan_hoi_sach or "Đã phê duyệt thực hiện")[:255]
     elif decision in (ProposalReviewDecision.REJECT, ProposalReviewDecision.REQUEST_REVISION):
-        if stage == "BCN" and not is_bcn_approver:
-            raise PermissionDenied("Đề xuất đang ở cấp BCN thẩm định.")
-        if not (is_dept_reviewer or is_bcn_approver):
+        if giai_doan == "BCN" and not la_nguoi_duyet_bcn:
+            raise PermissionDenied("Đề xuất đang chờ Ban Chủ nhiệm duyệt.")
+        if not (la_nguoi_xet_cua_ban or la_nguoi_duyet_bcn):
             PermissionEngine.require(actor, "dept.proposal.submit_to_bcn", department=proposal.department)
         proposal.status = ProposalStatus.REJECTED
-        proposal.decision_note = clean_feedback[:255]
+        proposal.decision_note = phan_hoi_sach[:255]
 
-    review = ProposalReview.objects.create(
+    luot_xet = ProposalReview.objects.create(
         proposal=proposal,
         reviewer=actor,
-        stage=stage,
+        stage=giai_doan,
         decision=decision,
-        feedback=clean_feedback or decision,
+        feedback=phan_hoi_sach or decision,
     )
     proposal.save(
         update_fields=[
@@ -1301,16 +1317,16 @@ def review_proposal(
     )
 
     if decision == ProposalReviewDecision.ESCALATE_BCN:
-        for bcn_appt in Appointment.objects.select_related("user").filter(
+        for bo_nhiem_bcn in Appointment.objects.select_related("user").filter(
             position__code__in=[PositionCode.CHAIRMAN, PositionCode.VICE_CHAIRMAN],
             is_active=True,
             ended_at__isnull=True,
         ):
-            if bcn_appt.user_id != actor.id:
+            if bo_nhiem_bcn.user_id != actor.id:
                 send_operational_alert(
-                    user=bcn_appt.user,
+                    user=bo_nhiem_bcn.user,
                     kind=NotificationKind.PROPOSAL_UPDATE,
-                    title=f"Đề xuất chờ BCN duyệt: {proposal.code}",
+                    title=f"Đề xuất chờ Ban Chủ nhiệm duyệt: {proposal.code}",
                     message=f"{proposal.department.name} trình đề xuất '{proposal.title}'.",
                     url=f"/workspace/de-xuat/{proposal.pk}/",
                     email_category="important",
@@ -1320,17 +1336,17 @@ def review_proposal(
             user=proposal.proposer,
             kind=NotificationKind.PROPOSAL_UPDATE,
             title=f"Cập nhật đề xuất {proposal.code}: {proposal.get_status_display()}",
-            message=(clean_feedback or review.get_decision_display())[:200],
+            message=(phan_hoi_sach or luot_xet.get_decision_display())[:200],
             url=f"/workspace/de-xuat/{proposal.pk}/",
             email_category="important",
         )
     AuditLog.write(
         actor,
         "Thẩm định đề xuất",
-        f"[{proposal.code}] -> {review.get_decision_display()}",
-        note=clean_feedback[:160],
+        f"[{proposal.code}] -> {luot_xet.get_decision_display()}",
+        note=phan_hoi_sach[:160],
     )
-    return review
+    return luot_xet
 
 
 @transaction.atomic
@@ -1345,18 +1361,18 @@ def convert_proposal_to_event(
 ):
     """Chuyển đề xuất `APPROVED` thành Dự thảo Sự kiện Kép (`ClubEventProfile`)."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if proposal.status != ProposalStatus.APPROVED:
         raise GovernanceError("Chỉ có thể khởi tạo Sự kiện từ Đề xuất đã được Phê duyệt.")
     if proposal.linked_event_id is not None:
         raise GovernanceError("Đề xuất này đã được chuyển đổi thành Sự kiện trước đó.")
 
-    now = timezone.now()
-    st = starts_at or proposal.proposed_start_at or (now + timedelta(days=10))
-    if st <= now:
-        st = now + timedelta(days=7)
+    bay_gio = timezone.now()
+    st = starts_at or proposal.proposed_start_at or (bay_gio + timedelta(days=10))
+    if st <= bay_gio:
+        st = bay_gio + timedelta(days=7)
     en = ends_at or (st + timedelta(hours=3))
-    ev_scope = (
+    pham_vi_su_kien = (
         ClubEventScope.CLUB_WIDE
         if proposal.scope == ProposalScope.CLUB
         else ClubEventScope.DEPT_INTERNAL
@@ -1369,7 +1385,7 @@ def convert_proposal_to_event(
         location=location or proposal.proposed_location or "Phòng Studio KMG",
         starts_at=st,
         ends_at=en,
-        event_scope=ev_scope,
+        event_scope=pham_vi_su_kien,
         capacity=max(10, int(capacity)),
         description=proposal.summary,
         proposal_note=f"Khởi tạo từ Đề xuất {proposal.code}: {proposal.objectives[:200]}",
@@ -1394,19 +1410,19 @@ def convert_proposal_to_course(
 ) -> TrainingCourse:
     """Chuyển đề xuất `APPROVED` thành Khóa Đào tạo (`TrainingCourse`)."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if proposal.status != ProposalStatus.APPROVED:
         raise GovernanceError("Chỉ có thể khởi tạo Khóa đào tạo từ Đề xuất đã được Phê duyệt.")
     if proposal.linked_course_id is not None:
         raise GovernanceError("Đề xuất này đã được chuyển đổi thành Khóa đào tạo trước đó.")
 
-    now = timezone.now()
-    st = starts_at or proposal.proposed_start_at or (now + timedelta(days=5))
-    if st <= now:
-        st = now + timedelta(days=5)
+    bay_gio = timezone.now()
+    st = starts_at or proposal.proposed_start_at or (bay_gio + timedelta(days=5))
+    if st <= bay_gio:
+        st = bay_gio + timedelta(days=5)
     en = ends_at or (st + timedelta(hours=2))
 
-    course = create_training_course(
+    khoa_hoc = create_training_course(
         actor=actor,
         department=proposal.department,
         title=proposal.title,
@@ -1417,11 +1433,11 @@ def convert_proposal_to_course(
         capacity=max(5, int(capacity)),
         instructor=instructor or proposal.proposer,
     )
-    proposal.linked_course = course
+    proposal.linked_course = khoa_hoc
     proposal.status = ProposalStatus.IN_PROGRESS
     proposal.save(update_fields=["linked_course", "status", "updated_at"])
-    AuditLog.write(actor, "Chuyển đề xuất thành Khóa đào tạo", f"{proposal.code} -> {course.title}")
-    return course
+    AuditLog.write(actor, "Chuyển đề xuất thành Khóa đào tạo", f"{proposal.code} -> {khoa_hoc.title}")
+    return khoa_hoc
 
 
 # ---------------------------------------------------------------------------
@@ -1443,23 +1459,24 @@ def create_training_course(
     capacity: int = 25,
     status: str = TrainingCourseStatus.OPEN,
 ) -> TrainingCourse:
+    """Mở khóa đào tạo của Ban; cần quyền quản lý đào tạo của Ban hoặc quyền giám sát cấp CLB."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if not (
         PermissionEngine.authorize(actor, "dept.training.manage", department=department)
         or PermissionEngine.authorize(actor, "club.dept.supervise_ops")
     ):
         PermissionEngine.require(actor, "dept.training.manage", department=department)
 
-    clean_title = (title or "").strip()
-    if not clean_title:
+    tieu_de_sach = (title or "").strip()
+    if not tieu_de_sach:
         raise GovernanceError("Tên khóa đào tạo không được để trống.")
     if ends_at <= starts_at:
         raise GovernanceError("Thời gian kết thúc khóa đào tạo phải sau thời gian bắt đầu.")
 
-    course = TrainingCourse.objects.create(
+    khoa_hoc = TrainingCourse.objects.create(
         department=department,
-        title=clean_title[:200],
+        title=tieu_de_sach[:200],
         description=(description or "").strip(),
         custom_category=(custom_category or "").strip()[:80],
         target_skill=target_skill,
@@ -1471,8 +1488,8 @@ def create_training_course(
         status=status if status in TrainingCourseStatus.values else TrainingCourseStatus.OPEN,
         created_by=actor,
     )
-    AuditLog.write(actor, "Tạo khóa đào tạo chuyên môn", course.title, note=department.name)
-    return course
+    AuditLog.write(actor, "Tạo khóa đào tạo chuyên môn", khoa_hoc.title, note=department.name)
+    return khoa_hoc
 
 
 @transaction.atomic
@@ -1485,46 +1502,46 @@ def enroll_in_training(
     """Thành viên CLB đăng ký khóa đào tạo (chống race condition sĩ số, tự đưa vào Waitlist nếu đầy)."""
     if not _is_active_club_actor(actor) or _is_pure_advisor(actor):
         raise PermissionDenied("Chỉ thành viên chính thức CLB mới được đăng ký tham gia đào tạo.")
-    recipient = target_user or actor
-    if recipient.id != actor.id:
+    nguoi_nhan = target_user or actor
+    if nguoi_nhan.id != actor.id:
         if not (
             PermissionEngine.authorize(actor, "dept.training.manage", department=course.department)
             or PermissionEngine.authorize(actor, "club.dept.supervise_ops")
         ):
             PermissionEngine.require(actor, "dept.training.manage", department=course.department)
 
-    locked_course = TrainingCourse.objects.select_for_update().get(pk=course.pk)
-    if locked_course.status not in (TrainingCourseStatus.OPEN, TrainingCourseStatus.ONGOING):
+    khoa_hoc_da_khoa = TrainingCourse.objects.select_for_update().get(pk=course.pk)
+    if khoa_hoc_da_khoa.status not in (TrainingCourseStatus.OPEN, TrainingCourseStatus.ONGOING):
         raise GovernanceError("Khóa đào tạo này hiện không mở đăng ký.")
 
-    existing = TrainingEnrollment.objects.filter(course=locked_course, user=recipient).first()
-    if existing and existing.status in (
+    da_co = TrainingEnrollment.objects.filter(course=khoa_hoc_da_khoa, user=nguoi_nhan).first()
+    if da_co and da_co.status in (
         TrainingEnrollmentStatus.ENROLLED,
         TrainingEnrollmentStatus.COMPLETED,
     ):
-        return existing
+        return da_co
 
-    current_count = locked_course.enrollments.filter(
+    so_hien_tai = khoa_hoc_da_khoa.enrollments.filter(
         status__in=[TrainingEnrollmentStatus.ENROLLED, TrainingEnrollmentStatus.COMPLETED]
     ).count()
-    next_status = (
+    trang_thai_ke_tiep = (
         TrainingEnrollmentStatus.WAITLIST
-        if current_count >= locked_course.capacity
+        if so_hien_tai >= khoa_hoc_da_khoa.capacity
         else TrainingEnrollmentStatus.ENROLLED
     )
-    enrollment, _ = TrainingEnrollment.objects.update_or_create(
-        course=locked_course,
-        user=recipient,
-        defaults={"status": next_status},
+    luot_ghi_danh, _ = TrainingEnrollment.objects.update_or_create(
+        course=khoa_hoc_da_khoa,
+        user=nguoi_nhan,
+        defaults={"status": trang_thai_ke_tiep},
     )
     send_operational_alert(
-        user=recipient,
+        user=nguoi_nhan,
         kind=NotificationKind.TRAINING_REMINDER,
-        title=f"Ghi danh đào tạo: {locked_course.title}",
-        message=f"Trạng thái: {enrollment.get_status_display()} · {locked_course.location}",
+        title=f"Ghi danh đào tạo: {khoa_hoc_da_khoa.title}",
+        message=f"Trạng thái: {luot_ghi_danh.get_status_display()} · {khoa_hoc_da_khoa.location}",
         url="/workspace/dao-tao/",
     )
-    return enrollment
+    return luot_ghi_danh
 
 
 @transaction.atomic
@@ -1536,12 +1553,13 @@ def update_training_enrollment_status(
     attendance_count: int | None = None,
     completion_note: str = "",
 ) -> TrainingEnrollment:
+    """Đổi trạng thái ghi danh. Học viên chỉ được tự rút, các trạng thái khác do người quản lý đào tạo ghi."""
     if new_status not in TrainingEnrollmentStatus.values:
         raise GovernanceError("Trạng thái ghi danh không hợp lệ.")
-    is_self_drop = actor.id == enrollment.user_id and new_status == TrainingEnrollmentStatus.DROPPED
-    if not is_self_drop:
+    la_tu_rut = actor.id == enrollment.user_id and new_status == TrainingEnrollmentStatus.DROPPED
+    if not la_tu_rut:
         if _is_pure_advisor(actor):
-            raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only.")
+            raise PermissionDenied("Cố vấn chỉ có quyền xem.")
         if not (
             PermissionEngine.authorize(actor, "dept.training.manage", department=enrollment.course.department)
             or PermissionEngine.authorize(actor, "club.dept.supervise_ops")
@@ -1575,7 +1593,7 @@ def create_practice_session(
 ) -> PracticeSession:
     """Lên lịch tập Band / Rehearsal (`BE-04`) gắn vai trò nhạc cụ & gửi thông báo thành viên."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if not (
         PermissionEngine.authorize(actor, "dept.training.manage", department=department)
         or PermissionEngine.authorize(actor, "dept.event.manage_internal", department=department)
@@ -1583,16 +1601,16 @@ def create_practice_session(
     ):
         PermissionEngine.require(actor, "dept.training.manage", department=department)
 
-    clean_title = (title or "").strip()
-    if not clean_title:
+    tieu_de_sach = (title or "").strip()
+    if not tieu_de_sach:
         raise GovernanceError("Tên buổi tập luyện không được để trống.")
     if ends_at <= starts_at:
         raise GovernanceError("Thời gian kết thúc buổi tập phải sau thời gian bắt đầu.")
 
-    session = PracticeSession.objects.create(
+    phien = PracticeSession.objects.create(
         department=department,
         club_event=club_event,
-        title=clean_title[:200],
+        title=tieu_de_sach[:200],
         repertoire_note=(repertoire_note or "").strip(),
         location=(location or "Phòng Studio B204").strip()[:200],
         starts_at=starts_at,
@@ -1602,32 +1620,32 @@ def create_practice_session(
     )
 
     if participants_specs:
-        seen_ids = set()
-        for user_obj, role_label, skill_obj in participants_specs:
-            if user_obj.id in seen_ids:
+        ma_da_gap = set()
+        for nguoi_dung_mau, ten_vai_tro, ky_nang_mau in participants_specs:
+            if nguoi_dung_mau.id in ma_da_gap:
                 continue
-            seen_ids.add(user_obj.id)
+            ma_da_gap.add(nguoi_dung_mau.id)
             PracticeParticipant.objects.create(
-                session=session,
-                user=user_obj,
-                assigned_role=(role_label or "Thành viên biểu diễn")[:80],
-                skill=skill_obj,
+                session=phien,
+                user=nguoi_dung_mau,
+                assigned_role=(ten_vai_tro or "Thành viên biểu diễn")[:80],
+                skill=ky_nang_mau,
                 response_status=PracticeResponseStatus.INVITED,
             )
             send_operational_alert(
-                user=user_obj,
+                user=nguoi_dung_mau,
                 kind=NotificationKind.PRACTICE_REMINDER,
-                title=f"Lịch tập mới: {session.title}",
+                title=f"Lịch tập mới: {phien.title}",
                 message=(
-                    f"Vai trò: {role_label or 'Thành viên'} · "
-                    f"{timezone.localtime(session.starts_at):%H:%M %d/%m/%Y} tại {session.location}"
+                    f"Vai trò: {ten_vai_tro or 'Thành viên'} · "
+                    f"{timezone.localtime(phien.starts_at):%H:%M %d/%m/%Y} tại {phien.location}"
                 ),
                 url="/workspace/dao-tao/",
                 email_category="training_practice",
             )
 
-    AuditLog.write(actor, "Lên lịch tập luyện Band", session.title, note=department.name)
-    return session
+    AuditLog.write(actor, "Lên lịch tập luyện Band", phien.title, note=department.name)
+    return phien
 
 
 @transaction.atomic
@@ -1638,23 +1656,26 @@ def update_practice_participant_status(
     new_status: str,
     note: str = "",
 ) -> PracticeParticipant:
+    """Đổi trạng thái tham gia buổi tập.
+    Người tham gia tự xác nhận hoặc xin vắng; điểm danh do người điều phối hoặc người quản lý đào tạo ghi.
+    """
     if new_status not in PracticeResponseStatus.values:
         raise GovernanceError("Trạng thái phản hồi buổi tập không hợp lệ.")
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
 
-    is_self_rsvp = actor.id == participant.user_id and new_status in (
+    la_tu_xac_nhan = actor.id == participant.user_id and new_status in (
         PracticeResponseStatus.CONFIRMED,
         PracticeResponseStatus.EXCUSED,
     )
-    if not is_self_rsvp:
-        dept = participant.session.department
+    if not la_tu_xac_nhan:
+        ban = participant.session.department
         if not (
-            PermissionEngine.authorize(actor, "dept.training.manage", department=dept)
+            PermissionEngine.authorize(actor, "dept.training.manage", department=ban)
             or PermissionEngine.authorize(actor, "club.dept.supervise_ops")
             or participant.session.lead_coordinator_id == actor.id
         ):
-            PermissionEngine.require(actor, "dept.training.manage", department=dept)
+            PermissionEngine.require(actor, "dept.training.manage", department=ban)
 
     participant.response_status = new_status
     if note:
@@ -1668,95 +1689,95 @@ def dispatch_training_and_practice_reminders(ref_now=None) -> dict:
     Nhắc lịch đào tạo & lịch tập Band idempotent (`T_48H`, `T_12H`) sử dụng chung sổ cái
     `ScheduledReminder` của nền tảng (`Chỉ thị 3.5` & `DB-06`).
     """
-    now = ref_now or timezone.now()
-    training_sent = 0
-    practice_sent = 0
+    bay_gio = ref_now or timezone.now()
+    so_nhac_hoc = 0
+    so_nhac_tap = 0
 
     # 1. Nhắc lịch Khóa đào tạo
-    upcoming_courses = list(
+    khoa_hoc_sap_toi = list(
         TrainingCourse.objects.select_related("department", "instructor")
         .prefetch_related("enrollments__user")
         .filter(
             status__in=[TrainingCourseStatus.OPEN, TrainingCourseStatus.ONGOING],
-            starts_at__gt=now,
+            starts_at__gt=bay_gio,
         )
     )
-    for course in upcoming_courses:
-        delta = course.starts_at - now
-        stage = None
-        if delta <= timedelta(hours=12):
-            stage = ReminderStage.T_12H
-        elif delta <= timedelta(hours=48):
-            stage = ReminderStage.T_48H
-        if stage is None:
+    for khoa_hoc in khoa_hoc_sap_toi:
+        do_lech = khoa_hoc.starts_at - bay_gio
+        giai_doan = None
+        if do_lech <= timedelta(hours=12):
+            giai_doan = ReminderStage.T_12H
+        elif do_lech <= timedelta(hours=48):
+            giai_doan = ReminderStage.T_48H
+        if giai_doan is None:
             continue
-        recipients = [
+        ds_nguoi_nhan = [
             e.user
-            for e in course.enrollments.all()
+            for e in khoa_hoc.enrollments.all()
             if e.status == TrainingEnrollmentStatus.ENROLLED
         ]
-        if course.instructor_id and all(u.id != course.instructor_id for u in recipients):
-            recipients.append(course.instructor)
-        for u in recipients:
+        if khoa_hoc.instructor_id and all(u.id != khoa_hoc.instructor_id for u in ds_nguoi_nhan):
+            ds_nguoi_nhan.append(khoa_hoc.instructor)
+        for u in ds_nguoi_nhan:
             if dispatch_idempotent_reminder(
                 target_type=ReminderTargetType.TRAINING_SESSION,
-                target_id=course.id,
+                target_id=khoa_hoc.id,
                 recipient=u,
-                stage=stage,
+                stage=giai_doan,
                 kind=NotificationKind.TRAINING_REMINDER,
-                title=f"Nhắc lịch đào tạo: {course.title}",
+                title=f"Nhắc lịch đào tạo: {khoa_hoc.title}",
                 message=(
-                    f"{course.department.name} · Bắt đầu lúc "
-                    f"{timezone.localtime(course.starts_at):%H:%M %d/%m/%Y} tại {course.location}"
+                    f"{khoa_hoc.department.name} · Bắt đầu lúc "
+                    f"{timezone.localtime(khoa_hoc.starts_at):%H:%M %d/%m/%Y} tại {khoa_hoc.location}"
                 ),
                 url="/workspace/dao-tao/",
                 email_category="training_practice",
             ):
-                training_sent += 1
+                so_nhac_hoc += 1
 
     # 2. Nhắc lịch Tập luyện Band / Rehearsal
-    upcoming_sessions = list(
+    phien_sap_toi = list(
         PracticeSession.objects.select_related("department", "lead_coordinator")
         .prefetch_related("participants__user")
         .filter(
             status=PracticeSessionStatus.SCHEDULED,
-            starts_at__gt=now,
+            starts_at__gt=bay_gio,
         )
     )
-    for sess in upcoming_sessions:
-        delta = sess.starts_at - now
-        stage = None
-        if delta <= timedelta(hours=12):
-            stage = ReminderStage.T_12H
-        elif delta <= timedelta(hours=48):
-            stage = ReminderStage.T_48H
-        if stage is None:
+    for phien_moi in phien_sap_toi:
+        do_lech = phien_moi.starts_at - bay_gio
+        giai_doan = None
+        if do_lech <= timedelta(hours=12):
+            giai_doan = ReminderStage.T_12H
+        elif do_lech <= timedelta(hours=48):
+            giai_doan = ReminderStage.T_48H
+        if giai_doan is None:
             continue
-        for part in sess.participants.all():
-            if part.response_status in (
+        for phan in phien_moi.participants.all():
+            if phan.response_status in (
                 PracticeResponseStatus.EXCUSED,
                 PracticeResponseStatus.ABSENT,
             ):
                 continue
             if dispatch_idempotent_reminder(
                 target_type=ReminderTargetType.PRACTICE_SESSION,
-                target_id=sess.id,
-                recipient=part.user,
-                stage=stage,
+                target_id=phien_moi.id,
+                recipient=phan.user,
+                stage=giai_doan,
                 kind=NotificationKind.PRACTICE_REMINDER,
-                title=f"Nhắc lịch tập Band: {sess.title}",
+                title=f"Nhắc lịch tập Band: {phien_moi.title}",
                 message=(
-                    f"Vai trò: {part.assigned_role} · "
-                    f"{timezone.localtime(sess.starts_at):%H:%M %d/%m/%Y} tại {sess.location}"
+                    f"Vai trò: {phan.assigned_role} · "
+                    f"{timezone.localtime(phien_moi.starts_at):%H:%M %d/%m/%Y} tại {phien_moi.location}"
                 ),
                 url="/workspace/dao-tao/",
                 email_category="training_practice",
             ):
-                practice_sent += 1
+                so_nhac_tap += 1
 
     return {
-        "training_reminders_sent": training_sent,
-        "practice_reminders_sent": practice_sent,
+        "training_reminders_sent": so_nhac_hoc,
+        "practice_reminders_sent": so_nhac_tap,
     }
 
 
@@ -1775,7 +1796,7 @@ def create_department_showcase_item(
 ) -> DepartmentShowcaseItem:
     """Thêm nội dung chuyên môn / Portfolio / Danh mục thiết bị vào Cổng Ban chuyên biệt."""
     if _is_pure_advisor(actor):
-        raise PermissionDenied("Cố vấn ở chế độ Hard Read-Only.")
+        raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if not (
         PermissionEngine.authorize(actor, "dept.event.manage_internal", department=department)
         or PermissionEngine.authorize(actor, "dept.training.manage", department=department)
@@ -1784,19 +1805,19 @@ def create_department_showcase_item(
     ):
         PermissionEngine.require(actor, "dept.event.manage_internal", department=department)
 
-    clean_title = (title or "").strip()
-    clean_summary = (summary or "").strip()
-    if not clean_title or not clean_summary:
+    tieu_de_sach = (title or "").strip()
+    tom_tat_sach = (summary or "").strip()
+    if not tieu_de_sach or not tom_tat_sach:
         raise GovernanceError("Tiêu đề và mô tả mục chuyên môn không được để trống.")
-    safe_url = clean_evidence_url(external_url)
+    dia_chi_an_toan = clean_evidence_url(external_url)
 
     return DepartmentShowcaseItem.objects.create(
         department=department,
         category_label=(category_label or "Chuyên môn Ban").strip()[:80],
         item_type=item_type if item_type in ShowcaseItemType.values else ShowcaseItemType.SOP_GUIDE,
-        title=clean_title[:200],
-        summary=clean_summary,
-        external_url=safe_url,
+        title=tieu_de_sach[:200],
+        summary=tom_tat_sach,
+        external_url=dia_chi_an_toan,
         linked_document=linked_document,
         is_pinned=is_pinned,
         created_by=actor,

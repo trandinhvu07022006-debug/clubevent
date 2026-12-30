@@ -74,7 +74,7 @@ class SprintEProductUITests(TestCase):
         html = res.content.decode("utf-8")
 
         self.assertEqual(html.count('class="app-tab"'), 5)
-        for label in ("Trang chủ", "Sự kiện", "KMG AI", "Thông báo", "Cá nhân"):
+        for label in ("Tổng quan", "Lịch", "Sự kiện", "Vé", "KMG AI", "Thông báo", "Hồ sơ"):
             self.assertIn(label, html)
         for route in ("social:feed", "social:music_hub", "organization:workspace_home", "registrations:my_tickets"):
             self.assertIn(reverse(route), html)
@@ -150,12 +150,13 @@ class SprintEProductUITests(TestCase):
         chair = self.lead
         chair.role = Role.MEMBER
         chair.save(update_fields=["role"])
-        self.assertFalse(chair.is_lead)
+        # V8: quyền điều hành đi theo nhiệm kỳ Chủ nhiệm, không cần `role=LEAD`.
+        self.assertTrue(chair.is_lead)
         self.client.force_login(chair)
         dashboard = self.client.get(reverse("pages:dashboard"))
         self.assertContains(dashboard, reverse("aiassist:studio"))
         self.assertContains(dashboard, reverse("aiassist:research_demo"))
-        self.assertNotContains(dashboard, reverse("events:create"))
+        self.assertContains(dashboard, reverse("events:create"))
         self.assertEqual(self.client.get(reverse("aiassist:studio")).status_code, 200)
 
         with self.settings(KMG_ENV="production"):
@@ -167,8 +168,7 @@ class SprintEProductUITests(TestCase):
         self.client.force_login(self.admin)
         dashboard = self.client.get(reverse("pages:dashboard"))
         self.assertContains(dashboard, "Bạn chưa trực thuộc Ban nào.")
-        self.assertContains(dashboard, "Tạo Ban mới")
-        self.assertNotContains(dashboard, "Tạo Ban đầu tiên")
+        self.assertNotContains(dashboard, "Thành lập Ban đầu tiên")
         self.assertContains(dashboard, department.name)
         self.assertContains(dashboard, 'class="home-role-stats mb-2"')
 

@@ -1,18 +1,15 @@
-"""
-Centralized AI Data Egress Policy & Classification Enforcement (AUD-003).
+"""Chính sách dữ liệu được phép gửi cho AI (AUD-003).
 
-Invariants enforced (fail-closed):
-1. All LLM calls carry an explicit `DataClassification`:
-   - `PUBLIC`: strictly public events/FAQs/announcements with PII redacted.
-   - `INTERNAL`: internal club data (events, KB, tasks, proposals, KPIs, social feed).
-   - `CONFIDENTIAL`: governance/BCN-only knowledge or sensitive financial records.
-   - `PRIVATE_PII`: recruitment screening, personal queries, or unredacted user text.
-2. External Cloud LLM providers (`gemini`, `openai`, or non-loopback endpoints)
-   may ONLY receive `PUBLIC` payloads. `INTERNAL`, `CONFIDENTIAL`, and `PRIVATE_PII`
-   are unconditionally blocked from leaving to Cloud providers.
-3. Local LLMs (`local`, `ollama` pointing to loopback/trusted local host) may process
-   non-public classifications, and MUST NEVER fall back to a Cloud provider when
-   classification != `PUBLIC`.
+Các quy tắc bắt buộc, không rõ thì chặn:
+1. Mọi lần gọi mô hình phải kèm `DataClassification`:
+   - `PUBLIC`: sự kiện, câu hỏi thường gặp, thông báo công khai đã che dữ liệu cá nhân.
+   - `INTERNAL`: dữ liệu nội bộ CLB (sự kiện, tri thức, công việc, đề xuất, chỉ số, bảng tin).
+   - `CONFIDENTIAL`: tri thức chỉ dành cho Ban Chủ nhiệm hoặc dữ liệu tài chính nhạy cảm.
+   - `PRIVATE_PII`: sàng lọc tuyển thành viên, câu hỏi cá nhân, văn bản chưa che.
+2. Nhà cung cấp trên mạng (`gemini`, `openai` hoặc địa chỉ không phải máy này) chỉ được
+   nhận `PUBLIC`. Ba mức còn lại luôn bị chặn.
+3. Mô hình chạy trên máy (`local`, `ollama`) được xử lý dữ liệu không công khai và không bao giờ
+   được chuyển sang nhà cung cấp trên mạng khi mức khác `PUBLIC`.
 """
 from __future__ import annotations
 
@@ -58,7 +55,7 @@ CLOUD_PROVIDER_NAMES = frozenset({"gemini", "openai"})
 
 
 class EgressPolicyError(Exception):
-    """Raised when an AI provider call violates data classification egress rules."""
+    """Báo khi một lần gọi AI vi phạm quy tắc gửi dữ liệu ra ngoài."""
 
 
 @dataclass(frozen=True)
@@ -71,7 +68,7 @@ class EgressDecision:
 
 
 def normalize_classification(value: str | DataClassification | None) -> str:
-    """Normalize a classification value, failing closed to INTERNAL if unknown."""
+    """Chuẩn hóa mức phân loại; giá trị lạ thì coi là INTERNAL để an toàn."""
     if isinstance(value, DataClassification):
         return value.value
     raw = str(value or "").strip().upper()
@@ -81,7 +78,7 @@ def normalize_classification(value: str | DataClassification | None) -> str:
 
 
 def max_classification(*levels: str | DataClassification | None) -> str:
-    """Return the strictest (highest) classification among given levels."""
+    """Trả về mức chặt nhất trong các mức được đưa vào."""
     best = DataClassification.PUBLIC.value
     best_rank = 0
     for lvl in levels:
@@ -96,9 +93,8 @@ def max_classification(*levels: str | DataClassification | None) -> str:
 
 
 def is_local_trusted_endpoint(base_url: str) -> bool:
-    """
-    Verify that a configured `local` LLM endpoint actually resolves to loopback
-    (unless `AI_ALLOW_PRIVATE_LOCAL_HOST=True` explicitly permits private LAN).
+    """Kiểm tra địa chỉ mô hình `local` có thật sự trỏ về máy này không.
+    Chỉ cho mạng nội bộ khi bật rõ `AI_ALLOW_PRIVATE_LOCAL_HOST=True`.
     """
     raw = (base_url or "").strip()
     if not raw:
@@ -121,7 +117,7 @@ def is_local_trusted_endpoint(base_url: str) -> bool:
 
 
 def is_cloud_provider(provider: str | None, local_base_url: str = "") -> bool:
-    """Return True if sending data to `provider` constitutes external egress."""
+    """Trả về True nếu gửi cho `provider` nghĩa là đưa dữ liệu ra ngoài."""
     norm = (provider or "").strip().lower()
     if not norm or norm == "mock":
         return False
@@ -138,12 +134,11 @@ def evaluate_egress(
     fallback_provider: str | None = "",
     local_base_url: str = "",
 ) -> EgressDecision:
-    """
-    Evaluate whether an LLM request may proceed under `classification`.
+    """Xét một lần gọi mô hình có được phép với mức `classification` không.
 
-    Cloud providers (`gemini`, `openai`, or non-local endpoints) may ONLY receive
-    `PUBLIC` data. Any configured cloud fallback is stripped whenever data is
-    non-public (`INTERNAL`, `CONFIDENTIAL`, `PRIVATE_PII`).
+    Nhà cung cấp trên mạng (`gemini`, `openai`, địa chỉ không phải máy này) chỉ được nhận `PUBLIC`.
+    Với dữ liệu không công khai (`INTERNAL`, `CONFIDENTIAL`, `PRIVATE_PII`), phương án dự phòng
+    trên mạng cũng bị gỡ.
     """
     cls_norm = normalize_classification(classification)
     primary = (primary_provider or "mock").strip().lower()
@@ -167,7 +162,7 @@ def evaluate_egress(
             fallback_provider=fallback,
         )
 
-    # Non-public classifications MUST NEVER leave trusted local execution.
+    # Dữ liệu không công khai không bao giờ được rời máy chủ tin cậy.
     if is_cloud_provider(primary, local_base_url=local_base_url):
         return EgressDecision(
             allowed=False,
@@ -198,7 +193,7 @@ def assert_egress_safe(
     provider: str | None,
     local_base_url: str = "",
 ) -> None:
-    """Defense-in-depth assertion run immediately before opening any provider connection."""
+    """Chốt kiểm tra cuối ngay trước khi mở kết nối tới nhà cung cấp."""
     decision = evaluate_egress(
         classification=classification,
         primary_provider=provider,
@@ -210,9 +205,8 @@ def assert_egress_safe(
 
 
 def scrub_egress_secrets(text: str, extra_secrets: tuple[str, ...] = ()) -> str:
-    """
-    Strip accidental runtime configuration secrets (API keys, Flask/Django keys)
-    before prompting an external or local LLM.
+    """Gỡ khóa API và khóa bí mật của hệ thống lỡ nằm trong văn bản
+    trước khi gửi cho mô hình, dù ở ngoài hay trên máy.
     """
     cleaned = redact(text or "")
     candidates = [
@@ -232,7 +226,7 @@ def scrub_egress_secrets(text: str, extra_secrets: tuple[str, ...] = ()) -> str:
 
 
 def contains_runtime_secret(text: str, canary_values: tuple[str, ...] = ()) -> bool:
-    """Check whether any active application secret or explicit canary appears in text."""
+    """Kiểm tra văn bản có chứa bí mật đang dùng hoặc chuỗi bẫy hay không."""
     body = text or ""
     candidates = [
         getattr(settings, "AI_API_KEY", ""),

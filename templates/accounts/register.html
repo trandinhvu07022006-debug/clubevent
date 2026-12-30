@@ -21,7 +21,14 @@
       {% endif %}
       <form method="post" novalidate id="register-form">
         {% csrf_token %}
-        <fieldset class="mb-3">
+        {% if form.registration_nonce %}
+          <input type="hidden" name="registration_nonce" value="{{ form.registration_nonce }}">
+          <div hidden><input name="contact_website" autocomplete="off" tabindex="-1"></div>
+        {% endif %}
+        {% for field in form.main_fields %}{% include "accounts/_register_field.html" %}{% endfor %}
+        <details class="register-extra mb-3" {% if form.extra_open %}open{% endif %}>
+          <summary>Thông tin thêm (không bắt buộc)</summary>
+        <fieldset class="my-3">
           <legend class="form-label fw-semibold fs-6">{{ form.affiliation.label }}</legend>
           <div class="who-pick">
             {% for radio in form.affiliation %}
@@ -30,16 +37,8 @@
           </div>
           {% if form.affiliation.errors %}<div class="text-danger small mt-1">{{ form.affiliation.errors|first }}</div>{% endif %}
         </fieldset>
-        {% for field in form %}{% if field.name != "affiliation" %}
-          <div class="mb-3" data-field="{{ field.name }}">
-            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">
-              {{ field.label }}{% if not field.field.required and field.name != "mssv" %} <span class="fw-normal text-body-secondary">(không bắt buộc)</span>{% endif %}
-            </label>
-            {{ field }}
-            {% if field.help_text and field.name != "school" and field.name != "phone" %}<div class="form-text">{{ field.help_text|safe }}</div>{% endif %}
-            {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|first }}</div>{% endif %}
-          </div>
-        {% endif %}{% endfor %}
+          {% for field in form.extra_fields %}{% include "accounts/_register_field.html" %}{% endfor %}
+        </details>
         <button class="btn btn-primary btn-lg w-100 mt-2">{% nhip_icon "invite" "sm" %} Tạo tài khoản</button>
       </form>
       <p class="mt-4 mb-0 text-center small text-body-secondary">
@@ -52,20 +51,32 @@
 
 {% block scripts %}
 <script>
-  // Sinh viên Học viện: hiện ô MSSV (bắt buộc), ẩn ô Trường.
-  // Người ngoài Học viện: ẩn MSSV, hiện ô Trường / đơn vị (không bắt buộc).
+  // Chọn sinh viên Học viện thì hiện ô MSSV; chọn sinh viên trường khác thì hiện ô Trường.
   // Tắt JS thì mọi ô vẫn hiện, server tự kiểm tra đúng quy tắc.
   (function () {
     var form = document.getElementById("register-form");
     if (!form) return;
     function sync() {
       var picked = form.querySelector("[name=affiliation]:checked");
-      var kma = !picked || picked.value === "KMA";
-      form.querySelector("[data-field=mssv]").hidden = !kma;
-      form.querySelector("[data-field=school]").hidden = kma;
+      form.querySelector("[data-field=mssv]").hidden = !picked || picked.value !== "KMA";
+      form.querySelector("[data-field=school]").hidden = !picked || picked.value === "KMA";
     }
     form.addEventListener("change", function (e) { if (e.target.name === "affiliation") sync(); });
     sync();
+    const error = form.querySelector(".text-danger");
+    const field = error?.closest("[data-field]")?.querySelector("input, select");
+    if (field) field.focus();
+    const button = form.querySelector("button.btn-primary");
+    const label = button.innerHTML;
+    form.addEventListener("submit", function (event) {
+      if (button.disabled) return event.preventDefault();
+      button.disabled = true;
+      button.textContent = "Đang tạo tài khoản…";
+    });
+    window.addEventListener("pageshow", function () {
+      button.disabled = false;
+      button.innerHTML = label;
+    });
   })();
 </script>
 {% endblock %}

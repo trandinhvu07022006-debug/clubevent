@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Phân công · {{ event.name }}{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <h1 class="h4 fw-bold mb-1">Phân công BTC</h1>
+  <p class="text-muted small mb-0">{{ event.name }}. Quyền chỉ có hiệu lực ở sự kiện này.</p>
+</header>
+
+{% include "events/partials/event_tabs.html" %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm"><ul class="list-group list-group-flush">
+      {% for row in staff %}
+        <li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+          <div>
+            <div class="fw-semibold">{{ row.user.full_name|default:row.user.username }}</div>
+            <small class="text-muted">{{ row.get_duty_display }}{% if row.assigned_by %} · {{ row.assigned_by.full_name|default:row.assigned_by.username }} phân công {{ row.created_at|date:"d/m/Y" }}{% endif %}</small>
+          </div>
+          <form method="post" action="{% url 'events:staff_remove' row.pk %}" onsubmit="return confirm('Thu hồi phân công này?')">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-outline-danger" aria-label="Thu hồi phân công của {{ row.user.full_name|default:row.user.username }}">Thu hồi</button>
+          </form>
+        </li>
+      {% empty %}
+        <li class="list-group-item text-muted">Chưa phân công ai. Người tạo sự kiện và Ban chủ trì vẫn quản lý được sự kiện.</li>
+      {% endfor %}
+    </ul></div>
+  </div>
+  <div class="col-lg-5">
+    <form method="post" class="card shadow-sm card-body">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<div class="text-danger small">{{ field.errors|first }}</div>{% endif %}
+        </div>
+      {% endfor %}
+      <ul class="small text-muted ps-3">
+        <li>Quản lý sự kiện: sửa thông tin, vé, công việc và ngân sách.</li>
+        <li>Check-in: quét vé tại cửa.</li>
+        <li>Đối soát thanh toán: xác nhận tiền vé.</li>
+      </ul>
+      <button class="btn btn-primary">Phân công</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

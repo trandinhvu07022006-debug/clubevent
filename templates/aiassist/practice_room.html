@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% load ui static %}
+{% block title %}Phòng luyện đàn{% endblock %}
+{% block content %}
+<section id="practice-room" class="practice-room">
+  <header class="mb-3">
+    <h1 class="h3 mb-1">Phòng luyện đàn</h1>
+    <p class="text-body-secondary mb-0">Âm thanh từ micro được xử lý ngay trên máy của bạn, không ghi lại và không gửi đi.</p>
+  </header>
+  <div class="practice-grid">
+    <section class="card p-3" data-pr="tuner" aria-labelledby="tuner-title">
+      <h2 class="h5" id="tuner-title">Lên dây guitar</h2>
+      <output class="tuner-note" data-pr="note" aria-hidden="true">–</output>
+      <div class="tuner-scale" aria-hidden="true"><i data-pr="needle"></i></div>
+      <label class="small d-flex align-items-center gap-2 mb-1">Mức tín hiệu <meter data-pr="level" min="0" max="1" value="0"></meter></label>
+      <p class="small mb-1" data-pr="detail">Chưa có tín hiệu</p>
+      <p class="fw-semibold mb-2" data-pr="tuner-status" role="status"></p>
+      <fieldset class="tuner-strings" data-pr="strings">
+        <legend class="small">Chọn dây</legend>
+        <label><input type="radio" name="string" value="" checked> Tự nhận</label>
+        <label><input type="radio" name="string" value="6"> 6 E</label>
+        <label><input type="radio" name="string" value="5"> 5 A</label>
+        <label><input type="radio" name="string" value="4"> 4 D</label>
+        <label><input type="radio" name="string" value="3"> 3 G</label>
+        <label><input type="radio" name="string" value="2"> 2 B</label>
+        <label><input type="radio" name="string" value="1"> 1 E</label>
+      </fieldset>
+      <div class="d-flex gap-2 mt-3">
+        <button type="button" class="btn btn-primary" data-pr="tuner-toggle">Bật micro</button>
+        <button type="button" class="btn btn-outline-secondary" data-pr="reference">Nghe nốt mẫu</button>
+      </div>
+      <p class="small text-body-secondary mt-3 mb-0">Gảy từng dây ở nơi yên tĩnh. Sai số hiển thị phụ thuộc micro và độ ngân của dây.</p>
+    </section>
+
+    <section class="card p-3" aria-labelledby="metro-title">
+      <h2 class="h5" id="metro-title">Máy đếm nhịp</h2>
+      <p class="metro-bpm mb-0"><output data-pr="bpm-value">60</output> <small>BPM</small></p>
+      <div class="metro-dots" data-pr="dots" aria-hidden="true"></div>
+      <label class="form-label small" for="metro-bpm">Tốc độ</label>
+      <div class="d-flex gap-2 align-items-center">
+        <button type="button" class="btn btn-outline-secondary" data-bpm="-5" aria-label="Chậm hơn 5 BPM">−5</button>
+        <input type="range" class="form-range" id="metro-bpm" data-pr="bpm" min="30" max="240" value="60">
+        <button type="button" class="btn btn-outline-secondary" data-bpm="5" aria-label="Nhanh hơn 5 BPM">+5</button>
+      </div>
+      <label class="form-label small mt-2" for="metro-meter">Nhịp</label>
+      <select class="form-select" id="metro-meter" data-pr="meter">
+        <option value="2">2/4</option><option value="3">3/4</option><option value="4" selected>4/4</option><option value="6">6/8</option>
+      </select>
+      <label class="form-check mt-3"><input type="checkbox" class="form-check-input" data-pr="speed-up"> Tăng 5 BPM sau mỗi 8 ô nhịp</label>
+      <button type="button" class="btn btn-primary mt-3 align-self-start" data-pr="metro-toggle">Bắt đầu</button>
+    </section>
+
+    <section class="card p-3 practice-wide" aria-labelledby="chord-title">
+      <div class="d-flex justify-content-between align-items-baseline gap-2 flex-wrap">
+        <h2 class="h5" id="chord-title">Tám hợp âm mở</h2>
+        {% if camera_enabled %}<a href="{% url 'aiassist:music_coach' %}">Kiểm tra vị trí ngón bằng camera (thử nghiệm)</a>{% endif %}
+      </div>
+      <ul class="chord-list">
+        {% for chord in chords %}
+        <li>
+          <strong>{{ chord.name }}</strong>
+          <svg viewBox="0 0 98 92" role="img" aria-label="Hợp âm {{ chord.name }}: {{ chord.text }}">
+            {% for x in strings_x %}<line x1="{{ x }}" y1="22" x2="{{ x }}" y2="86"/>{% endfor %}
+            <line class="nut" x1="14" y1="22" x2="84" y2="22"/>
+            <line x1="14" y1="41" x2="84" y2="41"/><line x1="14" y1="59" x2="84" y2="59"/><line x1="14" y1="77" x2="84" y2="77"/>
+            {% for mark in chord.marks %}{% if mark.sign %}<text x="{{ mark.x }}" y="{{ mark.y }}">{{ mark.sign }}</text>{% else %}<circle cx="{{ mark.x }}" cy="{{ mark.y }}" r="7"/><text class="finger" x="{{ mark.x }}" y="{{ mark.y }}" dy="3.5">{{ mark.finger }}</text>{% endif %}{% endfor %}
+          </svg>
+          <p class="small text-body-secondary mb-2">{{ chord.mistake }}</p>
+          <button type="button" class="btn btn-sm btn-outline-primary mt-auto" data-chord="{{ chord.name }}">Luyện {{ chord.name }}</button>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="small text-body-secondary mb-0">Dây 6 ở bên trái. Dấu × là không đánh, ○ là dây buông. Số trong chấm là ngón: 1 trỏ, 2 giữa, 3 áp út, 4 út. Tập đổi hai hợp âm một ở 50 đến 60 BPM trước khi tăng tốc.</p>
+    </section>
+
+{% if user.is_authenticated %}
+    <section class="card p-3 practice-wide" aria-labelledby="log-title">
+      <h2 class="h5" id="log-title">Nhật ký tập</h2>
+      <p class="mb-2">7 ngày qua: <strong>{{ summary.week_minutes }} phút</strong>. Chuỗi ngày tập: <strong>{{ summary.streak }}</strong>. Tổng số buổi đã ghi: <strong>{{ summary.sessions }}</strong>.
+        {% if summary.chords %}Hợp âm đã ghi: <strong>{{ summary.chords|join:", " }}</strong>.{% endif %}
+        {% if summary.next_chord %}Tiếp theo có thể tập <strong>{{ summary.next_chord }}</strong>.{% endif %}</p>
+      <form method="post" class="practice-log">{% csrf_token %}
+        {% for field in form %}
+        <div><label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
+        {% endfor %}
+        <button class="btn btn-primary">Ghi buổi tập</button>
+      </form>
+      <p class="small text-body-secondary mt-2 mb-0">Nhật ký chỉ mình bạn xem và không tính vào điểm đánh giá thành viên.</p>
+      {% if logs %}
+      <ul class="list-unstyled small mt-3 mb-0">
+        {% for log in logs %}
+        <li class="d-flex align-items-center justify-content-between gap-2 border-bottom">
+          <span>{{ log.practiced_at|date:"d/m" }}: {{ log.focus_topic }}, {{ log.duration_minutes }} phút</span>
+          <form method="post" action="{% url 'aiassist:practice_log_delete' log.pk %}">{% csrf_token %}<button class="btn btn-sm btn-link" aria-label="Xóa buổi tập {{ log.focus_topic }}">Xóa</button></form>
+        </li>{% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+{% else %}
+    <section class="card p-3 practice-wide" aria-labelledby="log-title">
+      <h2 class="h5" id="log-title">Nhật ký tập</h2>
+      <p class="mb-2">Có tài khoản, bạn ghi được từng buổi tập và theo dõi các hợp âm đã học.</p>
+      <div class="d-flex flex-wrap gap-2"><a class="btn btn-primary" href="{% url 'accounts:login' %}?next={{ request.path }}">Đăng nhập</a>
+        <a class="btn btn-outline-secondary" href="{% url 'accounts:register' %}">Tạo tài khoản</a></div>
+    </section>
+{% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/practice_room.js' %}" type="module"></script>{% endblock %}

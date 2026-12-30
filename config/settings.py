@@ -159,7 +159,7 @@ INSTALLED_APPS = [
     "notifications",  # M7 - Nền tảng thông báo chung
     "pages",          # Trang giới thiệu công khai + Tổng quan theo vai trò
     "recruitment",    # Tuyển thành viên theo đợt (Khách -> Thành viên)
-    # KMG Enterprise Club Management Platform (Phase 1 -> Phase 5 & Deployment)
+    # Nền tảng quản lý CLB KMG (giai đoạn 1 đến 5 và phần triển khai)
     "core",
     "organization",
     "operations",
@@ -186,6 +186,7 @@ MIDDLEWARE = [
     # Đăng xuất ngay tài khoản bị khoá. Phải đứng sau Authentication (cần
     # request.user) và Message (để báo lý do cho người dùng).
     "accounts.middleware.LockedUserMiddleware",
+    "organization.middleware.ReadScopeMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -293,7 +294,7 @@ else:
         }
     }
 
-# --- Email ---
+# --- Thư điện tử ---
 # Dev/demo: in email ra terminal, KHÔNG cần mạng. Deploy: đổi sang SMTP qua .env.
 EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 EMAIL_HOST = env("EMAIL_HOST", "")
@@ -450,7 +451,10 @@ LOGOUT_REDIRECT_URL = "pages:home"
 
 # --- Quy tắc nghiệp vụ (đưa ra đây để dễ sửa và dễ test) ---
 MAX_TICKETS_PER_USER_PER_EVENT = 4   # F4.1 - tối đa 4 vé/người/sự kiện
-PAYMENT_DEADLINE_HOURS = 24          # F4.5 - vé chờ thanh toán quá 24h thì huỷ
+PAYMENT_HOLD_MINUTES = 15            # giữ chỗ vé có phí; đổi được theo từng sự kiện
+WAITLIST_HOLD_MINUTES = 120          # người được gọi từ danh sách chờ có thể không online
+PAYMENT_DEADLINE_HOURS = 24          # sau khi báo đã chuyển khoản: thời gian BTC đối soát
+TRANSFER_OFFER_HOURS = 24            # người nhận vé phải đồng ý trong thời gian này
 CANCEL_BEFORE_HOURS = 24             # F4.3 - huỷ vé trước giờ diễn ra 24h
 FEEDBACK_WINDOW_DAYS = 7             # F6.1 - gửi đánh giá trong 7 ngày
 
@@ -459,17 +463,24 @@ FEEDBACK_WINDOW_DAYS = 7             # F6.1 - gửi đánh giá trong 7 ngày
 # hình SMTP thì tắt bằng REQUIRE_EMAIL_OTP=False, nếu không Khách không
 # nhận được mã và không đặt vé được.
 REQUIRE_EMAIL_OTP = env_bool("REQUIRE_EMAIL_OTP", True)
-OTP_TTL_MINUTES = 10                 # mã hết hạn sau 10 phút
-OTP_MAX_ATTEMPTS = 5                 # nhập sai 5 lần thì mã bị huỷ
-OTP_RESEND_SECONDS = 60              # gửi lại mã cách nhau ít nhất 60 giây
-OTP_MAX_PER_HOUR = 5                 # tối đa 5 mã mỗi giờ mỗi tài khoản
+OTP_TTL_SECONDS = 300
+OTP_RESEND_COOLDOWN_SECONDS = 60
+OTP_MAX_ATTEMPTS = 5
+# Không khoá cứng việc gửi mã: sau số lần này trong một giờ, thời gian chờ tăng gấp đôi mỗi lần
+OTP_FREE_SENDS_PER_HOUR = 5
+OTP_RESEND_COOLDOWN_MAX_SECONDS = 900
+OTP_FAILURE_WINDOW_SECONDS = 900
+OTP_FAILURE_LIMIT = 8
 
 # F4.10 - Chuyển nhượng vé chính thức (thay cho bán lại bằng ảnh QR)
 TRANSFER_BEFORE_HOURS = 3            # chỉ chuyển được trước giờ diễn ra 3 giờ
 MAX_TRANSFERS_PER_TICKET = 1         # mỗi vé chỉ chuyển 1 lần, chặn phe vé xoay vòng
 
 # --- Tích hợp AI ---
-AI_PROVIDER = env("AI_PROVIDER", "gemini")   # gemini | openai | local | ollama | mock
+# Mặc định chỉ dùng luật, dữ liệu CLB và Kho tri thức nên không phát sinh phí. "local" gọi mô hình
+# chạy trên máy (Ollama, vLLM). Nhà cung cấp bên ngoài chỉ bật khi chủ hệ thống đồng ý rõ ràng.
+AI_PROVIDER = env("AI_PROVIDER", "mock")     # Giá trị nhận được: mock | local | ollama | gemini | openai
+AI_ALLOW_EXTERNAL_PROVIDERS = env_bool("AI_ALLOW_EXTERNAL_PROVIDERS", False)
 AI_API_KEY = env("AI_API_KEY", "")           # để trong .env, không commit
 AI_MODEL = env("AI_MODEL", "gemini-3.6-flash")
 # Model riêng cho trợ lý chat (hỏi nhiều, câu ngắn -> dùng bản lite nhanh hơn).
@@ -482,6 +493,11 @@ AI_FOUNDATION_AGENT = env_bool("AI_FOUNDATION_AGENT", False)
 AI_LOCAL_BASE_URL = env("AI_LOCAL_BASE_URL", "http://127.0.0.1:11434/v1")
 AI_LOCAL_MODEL = env("AI_LOCAL_MODEL", "qwen2.5:3b")
 AI_FALLBACK_PROVIDER = env("AI_FALLBACK_PROVIDER", "")
+if not AI_ALLOW_EXTERNAL_PROVIDERS:
+    _LOCAL_PROVIDERS = {"mock", "local", "ollama"}
+    AI_PROVIDER = AI_PROVIDER if AI_PROVIDER.strip().lower() in _LOCAL_PROVIDERS else "mock"
+    AI_FALLBACK_PROVIDER = (AI_FALLBACK_PROVIDER
+                            if AI_FALLBACK_PROVIDER.strip().lower() in _LOCAL_PROVIDERS else "")
 AI_CIRCUIT_BREAKER_THRESHOLD = int(env("AI_CIRCUIT_BREAKER_THRESHOLD", "5"))
 AI_CIRCUIT_BREAKER_COOLDOWN = int(env("AI_CIRCUIT_BREAKER_COOLDOWN", "60"))
 AI_DAILY_CHAR_BUDGET = int(env("AI_DAILY_CHAR_BUDGET", "500000"))
@@ -494,7 +510,7 @@ AI_MAX_PROMPT_CHARS = int(env("AI_MAX_PROMPT_CHARS", "32000"))
 if len(sys.argv) > 1 and sys.argv[1] == "test":
     AI_API_KEY = ""
 
-# --- Logging ---
+# --- Nhật ký ---
 # AuditLog chỉ ghi hành động nghiệp vụ vào DB. Phần logging ở đây ghi lỗi
 # kỹ thuật (500, timeout, exception) vào file để debug khi deploy.
 _log_dir = Path(env("LOG_ROOT", str(BASE_DIR / "logs")))
@@ -570,7 +586,7 @@ if not DEBUG:
         SESSION_COOKIE_SECURE = False
         CSRF_COOKIE_SECURE = False
 
-# KMG Music Coach: local pilot, disabled unless explicitly enabled.
+# KMG Music Coach: bản thử chạy trên máy, tắt trừ khi được bật rõ ràng.
 MUSIC_COACH_ENABLED = env_bool("MUSIC_COACH_ENABLED", False)
 MUSIC_COACH_MODEL_PATH = os.getenv("MUSIC_COACH_MODEL_PATH", "")
 MUSIC_COACH_RESEARCH_ENABLED = env_bool("MUSIC_COACH_RESEARCH_ENABLED", False) and KMG_ENV not in ("prod", "production")

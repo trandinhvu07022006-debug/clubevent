@@ -1,55 +1,58 @@
-"""Permission-aware navigation for the authenticated shell."""
+"""Thanh điều hướng theo quyền của người đã đăng nhập."""
 
 from django import template
 
 from aiassist.music_coach.views import enabled as music_coach_enabled
 from aiassist.views import _has_studio_access, music_research_enabled
 from organization.permissions import PermissionEngine
+from pages import navigation
 
 register = template.Library()
 
 
+def access_for(user, *, club_access, assigns, payments, reviews=False, preloaded=None, studio=None):
+    """Quyền dùng cho menu, nút Tạo nhanh và trang tìm kiếm."""
+    preloaded = preloaded or PermissionEngine.preload_actor_permissions(user)
+    if studio is None:
+        studio = club_access and _has_studio_access(user, _preloaded=preloaded)
+    return navigation.Access(user, club_access=club_access, assigns=assigns, reviews=reviews, payments=payments, studio=studio,
+                             research=studio and music_research_enabled(), preloaded=preloaded)
+
+
 @register.simple_tag(takes_context=True)
 def kmg_navigation(context, user, club_access):
+    """Dựng thanh điều hướng theo quyền của người đang xem; khách chưa đăng nhập không có mục nào."""
     if user.is_locked:
         return {}
-    nav = {"music_coach": music_coach_enabled(), "legacy_access": True}
-    if not club_access:
-        return nav
-
-    preloaded = context.get("actor_permission_inputs")
-    if preloaded is None:
-        preloaded = PermissionEngine.preload_actor_permissions(user)
-    access = PermissionEngine.summarize_actor_context(user, _preloaded=preloaded)
-    studio = context.get("can_open_studio")
-    if studio is None:
-        studio = _has_studio_access(user, _preloaded=preloaded)
-    governance = access["can_access_club_governance"]
+    quyen_truy_cap = access_for(user, club_access=club_access, assigns=bool(context.get("can_assign")),
+                                reviews=bool(context.get("can_review_applications")),
+                                payments=bool(context.get("handles_payments")),
+                                preloaded=context.get("actor_permission_inputs"), studio=context.get("can_open_studio"))
+    ket_qua_khop = getattr(context.get("request"), "resolver_match", None)
+    ten_view = ket_qua_khop.view_name if ket_qua_khop else ""
     return {
-        **nav,
-        "studio": studio,
-        "research": studio and music_research_enabled(),
-        "governance": governance,
-        "tasks": not (access["is_advisor"] and not access["departments"] and not governance),
-        "advisor": PermissionEngine.authorize(user, "club.overview.supervise", _preloaded=preloaded),
-        "internal_events": PermissionEngine.authorize(user, "club.event.view_internal", _preloaded=preloaded),
+        "music_coach": music_coach_enabled(),
+        "tasks": club_access and not quyen_truy_cap.only_advises,
+        "sections": navigation.sections(quyen_truy_cap, ten_view),
+        "create": navigation.quick_create(quyen_truy_cap),
+        "dock": navigation.dock(quyen_truy_cap, ten_view),
     }
 
 
 @register.simple_tag
 def kmg_shell_layout(route):
-    """Choose a presentation layout without changing route authorization."""
+    """Chọn khung trình bày, không thay đổi quyền vào trang."""
     if route is None:
         return "reading"
-    namespace, name = route.namespace, route.url_name or ""
+    namespace, ten = route.namespace, route.url_name or ""
     if namespace == "aiassist":
-        if name.startswith(("research_", "studio")):
+        if ten.startswith(("research_", "studio")):
             return "research"
-        return "music" if name.startswith("music_coach") else "chat"
+        return "music" if ten.startswith(("music_coach", "practice_")) else "chat"
     if namespace == "social":
-        if name in {"feed", "post_detail"}:
+        if ten in {"feed", "post_detail"}:
             return "feed"
-        if name in {"music_hub", "playlist_detail"}:
+        if ten in {"music_hub", "playlist_detail"}:
             return "music"
         return "workspace"
     if namespace in {"events", "registrations", "feedback"}:

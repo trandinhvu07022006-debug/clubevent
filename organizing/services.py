@@ -36,40 +36,40 @@ def save_task(actor, task: Task, old_assignee_id=None, old_department_id=None,
         task.overdue_reminded_at = None
     task.save()
 
-    deadline = _fmt_deadline(task)
-    scope = f"của sự kiện {task.event.name}" if task.event_id else "(việc chung của CLB)"
-    urgent = " [GẤP]" if task.priority == "URGENT" else ""
-    actor_name = actor.full_name or actor.username
+    han_chot = _fmt_deadline(task)
+    pham_vi = f"của sự kiện {task.event.name}" if task.event_id else "(việc chung của CLB)"
+    khan_cap = " [GẤP]" if task.priority == "URGENT" else ""
+    ten_nguoi_thuc_hien = actor.full_name or actor.username
     url = reverse("organizing:my_tasks")
 
-    new_id = task.assignee_id
-    if new_id and new_id != old_assignee_id and new_id != actor.pk:
-        title = f"Việc mới: {task.title}"
-        message = (f"{actor_name} giao cho bạn công việc "
-                   f"\"{task.title}\"{urgent} {scope}. Deadline: {deadline}.")
+    ma_moi = task.assignee_id
+    if ma_moi and ma_moi != old_assignee_id and ma_moi != actor.pk:
+        tieu_de = f"Việc mới: {task.title}"
+        tin_nhan = (f"{ten_nguoi_thuc_hien} giao cho bạn công việc "
+                    f"\"{task.title}\"{khan_cap} {pham_vi}. Deadline: {han_chot}.")
         notify_on_commit(
-            task.assignee, NotificationKind.TASK_ASSIGNED, title, message,
+            task.assignee, NotificationKind.TASK_ASSIGNED, tieu_de, tin_nhan,
             url=url, email_template="notice",
-            context={"title": title, "message": message,
+            context={"title": tieu_de, "message": tin_nhan,
                      "details": [("Công việc", task.title),
                                  ("Thuộc", task.scope_label),
                                  ("Ban", task.department.name if task.department_id else "-"),
                                  ("Mức ưu tiên", task.get_priority_display()),
-                                 ("Người giao", actor_name),
-                                 ("Deadline", deadline)],
+                                 ("Người giao", ten_nguoi_thuc_hien),
+                                 ("Deadline", han_chot)],
                      "note": task.description[:300] if task.description else "",
                      "cta_url": url, "cta_label": "Mở việc của tôi"})
-    elif (not new_id and task.department_id
+    elif (not ma_moi and task.department_id
           and task.department_id != old_department_id):
-        dept = task.department
-        users = [u for u in department_people(dept, btc_only=True) if u.pk != actor.pk]
-        title = f"Việc mới cho {dept.name}: {task.title}"
-        message = (f"{actor_name} giao cho {dept.name} công việc \"{task.title}\""
-                   f"{urgent} {scope}. Chưa có ai nhận - vào trang Ban để nhận việc. "
-                   f"Deadline: {deadline}.")
-        dept_url = dept.get_absolute_url()
+        ban = task.department
+        ds_nguoi_dung = [u for u in department_people(ban) if u.pk != actor.pk]
+        tieu_de = f"Việc mới cho {ban.name}: {task.title}"
+        tin_nhan = (f"{ten_nguoi_thuc_hien} giao cho {ban.name} công việc \"{task.title}\""
+                    f"{khan_cap} {pham_vi}. Chưa có ai nhận - vào trang Ban để nhận việc. "
+                    f"Deadline: {han_chot}.")
+        dia_chi_trang_ban = ban.get_absolute_url()
         transaction.on_commit(lambda: notify_many(
-            users, NotificationKind.TASK_ASSIGNED, title, message, url=dept_url))
+            ds_nguoi_dung, NotificationKind.TASK_ASSIGNED, tieu_de, tin_nhan, url=dia_chi_trang_ban))
     return task
 
 
@@ -95,42 +95,28 @@ def claim_task(user, task: Task) -> bool:
 # ---------------------------------------------------------------------------
 # CÁC BAN
 # ---------------------------------------------------------------------------
-def department_people(dept: Department, btc_only=False) -> list[User]:
-    """
-    Trưởng ban + thành viên, không trùng, bỏ tài khoản bị khoá.
-    btc_only=True: chỉ người trong Ban tổ chức - dùng khi BÁO VIỆC, vì Thành
-    viên thường không vào được trang công việc, báo cho họ chỉ gây rối.
-    """
-    people = {u.pk: u for u in dept.members.filter(is_locked=False)}
+def department_people(dept: Department) -> list[User]:
+    """Trưởng ban và thành viên, không trùng, bỏ tài khoản bị khoá."""
+    moi_nguoi = {u.pk: u for u in dept.members.filter(is_locked=False)}
     if dept.lead_id and not dept.lead.is_locked:
-        people.setdefault(dept.lead_id, dept.lead)
-    if btc_only:
-        return [u for u in people.values() if u.is_staff_btc]
-    return list(people.values())
+        moi_nguoi.setdefault(dept.lead_id, dept.lead)
+    return list(moi_nguoi.values())
 
 
 def departments_with_stats(qs=None):
     """
-    Danh sách Ban kèm số liệu tiến độ, tính bằng MỘT truy vấn có annotate
+    Danh sách Ban kèm số liệu tiến độ của cả hai nguồn công việc, ba truy vấn cho mọi Ban
     (không lặp truy vấn theo từng Ban). Việc của sự kiện đã huỷ không tính.
     """
-    now = timezone.now()
-    live = Q(tasks__event__isnull=True) | ~Q(tasks__event__status="CANCELLED")
-    not_done = ~Q(tasks__status=TaskStatus.DONE)
-    qs = qs if qs is not None else Department.objects.all()
-    rows = list(qs.select_related("lead").annotate(
-        task_total=Count("tasks", filter=live, distinct=True),
-        task_done=Count("tasks", filter=live & Q(tasks__status=TaskStatus.DONE),
-                        distinct=True),
-        task_unclaimed=Count("tasks", filter=live & not_done
-                             & Q(tasks__assignee__isnull=True), distinct=True),
-        task_overdue=Count("tasks", filter=live & not_done
-                           & Q(tasks__deadline__lt=now), distinct=True),
-        member_count=Count("members", distinct=True),
-    ))
-    for d in rows:
+    from operations.worklist import department_counts
+
+    qs = qs if qs is not None else Department.objects.active()
+    ds_dong_du_lieu = list(qs.select_related("lead").annotate(member_count=Count("members", distinct=True)))
+    cac_so_luong = department_counts(ds_dong_du_lieu)
+    for d in ds_dong_du_lieu:
+        d.task_total, d.task_done, d.task_unclaimed, d.task_overdue = cac_so_luong[d.pk]
         d.progress = round(d.task_done * 100 / d.task_total) if d.task_total else 0
-    return rows
+    return ds_dong_du_lieu
 
 
 # ---------------------------------------------------------------------------
@@ -148,72 +134,76 @@ def send_task_reminders() -> int:
     - Việc của sự kiện đã huỷ / đã diễn ra thì bỏ qua.
     Trả về số việc đã nhắc.
     """
-    now = timezone.now()
-    base = (Task.objects.exclude(status=TaskStatus.DONE)
-            .filter(deadline__isnull=False)
-            .filter(Q(event__isnull=True)
-                    | ~Q(event__status__in=["CANCELLED", "DONE"])))
-    due_ids = list(base.filter(deadline__gt=now,
-                               deadline__lte=now + timezone.timedelta(hours=24),
-                               due_reminded_at__isnull=True)
-                   .values_list("pk", flat=True))
-    overdue_ids = list(base.filter(deadline__lte=now,
-                                   overdue_reminded_at__isnull=True)
-                       .values_list("pk", flat=True))
+    bay_gio = timezone.now()
+    goc = (Task.objects.exclude(status=TaskStatus.DONE)
+           .filter(deadline__isnull=False)
+           .filter(Q(event__isnull=True)
+                   | ~Q(event__status__in=["CANCELLED", "DONE"])))
+    ma_den_han = list(goc.filter(deadline__gt=bay_gio,
+                                 deadline__lte=bay_gio + timezone.timedelta(hours=24),
+                                 due_reminded_at__isnull=True)
+                      .values_list("pk", flat=True))
+    ma_qua_han = list(goc.filter(deadline__lte=bay_gio,
+                                 overdue_reminded_at__isnull=True)
+                      .values_list("pk", flat=True))
 
-    sent = 0
-    for pk in due_ids:
-        sent += _remind_one(pk, overdue=False, now=now)
-    for pk in overdue_ids:
-        sent += _remind_one(pk, overdue=True, now=now)
-    return sent
+    da_gui = 0
+    for pk in ma_den_han:
+        da_gui += _remind_one(pk, overdue=False, now=bay_gio)
+    for pk in ma_qua_han:
+        da_gui += _remind_one(pk, overdue=True, now=bay_gio)
+    return da_gui
 
 
 def _remind_one(pk, overdue: bool, now) -> int:
-    field = "overdue_reminded_at" if overdue else "due_reminded_at"
+    """Nhắc hạn cho một công việc, trả về 1 nếu đã gửi và 0 nếu không gửi.
+    Khóa dòng rồi ghi mốc đã nhắc trước khi gửi, nên nhiều tiến trình chạy cùng lúc cũng không nhắc hai lần.
+    Việc quá hạn thì báo thêm cho người giao.
+    """
+    truong_du_lieu = "overdue_reminded_at" if overdue else "due_reminded_at"
     with transaction.atomic():
-        task = (Task.objects.select_for_update()
+        viec = (Task.objects.select_for_update()
                 .select_related("assignee", "department__lead", "created_by", "event")
                 .get(pk=pk))
-        if getattr(task, field):
+        if getattr(viec, truong_du_lieu):
             return 0                                   # tiến trình khác đã gửi
-        setattr(task, field, now)
+        setattr(viec, truong_du_lieu, now)
         # Đã quá hạn thì không cần nhắc "sắp đến hạn" nữa
-        if overdue and not task.due_reminded_at:
-            task.due_reminded_at = now
-        task.save(update_fields=["due_reminded_at", "overdue_reminded_at"])
+        if overdue and not viec.due_reminded_at:
+            viec.due_reminded_at = now
+        viec.save(update_fields=["due_reminded_at", "overdue_reminded_at"])
 
-        if task.assignee_id:
-            users = [task.assignee]
+        if viec.assignee_id:
+            ds_nguoi_dung = [viec.assignee]
             url = reverse("organizing:my_tasks")
-        elif task.department_id:
-            users = department_people(task.department, btc_only=True)
-            url = task.department.get_absolute_url()
+        elif viec.department_id:
+            ds_nguoi_dung = department_people(viec.department)
+            url = viec.department.get_absolute_url()
         else:
-            users = []
+            ds_nguoi_dung = []
             url = reverse("organizing:my_tasks")
-        if overdue and task.created_by_id and task.created_by not in users:
-            users.append(task.created_by)
-        users = [u for u in users if not u.is_locked]
-        if not users:
+        if overdue and viec.created_by_id and viec.created_by not in ds_nguoi_dung:
+            ds_nguoi_dung.append(viec.created_by)
+        ds_nguoi_dung = [u for u in ds_nguoi_dung if not u.is_locked]
+        if not ds_nguoi_dung:
             return 0
 
-        deadline = _fmt_deadline(task)
+        han_chot = _fmt_deadline(viec)
         if overdue:
-            title = f"Quá hạn: {task.title}"
-            message = (f"Công việc \"{task.title}\" ({task.scope_label}) đã quá hạn "
-                       f"lúc {deadline} mà chưa xong. Cập nhật tiến độ hoặc báo người giao.")
+            tieu_de = f"Quá hạn: {viec.title}"
+            tin_nhan = (f"Công việc \"{viec.title}\" ({viec.scope_label}) đã quá hạn "
+                        f"lúc {han_chot} mà chưa xong. Cập nhật tiến độ hoặc báo người giao.")
         else:
-            title = f"Sắp đến hạn: {task.title}"
-            message = (f"Công việc \"{task.title}\" ({task.scope_label}) đến hạn lúc "
-                       f"{deadline}. Đừng quên hoàn thành nhé!")
-        ctx = {"title": title, "message": message,
-               "details": [("Công việc", task.title), ("Thuộc", task.scope_label),
-                           ("Deadline", deadline)],
-               "cta_url": url, "cta_label": "Mở công việc"}
+            tieu_de = f"Sắp đến hạn: {viec.title}"
+            tin_nhan = (f"Công việc \"{viec.title}\" ({viec.scope_label}) đến hạn lúc "
+                        f"{han_chot}. Đừng quên hoàn thành nhé!")
+        boi_canh = {"title": tieu_de, "message": tin_nhan,
+                    "details": [("Công việc", viec.title), ("Thuộc", viec.scope_label),
+                                ("Deadline", han_chot)],
+                    "cta_url": url, "cta_label": "Mở công việc"}
         transaction.on_commit(lambda: notify_many(
-            users, NotificationKind.TASK_DUE, title, message, url=url,
-            email_template="notice", context=ctx))
+            ds_nguoi_dung, NotificationKind.TASK_DUE, tieu_de, tin_nhan, url=url,
+            email_template="notice", context=boi_canh))
     return 1
 
 
@@ -246,3 +236,39 @@ def delete_expense(actor, expense: Expense):
     AuditLog.write(actor, "Xoá khoản chi", expense.event.name,
                    f"{expense.title} - {expense.amount}đ")
     expense.delete()
+
+
+# ---------------------------------------------------------------------------
+# SỐ LIỆU BÁO CÁO TỔNG KẾT - trang xem trước và báo cáo AI dùng chung
+# ---------------------------------------------------------------------------
+def event_report_stats(event) -> dict:
+    """Số liệu cho báo cáo sự kiện: đăng ký, check-in, công việc, đánh giá của khách và thu chi."""
+    from django.db.models import Avg
+
+    from events.services import budget_summary
+    from operations.worklist import event_progress
+    from registrations.models import TicketStatus
+
+    da_dang_ky = event.tickets.exclude(status=TicketStatus.CANCELLED).count()
+    da_vao_cua = event.tickets.filter(status=TicketStatus.CHECKED_IN).count()
+    tien = budget_summary(event)
+    so_du = tien["balance"]
+    cong_viec = event_progress([event.pk])[event.pk]
+    diem_sao = event.feedbacks.aggregate(avg=Avg("rating"), n=Count("id"))
+    dung_dau = ", ".join(f"{c['label']}: {c['total']:,}đ".replace(",", ".")
+                         for c in tien["by_category"][:4])
+    return {
+        "total_registered": da_dang_ky,
+        "checked_in_count": da_vao_cua,
+        "attendance_rate": da_vao_cua * 100 // da_dang_ky if da_dang_ky else 0,
+        "income": tien["income"],
+        "spent": tien["spent"],
+        "balance": so_du,
+        "balance_status": "Thặng dư" if so_du > 0 else "Thâm hụt" if so_du else "Hòa vốn",
+        "expense_breakdown": dung_dau or "Không có khoản chi",
+        "total_tasks": cong_viec["total"],
+        "done_tasks": cong_viec["done"],
+        "task_rate": cong_viec["done"] * 100 // cong_viec["total"] if cong_viec["total"] else 0,
+        "feedback_count": diem_sao["n"],
+        "avg_rating": round(diem_sao["avg"], 1) if diem_sao["avg"] is not None else 0.0,
+    }

@@ -1,0 +1,13 @@
+@startuml
+!include _style.puml
+title Trạng thái · Phiếu quỹ (finance.FinancialTransaction)
+state "Chờ duyệt độc lập" as PENDING
+state "Đã ghi sổ" as CONFIRMED
+state "Từ chối" as REJECTED
+[*] --> PENDING : phiếu thu, phiếu chi, điều chỉnh
+PENDING --> CONFIRMED : người duyệt khác người lập
+PENDING --> REJECTED : ghi lý do
+CONFIRMED --> [*]
+REJECTED --> [*]
+note right of CONFIRMED : Không sửa, không xoá.\nSai thì lập bút toán điều chỉnh mới.
+@enduml

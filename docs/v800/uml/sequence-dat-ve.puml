@@ -1,0 +1,20 @@
+@startuml
+!include _style.puml
+title Tuần tự · Hai người cùng đặt chỗ cuối
+actor "An" as A
+actor "Bình" as B
+participant "registrations.services" as S
+database "MySQL" as D
+A -> S : Đặt 1 vé
+B -> S : Đặt 1 vé
+S -> D : SELECT ... FOR UPDATE loại vé (giao dịch của An)
+S -> D : SELECT ... FOR UPDATE loại vé (giao dịch của Bình)
+activate D
+D --> S : An đọc: còn 1 chỗ
+S -> D : Tạo vé cho An, sold + 1, COMMIT
+D --> S : Bình đọc: còn 0 chỗ
+deactivate D
+S --> A : Vé giữ chỗ 15 phút
+S --> B : Hết chỗ, mời vào danh sách chờ
+note over S,D : Thứ tự khoá cố định: tài khoản, loại vé, vé.\nNhờ vậy hai giao dịch không khoá chéo nhau.
+@enduml

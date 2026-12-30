@@ -14,14 +14,19 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
+from core.context_processors import user_badges
 from core.icons import KMG_SOFT_ICONS, grouped_soft_icons
 from core.nhip_icons import NHIP_ICONS
+from evaluations.services import public_recognitions
+from events.templatetags.kmg_navigation import access_for
+from organization.permissions import PermissionEngine, position_label
 from organizing.services import departments_with_stats
+from programs.services import _is_pure_advisor
 from recruitment.models import RecruitmentRound
 
 from .club_content import ACHIEVEMENTS, CLUB_PROFILE, HIGHLIGHTS
-from .models import ClubOfficer
-from .services import club_numbers, org_space, personal_space, public_events
+from .search import search
+from .services import club_numbers, current_officers, has_duties, org_space, personal_space, public_events
 
 
 def _club_context():
@@ -30,8 +35,7 @@ def _club_context():
         "profile": CLUB_PROFILE,
         "highlights": HIGHLIGHTS,
         "achievements": ACHIEVEMENTS,
-        "officers": list(ClubOfficer.objects.filter(is_current=True)
-                          .select_related("department", "user")),
+        "officers": current_officers(),
         "recruit_round": RecruitmentRound.current(),
     }
 
@@ -65,42 +69,55 @@ def about(request):
         **_club_context(),
         "numbers": club_numbers(),
         "departments": departments_with_stats(),
+        "honors": public_recognitions(limit=6),
     })
 
 
 @login_required
 def dashboard(request):
     """
-    Tổng quan cá nhân hoá. Hai "không gian" chuyển qua lại bằng ?space=:
-      - me  : Cá nhân - vé, thanh toán, đánh giá, gợi ý sự kiện, bước bắt đầu.
-      - org : Tổ chức - việc của tôi, Ban của tôi, sự kiện đang chạy, quản trị.
-    BTC trở lên mặc định vào "org" (việc hằng ngày của họ), thành viên chỉ có "me".
-    Thành viên tự gõ ?space=org vẫn chỉ thấy "me" - quyền kiểm ở server.
+    Một Tổng quan với hai phần, chuyển bằng ?space=:
+      - me  : Của tôi - vé, việc, lịch, thông báo, đánh giá, tình trạng hồ sơ.
+      - org : Phụ trách - việc chờ duyệt, sự kiện được phân công, Ban, số liệu điều hành.
+    Người không phụ trách gì gõ thẳng ?space=org vẫn chỉ thấy "me" - quyền kiểm ở server.
+    Cố vấn chỉ đọc đi thẳng tới trang giám sát, trừ khi chủ động mở phần Của tôi.
     """
-    user = request.user
-    space = request.GET.get("space")
-    if not user.is_staff_btc or space not in ("me", "org"):
-        space = "org" if user.is_staff_btc else "me"
+    nguoi_dung = request.user
+    khong_gian = request.GET.get("space")
+    da_nap_san = PermissionEngine.preload_actor_permissions(nguoi_dung)
+    if khong_gian not in ("me", "org") and _is_pure_advisor(nguoi_dung, _preloaded=da_nap_san):
+        return redirect("organization:advisor_overview")
+    ds_nhiem_vu = has_duties(nguoi_dung, da_nap_san)
+    if not ds_nhiem_vu or khong_gian not in ("me", "org"):
+        khong_gian = "org" if nguoi_dung.is_staff_btc else "me"
 
-    hour = timezone.localtime().hour
-    greeting = ("Chào buổi sáng" if 4 <= hour < 11 else
-                "Chào buổi trưa" if hour < 14 else
-                "Chào buổi chiều" if hour < 18 else "Chào buổi tối")
-    ctx = {"space": space, "greeting": greeting, "today": timezone.localdate()}
-    if space == "org":
-        ctx.update(org_space(user))
+    boi_canh = {"space": khong_gian, "has_duties": ds_nhiem_vu, "today": timezone.localdate(),
+                "actor_permission_inputs": da_nap_san, "position_label": position_label(nguoi_dung, da_nap_san["appointments"])}
+    if khong_gian == "org":
+        boi_canh.update(org_space(nguoi_dung, da_nap_san))
     else:
-        ctx.update(personal_space(user))
-    return render(request, "pages/dashboard.html", ctx)
+        boi_canh.update(personal_space(nguoi_dung, club_access=nguoi_dung.has_active_club_access))
+    return render(request, "pages/dashboard.html", boi_canh)
+
+
+@login_required
+def search_view(request):
+    """Tìm sự kiện, công việc, thành viên, tài liệu và chức năng trong phạm vi được xem."""
+    tu_tim = request.GET.get("q", "").strip()[:80]
+    ds_huy_hieu = user_badges(request)
+    quyen_truy_cap = access_for(request.user, club_access=request.user.has_active_club_access,
+                                assigns=ds_huy_hieu.get("can_assign", False),
+                                reviews=ds_huy_hieu.get("can_review_applications", False), payments=ds_huy_hieu.get("handles_payments", False))
+    return render(request, "pages/search.html", {"q": tu_tim, "groups": search(request.user, tu_tim, quyen_truy_cap)})
 
 
 def design_system_showcase(request):
     """Trang nội bộ đối chiếu Design System & KMG Soft Icons 1.0 (cổng phê duyệt)."""
-    user = request.user
-    is_allowed = settings.DEBUG or (
-        user.is_authenticated and (getattr(user, "is_admin_role", False) or user.is_superuser)
+    nguoi_dung = request.user
+    co_duoc_phep = settings.DEBUG or (
+        nguoi_dung.is_authenticated and (getattr(nguoi_dung, "is_admin_role", False) or nguoi_dung.is_superuser)
     )
-    if not is_allowed:
+    if not co_duoc_phep:
         raise Http404
     return render(request, "pages/design_system.html", {
         "icon_groups": grouped_soft_icons(),
@@ -109,9 +126,10 @@ def design_system_showcase(request):
 
 
 def nhip_showcase(request):
+    """Trang trưng bày bộ biểu tượng NHỊP để kiểm tra giao diện."""
     if not settings.DEBUG or not getattr(request.user, "is_server_admin", False):
         raise Http404
-    stage_icons = {
+    bieu_tuong_giai_doan = {
         "add": "Thêm",
         "advisor": "Giám sát",
         "audit": "Nhật ký thao tác",
@@ -138,5 +156,5 @@ def nhip_showcase(request):
         "users": "Các Ban",
     }
     return render(request, "pages/nhip_showcase.html", {
-        "icons": NHIP_ICONS, "themes": ("dark",), "stage_icons": stage_icons,
+        "icons": NHIP_ICONS, "themes": ("dark",), "stage_icons": bieu_tuong_giai_doan,
     })

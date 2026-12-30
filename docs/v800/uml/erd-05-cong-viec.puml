@@ -1,0 +1,262 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 6
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3B4A6B
+  HeaderBackgroundColor #E4E9F7
+  ArrowColor #3B4A6B
+}
+hide circle
+
+title ERD · Công việc và sự kiện nội bộ
+entity "organization_skill" as organization_skill #EEEEEE
+entity "organization_policyversion" as organization_policyversion #EEEEEE
+entity "organization_department" as organization_department #EEEEEE
+entity "events_event" as events_event #EEEEEE
+entity "organizing_department" as organizing_department {
+  * id : BigAuto <<PK>>
+  --
+    canonical_id : → organization_department <<FK, UQ>>
+    lead_id : → accounts_user <<FK>>
+  * name : Char(80) <<UQ>>
+  * slug : Slug(80) <<UQ, IX>>
+  * description : Char(255)
+  * icon : Char(40)
+  * order : PositiveSmallInteger
+  * created_at : DateTime
+}
+entity "organizing_task" as organizing_task {
+  * id : BigAuto <<PK>>
+  --
+    event_id : → events_event <<FK>>
+    department_id : → organizing_department <<FK>>
+    assignee_id : → accounts_user <<FK>>
+    created_by_id : → accounts_user <<FK>>
+  * title : Char(200)
+  * description : Text
+    deadline : DateTime
+  * status : Char(6)
+  * priority : Char(6)
+  * note : Char(255)
+  * created_by_ai : Boolean
+  .. còn 4 cột ..
+}
+entity "organizing_expense" as organizing_expense {
+  * id : BigAuto <<PK>>
+  --
+  * event_id : → events_event <<FK>>
+    paid_by_id : → accounts_user <<FK>>
+    created_by_id : → accounts_user <<FK>>
+  * title : Char(200)
+  * category : Char(6)
+  * amount : PositiveInteger
+  * spent_on : Date
+  * note : Char(255)
+    receipt : Image(100)
+  * created_at : DateTime
+}
+entity "organizing_eventpostmortem" as organizing_eventpostmortem {
+  * id : BigAuto <<PK>>
+  --
+  * event_id : → events_event <<FK, UQ>>
+    generated_by_id : → accounts_user <<FK>>
+  * executive_summary : Text
+  * highlights : JSON
+  * financial_analysis : Text
+  * feedback_analysis : Text
+  * lessons_learned : JSON
+  * action_items : JSON
+  * stats_snapshot : JSON
+  .. còn 2 cột ..
+}
+entity "operations_clubtask" as operations_clubtask {
+  * id : BigAuto <<PK>>
+  --
+  * department_id : → organization_department <<FK>>
+    event_id : → events_event <<FK>>
+    recommended_skill_id : → organization_skill <<FK>>
+    created_by_id : → accounts_user <<FK>>
+  * title : Char(200)
+  * description : Text
+  * category_tag : Char(60)
+  * priority : Char(12)
+  * workflow_status : Char(24) <<IX>>
+  * submission_mode : Char(16)
+  * progress_percent : PositiveSmallInteger
+  .. còn 6 cột ..
+}
+entity "operations_clubtaskassignee" as operations_clubtaskassignee {
+  * id : BigAuto <<PK>>
+  --
+  * task_id : → operations_clubtask <<FK>>
+  * user_id : → accounts_user <<FK>>
+    assigned_by_id : → accounts_user <<FK>>
+  * role : Char(16)
+  * personal_status : Char(24)
+  * progress_percent : PositiveSmallInteger
+  * is_active : Boolean
+    accepted_at : DateTime
+  * assigned_at : DateTime
+}
+entity "operations_tasksubmission" as operations_tasksubmission {
+  * id : BigAuto <<PK>>
+  --
+  * task_id : → operations_clubtask <<FK>>
+  * submitted_by_id : → accounts_user <<FK>>
+  * submission_note : Text
+  * evidence_url : URL(200)
+    attachment : File(100)
+  * is_late : Boolean
+  * submitted_at : DateTime
+}
+entity "operations_taskextensionrequest" as operations_taskextensionrequest {
+  * id : BigAuto <<PK>>
+  --
+  * task_id : → operations_clubtask <<FK>>
+  * requested_by_id : → accounts_user <<FK>>
+    reviewed_by_id : → accounts_user <<FK>>
+  * requested_deadline : DateTime
+  * reason : Char(255)
+  * status : Char(16)
+    reviewed_at : DateTime
+  * review_note : Char(255)
+  * created_at : DateTime
+}
+entity "operations_taskreview" as operations_taskreview {
+  * id : BigAuto <<PK>>
+  --
+  * task_id : → operations_clubtask <<FK>>
+    submission_id : → operations_tasksubmission <<FK>>
+  * reviewer_id : → accounts_user <<FK>>
+  * decision : Char(24)
+  * quality_score : PositiveSmallInteger
+  * feedback : Text
+  * created_at : DateTime
+}
+entity "operations_clubeventprofile" as operations_clubeventprofile {
+  * id : BigAuto <<PK>>
+  --
+  * event_id : → events_event <<FK, UQ>>
+  * lead_department_id : → organization_department <<FK>>
+    policy_version_id : → organization_policyversion <<FK>>
+    proposed_by_id : → accounts_user <<FK>>
+    approved_by_id : → accounts_user <<FK>>
+  * event_scope : Char(20) <<IX>>
+  * approval_status : Char(20) <<IX>>
+  * require_club_rsvp : Boolean
+  * default_opt_out_rsvp : Boolean
+    rsvp_freeze_at : DateTime
+    rsvp_frozen_at : DateTime
+  * proposal_note : Text
+  .. còn 5 cột ..
+}
+entity "operations_eventdepartmentrole" as operations_eventdepartmentrole {
+  * id : BigAuto <<PK>>
+  --
+  * club_event_id : → operations_clubeventprofile <<FK>>
+  * department_id : → organization_department <<FK>>
+  * role_type : Char(16)
+  * responsibility_note : Char(255)
+}
+entity "operations_eventattendance" as operations_eventattendance {
+  * id : BigAuto <<PK>>
+  --
+  * club_event_id : → operations_clubeventprofile <<FK>>
+  * user_id : → accounts_user <<FK>>
+    exemption_reviewed_by_id : → accounts_user <<FK>>
+    checked_in_by_id : → accounts_user <<FK>>
+  * rsvp_status : Char(24) <<IX>>
+  * decline_reason : Char(255)
+    exemption_reviewed_at : DateTime
+  * exemption_note : Char(255)
+  * checkin_status : Char(16) <<IX>>
+    checked_in_at : DateTime
+    responded_at : DateTime
+  .. còn 1 cột ..
+}
+entity "operations_eventattendancehistory" as operations_eventattendancehistory {
+  * id : BigAuto <<PK>>
+  --
+  * attendance_id : → operations_eventattendance <<FK>>
+    actor_id : → accounts_user <<FK>>
+  * previous_rsvp_status : Char(24)
+  * new_rsvp_status : Char(24)
+  * note : Char(255)
+  * created_at : DateTime
+}
+entity "operations_disciplinecase" as operations_disciplinecase {
+  * id : BigAuto <<PK>>
+  --
+  * target_user_id : → accounts_user <<FK>>
+    department_id : → organization_department <<FK>>
+    policy_version_id : → organization_policyversion <<FK>>
+    created_by_id : → accounts_user <<FK>>
+    reviewed_by_id : → accounts_user <<FK>>
+  * trigger_type : Char(32) <<IX>>
+  * term_label : Char(40)
+  * violation_count : PositiveSmallInteger
+  * threshold_applied : PositiveSmallInteger
+  * summary : Char(255)
+  * evidence_snapshot : JSON
+  * status : Char(24) <<IX>>
+  .. còn 4 cột ..
+}
+entity "operations_appeal" as operations_appeal {
+  * id : BigAuto <<PK>>
+  --
+  * appellant_id : → accounts_user <<FK>>
+    discipline_case_id : → operations_disciplinecase <<FK>>
+    task_review_id : → operations_taskreview <<FK>>
+    original_actor_id : → accounts_user <<FK>>
+    decided_by_id : → accounts_user <<FK>>
+  * target_type : Char(28)
+  * reason : Text
+  * evidence_url : URL(200)
+  * status : Char(20) <<IX>>
+    decided_at : DateTime
+  * decision_note : Text
+  * created_at : DateTime
+  .. còn 1 cột ..
+}
+entity "operations_clubannouncement" as operations_clubannouncement {
+  * id : BigAuto <<PK>>
+  --
+    department_id : → organization_department <<FK>>
+    published_by_id : → accounts_user <<FK>>
+  * title : Char(160)
+  * content : Text
+  * is_pinned : Boolean
+  * send_email : Boolean
+  * recipient_count : PositiveInteger
+  * created_at : DateTime
+}
+organizing_department |o--o| organization_department : canonical
+organizing_task }o--o| events_event : event
+organizing_task }o--o| organizing_department : department
+organizing_expense }o--|| events_event : event
+organizing_eventpostmortem |o--|| events_event : event
+operations_clubtask }o--|| organization_department : department
+operations_clubtask }o--o| events_event : event
+operations_clubtask }o--o| organization_skill : recommended_skill
+operations_clubtaskassignee }o--|| operations_clubtask : task
+operations_tasksubmission }o--|| operations_clubtask : task
+operations_taskextensionrequest }o--|| operations_clubtask : task
+operations_taskreview }o--|| operations_clubtask : task
+operations_taskreview }o--o| operations_tasksubmission : submission
+operations_clubeventprofile |o--|| events_event : event
+operations_clubeventprofile }o--|| organization_department : lead_department
+operations_clubeventprofile }o--o| organization_policyversion : policy_version
+operations_eventdepartmentrole }o--|| operations_clubeventprofile : club_event
+operations_eventdepartmentrole }o--|| organization_department : department
+operations_eventattendance }o--|| operations_clubeventprofile : club_event
+operations_eventattendancehistory }o--|| operations_eventattendance : attendance
+operations_disciplinecase }o--o| organization_department : department
+operations_disciplinecase }o--o| organization_policyversion : policy_version
+operations_appeal }o--o| operations_disciplinecase : discipline_case
+operations_appeal }o--o| operations_taskreview : task_review
+operations_clubannouncement }o--o| organization_department : department
+note "Các cột trỏ tới accounts_user\nkhông vẽ để sơ đồ dễ đọc." as N1
+@enduml

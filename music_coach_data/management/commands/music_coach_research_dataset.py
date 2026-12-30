@@ -1,4 +1,4 @@
-"""Bridge offline lab labels to the existing Music Coach dataset schema."""
+"""Chuyển nhãn của phòng thử ngoại tuyến sang lược đồ dữ liệu Music Coach sẵn có."""
 
 import json
 from pathlib import Path

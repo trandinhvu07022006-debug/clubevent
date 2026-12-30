@@ -1,4 +1,4 @@
-"""Research pages inside the existing AI Studio permission boundary."""
+"""Các trang nghiên cứu nằm trong ranh giới quyền sẵn có của AI Studio."""
 
 import base64
 import csv

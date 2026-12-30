@@ -1,0 +1,1 @@
+{% load ui %}<span class="badge {% if row.state == 'PAID' %}text-bg-success{% elif row.state == 'PARTIAL' %}text-bg-warning{% elif row.state == 'EXEMPT' %}text-bg-secondary{% else %}text-bg-light border{% endif %}">{{ row.state_label }}</span>{% if row.surplus %} <span class="small text-body-secondary text-nowrap">dư {{ row.surplus|vnd }}đ</span>{% endif %}

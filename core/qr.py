@@ -14,7 +14,7 @@ def qr_data_uri(text):
         import qrcode
     except ImportError:
         return None
-    img = qrcode.make(text)
-    buffer = io.BytesIO()
-    img.save(buffer, format="PNG")
-    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+    anh = qrcode.make(text)
+    vung_dem = io.BytesIO()
+    anh.save(vung_dem, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(vung_dem.getvalue()).decode()

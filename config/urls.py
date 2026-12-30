@@ -17,8 +17,8 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("pages.urls")),
     path("", include("events.urls")),
-    path("portal/", include("public_portal.urls")),
-    # KMG Enterprise Workspace
+    path("", include("public_portal.urls")),
+    # Không gian làm việc KMG
     path("workspace/", include("evaluations.urls")),
     path("workspace/", include("finance.urls")),
     path("workspace/", include("social.urls")),

@@ -1,5 +1,5 @@
-"""Opt-in persistence boundary. No image/audio storage, no external calls.
-Call only from trusted server code AFTER CV inference; do not expose as raw client API.
+"""Nơi lưu dữ liệu, chỉ chạy khi người dùng đồng ý. Không lưu ảnh hay âm thanh, không gọi ra ngoài.
+Chỉ gọi từ mã máy chủ sau khi nhận diện xong; không mở thành API nhận dữ liệu thô.
 """
 from django.db import transaction
 from . import models as m
@@ -52,18 +52,18 @@ def save_position_result(*,user,session_id,client_key,result,consent=False):
     chord=m.Chord.objects.get(instrument=session.instrument,symbol=result['target_chord'])
     if chord.symbol not in {'C','D','E','G','A','Am','Dm','Em'}: raise ValueError('Unsupported v0.1 chord')
     version=m.ModelVersion.objects.get(code='music-coach-position',version='0.1.0')
-    # Discard raw pixel coordinates, images, free-form input and identity information.
+    # Bỏ tọa độ điểm ảnh gốc, ảnh, chữ nhập tự do và thông tin danh tính.
     evidence={'candidates':_cells(result['candidates']),'missing':_cells(result['missing']),
               'extra':_cells(result['extra']),'contact_verified':False,'audio_status':'not_analyzed'}
     values={'model_version':version,'target_chord':chord,'status':result['status'],'schema_version':1,'evidence':evidence}
     saved,_=m.AnalysisResult.objects.get_or_create(session=session,client_key=client_key,defaults=values)
     if any(getattr(saved,k)!=v for k,v in values.items()): raise ValueError('Result key already used with different data')
-    # No AnalysisError labels from an unverified 2D candidate. Add only reviewed error evidence in future.
+    # Ứng viên 2D chưa xác minh thì không gắn nhãn lỗi. Sau này chỉ thêm bằng chứng lỗi đã được duyệt.
     return saved
 
 @transaction.atomic
 def delete_practice_history(*,user):
-    """Call only after a separate explicit deletion confirmation in the future UI."""
+    """Chỉ gọi sau khi giao diện hỏi xác nhận xóa riêng, rõ ràng."""
     _authenticated(user)
     m.PracticeSession.objects.filter(user=user).delete()
     m.LearningProfile.objects.filter(user=user).delete()

@@ -28,6 +28,12 @@ class TaskPriority(models.TextChoices):
     URGENT = "URGENT", "Gấp"
 
 
+class DepartmentQuerySet(models.QuerySet):
+    def active(self):
+        """Bỏ Ban mà cơ cấu chính thức đã cho ngừng hoạt động."""
+        return self.exclude(canonical__is_active=False)
+
+
 class Department(models.Model):
     """
     Một BAN trong CLB (Truyền thông, Hậu cần, Đối ngoại...).
@@ -43,6 +49,10 @@ class Department(models.Model):
     name = models.CharField("Tên ban", max_length=80, unique=True)
     slug = models.SlugField("Đường dẫn", max_length=80, unique=True,
                             help_text="Chữ không dấu, nối bằng gạch ngang. Vd: truyen-thong")
+    canonical = models.OneToOneField(
+        "organization.Department", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="legacy_department", verbose_name="Ban chính thức tương ứng",
+        help_text="Danh sách thành viên và Trưởng ban được đồng bộ từ Ban chính thức.")
     description = models.CharField("Giới thiệu ngắn", max_length=255, blank=True)
     icon = models.CharField("Icon", max_length=40, default="bi-people",
                             help_text="Tên icon Bootstrap Icons, vd bi-megaphone")
@@ -54,6 +64,8 @@ class Department(models.Model):
                                      verbose_name="Thành viên")
     order = models.PositiveSmallIntegerField("Thứ tự hiển thị", default=0)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = DepartmentQuerySet.as_manager()
 
     class Meta:
         verbose_name = "Ban"
@@ -68,8 +80,8 @@ class Department(models.Model):
         return reverse("organizing:department_detail", args=[self.slug])
 
     def is_managed_by(self, user):
-        """Trưởng BTC/Admin quản mọi Ban; Trưởng ban quản Ban của mình."""
-        return user.is_authenticated and (user.is_lead or self.lead_id == user.pk)
+        """Người điều phối toàn CLB giao việc cho mọi Ban; Trưởng ban giao trong Ban mình."""
+        return user.is_authenticated and (self.lead_id == user.pk or user.manages_club_work)
 
     def has_member(self, user):
         return (self.lead_id == user.pk
@@ -146,14 +158,14 @@ class Task(models.Model):
 
     def can_be_edited_by(self, user):
         """F3.4 - người phụ trách, Trưởng ban của Ban phụ trách, hoặc Trưởng BTC."""
-        if user.is_lead or self.assignee_id == user.id:
+        if self.assignee_id == user.id or (self.department_id and self.department.lead_id == user.id):
             return True
-        return bool(self.department_id and self.department.lead_id == user.id)
+        return user.manages_club_work
 
     def can_be_claimed_by(self, user):
         """Việc giao cho Ban mà chưa có người nhận: thành viên Ban được tự nhận."""
         return (self.assignee_id is None and self.department_id is not None
-                and self.status != TaskStatus.DONE and user.is_staff_btc
+                and self.status != TaskStatus.DONE and (user.is_staff_btc or user.has_active_club_access)
                 and self.department.has_member(user))
 
     def mark(self, new_status):
@@ -182,25 +194,26 @@ def _lock_editable_expenses(using, ids):
 
     ids = list(ids)
     list(Expense.objects.using(using).select_for_update().filter(pk__in=ids).order_by("pk").values_list("pk", flat=True))
-    statuses = FinancialTransaction.objects.using(using).select_for_update().filter(
+    ds_trang_thai = FinancialTransaction.objects.using(using).select_for_update().filter(
         legacy_expense_id__in=ids
     ).order_by("pk").values_list("status", flat=True)
-    if TransactionStatus.CONFIRMED in statuses:
+    if TransactionStatus.CONFIRMED in ds_trang_thai:
         raise ValidationError("Không thể sửa hoặc xoá khoản chi đã ghi sổ.")
 
 
 class ExpenseQuerySet(models.QuerySet):
+    """Chặn đường tắt sửa hàng loạt: khoản chi đã kết chuyển vào sổ quỹ thì không sửa hay xóa được qua update, bulk hoặc delete."""
     def update(self, **kwargs):
         with transaction.atomic(using=self.db):
-            ids = list(self.order_by("pk").values_list("pk", flat=True))
-            _lock_editable_expenses(self.db, ids)
-            locked = self.filter(pk__in=ids)
-            return super(ExpenseQuerySet, locked).update(**kwargs)
+            ds_id = list(self.order_by("pk").values_list("pk", flat=True))
+            _lock_editable_expenses(self.db, ds_id)
+            ban_da_khoa = self.filter(pk__in=ds_id)
+            return super(ExpenseQuerySet, ban_da_khoa).update(**kwargs)
 
     def bulk_update(self, objs, fields, batch_size=None):
         objs = tuple(objs)
         with transaction.atomic(using=self.db):
-            _lock_editable_expenses(self.db, [obj.pk for obj in objs])
+            _lock_editable_expenses(self.db, [doi_tuong.pk for doi_tuong in objs])
             return super().bulk_update(objs, fields, batch_size=batch_size)
 
     def bulk_create(self, objs, **kwargs):
@@ -210,10 +223,10 @@ class ExpenseQuerySet(models.QuerySet):
 
     def delete(self):
         with transaction.atomic(using=self.db):
-            ids = list(self.order_by("pk").values_list("pk", flat=True))
-            _lock_editable_expenses(self.db, ids)
-            locked = self.filter(pk__in=ids)
-            return super(ExpenseQuerySet, locked).delete()
+            ds_id = list(self.order_by("pk").values_list("pk", flat=True))
+            _lock_editable_expenses(self.db, ds_id)
+            ban_da_khoa = self.filter(pk__in=ds_id)
+            return super(ExpenseQuerySet, ban_da_khoa).delete()
 
 
 class Expense(models.Model):
@@ -254,16 +267,16 @@ class Expense(models.Model):
         return f"{self.title} - {self.amount}đ"
 
     def save(self, *args, **kwargs):
-        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
-        with transaction.atomic(using=using):
+        ket_noi_dung = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        with transaction.atomic(using=ket_noi_dung):
             if self.pk:
-                _lock_editable_expenses(using, [self.pk])
+                _lock_editable_expenses(ket_noi_dung, [self.pk])
             return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
-        with transaction.atomic(using=using):
-            _lock_editable_expenses(using, [self.pk])
+        ket_noi_dung = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        with transaction.atomic(using=ket_noi_dung):
+            _lock_editable_expenses(ket_noi_dung, [self.pk])
             return super().delete(*args, **kwargs)
 
 

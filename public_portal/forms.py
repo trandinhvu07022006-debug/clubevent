@@ -7,6 +7,7 @@ CTRL = {"class": "form-control"}
 
 
 class PublicContactForm(forms.ModelForm):
+    """Biểu mẫu liên hệ của khách; ô website bị ẩn với người thật, có chữ trong đó nghĩa là máy gửi tự động."""
     # Trường bẫy bot tự động (ẩn với người thật)
     website = forms.CharField(required=False, widget=forms.HiddenInput)
 
@@ -34,7 +35,7 @@ class PublicContactForm(forms.ModelForm):
         }
 
     def clean_website(self):
-        val = (self.cleaned_data.get("website") or "").strip()
-        if val:
+        gia_tri_don = (self.cleaned_data.get("website") or "").strip()
+        if gia_tri_don:
             raise forms.ValidationError("Phát hiện yêu cầu tự động không hợp lệ.")
-        return val
+        return gia_tri_don

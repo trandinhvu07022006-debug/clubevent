@@ -1,0 +1,228 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 6
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3B4A6B
+  HeaderBackgroundColor #E4E9F7
+  ArrowColor #3B4A6B
+}
+hide circle
+
+title ERD · Tài liệu, đề xuất và đào tạo
+entity "organization_skill" as organization_skill #EEEEEE
+entity "organization_position" as organization_position #EEEEEE
+entity "organization_departmentmembership" as organization_departmentmembership #EEEEEE
+entity "organization_department" as organization_department #EEEEEE
+entity "organization_appointment" as organization_appointment #EEEEEE
+entity "operations_clubtask" as operations_clubtask #EEEEEE
+entity "operations_clubeventprofile" as operations_clubeventprofile #EEEEEE
+entity "programs_documentcategory" as programs_documentcategory {
+  * id : BigAuto <<PK>>
+  --
+    department_id : → organization_department <<FK>>
+  * code : Char(40) <<UQ>>
+  * name : Char(120)
+  * description : Char(255)
+  * display_order : PositiveSmallInteger
+  * is_active : Boolean
+}
+entity "programs_confidentialdocument" as programs_confidentialdocument {
+  * id : BigAuto <<PK>>
+  --
+    department_id : → organization_department <<FK>>
+    category_id : → programs_documentcategory <<FK>>
+    owner_id : → accounts_user <<FK>>
+  * code : Char(48) <<UQ>>
+  * title : Char(200)
+  * description : Text
+  * custom_category_label : Char(80)
+  * classification : Char(24) <<IX>>
+  * is_archived : Boolean <<IX>>
+  * created_at : DateTime
+  .. còn 1 cột ..
+}
+entity "programs_documentversion" as programs_documentversion {
+  * id : BigAuto <<PK>>
+  --
+  * document_id : → programs_confidentialdocument <<FK>>
+    uploaded_by_id : → accounts_user <<FK>>
+  * version_number : PositiveInteger
+  * file : File(100)
+  * original_filename : Char(255)
+  * content_type : Char(120)
+  * file_size : PositiveBigInteger
+  * checksum_sha256 : Char(64)
+  * change_note : Char(255)
+  .. còn 2 cột ..
+}
+entity "programs_documentaclentry" as programs_documentaclentry {
+  * id : BigAuto <<PK>>
+  --
+  * document_id : → programs_confidentialdocument <<FK>>
+    user_id : → accounts_user <<FK>>
+    position_id : → organization_position <<FK>>
+    position_department_id : → organization_department <<FK>>
+    task_id : → operations_clubtask <<FK>>
+    department_id : → organization_department <<FK>>
+    bound_dept_membership_id : → organization_departmentmembership <<FK>>
+    bound_appointment_id : → organization_appointment <<FK>>
+    granted_by_id : → accounts_user <<FK>>
+    revoked_by_id : → accounts_user <<FK>>
+  * subject_type : Char(16) <<IX>>
+  * permission_level : Char(12)
+  * is_break_glass : Boolean
+  * reason : Char(255)
+    expires_at : DateTime
+  * is_active : Boolean <<IX>>
+    revoked_at : DateTime
+  .. còn 2 cột ..
+}
+entity "programs_documentaccesslog" as programs_documentaccesslog {
+  * id : BigAuto <<PK>>
+  --
+  * document_id : → programs_confidentialdocument <<FK>>
+    version_id : → programs_documentversion <<FK>>
+    actor_id : → accounts_user <<FK>>
+  * action : Char(20) <<IX>>
+    ip_address : GenericIPAddress(39)
+  * user_agent : Char(255)
+  * reason : Char(255)
+  * created_at : DateTime <<IX>>
+}
+entity "programs_departmentproposal" as programs_departmentproposal {
+  * id : BigAuto <<PK>>
+  --
+  * department_id : → organization_department <<FK>>
+  * proposer_id : → accounts_user <<FK>>
+    linked_event_id : → operations_clubeventprofile <<FK, UQ>>
+    linked_course_id : → programs_trainingcourse <<FK, UQ>>
+    approved_by_id : → accounts_user <<FK>>
+  * code : Char(32) <<UQ>>
+  * title : Char(200)
+  * proposal_type : Char(24)
+  * scope : Char(16) <<IX>>
+  * summary : Text
+  * objectives : Text
+  * estimated_budget : Decimal(12,0)
+  .. còn 10 cột ..
+}
+entity "programs_proposalreview" as programs_proposalreview {
+  * id : BigAuto <<PK>>
+  --
+  * proposal_id : → programs_departmentproposal <<FK>>
+  * reviewer_id : → accounts_user <<FK>>
+  * stage : Char(16)
+  * decision : Char(20)
+  * feedback : Text
+  * created_at : DateTime
+}
+entity "programs_proposalcomment" as programs_proposalcomment {
+  * id : BigAuto <<PK>>
+  --
+  * proposal_id : → programs_departmentproposal <<FK>>
+  * author_id : → accounts_user <<FK>>
+  * body : Text
+  * created_at : DateTime
+}
+entity "programs_trainingcourse" as programs_trainingcourse {
+  * id : BigAuto <<PK>>
+  --
+  * department_id : → organization_department <<FK>>
+    target_skill_id : → organization_skill <<FK>>
+    instructor_id : → accounts_user <<FK>>
+    created_by_id : → accounts_user <<FK>>
+  * title : Char(200)
+  * description : Text
+  * custom_category : Char(80)
+  * location : Char(200)
+  * starts_at : DateTime
+  * ends_at : DateTime
+  * capacity : PositiveInteger
+  .. còn 3 cột ..
+}
+entity "programs_trainingenrollment" as programs_trainingenrollment {
+  * id : BigAuto <<PK>>
+  --
+  * course_id : → programs_trainingcourse <<FK>>
+  * user_id : → accounts_user <<FK>>
+  * status : Char(16) <<IX>>
+  * attendance_count : PositiveSmallInteger
+  * completion_note : Char(255)
+  * enrolled_at : DateTime
+    completed_at : DateTime
+  * updated_at : DateTime
+}
+entity "programs_practicesession" as programs_practicesession {
+  * id : BigAuto <<PK>>
+  --
+  * department_id : → organization_department <<FK>>
+    club_event_id : → operations_clubeventprofile <<FK>>
+    lead_coordinator_id : → accounts_user <<FK>>
+    created_by_id : → accounts_user <<FK>>
+  * title : Char(200)
+  * repertoire_note : Text
+  * location : Char(200)
+  * starts_at : DateTime
+  * ends_at : DateTime
+  * status : Char(16) <<IX>>
+  * created_at : DateTime
+  .. còn 1 cột ..
+}
+entity "programs_practiceparticipant" as programs_practiceparticipant {
+  * id : BigAuto <<PK>>
+  --
+  * session_id : → programs_practicesession <<FK>>
+  * user_id : → accounts_user <<FK>>
+    skill_id : → organization_skill <<FK>>
+  * assigned_role : Char(80)
+  * response_status : Char(16) <<IX>>
+  * note : Char(255)
+  * updated_at : DateTime
+}
+entity "programs_departmentshowcaseitem" as programs_departmentshowcaseitem {
+  * id : BigAuto <<PK>>
+  --
+  * department_id : → organization_department <<FK>>
+    linked_document_id : → programs_confidentialdocument <<FK>>
+    created_by_id : → accounts_user <<FK>>
+  * category_label : Char(80)
+  * item_type : Char(20)
+  * title : Char(200)
+  * summary : Text
+  * external_url : URL(200)
+  * is_pinned : Boolean
+  * created_at : DateTime
+}
+programs_documentcategory }o--o| organization_department : department
+programs_confidentialdocument }o--o| organization_department : department
+programs_confidentialdocument }o--o| programs_documentcategory : category
+programs_confidentialdocument }o--o{ organization_skill : recommended_skills
+programs_documentversion }o--|| programs_confidentialdocument : document
+programs_documentaclentry }o--|| programs_confidentialdocument : document
+programs_documentaclentry }o--o| organization_position : position
+programs_documentaclentry }o--o| organization_department : position_department
+programs_documentaclentry }o--o| operations_clubtask : task
+programs_documentaclentry }o--o| organization_department : department
+programs_documentaclentry }o--o| organization_departmentmembership : bound_dept_membership
+programs_documentaclentry }o--o| organization_appointment : bound_appointment
+programs_documentaccesslog }o--|| programs_confidentialdocument : document
+programs_documentaccesslog }o--o| programs_documentversion : version
+programs_departmentproposal }o--|| organization_department : department
+programs_departmentproposal |o--o| operations_clubeventprofile : linked_event
+programs_departmentproposal |o--o| programs_trainingcourse : linked_course
+programs_proposalreview }o--|| programs_departmentproposal : proposal
+programs_proposalcomment }o--|| programs_departmentproposal : proposal
+programs_trainingcourse }o--|| organization_department : department
+programs_trainingcourse }o--o| organization_skill : target_skill
+programs_trainingenrollment }o--|| programs_trainingcourse : course
+programs_practicesession }o--|| organization_department : department
+programs_practicesession }o--o| operations_clubeventprofile : club_event
+programs_practiceparticipant }o--|| programs_practicesession : session
+programs_practiceparticipant }o--o| organization_skill : skill
+programs_departmentshowcaseitem }o--|| organization_department : department
+programs_departmentshowcaseitem }o--o| programs_confidentialdocument : linked_document
+note "Các cột trỏ tới accounts_user\nkhông vẽ để sơ đồ dễ đọc." as N1
+@enduml

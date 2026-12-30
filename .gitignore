@@ -41,3 +41,5 @@ htmlcov/
 # Dữ liệu đánh giá / tập xuất cục bộ (tránh đẩy câu hỏi người dùng lên repo công khai)
 eval_dataset*.jsonl
 aiassist/datasets/*.jsonl
+
+/.wrangler/

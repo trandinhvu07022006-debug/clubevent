@@ -4,7 +4,6 @@
     <thead>
       <tr>
         <th>Nhiệm vụ</th>
-        <th>Ban</th>
         {% if show_assignees %}<th>Người thực hiện</th>{% endif %}
         <th>Hạn</th>
         <th>Trạng thái</th>
@@ -17,11 +16,10 @@
         <td>
           <a href="{% url 'operations:task_detail' t.pk %}" class="fw-semibold text-decoration-none">{{ t.title }}</a>
           <div class="small text-body-secondary">
-            {{ t.get_priority_display }}{% if t.event %} · {% kmg_icon "calendar" "sm" %} {{ t.event.name }}{% endif %}
+            {{ t.department.name }} · {{ t.get_priority_display }}{% if t.event %} · {% kmg_icon "calendar" "sm" %} {{ t.event.name }}{% endif %}
             {% if t.reassignment_needed %} · <span class="text-warning-emphasis fw-semibold">Cần giao lại</span>{% endif %}
           </div>
         </td>
-        <td class="small">{{ t.department.name }}</td>
         {% if show_assignees %}
         <td class="small">
           {% for a in t.assignees.all %}{% if a.is_active %}<span class="badge text-bg-light border me-1">{{ a.user.public_name }}{% if a.role == 'LEAD' %} ★{% endif %}</span>{% endif %}{% endfor %}
@@ -38,14 +36,14 @@
           {% else %}<span class="badge text-bg-secondary">{{ t.get_workflow_status_display }}</span>{% endif %}
         </td>
         <td>
-          <div class="progress" style="height:6px;" role="progressbar" aria-valuenow="{{ t.progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress" style="height:6px;" role="progressbar" aria-label="Tiến độ: {{ t.title }}" aria-valuenow="{{ t.progress_percent }}" aria-valuemin="0" aria-valuemax="100">
             <div class="progress-bar" style="width: {{ t.progress_percent }}%"></div>
           </div>
           <span class="small text-body-secondary">{{ t.progress_percent }}%</span>
         </td>
       </tr>
       {% empty %}
-      <tr><td colspan="6" class="text-center text-body-secondary small py-3">{{ empty_text }}</td></tr>
+      <tr><td colspan="5" class="text-center text-body-secondary small py-3">{{ empty_text }}</td></tr>
       {% endfor %}
     </tbody>
   </table>

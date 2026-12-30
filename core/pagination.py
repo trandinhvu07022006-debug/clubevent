@@ -27,10 +27,10 @@ def paginate(request: HttpRequest, queryset: QuerySet,
     bộ lọc người dùng đang chọn. Đây là lỗi rất hay gặp: bấm sang trang 2
     là bộ lọc bay sạch.
     """
-    page_obj = Paginator(queryset, per_page).get_page(request.GET.get("page"))
+    trang_hien_tai = Paginator(queryset, per_page).get_page(request.GET.get("page"))
 
-    params = request.GET.copy()
-    params.pop("page", None)
-    querystring = f"&{params.urlencode()}" if params else ""
+    tham_so = request.GET.copy()
+    tham_so.pop("page", None)
+    chuoi_truy_van = f"&{tham_so.urlencode()}" if tham_so else ""
 
-    return page_obj, querystring
+    return trang_hien_tai, chuoi_truy_van

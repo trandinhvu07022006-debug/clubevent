@@ -1,0 +1,69 @@
+﻿Requirement ID,Quyết định liên quan,Module,Hiện trạng,Vấn đề,Giải pháp,File thay đổi,Test ID,Kết quả,Evidence,Mức độ ưu tiên,Trạng thái nghiệm thu
+01,Đồ án có chất lượng trình diễn cao,toàn hệ thống,"Có kịch bản 5, 10, 15 phút và dữ liệu mẫu đặt lại được","Demo cũ trộn dữ liệu, dễ hỏng khi thao tác","Bản trình diễn riêng, kịch bản 12 bước tự kiểm",deployment/v800/;docs/v800/demo/,deployment/v800/flow_audit.py,Đạt,14_PRESENTATION,P0,PASS
+02,Quyền BTC toàn CLB hoặc theo sự kiện,events,Phân công theo từng sự kiện là mặc định,Trưởng ban sửa được mọi sự kiện,"EventStaff, events/access.py",events/access.py,events.test_v8_scope,Đạt,06_TESTS,P0,PASS
+03,"Một Ban chính, nhiều Ban kiêm nhiệm",organization,Có,Không có khái niệm Ban chính,ClubMembership.primary_department,organization/models.py,organization.test_v8_governance,Đạt,06_TESTS,P0,PASS
+04,"Tách Admin kỹ thuật và Chủ nhiệm, cho phép kiêm",organization,Có,Admin cấm Chủ nhiệm bổ nhiệm Trưởng ban,appointing_permission,organization/services.py,organization.test_v8_governance,Đạt,04_PERMISSIONS,P0,PASS
+05,"Khách dùng AI cơ bản, thành viên theo phạm vi",aiassist,Có,Câu trả lời không theo quyền ở vài chủ đề,Trợ lý gọi cùng dịch vụ và quyền với trang web,aiassist/insights.py,aiassist.test_v8_dialogues,Đạt,09_AI,P0,PASS
+06,Giữ ba Ban hiện hữu,organization,Giữ nguyên,,,organization/services.py,organization.test_v8_departments,Đạt,06_TESTS,P1,PASS
+07,"Chủ nhiệm tạo, đổi tên, hợp nhất, ngừng Ban",organization,Có,"Trang cũ ghi vào bảng phản chiếu, nút xoá xoá hẳn Ban",organization/departments.py,organization/departments.py,organization.test_v8_departments,Đạt,06_TESTS,P1,PASS
+08,"Nhiều Phó chủ nhiệm theo mảng, demo có hai người",organization,Có,Phó chủ nhiệm nào cũng duyệt được mọi thứ,"Quyền theo mảng được giao, mặc định chỉ giám sát",organization/permissions.py,organization.test_v8_actor_matrix,Đạt,04_PERMISSIONS,P0,PASS
+09,"Chuỗi bổ nhiệm Admin, Chủ nhiệm, Trưởng ban",organization,Có,Quy tắc ngược,"appoint_officer, lịch sử vòng đời",organization/services.py,organization.test_v8_governance,Đạt,04_PERMISSIONS,P0,PASS
+10,"Nhiều người đề xuất chi, Thủ quỹ đối soát, người khác duyệt",finance,Có,Gói tài chính gộp lập và duyệt,"Tách sáu gói, không cho giữ cả lập và duyệt",organization/permissions.py;finance/services.py,finance.test_ledger_safety,Đạt,08_TICKETS_FINANCE,P0,PASS
+11,"Casting, xét tuyển trực tiếp, đặc cách, chuyển Ban",recruitment,Có,Hai luồng tuyển tạo hồ sơ khác nhau,activate_membership dùng chung cho mọi đường gia nhập,recruitment/casting.py;organization/services.py,recruitment.test_v8_casting,Đạt,06_TESTS,P0,PASS
+12,"Thành viên nòng cốt hướng dẫn, nghiệm thu theo phân công",organization,Có,Chức vụ có tên nhưng không giao được quyền,CORE_MEMBER_BUNDLES,organization/permissions.py,organization.test_v8_governance,Đạt,06_TESTS,P1,PASS
+13,"Nhiệm kỳ, ngày hiệu lực, gia hạn, bàn giao, thu hồi",organization,Có,Hết nhiệm kỳ vẫn còn quyền,Quyền suy ra từ nhiệm kỳ còn hiệu lực,organization/services.py;accounts/models.py,organization.test_v8_terms,Đạt,04_PERMISSIONS,P0,PASS
+14,"Giữ nhánh trình diễn ổn định, V8 ở nhánh riêng",Git,Có,,"Hai nhánh, hai worktree, cổng riêng",,,Đạt,01_SOURCE,P0,PASS
+15,"Giao diện công khai có chất âm nhạc, khu làm việc chuyên nghiệp",pages,Có,Hai trang chủ lệch số liệu,"Một trang chủ, khu làm việc chung khung",templates/,deployment/v800/ui_audit.py,Đạt,11_UI_UX,P1,PASS
+16,"Một Dashboard: Của tôi, Phụ trách",pages,Có,Hai dashboard,Một trang Tổng quan hai phần,pages/views.py,pages.test_v8_navigation,Đạt,11_UI_UX,P0,PASS
+17,"Sidebar thu gọn, tìm kiếm, tạo nhanh, thanh dưới trên mobile",pages,Có,,pages/navigation.py,pages/navigation.py,pages.test_v8_navigation,Đạt,11_UI_UX,P1,PASS
+18,"Hợp nhất giao diện công việc trước, dữ liệu sau",operations,"Giao diện đã gộp, hai bảng còn riêng","Tiến độ Ban hiện 0%, đếm lệch",operations/worklist.py đọc chung hai nguồn,operations/worklist.py,operations.test_v8_worklist,Đạt phần giao diện. Gộp bảng để đợt sau theo đúng quyết định,06_TESTS,P0,PASS
+19,Một trung tâm sự kiện và không gian từng sự kiện,events,Có,Danh sách rời nhau,"Bộ lọc chung, tab theo sự kiện",events/views.py,events.test_v8_scope,Đạt,11_UI_UX,P1,PASS
+20,Trung tâm phê duyệt tập trung,operations,Có,Việc chờ duyệt nằm rải rác,operations/approvals.py gọi cùng hàm với phân hệ gốc,operations/approvals.py,organization.test_v8_actor_matrix,Đạt,06_TESTS,P0,PASS
+21,"Giữ bảng tin, bình luận, chat, chia sẻ nhạc",social,Giữ,,,social/,social.test_phase4_social,Đạt,06_TESTS,P1,PASS
+22,Music Coach có trang riêng,aiassist.music_coach,Có,Không có mô hình thì báo lỗi 503,Tự chỉ đầu ngón; bật MediaPipe tại chỗ ở bản trình diễn,aiassist/music_coach/,aiassist.music_coach.tests,Đạt phần chức năng,10_MUSIC_COACH,P1,PASS
+23,Tách nghiên cứu khỏi bản demo,music_coach_data,Có,,"Trang nghiên cứu chỉ mở với quyền riêng, ẩn khỏi menu",config/settings.py,feature_audit: Hệ thống,Đạt,10_MUSIC_COACH,P1,PASS
+24,"Tối ưu mobile, PWA khi phù hợp",templates,Kiểm ở khung hình mô phỏng,Tràn ngang ở vài trang,Sửa theo kết quả quét,templates/;static/css/,deployment/v800/ui_audit.py,"Đạt trên khung hình mô phỏng, chưa thử điện thoại thật",11_UI_UX,P0,PARTIAL
+25,Kiểm toán từng trang,toàn hệ thống,Quét mọi trang mỗi vai trò mở được,,ui_audit và feature_audit,deployment/v800/,deployment/v800/ui_audit.py,Đạt,11_UI_UX,P1,PASS
+26,Kiến trúc AI lai,aiassist,"Luật, dữ liệu, kho tri thức. Mô hình tại chỗ là tuỳ chọn, không bật",,,aiassist/,aiassist.test_v8_questions,Đạt phần không dùng mô hình ngôn ngữ,09_AI,P1,PASS
+27,"Ưu tiên chạy tại chỗ, không phát sinh phí",aiassist,Có,Có khoá Gemini là tự gọi ra ngoài,"AI_PROVIDER mặc định mock, thêm cờ riêng",config/settings.py;aiassist/egress.py,aiassist.test_providers,Đạt,09_AI,P0,PASS
+28,Phạm vi trả lời,aiassist,Có,Trả lời gần đúng khi thiếu căn cứ,"Ngưỡng khớp tri thức, nói không chắc",aiassist/knowledge_match.py,aiassist.test_v8_questions,Đạt,09_AI,P1,PASS
+29,AI chỉ tra cứu và soạn nháp,aiassist,Có,,Trợ lý không có hàm ghi nghiệp vụ,aiassist/drafts.py,aiassist.test_chat_boundaries,Đạt,09_AI,P0,PASS
+30,Nhớ hội thoại trong phiên,aiassist,Có,Không hiểu câu nối tiếp,"aiassist/followup.py, kiểm quyền lại từ đầu",aiassist/followup.py,aiassist.test_v8_dialogues,Đạt,09_AI,P1,PASS
+31,Music Coach theo giai đoạn,aiassist,"Thư viện hợp âm, ảnh, lên dây, đếm nhịp, nhật ký tập",Chưa phân tích âm thanh bài đàn,,aiassist/practice_room.py,aiassist.test_v8_practice_room,Phân tích âm thanh chưa làm,10_MUSIC_COACH,P2,PARTIAL
+32,Guitar là phân hệ thực nghiệm chính,aiassist,Có,,,aiassist/music_coach/,aiassist.music_coach.tests,Đạt,10_MUSIC_COACH,P2,PASS
+33,Không tự tạo phần trăm khi thiếu cơ sở,aiassist,Có,,"Chỉ nêu khớp, khác, thiếu",aiassist/music_coach/engine.py,aiassist.music_coach.tests,Đạt,10_MUSIC_COACH,P1,PASS
+34,Quyền AI Studio riêng,organization,Có,Quyền tài liệu mật kéo theo quyền AI,Năm mã quyền ai.*,organization/permissions.py,organization.test_v8_governance,Đạt,04_PERMISSIONS,P1,PASS
+35,"Giữ bộ kiểm thử cũ, thêm bộ theo Actor",aiassist,Có,Bộ 411 câu chưa đạt ngưỡng của nó,Giữ nguyên bộ chấm và ngưỡng,aiassist/datasets/v3/,deployment/v734/ai_gate.py,"Bộ 411 chưa đạt, xem B-02",09_AI,P1,PARTIAL
+36,"Văn phong thân thiện, chính xác",aiassist,Có,Từ kỹ thuật trên giao diện,Viết lại lời văn,templates/;aiassist/,deployment/v800/feature_audit.py,Không còn chữ kỹ thuật trong bài quét,11_UI_UX,P2,PASS
+37,"Hiện nguồn, thời điểm, đường dẫn",aiassist,Có,,,aiassist/insights.py,aiassist.test_phase2_features,Đạt,09_AI,P1,PASS
+38,Đăng ký tối giản,accounts,Có,Form dài,"Ba trường, phần còn lại bổ sung sau",accounts/forms.py,accounts.test_affiliation,Đạt,07_OTP,P0,PASS
+39,Chính sách OTP,accounts,Có,"Ba cơ chế OTP, khoá cứng 5 lượt gửi",Một chính sách ở accounts/services.py,accounts/services.py,accounts.test_otp_release,Đạt với thư nội bộ. Chưa gửi thư thật trên V8,07_OTP,P0,PARTIAL
+40,Vòng đời thành viên,organization,Có,Bảo lưu và đình chỉ lẫn nhau,Cột standing,organization/models.py,organization.test_v8_standing,Đạt,06_TESTS,P1,PASS
+41,Casting theo tiêu chí từng Ban,recruitment,Có,Không có phiếu chấm,recruitment/casting.py,recruitment/casting.py,recruitment.test_v8_casting,Đạt,06_TESTS,P1,PASS
+42,Chuyển Ban có bàn giao,organization,Có,"Đổi Ban trực tiếp, lỗi bị nuốt","organization/transfers.py, huỷ cả giao dịch khi thu hồi quyền lỗi",organization/transfers.py,pages.test_v8_navigation,Đạt,06_TESTS,P0,PASS
+43,"Nhiệm kỳ 12 tháng, nhắc 30, 14, 7 ngày",organization,Có,,,organization/services.py,organization.test_v8_governance,Đạt,06_TESTS,P1,PASS
+44,"4 vé mỗi người, đổi theo sự kiện",registrations,Có,,,events/models.py,registrations.tests,Đạt,08_TICKETS_FINANCE,P0,PASS
+45,Giữ chỗ 15 phút,registrations,Có,"Giữ 24 giờ, danh sách chờ kẹt sát giờ diễn","hold_until, kiểm lại lúc xác nhận",registrations/services.py,registrations.test_v8_money,Đạt,08_TICKETS_FINANCE,P0,PASS
+46,Thanh toán VietQR và đối soát,registrations,Có,"Tiền thừa, muộn bị bỏ qua",PaymentRecord sáu loại; đếm ngược trên trang vé,registrations/payments.py,registrations.test_v8_money,"Đạt, không chuyển tiền thật",08_TICKETS_FINANCE,P0,PASS
+47,Chuyển nhượng có đồng ý,registrations,Có,Vé đổi chủ không cần hỏi,"Lời mời 24 giờ, mã mới",registrations/services.py,registrations.test_transfer,Đạt,08_TICKETS_FINANCE,P0,PASS
+48,Hoàn tiền nhiều bước,registrations,Có,Huỷ vé đã trả tiền thì mất dấu tiền,"RefundRequest, ba người",registrations/payments.py,registrations.test_v8_money,Đạt,08_TICKETS_FINANCE,P0,PASS
+49,"Hệ thống gắn cờ, con người quyết định",operations,Có,,,operations/services.py,operations.test_phase2_operations,Đạt,06_TESTS,P1,PASS
+50,Một sổ tài chính chính,finance,Sổ quỹ là chính; khoản chi BTC kết chuyển sang,Hai sổ rời nhau,budget_summary không đếm hai lần,organizing/services.py,operations.test_v8_worklist,Đạt,08_TICKETS_FINANCE,P0,PASS
+51,Lưu dữ liệu có kiểm soát,core,Có,,"Che thông tin trong nhật ký, không lưu ảnh",aiassist/privacy.py,aiassist.test_safety,Đạt,12_SECURITY,P1,PASS
+52,Di chuyển dữ liệu an toàn,database,Migration chỉ thêm cột và bảng,,"Diễn tập nâng cấp từ V7.3.6.9 trên hai bộ dữ liệu mẫu, so từng ô trước và sau, quay lui được",deployment/v800/upgrade_rehearsal.py,deployment/v800/upgrade_rehearsal.py,Đạt với dữ liệu mẫu. Chưa chạy trên bản sao dữ liệu thật,05_DATABASE,P0,PARTIAL
+L1A,Hai bảng Ban,organization,"Một nguồn, một bản phản chiếu",Ban lệch giữa các màn hình,organization/sync.py,organization/sync.py,organization.test_v8_departments,Đạt,06_TESTS,P0,PASS
+L1B,Hai hệ thống công việc,operations,Đọc chung,Số việc khác nhau,operations/worklist.py,operations/worklist.py,operations.test_v8_worklist,Đạt,06_TESTS,P0,PASS
+L1C,Hai luồng tuyển thành viên,recruitment,Chung một bước mở tư cách,Nhận đơn mà không có hồ sơ thành viên,activate_membership,organization/services.py,recruitment.tests,Đạt,06_TESTS,P0,PASS
+L1D,Ba cơ chế OTP,accounts,Một chính sách,Giới hạn khác nhau,accounts/services.py,accounts/services.py,accounts.test_otp_release,Đạt,07_OTP,P0,PASS
+L2.1,Chủ nhiệm mới kẹt quyền Khách,accounts,Đã sửa,Vai trò không theo bổ nhiệm,Quyền suy ra từ nhiệm kỳ,accounts/models.py,organization.test_v8_governance,Đạt,04_PERMISSIONS,P0,PASS
+L2.2,BTC là thuộc tính toàn cục,events,Đã sửa,,EventStaff,events/access.py,events.test_v8_scope,Đạt,04_PERMISSIONS,P0,PASS
+L2.3,Admin cấm Chủ nhiệm bổ nhiệm Trưởng ban,organization,Đã sửa,,appointing_permission,organization/services.py,organization.test_v8_governance,Đạt,04_PERMISSIONS,P0,PASS
+L2.4,Phân quyền quá phức tạp,organization,"Giảm bớt: một hàm kiểm quyền, một bảng 21 vai trò kiểm bằng thao tác thật",Vẫn còn nhiều lớp,Giữ các lớp vì chỉ thị yêu cầu,organization/permissions.py,organization.test_v8_actor_matrix,Đạt,04_PERMISSIONS,P2,PASS
+L3.1,Mất dấu tiền khi huỷ vé đã trả,registrations,Đã sửa,,RefundRequest,registrations/payments.py,registrations.test_v8_money,Đạt,08_TICKETS_FINANCE,P0,PASS
+L3.2,Hai máy trạng thái sự kiện,events,Đã sửa,Nhảy trạng thái phi thực tế,"change_event_status, status_block_reason",events/services.py,events.test_v8_approval,Đạt,06_TESTS,P0,PASS
+L3.3,Thời điểm gửi đánh giá,feedback,Đã sửa,,"Chỉ sau sự kiện, trong 7 ngày, người đã check-in",feedback/services.py,feedback.tests,Đạt,06_TESTS,P1,PASS
+L3.4,Giữ chỗ chết ở danh sách chờ,registrations,Đã sửa,,"120 phút, không quá giờ diễn",registrations/services.py,registrations.test_v8_money,Đạt,08_TICKETS_FINANCE,P0,PASS
+L3.5,Hai sổ tài chính,finance,Đã nối,,"budget_summary, kết chuyển khoản chi",organizing/services.py,operations.test_v8_worklist,Đạt,08_TICKETS_FINANCE,P0,PASS
+L4,Hai bộ dữ liệu mẫu mâu thuẫn,core,Đã sửa,,Một bộ showcase dựng quanh ngày hôm nay,core/showcase/,core.test_showcase,Đạt,13_DEPLOYMENT,P0,PASS
+L5,"Phạm vi quá rộng, hai trang chủ, hai dashboard",pages,Gộp trang; giữ mạng xã hội và Music Coach theo quyết định 21 đến 23,Tài liệu đề nghị xoá,Chỉ thị V8 được ưu tiên,pages/,pages.test_v8_navigation,Đạt,11_UI_UX,P1,PASS
+L6,Tài liệu lệch mã nguồn,docs,Viết lại,,"Sinh từ mã và kiểm tự động tên, liên kết",docs/v800/;deployment/v800/docgen.py,,,03_ARCHITECTURE,P1,PASS

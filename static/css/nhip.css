@@ -173,15 +173,11 @@
   transition: transform 220ms var(--nh-ease);
 }
 .nhip-app .modal.show .modal-dialog { transform: none; }
-.nhip-app .kmg-public-header { color: var(--nh-text); background: var(--nh-panel); border-color: var(--nh-line); }
 .nhip-app body:not(.is-app)::before { content: none; }
-.nhip-app .kmg-public-header .portal-menu-toggle { color: var(--nh-accent); border-color: var(--nh-accent); }
-.nhip-app .kmg-public-header .portal-brand { --kmg-gold: var(--nh-gold); }
 .nhip-app .kmg-public-body .kmg-hero { background: #283269 radial-gradient(#ffffff1a 1px, transparent 1.3px) 0 0 / 15px 15px; border-radius: 16px; }
 .nhip-app .kmg-public-body .kmg-hero::after { content: none; }
 .nhip-app .kmg-hero .kmg-stat-box { background: #ffffff12; color: #fff; border-color: #ffffff35; }
 .nhip-app .kmg-hero .btn-warning { background: #ffdf76; border-color: #ffdf76; color: #262443; box-shadow: 0 4px #c38b43; }
-.nhip-app .kmg-public-header :focus-visible, .nhip-app .kmg-public-body footer :focus-visible { outline: 3px solid var(--nh-accent); outline-offset: 3px; }
 .nhip-app .kmg-public-body :is(.kmg-hero, footer) :focus-visible { outline-color: #ffe7a0; }
 .nhip-app :is(.app-menu-home[aria-current], .app-menu-group:has([aria-current]) > summary, .app-shortcuts [aria-current],
   .app-tab[aria-current], .kmg-guest-dock [aria-current]) {
@@ -192,14 +188,6 @@
 }
 .nhip-app .app-tab[aria-current] { border-color: transparent; }
 .app-shell-header { container-type: inline-size; }
-@media (min-width: 1200px) {
-  @container (max-width: 66rem) {
-    .nhip-app .app-shell-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem; }
-    .nhip-app .app-shell-bar .app-primary { justify-content: center; gap: .125rem; }
-    .nhip-app .app-shell-bar .app-tab { min-inline-size: 44px; justify-content: center; padding-inline: .4rem; }
-    .app-shell-bar .app-tab span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
-  }
-}
 .nhip-app .app-action:is(.nhip-sound-switch,.themeToggleBtn) { background: var(--nh-raised); border-radius: 11px; }
 .nhip-app :is(.app-shell-header, .app-drawer, main, .modal, .site-nav, .kmg-guest-dock) :focus-visible {
   outline: 3px solid var(--nh-accent);
@@ -264,7 +252,17 @@
   .nhip-app .modal.fade .modal-dialog { transform: translateY(18px); }
   .nhip-app .modal.show .modal-dialog { transform: none; }
 }
-@media (max-width: 359px) { .nhip-app .app-actions > .themeToggleBtn { display: none; } }
+/* Thanh dưới trên điện thoại đã có Thông báo và Tổng quan; đầu trang nhường chỗ cho các nút khác. */
+@media (max-width: 767.98px) {
+  .app-actions > .dropdown:has(> .btn-bell), .app-shell-header .app-wordmark span { display: none; }
+  .app-primary .app-tab { position: relative; }
+  .app-primary .bell-badge { top: 4px; right: calc(50% - 30px); }
+}
+@media (max-width: 359.98px) { .app-shell-bar { grid-template-columns: auto; } .app-shell-header .app-wordmark { display: none; } }
+.panel-row > .btn { flex: none; white-space: nowrap; }
+.badge { white-space: normal; }
+td .badge { white-space: nowrap; }
+@media (max-width: 767.98px) { .is-app main :is(.form-control, .form-select, select):not(textarea) { min-height: 44px; } }
 
 /* The Django admin exposes a separate theme attribute and palette. */
 html[data-theme]:not(.nhip-app) {
@@ -366,12 +364,8 @@ html[data-theme]:not(.nhip-app) {
 .app-overview-row .app-menu-label { white-space: nowrap; }
 .nhip-cursor-samples { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 5px 0 12px; }
 .nhip-cursor-samples span { display: inline-flex; gap: 4px; align-items: center; }
-.rail-search { padding: 6px 2px 10px; }
-.rail-search-results { display: grid; max-height: 34vh; overflow-y: auto; }
-.rail-search-results a { padding: 9px 6px; color: var(--nh-text); border-radius: 8px; text-decoration: none; }
-.rail-search-results a:is(:focus-visible, :hover) { background: var(--nh-selected); color: var(--nh-selected-text); }
 @media (min-width: 992px) {
-  .app-overview-row { grid-template-columns: minmax(0, 1fr) 44px 44px; }
+  .app-overview-row { grid-template-columns: minmax(0, 1fr) 44px; }
   html[data-rail-collapsed="true"] .app-overview-row { grid-template-columns: 44px; justify-self: center; width: 44px; }
   html[data-rail-collapsed="true"] #appSidebar :is(.app-menu-home, .app-menu-group > summary) {
     width: 44px; min-height: 44px; margin-inline: auto; border-radius: 13px;

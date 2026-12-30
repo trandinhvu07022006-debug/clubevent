@@ -1,4 +1,4 @@
-"""Pure Python validation. Candidate voicings are not expert-approved."""
+"""Kiểm tra dữ liệu bằng Python thuần. Thế bấm ứng viên chưa phải do chuyên gia duyệt."""
 import json
 from pathlib import Path
 

@@ -69,8 +69,7 @@ def _http_error_message(code: int, model: str = "", daily: bool = False) -> str:
     """
     model = model or settings.AI_MODEL
     if code in (401, 403):
-        return (f"API key không hợp lệ hoặc không có quyền (mã {code}). "
-                f"Kiểm tra AI_API_KEY trong file .env.")
+        return f"Khoá dịch vụ AI không hợp lệ hoặc không có quyền (mã {code}). Báo quản trị viên kiểm tra."
     if code == 404:
         return (f"Không tìm thấy model '{model}' (mã 404). Model có thể đã bị "
                 f"nhà cung cấp ngừng - đổi tên model trong file .env.")
@@ -168,6 +167,9 @@ def _generate(prompt: str, model: str, response_schema: dict | None,
 def _ask_single_provider(prompt: str, model: str,
                          response_schema: dict | None, provider: str,
                          classification: str | DataClassification = DataClassification.INTERNAL) -> dict | list:
+    """Gọi một nhà cung cấp AI, thử lại khi lỗi tạm thời.
+    Hết hạn mức ngày thì không thử lại; mọi lần thành công hay lỗi đều được ghi để ngắt tạm nhà cung cấp đang hỏng.
+    """
     attempts = len(RETRY_DELAYS) + 1
     daily = False
     try:
@@ -229,7 +231,7 @@ def _ask_ai(prompt: str, model: str | None = None,
     """
     primary = (getattr(settings, "AI_PROVIDER", "mock") or "mock").strip().lower()
     if primary == "mock":
-        raise AIError("Đang ở chế độ mock, không gọi API thật.")
+        raise AIError("Máy chủ này chưa bật dịch vụ AI bên ngoài.")
 
     raw_fallback = (getattr(settings, "AI_FALLBACK_PROVIDER", "") or "").strip().lower()
     decision = evaluate_egress(
@@ -242,7 +244,7 @@ def _ask_ai(prompt: str, model: str | None = None,
         raise AIError(decision.reason)
 
     if not providers.is_local_provider(primary) and not settings.AI_API_KEY:
-        raise AIError("Chưa cấu hình AI_API_KEY trong file .env.")
+        raise AIError("Quản trị viên chưa cài khoá dịch vụ AI.")
 
     try:
         providers.budget_tracker.check_and_reserve(len(prompt))
@@ -433,11 +435,11 @@ def _clean_tasks(tasks, days_left: int, valid_departments: dict[str, int] | None
         # Kẹp days_before vào khoảng hợp lý
         days_before = max(0, min(days_before, max(days_left, 0)))
 
-        # Priority
+        # Mức ưu tiên
         p = str(item.get("priority", "NORMAL")).strip().upper()
         priority = p if p in VALID_PRIORITIES else "NORMAL"
 
-        # Department matching
+        # Dò tên Ban trong câu
         dept_id = None
         dept_name = ""
         raw_dept = str(item.get("department", "")).strip()
@@ -622,6 +624,7 @@ Chỉ trả về JSON đúng định dạng sau, không thêm markdown fence hay
 
 
 def _fallback_marketing(event: Event) -> dict:
+    """Bài truyền thông soạn sẵn theo mẫu khi không gọi được AI."""
     from django.utils import timezone
     start = timezone.localtime(event.starts_at)
     start_str = start.strftime("%H:%M ngày %d/%m/%Y")
@@ -863,63 +866,21 @@ def generate_event_postmortem(event: Event) -> tuple[dict, dict, str, bool, str]
     Thu thập số liệu 4 nguồn và sinh Báo cáo Tổng kết Sự kiện bằng AI.
     Trả về (data_dict, stats_dict, markdown_str, đã_dùng_ai, thông_báo_lỗi).
     """
-    from django.db.models import Avg
     from django.utils import timezone
-    from events.services import budget_summary
-    from registrations.models import TicketStatus
-    from organizing.models import TaskStatus
+    from organizing.services import event_report_stats
 
-    # 1. Số liệu Vé & Tham dự
-    reg_tickets = event.tickets.exclude(status=TicketStatus.CANCELLED)
-    total_registered = reg_tickets.count()
-    checked_in_count = event.tickets.filter(status=TicketStatus.CHECKED_IN).count()
-    attendance_rate = (checked_in_count * 100 // total_registered) if total_registered else 0
-
-    # 2. Số liệu Tài chính
-    b_summary = budget_summary(event)
-    income = b_summary["income"]
-    spent = b_summary["spent"]
-    balance = b_summary["balance"]
-    balance_status = "Thặng dư" if balance > 0 else ("Hòa vốn" if balance == 0 else "Thâm hụt")
-    by_category = b_summary.get("by_category", [])
-    expense_breakdown = ", ".join(f"{c['label']}: {c['total']:,}đ".replace(",", ".") for c in by_category[:4]) or "Không có khoản chi"
-
-    # 3. Số liệu Công việc các Ban
-    tasks = event.tasks.all()
-    total_tasks = tasks.count()
-    done_tasks = tasks.filter(status=TaskStatus.DONE).count()
-    task_rate = (done_tasks * 100 // total_tasks) if total_tasks else 0
-
-    # 4. Số liệu Đánh giá phản hồi
+    stats = event_report_stats(event)
     feedbacks = event.feedbacks.all()
-    feedback_count = feedbacks.count()
-    avg_rating_val = feedbacks.aggregate(avg=Avg("rating"))["avg"]
-    avg_rating = round(avg_rating_val, 1) if avg_rating_val is not None else 0.0
+    feedback_count = stats["feedback_count"]
 
     ai_summary = getattr(event, "ai_summary", None)
     if ai_summary and (ai_summary.positive or ai_summary.negative):
         feedback_notes = f"Khen: {ai_summary.positive[:200]} | Góp ý: {ai_summary.negative[:200]}"
     elif feedback_count:
         sample_fb = [f.content[:100] for f in feedbacks.filter(content__gt="")[:3]]
-        feedback_notes = "; ".join(sample_fb) if sample_fb else "Khán giả đánh giá tốt, không để lại góp ý chi tiết"
+        feedback_notes = "; ".join(sample_fb) if sample_fb else "Chỉ có điểm sao, không có góp ý bằng chữ"
     else:
         feedback_notes = "Chưa có phản hồi từ người tham gia"
-
-    stats = {
-        "total_registered": total_registered,
-        "checked_in_count": checked_in_count,
-        "attendance_rate": attendance_rate,
-        "income": income,
-        "spent": spent,
-        "balance": balance,
-        "balance_status": balance_status,
-        "expense_breakdown": expense_breakdown,
-        "total_tasks": total_tasks,
-        "done_tasks": done_tasks,
-        "task_rate": task_rate,
-        "feedback_count": feedback_count,
-        "avg_rating": avg_rating,
-    }
 
     start = timezone.localtime(event.starts_at)
     cat = event.get_category_display() if hasattr(event, "get_category_display") else "CLB"
@@ -933,18 +894,18 @@ def generate_event_postmortem(event: Event) -> tuple[dict, dict, str, bool, str]
         start_time=start.strftime("%H:%M ngày %d/%m/%Y"),
         location=sanitize_untrusted_input(redact(event.location or "Hội trường CLB")),
         capacity=event.capacity or 100,
-        total_registered=total_registered,
-        checked_in_count=checked_in_count,
-        attendance_rate=attendance_rate,
-        income=f"{income:,}".replace(",", "."),
-        spent=f"{spent:,}".replace(",", "."),
-        balance=f"{balance:,}".replace(",", "."),
-        balance_status=balance_status,
-        expense_breakdown=expense_breakdown,
-        total_tasks=total_tasks,
-        done_tasks=done_tasks,
-        task_rate=task_rate,
-        avg_rating=avg_rating,
+        total_registered=stats["total_registered"],
+        checked_in_count=stats["checked_in_count"],
+        attendance_rate=stats["attendance_rate"],
+        income=f"{stats['income']:,}".replace(",", "."),
+        spent=f"{stats['spent']:,}".replace(",", "."),
+        balance=f"{stats['balance']:,}".replace(",", "."),
+        balance_status=stats["balance_status"],
+        expense_breakdown=stats["expense_breakdown"],
+        total_tasks=stats["total_tasks"],
+        done_tasks=stats["done_tasks"],
+        task_rate=stats["task_rate"],
+        avg_rating=stats["avg_rating"],
         feedback_count=feedback_count,
         feedback_notes=feedback_notes,
     ) + get_prompt_addendum("postmortem")
@@ -1187,6 +1148,9 @@ def retrieve_knowledge_with_sources(
     scored = []
     for item in items:
         lex = _knowledge_score(query_norm, tokens, item)
+        if query_norm == prepare_query(item.title):
+            # Sau khi lọc quyền, tiêu đề khớp đúng xếp trên các mục chỉ trùng nhiều từ khóa.
+            lex += 100
         if lex >= RETRIEVAL_MIN_SCORE:
             hybrid = lex + bm25_scores.get(item.pk, 0.0) * 1.5
             scored.append((hybrid, item))
@@ -1316,9 +1280,10 @@ def build_assistant_context(
 def _assistant_rules() -> str:
     return (
         f"- Mỗi người được đăng ký tối đa {settings.MAX_TICKETS_PER_USER_PER_EVENT} vé cho một sự kiện.\n"
-        f"- Vé miễn phí được xác nhận ngay. Vé có phí phải thanh toán trong "
-        f"{settings.PAYMENT_DEADLINE_HOURS} giờ, ban tổ chức xác nhận thì vé mới có hiệu lực; "
-        f"quá hạn chưa thanh toán thì vé tự huỷ.\n"
+        f"- Vé miễn phí được xác nhận ngay. Vé có phí được giữ chỗ "
+        f"{settings.PAYMENT_HOLD_MINUTES} phút (từng sự kiện có thể khác); chuyển khoản xong bấm "
+        f"\"Tôi đã chuyển khoản\" để giữ chỗ trong lúc ban tổ chức đối soát. Ban tổ chức xác nhận "
+        f"thì vé mới có hiệu lực; quá hạn chưa thanh toán thì vé tự huỷ.\n"
         f"- Được huỷ vé trước giờ diễn ra ít nhất {settings.CANCEL_BEFORE_HOURS} giờ và khi chưa check-in.\n"
         f"- Khi tới sự kiện, xuất trình mã QR trong mục 'Vé của tôi' để ban tổ chức check-in.\n"
         f"- Sau sự kiện có {settings.FEEDBACK_WINDOW_DAYS} ngày để gửi đánh giá."

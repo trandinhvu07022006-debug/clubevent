@@ -209,6 +209,11 @@ class HybridAITests(TestCase):
     """
 
     def setUp(self):
+        # Keep the real request budget within each test, independent of execution order.
+        self.enterContext(self.settings(CACHES={"default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": self.id(),
+        }}))
         now = timezone.now()
         self.user = User.objects.create_user(
             username="riengtu", password="x", full_name="Người Bí Mật",

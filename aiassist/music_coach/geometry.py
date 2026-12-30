@@ -1,11 +1,11 @@
-"""Pure Python geometry: image coordinates -> calibrated fretboard plane."""
+"""Phần hình học thuần Python: từ tọa độ ảnh sang mặt cần đàn đã hiệu chỉnh."""
 
 
 def point(value):
     if not isinstance(value, (list, tuple)) or len(value) != 2:
         raise ValueError('Expected coordinate pair')
     x, y = value
-    # Check the original numbers before converting unbounded Python integers to floats.
+    # Kiểm tra số gốc trước khi đổi số nguyên không giới hạn của Python sang số thực.
     if any(type(coordinate) not in (float, int) or not 0 <= coordinate <= 1 for coordinate in (x, y)):
         raise ValueError('Coordinates must be finite and normalized')
     return float(x), float(y)
@@ -29,11 +29,12 @@ def _solve(a, b):
 
 
 class Fretboard:
-    """Corners in order: nut/6, nut/1, third fret wire/1, third fret wire/6.
-    Approximate planar perspective transform, assuming standard equal temperament.
-    Not a contact or depth sensor. Coordinates normalized in original image.
+    """Bốn góc theo thứ tự: lược đàn dây 6, lược đàn dây 1, phím ba dây 1, phím ba dây 6.
+    Biến đổi phối cảnh gần đúng trên mặt phẳng, giả định đàn chia đều âm chuẩn.
+    Không đo được lực chạm hay chiều sâu. Tọa độ tính theo ảnh gốc đã chuẩn hóa.
     """
     def __init__(self, corners):
+        """Dựng lưới cần đàn từ bốn điểm mốc; từ chối khi bốn điểm quá nhỏ, cắt chéo hoặc không lồi."""
         if not isinstance(corners, (list, tuple)) or len(corners) != 4:
             raise ValueError('Four calibration points required')
         p = [point(v) for v in corners]
@@ -49,7 +50,7 @@ class Fretboard:
             a.extend([[x,y,1,0,0,0,-u*x,-u*y],[0,0,0,x,y,1,-v*x,-v*y]])
             b.extend([u,v])
         self.h = _solve(a,b)
-        # Detect ill-conditioned calibration/denominator reversal.
+        # Phát hiện hiệu chỉnh kém ổn định hoặc mẫu số đổi dấu.
         ds = [self.h[6]*x+self.h[7]*y+1 for x,y in p]
         if min(abs(d) for d in ds)<1e-6 or min(ds)*max(ds)<=0:
             raise ValueError('Unstable calibration')
@@ -64,9 +65,9 @@ class Fretboard:
         return (a*x+b*y+c)/den, (d*x+e*y+f)/den
 
     def locate(self, xy):
-        """Return only unambiguous geometric candidates, not pressed strings."""
+        """Chỉ trả về vị trí rõ ràng về mặt hình học, không khẳng định dây đã được bấm."""
         u,v = self.project(xy)
-        # Refuse near fret boundaries; allow a small tolerance for outer strings.
+        # Từ chối điểm sát phím đàn; cho phép lệch nhỏ ở hai dây ngoài cùng.
         if not 0 < u < 1 or not -.06 <= v <= 1.06:
             return None
         if min(abs(u-b) for b in self.boundaries) < .015:

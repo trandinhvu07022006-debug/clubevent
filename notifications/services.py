@@ -57,21 +57,21 @@ def send_templated_email(template, context, recipients):
                    templates/emails/<template>.html         (bản HTML)
     Gửi bằng EmailMultiAlternatives (bản chữ + bản HTML).
     """
-    subject = render_to_string(f"emails/{template}_subject.txt", context).strip()
+    chu_de = render_to_string(f"emails/{template}_subject.txt", context).strip()
     # Loại bỏ các khoảng trắng và dòng mới không mong muốn ở subject
-    subject = "".join(subject.splitlines())
+    chu_de = "".join(chu_de.splitlines())
 
-    text_body = render_to_string(f"emails/{template}.txt", context)
-    html_body = render_to_string(f"emails/{template}.html", context)
+    noi_dung_chu = render_to_string(f"emails/{template}.txt", context)
+    noi_dung_html = render_to_string(f"emails/{template}.html", context)
 
-    msg = EmailMultiAlternatives(
-        subject=subject,
-        body=text_body,
+    tin = EmailMultiAlternatives(
+        subject=chu_de,
+        body=noi_dung_chu,
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=recipients,
     )
-    msg.attach_alternative(html_body, "text/html")
-    msg.send(fail_silently=False)
+    tin.attach_alternative(noi_dung_html, "text/html")
+    return tin.send(fail_silently=False)
 
 
 def notify_many(users, kind, title, message, url="", email_template=None, context=None):
@@ -86,42 +86,42 @@ def notify_many(users, kind, title, message, url="", email_template=None, contex
     Notification.objects.bulk_create(
         [
             Notification(
-                user=user, kind=kind, title=title[:120], message=message[:255], url=url
+                user=nguoi_dung, kind=kind, title=title[:120], message=message[:255], url=url
             )
-            for user in users
+            for nguoi_dung in users
         ]
     )
 
     if email_template:
         messages = []
-        for user in users:
-            if not getattr(user, "email", None):
+        for nguoi_dung in users:
+            if not getattr(nguoi_dung, "email", None):
                 continue
-            ctx = {**(context or {}), "user": user, "site_url": settings.SITE_URL}
+            boi_canh = {**(context or {}), "user": nguoi_dung, "site_url": settings.SITE_URL}
             try:
-                subject = render_to_string(
-                    f"emails/{email_template}_subject.txt", ctx
+                chu_de = render_to_string(
+                    f"emails/{email_template}_subject.txt", boi_canh
                 ).strip()
-                subject = "".join(subject.splitlines())
-                text_body = render_to_string(f"emails/{email_template}.txt", ctx)
-                html_body = render_to_string(f"emails/{email_template}.html", ctx)
-                msg = EmailMultiAlternatives(
-                    subject=subject,
-                    body=text_body,
+                chu_de = "".join(chu_de.splitlines())
+                noi_dung_chu = render_to_string(f"emails/{email_template}.txt", boi_canh)
+                noi_dung_html = render_to_string(f"emails/{email_template}.html", boi_canh)
+                tin = EmailMultiAlternatives(
+                    subject=chu_de,
+                    body=noi_dung_chu,
                     from_email=settings.DEFAULT_FROM_EMAIL,
-                    to=[user.email],
+                    to=[nguoi_dung.email],
                 )
-                msg.attach_alternative(html_body, "text/html")
-                messages.append(msg)
+                tin.attach_alternative(noi_dung_html, "text/html")
+                messages.append(tin)
             except Exception:
                 logger.exception(
-                    "Render email '%s' cho user %s thất bại", email_template, user.pk
+                    "Render email '%s' cho user %s thất bại", email_template, nguoi_dung.pk
                 )
 
         if messages:
             try:
-                connection = get_connection()
-                connection.send_messages(messages)
+                ket_noi = get_connection()
+                ket_noi.send_messages(messages)
             except Exception:
                 logger.exception(
                     "Gửi %d email '%s' thất bại", len(messages), email_template
@@ -130,8 +130,8 @@ def notify_many(users, kind, title, message, url="", email_template=None, contex
 
 def get_or_create_notification_preference(user) -> NotificationPreference:
     """Trả về (hoặc khởi tạo mặc định) tuỳ chọn nhận thông báo của thành viên."""
-    pref, _ = NotificationPreference.objects.get_or_create(user=user)
-    return pref
+    tuy_chon, _ = NotificationPreference.objects.get_or_create(user=user)
+    return tuy_chon
 
 
 def _should_send_email_for_category(pref: NotificationPreference, category: str | None) -> bool:
@@ -184,13 +184,13 @@ def _wants_operational_email(user, category):
 
 
 def _send_operational_email(user, title, message, url):
-    full_link = f"{getattr(settings, 'SITE_URL', 'http://localhost:8000')}{url}" if url else ""
-    body = f"Xin chào {user.public_name},\n\n{title}\n{message}\n"
-    if full_link:
-        body += f"\nXem chi tiết tại KMG Platform: {full_link}\n"
-    body += "\nTrân trọng,\nBan Điều hành CLB KMG"
+    lien_ket_day_du = f"{getattr(settings, 'SITE_URL', 'http://localhost:8000')}{url}" if url else ""
+    noi_dung_gui = f"Xin chào {user.public_name},\n\n{title}\n{message}\n"
+    if lien_ket_day_du:
+        noi_dung_gui += f"\nXem chi tiết tại KMG Platform: {lien_ket_day_du}\n"
+    noi_dung_gui += "\nTrân trọng,\nBan Điều hành CLB KMG"
     return send_mail(
-        subject=f"[KMG Club] {title[:90]}", message=body,
+        subject=f"[KMG Club] {title[:90]}", message=noi_dung_gui,
         from_email=settings.DEFAULT_FROM_EMAIL, recipient_list=[user.email],
         fail_silently=False,
     ) == 1
@@ -203,42 +203,42 @@ def deliver_reminder_email(reminder_id: int) -> bool:
     vẫn có thể gây gửi lại email. In-app luôn đúng một bản ghi trong DB.
     """
     with transaction.atomic():
-        reminder = ScheduledReminder.objects.select_for_update().filter(pk=reminder_id).first()
+        nhac_nho = ScheduledReminder.objects.select_for_update().filter(pk=reminder_id).first()
         # Tài khoản có thể đã bị xóa giữa lúc lấy danh sách hàng đợi và lúc gửi.
-        if reminder is None:
+        if nhac_nho is None:
             return False
-        if not reminder.email_pending or reminder.sent_email:
+        if not nhac_nho.email_pending or nhac_nho.sent_email:
             return False
-        if reminder.notification_id is None:
+        if nhac_nho.notification_id is None:
             # Thông báo đã bị dọn theo retention; không gửi lại nội dung cũ đã bị xóa.
-            reminder.email_pending = False
-            reminder.email_last_error = "NOTIFICATION_REMOVED"
-            reminder.save(update_fields=["email_pending", "email_last_error"])
+            nhac_nho.email_pending = False
+            nhac_nho.email_last_error = "NOTIFICATION_REMOVED"
+            nhac_nho.save(update_fields=["email_pending", "email_last_error"])
             return False
-        if not _wants_operational_email(reminder.recipient, reminder.email_category):
-            reminder.email_pending = False
-            reminder.email_last_error = ""
-            reminder.save(update_fields=["email_pending", "email_last_error"])
+        if not _wants_operational_email(nhac_nho.recipient, nhac_nho.email_category):
+            nhac_nho.email_pending = False
+            nhac_nho.email_last_error = ""
+            nhac_nho.save(update_fields=["email_pending", "email_last_error"])
             return False
-        reminder.email_attempts += 1
-        reminder.email_last_attempt_at = timezone.now()
-        notification = reminder.notification
+        nhac_nho.email_attempts += 1
+        nhac_nho.email_last_attempt_at = timezone.now()
+        thong_bao_moi = nhac_nho.notification
         try:
-            accepted = _send_operational_email(
-                reminder.recipient, notification.title, notification.message, notification.url,
+            da_nhan = _send_operational_email(
+                nhac_nho.recipient, thong_bao_moi.title, thong_bao_moi.message, thong_bao_moi.url,
             )
-            reminder.sent_email = accepted
-            reminder.email_pending = not accepted
-            reminder.email_last_error = "" if accepted else "PROVIDER_NOT_ACCEPTED"
+            nhac_nho.sent_email = da_nhan
+            nhac_nho.email_pending = not da_nhan
+            nhac_nho.email_last_error = "" if da_nhan else "PROVIDER_NOT_ACCEPTED"
         except Exception as exc:
-            reminder.email_last_error = type(exc).__name__[:80]
-        reminder.save(update_fields=[
+            nhac_nho.email_last_error = type(exc).__name__[:80]
+        nhac_nho.save(update_fields=[
             "sent_email", "email_pending", "email_attempts", "email_last_attempt_at", "email_last_error",
         ])
-        if reminder.email_pending:
+        if nhac_nho.email_pending:
             logger.warning("Reminder email remains pending: reminder=%s error=%s",
-                           reminder.pk, reminder.email_last_error)
-        return reminder.sent_email
+                           nhac_nho.pk, nhac_nho.email_last_error)
+        return nhac_nho.sent_email
 
 
 def retry_pending_reminder_emails(limit: int = 200, max_seconds: float = 120) -> dict:
@@ -251,18 +251,18 @@ def retry_pending_reminder_emails(limit: int = 200, max_seconds: float = 120) ->
         raise ValueError("Số email tối đa cần lớn hơn 0.")
     if max_seconds <= 0:
         raise ValueError("Thời gian gửi lại tối đa cần lớn hơn 0.")
-    deadline = time.monotonic() + max_seconds
-    reminder_ids = list(ScheduledReminder.objects.filter(
+    han_chot = time.monotonic() + max_seconds
+    ma_nhac_nho = list(ScheduledReminder.objects.filter(
         email_pending=True, sent_email=False,
     ).order_by(F("email_last_attempt_at").asc(nulls_first=True), "sent_at", "pk")
       .values_list("pk", flat=True)[:limit])
-    checked = sent = 0
-    for pk in reminder_ids:
-        if time.monotonic() >= deadline:
+    da_kiem_tra = da_gui = 0
+    for pk in ma_nhac_nho:
+        if time.monotonic() >= han_chot:
             break
-        sent += bool(deliver_reminder_email(pk))
-        checked += 1
-    return {"checked": checked, "sent": sent}
+        da_gui += bool(deliver_reminder_email(pk))
+        da_kiem_tra += 1
+    return {"checked": da_kiem_tra, "sent": da_gui}
 
 
 def dispatch_idempotent_reminder(
@@ -285,19 +285,19 @@ def dispatch_idempotent_reminder(
         # Khóa một hàng luôn tồn tại trước khi tạo reminder mới: tránh hai worker
         # cùng giữ gap lock trên unique key chưa tồn tại ở MySQL rồi chờ nhau.
         recipient = User.objects.select_for_update().get(pk=recipient.pk)
-        reminder, _ = ScheduledReminder.objects.select_for_update().get_or_create(
+        nhac_nho, _ = ScheduledReminder.objects.select_for_update().get_or_create(
             target_type=target_type, target_id=target_id, recipient=recipient, stage=stage,
         )
-        created = not reminder.sent_in_app
-        if created:
-            reminder.notification = Notification.objects.create(
+        moi_tao = not nhac_nho.sent_in_app
+        if moi_tao:
+            nhac_nho.notification = Notification.objects.create(
                 user=recipient, kind=kind, title=title[:120], message=message[:255], url=url[:255],
             )
-            reminder.sent_in_app = True
-            reminder.email_category = email_category or ""
-            reminder.email_pending = _wants_operational_email(recipient, email_category)
-            reminder.save(update_fields=["notification", "sent_in_app", "email_category", "email_pending"])
-        if created and reminder.email_pending:
+            nhac_nho.sent_in_app = True
+            nhac_nho.email_category = email_category or ""
+            nhac_nho.email_pending = _wants_operational_email(recipient, email_category)
+            nhac_nho.save(update_fields=["notification", "sent_in_app", "email_category", "email_pending"])
+        if moi_tao and nhac_nho.email_pending:
             # robust: sự cố hạ tầng sau commit không biến tác vụ đã ghi nhận thành lỗi 500.
-            transaction.on_commit(lambda pk=reminder.pk: deliver_reminder_email(pk), robust=True)
-        return created
+            transaction.on_commit(lambda pk=nhac_nho.pk: deliver_reminder_email(pk), robust=True)
+        return moi_tao

@@ -220,6 +220,11 @@ class Phase1SecurityHardeningTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(blocked_ai.status_code, 429)
+        # Người đã đăng nhập có hạn mức riêng, không bị khách cùng mạng dùng hết
+        member = Client()
+        member.force_login(self.member)
+        allowed = member.post(ai_url, data=json.dumps({"question": "Sự kiện nào đang mở?"}), content_type="application/json")
+        self.assertEqual(allowed.status_code, 200)
 
     def test_sec07_cert_signing_key_separation_and_argon2id_primary_hasher(self):
         """SEC-07: Đổi SECRET_KEY không làm hỏng chữ ký chứng nhận khi giữ CERT_SIGNING_KEY."""

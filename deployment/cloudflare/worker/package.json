@@ -1,0 +1,11 @@
+{
+  "name": "kmg-edge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/proxy.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

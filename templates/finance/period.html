@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Theo dõi thu quỹ {{ period.name }} · KMG{% endblock %}
+
+{% block content %}
+<a href="{% url 'finance:periods' %}" class="small text-decoration-none">{% kmg_icon "arrow-left" "sm" "me-1" %}Kỳ quỹ</a>
+<div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mt-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Theo dõi thu quỹ {{ period.name }}</h1>
+    <p class="text-body-secondary mb-0">
+      {{ period.standard_amount|vnd }}đ mỗi người{% if period.due_on %} · Hạn nộp {{ period.due_on|date:"d/m/Y" }}{% endif %}
+      <span class="badge {% if period.is_open %}text-bg-success{% else %}text-bg-secondary{% endif %}">{{ period.get_status_display }}</span>
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if can_export %}<a href="{% url 'finance:period_csv' period.pk %}" class="btn btn-outline-secondary btn-sm">{% kmg_icon "download" "sm" "me-1" %}Tải CSV</a>{% endif %}
+    {% if can_collect %}
+      {% if period.is_open %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="sync"><button class="btn {% if missing %}btn-primary{% else %}btn-outline-secondary{% endif %} btn-sm">Cập nhật danh sách{% if missing %} ({{ missing }} người mới){% endif %}</button></form>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="close"><button class="btn btn-outline-secondary btn-sm">Chốt kỳ</button></form>
+      {% else %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="reopen"><button class="btn btn-outline-secondary btn-sm">Mở lại kỳ</button></form>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<div class="kmg-card p-3 p-sm-4 mb-4">
+  <div class="row g-3">
+    <div class="col-6 col-lg-3 min-w-0"><div class="small text-body-secondary">Đã thu</div><div class="h4 fw-bold text-break mb-0">{{ board.collected|vnd }}đ</div>{% if board.surplus %}<div class="small text-body-secondary">gồm {{ board.surplus|vnd }}đ nộp dư</div>{% endif %}</div>
+    <div class="col-6 col-lg-3 min-w-0"><div class="small text-body-secondary">Còn thiếu</div><div class="h4 fw-bold text-break mb-0">{{ board.remaining|vnd }}đ</div></div>
+    <div class="col-6 col-lg-3 min-w-0"><div class="small text-body-secondary">Chờ duyệt</div><div class="h4 fw-bold text-break mb-0">{{ board.pending|vnd }}đ</div></div>
+    <div class="col-6 col-lg-3 min-w-0"><div class="small text-body-secondary">Thành viên</div><div class="h4 fw-bold mb-0">{{ board.members }}</div></div>
+  </div>
+  <label class="small d-block mt-3" for="fund-progress">Tiến độ {{ board.percent }}% trên {{ board.required|vnd }}đ phải thu</label>
+  <progress id="fund-progress" class="w-100" max="100" value="{{ board.percent }}">{{ board.percent }}%</progress>
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-12 col-md-4"><label class="form-label small fw-semibold" for="fund-q">Tìm theo tên</label><input id="fund-q" type="search" name="q" value="{{ query }}" class="form-control"></div>
+  <div class="col-6 col-md-3"><label class="form-label small fw-semibold" for="fund-unit">Ban</label>
+    <select id="fund-unit" name="ban" class="form-select"><option value="">Tất cả</option>{% for name in board.units %}<option {% if name == unit %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small fw-semibold" for="fund-state">Trạng thái</label>
+    <select id="fund-state" name="trang-thai" class="form-select"><option value="">Tất cả</option>{% for code, label, count in states %}<option value="{{ code }}" {% if code == state %}selected{% endif %}>{{ label }} ({{ count }})</option>{% endfor %}</select></div>
+  <div class="col-12 col-md-2"><button class="btn btn-outline-primary w-100">Lọc</button></div>
+</form>
+
+<div class="kmg-card p-2 p-sm-3">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr>
+        <th scope="col">Thành viên</th><th scope="col" class="d-none d-md-table-cell">Ban</th>
+        <th scope="col" class="text-end d-none d-md-table-cell">Mức quỹ</th><th scope="col" class="text-end">Đã nộp</th>
+        <th scope="col" class="text-end d-none d-sm-table-cell">Còn thiếu</th><th scope="col">Trạng thái</th>
+        <th scope="col" class="d-none d-lg-table-cell">Ngày nộp</th><th scope="col" class="d-none d-lg-table-cell">Ghi chú</th>
+      </tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td><a href="{% url 'finance:due' row.due.pk %}" class="fw-semibold">{{ row.due.member.public_name }}</a><div class="small text-body-secondary d-md-none">{{ row.due.unit }}</div></td>
+          <td class="d-none d-md-table-cell">{{ row.due.unit }}</td>
+          <td class="text-end d-none d-md-table-cell">{{ row.due.amount|vnd }}đ</td>
+          <td class="text-end fw-semibold">{{ row.paid|vnd }}đ{% if row.pending %}<div class="small fw-normal text-body-secondary">chờ duyệt {{ row.pending|vnd }}đ</div>{% endif %}</td>
+          <td class="text-end d-none d-sm-table-cell">{{ row.remaining|vnd }}đ</td>
+          <td>{% include "finance/_due_state.html" %}</td>
+          <td class="d-none d-lg-table-cell">{{ row.last_paid_on|date:"d/m/Y" }}</td>
+          <td class="small d-none d-lg-table-cell">{% firstof row.due.exempt_reason row.due.note %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8">Không có thành viên nào khớp bộ lọc.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -297,6 +297,7 @@ html:not([data-bs-theme="dark"]) .theme-icon-dark { display: none; }
 .task-done .task-title { text-decoration: line-through; opacity: .6; }
 
 /* ---- 9. CHECK-IN (màn BTC dùng ở cửa, trên điện thoại) ------------------ */
+#scan-result { scroll-margin-top: 84px; }
 .checkin-result { font-size: 1.25rem; padding: 1.25rem; border-radius: var(--bs-border-radius-lg); }
 .checkin-verdict { font-size: 2rem; }
 .checkin-code {
@@ -391,7 +392,7 @@ html:not([data-bs-theme="dark"]) .theme-icon-dark { display: none; }
 .progress-inline  { width: 70px; margin-left: auto; }/* thanh mini trong bảng thống kê */
 .rating-label     { width: 25px; }                   /* nhãn số sao / số lượng */
 .chart-box        { height: 260px; }                 /* khung biểu đồ cố định */
-.sticky-offset    { top: 5.5rem; }                   /* cột dính, lệch dưới navbar */
+@media (min-width: 992px) { .sticky-offset { top: 5.5rem; } } /* cột dính, lệch dưới navbar */
 .letter-spacing-1 { letter-spacing: .1em; }
 .tracking-widest  { letter-spacing: .15em; }
 
@@ -483,7 +484,7 @@ html:not([data-bs-theme="dark"]) .theme-icon-dark { display: none; }
 }
 .icon-list-item-subtitle {
   font-size: 0.85rem;
-  color: var(--bs-secondary);
+  color: var(--bs-secondary-color);
   margin-bottom: 0;
 }
 .icon-list-item-right {

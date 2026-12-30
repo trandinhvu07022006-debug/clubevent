@@ -47,9 +47,9 @@ class MembershipApplicationForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        active_depts = Department.objects.filter(is_active=True)
-        self.fields["primary_department"].queryset = active_depts
-        self.fields["secondary_department"].queryset = active_depts
+        ban_dang_hoat_dong = Department.objects.filter(is_active=True)
+        self.fields["primary_department"].queryset = ban_dang_hoat_dong
+        self.fields["secondary_department"].queryset = ban_dang_hoat_dong
         self.fields["secondary_department"].required = False
 
 
