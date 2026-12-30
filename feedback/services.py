@@ -175,3 +175,41 @@ def semester_overview(events=None) -> list[dict]:
             "task_on_time_rate": _rate(ts["on_time"], ts["timed"]),
         })
     return rows
+
+
+# Chủ đề hay gặp trong góp ý sau đêm nhạc: tên, từ khoá, việc nên làm.
+THEMES = (
+    ("Âm thanh", ("âm thanh", "loa", "micro", "mic ", "rè", "vọng"), "Thử loa và micro sớm hơn, giữ một buổi tổng duyệt đủ thiết bị."),
+    ("Tiết mục", ("tiết mục", "bài hát", "biểu diễn", "ca sĩ", "ban nhạc", "tiết tấu"), "Rà lại thứ tự và thời lượng tiết mục."),
+    ("Thời gian", ("muộn", "trễ", "đúng giờ", "thời gian", "kéo dài", "bắt đầu"), "Mở cửa sớm và giữ đúng giờ bắt đầu."),
+    ("Chỗ ngồi", ("chỗ", "ghế", "đông", "chật", "nóng", "hội trường"), "Tính lại số ghế và lối đi theo số vé bán."),
+    ("Đón tiếp, vào cửa", ("check-in", "vào cửa", "xếp hàng", "đón", "thân thiện", "nhiệt tình"), "Thêm người soát vé vào giờ cao điểm."),
+    ("Ánh sáng, sân khấu", ("ánh sáng", "đèn", "sân khấu", "trang trí"), "Chạy thử ánh sáng cùng tiết mục trước giờ diễn."),
+)
+
+
+def digest_feedback(event) -> dict | None:
+    """Tổng hợp phản hồi theo số sao và chủ đề, dùng khi không có dịch vụ AI. Không nêu tên người gửi."""
+    rows = list(Feedback.objects.filter(event=event).order_by("-created_at").values_list("rating", "content")[:200])
+    if not rows:
+        return None
+
+    def told(chosen):
+        """Mỗi chủ đề một dòng: số người nhắc tới và một câu trích."""
+        texts = [text.strip() for rating, text in rows if chosen(rating) and text.strip()]
+        lines = []
+        for name, words, _ in THEMES:
+            hits = [text for text in texts if any(word in text.casefold() for word in words)]
+            if hits:
+                lines.append((len(hits), name, f"{name} ({len(hits)}): “{hits[0][:120]}”"))
+        if not lines and texts:
+            lines = [(1, "", f"“{text[:120]}”") for text in texts[:3]]
+        return sorted(lines, key=lambda line: -line[0])
+
+    praised, criticised = told(lambda rating: rating >= 4), told(lambda rating: rating <= 3)
+    advice = {name: step for name, _, step in THEMES}
+    steps = [advice[name] for _, name, _ in criticised if name in advice]
+    return {
+        "positive": "\n".join(line for *_, line in praised), "negative": "\n".join(line for *_, line in criticised),
+        "suggestion": "\n".join(steps), "feedback_count": len(rows), "generated_at": timezone.now(), "by_rule": True,
+    }

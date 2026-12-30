@@ -152,7 +152,7 @@ class Showcase:
                     self.u("quantri"), user, [self.departments[c] for c in departments], note="Hồ sơ trình diễn")
         self.account(*data.ADVISOR, days=500, kma=False)
         for index, (username, name, note) in enumerate(data.GUESTS):
-            self.account(username, name, note, days=60 - index, kma=False)
+            self.account(username, name, note, days=60 - index, kma=note.startswith("Sinh viên"))
         for index, (username, name, note) in enumerate(data.CANDIDATES):
             self.account(username, name, note, days=14 - index)
 

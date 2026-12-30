@@ -15,7 +15,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
-from accounts.selectors import btc_members
+from accounts.selectors import btc_members, club_members
 from accounts.permissions import department_manager_required, member_required, staff_required
 from aiassist.services import generate_event_postmortem, suggest_tasks
 from core import once
@@ -26,8 +26,8 @@ from events.access import event_duty_required, events_for_duty, require_duty
 from events.models import Event, EventDuty, EventStatus
 from events.services import budget_summary
 
-from operations.worklist import (assigned_work, event_progress, event_work, events_work,
-                                 legacy_tasks, my_work, review_work)
+from operations.worklist import (CLOSED, assigned_work, club_tasks, department_work, event_progress,
+                                 event_work, events_work, legacy_tasks, my_work, review_work)
 from organization import departments as structure
 from organization.models import Department as OfficialDepartment
 from organization.permissions import PermissionEngine
@@ -46,7 +46,7 @@ CTRL = {"class": "form-control"}
 
 
 class TaskForm(forms.ModelForm):
-    """F3.1 - Tạo/sửa công việc. Người phụ trách chỉ chọn trong BTC."""
+    """F3.1 - Tạo/sửa công việc. Người phụ trách là thành viên đang hoạt động của CLB."""
 
     class Meta:
         model = Task
@@ -64,10 +64,8 @@ class TaskForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Người nhận việc: mọi thành viên BTC, kể cả Ban chủ nhiệm (Trưởng BTC, Admin)
-        self.fields["assignee"].queryset = btc_members().order_by("role", "full_name")
-        self.fields["assignee"].label_from_instance = (
-            lambda u: f"{u.full_name or u.username} - {u.get_role_display()}")
+        self.fields["assignee"].queryset = club_members().order_by("full_name")
+        self.fields["assignee"].label_from_instance = lambda u: f"{u.public_name} (@{u.username})"
         self.fields["assignee"].required = False
         self.fields["department"].queryset = Department.objects.active()
         self.fields["department"].required = False
@@ -106,7 +104,7 @@ class AssignForm(TaskForm):
             self.fields["department"].queryset = led
             self.fields["department"].required = True
             self.fields["department"].empty_label = None
-            self.fields["assignee"].queryset = (btc_members().filter(
+            self.fields["assignee"].queryset = (club_members().filter(
                 Q(departments__in=led) | Q(led_departments__in=led))
                 .distinct().order_by("full_name"))
 
@@ -360,7 +358,7 @@ def my_tasks(request):
 
     # Việc của các Ban mình thuộc về mà CHƯA AI NHẬN - hiện riêng để nhận nhanh
     claimable = []
-    if view == "mine" and user.is_staff_btc:
+    if view == "mine" and (user.is_staff_btc or user.has_active_club_access):
         my_depts = Department.objects.filter(Q(members=user) | Q(lead=user)).distinct()
         claimable = list(legacy_tasks().filter(department__in=my_depts, assignee__isnull=True)
                          .exclude(status=TaskStatus.DONE).select_related("event", "department", "created_by")
@@ -382,7 +380,7 @@ def my_tasks(request):
 
 
 @require_POST
-@staff_required
+@member_required
 def task_claim(request, pk):
     """Thành viên Ban tự nhận một việc đang chờ của Ban."""
     task = get_object_or_404(Task.objects.select_related("department"), pk=pk)
@@ -421,23 +419,22 @@ def department_detail(request, slug):
     """Trang của một Ban: thành viên, việc đang treo chờ nhận, tiến độ."""
     dept = get_object_or_404(Department.objects.select_related("lead"), slug=slug)
     status = request.GET.get("status", "")
-    live = Q(event__isnull=True) | ~Q(event__status=EventStatus.CANCELLED)
-    all_tasks = (dept.tasks.filter(live)
-                 .select_related("event", "assignee", "created_by"))
-    counts = all_tasks.aggregate(
-        all=Count("id"),
-        todo=Count("id", filter=Q(status=TaskStatus.TODO)),
-        doing=Count("id", filter=Q(status=TaskStatus.DOING)),
-        done=Count("id", filter=Q(status=TaskStatus.DONE)),
-    )
-    tasks = all_tasks.order_by(_OPEN_FIRST, _PRIORITY_RANK, "deadline", "id")
-    if status in TaskStatus.values:
-        tasks = tasks.filter(status=status)
-    else:
-        status = ""
-    tasks = list(tasks)
+    status = status if status in TaskStatus.values else ""
+    work = department_work(dept.canonical) if dept.canonical_id else []
+    states = [i.state for i in work] if dept.canonical_id else list(legacy_tasks().filter(department=dept).values_list("status", flat=True))
+    counts = {"all": len(states), **{s.lower(): states.count(s) for s in TaskStatus.values}}
+    tasks = legacy_tasks().filter(department=dept).select_related("event", "assignee", "created_by").order_by(
+        _OPEN_FIRST, _PRIORITY_RANK, "deadline", "id")
+    tasks = list(tasks.filter(status=status) if status else tasks)
     for t in tasks:
         t.claimable = t.can_be_claimed_by(request.user)
+    # Số liệu tính đủ mọi việc; tên việc của Ban chỉ hiện cho người được xem việc đó.
+    see_all = dept.canonical_id and (
+        PermissionEngine.authorize(request.user, "dept.task.view_all", department=dept.canonical)
+        or PermissionEngine.authorize(request.user, "club.dept.supervise_ops"))
+    mine = set() if see_all else {i.obj.pk for i in my_work(request.user, include_done=True) if i.is_club_task}
+    club_items = [i for i in work if i.is_club_task and (see_all or i.obj.pk in mine) and (not status or i.state == status)]
+    stats = departments_with_stats(Department.objects.filter(pk=dept.pk))[0]
 
     people = sorted(department_people(dept),
                     key=lambda u: (u.pk != dept.lead_id, u.full_name or u.username))
@@ -445,18 +442,21 @@ def department_detail(request, slug):
     load = dict(Task.objects.filter(department=dept, assignee__in=people)
                 .exclude(status=TaskStatus.DONE)
                 .values_list("assignee").annotate(n=Count("id")))
+    club_load = dict(club_tasks().exclude(workflow_status__in=CLOSED).filter(
+        department=dept.canonical_id, assignees__is_active=True).values_list("assignees__user").annotate(n=Count("id")))
     for u in people:
-        u.open_load = load.get(u.pk, 0)
+        u.open_load = load.get(u.pk, 0) + club_load.get(u.pk, 0)
 
     return render(request, "organizing/department_detail.html", {
         "dept": dept,
         "tasks": tasks,
         "counts": counts,
         "current_status": status,
-        "progress": round(counts["done"] * 100 / counts["all"]) if counts["all"] else 0,
-        "overdue_count": sum(1 for t in tasks if t.is_overdue),
-        "unclaimed_count": sum(1 for t in tasks
-                               if t.assignee_id is None and t.status != TaskStatus.DONE),
+        "club_items": club_items,
+        "hidden_count": sum(1 for i in work if i.is_club_task) if not see_all and not club_items else 0,
+        "progress": stats.progress,
+        "overdue_count": stats.task_overdue,
+        "unclaimed_count": stats.task_unclaimed,
         "people": people,
         "is_member": dept.has_member(request.user),
         "can_manage": dept.is_managed_by(request.user),
@@ -548,7 +548,7 @@ def department_reopen(request, slug):
 
 
 @require_POST
-@staff_required
+@member_required
 def task_set_status(request, pk):
     """F3.4 - Cập nhật tiến độ. Chỉ người phụ trách hoặc Trưởng BTC được đổi."""
     task = get_object_or_404(Task, pk=pk)
@@ -658,8 +658,7 @@ def ai_suggest(request, event_id):
         # FALLBACK: vẫn có danh sách mặc định để dùng, chỉ báo cho user biết
         messages.warning(
             request,
-            f"Không gọi được AI ({error}) nên đang hiển thị danh sách công việc "
-            f"mặc định. Bạn vẫn có thể chọn, sửa rồi lưu bình thường."
+            f"{error} Danh sách dưới đây lấy từ mẫu có sẵn, bạn vẫn chọn, sửa rồi lưu bình thường."
         )
 
     # Tính sẵn deadline để user thấy ngày cụ thể chứ không phải "trước 14 ngày"

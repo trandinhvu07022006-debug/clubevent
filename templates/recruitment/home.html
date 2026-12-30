@@ -36,7 +36,7 @@
       {% if round %}
       <div class="col-lg-5">
         <div class="award"><span class="medal">{% nhip_icon "clock" "md" %}</span>
-          <div><div class="rank">Còn {{ round.closes_at|timeuntil }}</div><div class="ct">để nộp đơn đợt này</div></div></div>
+          <div><div class="rank">{% if round.days_left %}Còn {{ round.days_left }} ngày{% else %}Hạn cuối hôm nay{% endif %}</div><div class="ct">để nộp đơn đợt này</div></div></div>
       </div>
       {% endif %}
     </div>

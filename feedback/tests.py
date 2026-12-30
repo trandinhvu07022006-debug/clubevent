@@ -7,7 +7,8 @@ from events.models import Event, EventStatus, TicketType
 from registrations.models import Ticket, TicketStatus
 
 from .models import Feedback
-from .services import (FeedbackError, can_submit_feedback, event_statistics,
+from .services import (FeedbackError, can_submit_feedback, digest_feedback,
+                       event_statistics,
                        submit_feedback)
 
 
@@ -102,3 +103,18 @@ class StatisticsTests(TestCase):
         self.assertEqual(stat["checkin_rate"], 67)  # 2/3
         self.assertEqual(stat["cancelled"], 1)
         self.assertEqual(stat["revenue"], 30000)    # 3 vé có hiệu lực x 10000
+
+    def test_digest_groups_themes_and_never_names_the_author(self):
+        event = Event.objects.create(
+            name="SK", location="A1", starts_at=timezone.now() - timezone.timedelta(days=1),
+            register_deadline=timezone.now() - timezone.timedelta(days=3), status=EventStatus.DONE)
+        self.assertIsNone(digest_feedback(event))
+        for index, (rating, text) in enumerate(((5, "Tiết mục hay"), (4, "Đón tiếp thân thiện"), (2, "Loa rè ở cuối bài"))):
+            user = User.objects.create_user(username=f"g{index}", password="x", full_name=f"Người Góp Ý {index}")
+            Feedback.objects.create(event=event, user=user, rating=rating, content=text)
+        digest = digest_feedback(event)
+        self.assertIn("Tiết mục (1)", digest["positive"])
+        self.assertIn("Loa rè ở cuối bài", digest["negative"])
+        self.assertNotIn("Loa rè", digest["positive"])
+        self.assertIn("tổng duyệt", digest["suggestion"])
+        self.assertNotIn("Người Góp Ý", str(digest))

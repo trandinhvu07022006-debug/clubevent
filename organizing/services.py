@@ -62,7 +62,7 @@ def save_task(actor, task: Task, old_assignee_id=None, old_department_id=None,
     elif (not new_id and task.department_id
           and task.department_id != old_department_id):
         dept = task.department
-        users = [u for u in department_people(dept, btc_only=True) if u.pk != actor.pk]
+        users = [u for u in department_people(dept) if u.pk != actor.pk]
         title = f"Việc mới cho {dept.name}: {task.title}"
         message = (f"{actor_name} giao cho {dept.name} công việc \"{task.title}\""
                    f"{urgent} {scope}. Chưa có ai nhận - vào trang Ban để nhận việc. "
@@ -95,40 +95,26 @@ def claim_task(user, task: Task) -> bool:
 # ---------------------------------------------------------------------------
 # CÁC BAN
 # ---------------------------------------------------------------------------
-def department_people(dept: Department, btc_only=False) -> list[User]:
-    """
-    Trưởng ban + thành viên, không trùng, bỏ tài khoản bị khoá.
-    btc_only=True: chỉ người trong Ban tổ chức - dùng khi BÁO VIỆC, vì Thành
-    viên thường không vào được trang công việc, báo cho họ chỉ gây rối.
-    """
+def department_people(dept: Department) -> list[User]:
+    """Trưởng ban và thành viên, không trùng, bỏ tài khoản bị khoá."""
     people = {u.pk: u for u in dept.members.filter(is_locked=False)}
     if dept.lead_id and not dept.lead.is_locked:
         people.setdefault(dept.lead_id, dept.lead)
-    if btc_only:
-        return [u for u in people.values() if u.is_staff_btc]
     return list(people.values())
 
 
 def departments_with_stats(qs=None):
     """
-    Danh sách Ban kèm số liệu tiến độ, tính bằng MỘT truy vấn có annotate
+    Danh sách Ban kèm số liệu tiến độ của cả hai nguồn công việc, ba truy vấn cho mọi Ban
     (không lặp truy vấn theo từng Ban). Việc của sự kiện đã huỷ không tính.
     """
-    now = timezone.now()
-    live = Q(tasks__event__isnull=True) | ~Q(tasks__event__status="CANCELLED")
-    not_done = ~Q(tasks__status=TaskStatus.DONE)
+    from operations.worklist import department_counts
+
     qs = qs if qs is not None else Department.objects.active()
-    rows = list(qs.select_related("lead").annotate(
-        task_total=Count("tasks", filter=live, distinct=True),
-        task_done=Count("tasks", filter=live & Q(tasks__status=TaskStatus.DONE),
-                        distinct=True),
-        task_unclaimed=Count("tasks", filter=live & not_done
-                             & Q(tasks__assignee__isnull=True), distinct=True),
-        task_overdue=Count("tasks", filter=live & not_done
-                           & Q(tasks__deadline__lt=now), distinct=True),
-        member_count=Count("members", distinct=True),
-    ))
+    rows = list(qs.select_related("lead").annotate(member_count=Count("members", distinct=True)))
+    counts = department_counts(rows)
     for d in rows:
+        d.task_total, d.task_done, d.task_unclaimed, d.task_overdue = counts[d.pk]
         d.progress = round(d.task_done * 100 / d.task_total) if d.task_total else 0
     return rows
 
@@ -187,7 +173,7 @@ def _remind_one(pk, overdue: bool, now) -> int:
             users = [task.assignee]
             url = reverse("organizing:my_tasks")
         elif task.department_id:
-            users = department_people(task.department, btc_only=True)
+            users = department_people(task.department)
             url = task.department.get_absolute_url()
         else:
             users = []

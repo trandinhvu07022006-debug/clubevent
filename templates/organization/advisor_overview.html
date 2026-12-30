@@ -49,7 +49,7 @@
   <!-- Tổng quan các Ban -->
   <div class="col-lg-6">
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-3">Cơ cấu các Ban Trực thuộc</h2>
+      <h2 class="h5 fw-bold mb-3">Các Ban</h2>
       <div class="vstack gap-2">
         {% for d in departments %}
         <div class="border rounded-3 p-3 d-flex align-items-center justify-content-between">
@@ -72,7 +72,7 @@
   <!-- Cán bộ Đương nhiệm -->
   <div class="col-lg-6">
     <div class="kmg-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-3">Cán bộ &amp; Cố vấn Đương nhiệm</h2>
+      <h2 class="h5 fw-bold mb-3">Cán bộ và cố vấn đương nhiệm</h2>
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
           <thead>
@@ -109,7 +109,7 @@
   </div>
   <div class="col-md-4">
     <a href="{% url 'programs:training_practice_hub' %}" class="kmg-card kmg-card-hover p-3 d-block text-decoration-none text-reset">
-      <div class="small text-body-secondary">{% nhip_icon "training" "sm" %} Khóa Đào tạo Chuyên môn</div>
+      <div class="small text-body-secondary">{% nhip_icon "training" "sm" %} Khóa đào tạo chuyên môn</div>
       <div class="h4 fw-bold text-primary mb-0">{{ programs_stats.training_courses }}</div>
     </a>
   </div>
@@ -135,7 +135,7 @@
 <div class="kmg-card p-4 mb-4">
   <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="h5 fw-bold mb-0">Vinh danh gần đây</h2>
-    <a href="{% url 'evaluations:analytics' %}" class="small text-decoration-none">Mở Trung tâm Phân tích &rarr;</a>
+    <a href="{% url 'evaluations:analytics' %}" class="small text-decoration-none">Mở phân tích &rarr;</a>
   </div>
   <div class="row g-3">
     {% for rec in advisor_recognitions %}
@@ -197,7 +197,7 @@
 
 <!-- Sổ cái biến động nhân sự toàn CLB -->
 <div class="kmg-card p-4 mb-4">
-  <h2 class="h5 fw-bold mb-3">Nhật ký Biến động Tổ chức &amp; Vòng đời Thành viên</h2>
+  <h2 class="h5 fw-bold mb-3">Thay đổi về tổ chức và thành viên</h2>
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">
       <thead>
@@ -259,7 +259,7 @@
 
 <!-- Chính sách vận hành -->
 <div class="kmg-card p-4">
-  <h2 class="h5 fw-bold mb-3">Chính sách CLB Đang Hiệu lực</h2>
+  <h2 class="h5 fw-bold mb-3">Chính sách đang hiệu lực</h2>
   <div class="row g-3">
     {% for pol in policies %}
     <div class="col-md-6">
@@ -268,7 +268,7 @@
           <strong>{{ pol.title }}</strong>
           <span class="badge text-bg-secondary">v{{ pol.version_number }}</span>
         </div>
-        <div class="small text-body-secondary mt-1">Mã chính sách: <code>{{ pol.policy_key }}</code></div>
+        <div class="small text-body-secondary mt-1">Áp dụng từ {{ pol.effective_from|date:"d/m/Y" }}</div>
       </div>
     </div>
     {% endfor %}

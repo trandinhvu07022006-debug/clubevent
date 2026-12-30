@@ -13,11 +13,12 @@ from feedback.services import event_statistics
 from finance.models import FinancialTransaction, FundCategory
 from finance.services import bootstrap_finance_categories
 from operations.models import ClubEventProfile, ClubTask, ClubTaskAssignee, TaskWorkflowStatus
-from operations.worklist import event_progress, my_work, work_counts
-from organization.models import PositionCode
+from operations.worklist import department_counts, event_progress, my_work, work_counts
+from organization.models import Position, PositionCode
 from organization.services import appoint_officer, approve_club_member, bootstrap_organization_catalog
+from organizing.models import Department as LegacyDepartment
 from organizing.models import Expense, Task, TaskStatus
-from organizing.services import event_report_stats
+from organizing.services import departments_with_stats, event_report_stats
 from registrations.models import RefundReason, RefundRequest, RefundStatus, Ticket, TicketStatus
 
 
@@ -190,3 +191,61 @@ class WorkTabTests(TestCase):
                 response = self.client.get(tab["url"])
                 self.assertEqual(response.status_code, 200, (user.username, tab["key"]))
                 self.assertEqual([t["key"] for t in response.context["tabs"] if t["active"]], [tab["key"]])
+
+
+class DepartmentWorkTests(UnifiedBase):
+    """Tiến độ Ban gồm cả hai nguồn; thành viên thường tự nhận được việc giao chung cho Ban."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.member = User.objects.create_user("thanhvien", password="x", role=Role.GUEST)
+        approve_club_member(self.admin, self.member, [self.dept])
+        self.team = LegacyDepartment.objects.get(canonical=self.dept)
+
+    def test_progress_counts_both_sources(self):
+        self.club("Xong", TaskWorkflowStatus.APPROVED)
+        self.club("Trễ", days=-1)
+        Task.objects.create(title="Chờ nhận", department=self.team, deadline=self.now + timedelta(days=1))
+        self.assertEqual(department_counts([self.team]), {self.team.pk: (3, 1, 1, 1)})
+        row = next(d for d in departments_with_stats() if d.pk == self.team.pk)
+        self.assertEqual(row.progress, 33)
+
+    def test_member_claims_open_department_work(self):
+        task = Task.objects.create(title="Trực phòng tập", department=self.team, deadline=self.now + timedelta(days=1))
+        self.client.force_login(self.member)
+        self.assertContains(self.client.get(reverse("organizing:my_tasks")), "Trực phòng tập")
+        self.client.post(reverse("organizing:claim", args=[task.pk]))
+        task.refresh_from_db()
+        self.assertEqual(task.assignee, self.member)
+        self.client.post(reverse("organizing:set_status", args=[task.pk]), {"status": "DOING"})
+        task.refresh_from_db()
+        self.assertEqual(task.status, "DOING")
+
+    def test_guest_and_other_departments_cannot_claim(self):
+        task = Task.objects.create(title="Trực phòng tập", department=self.team, deadline=self.now + timedelta(days=1))
+        other = User.objects.create_user("ngoai", password="x", role=Role.GUEST)
+        approve_club_member(self.admin, other, [
+            bootstrap_organization_catalog()["departments"]["MEDIA_EVENT"]])
+        for user in (other, User.objects.create_user("khach", password="x", role=Role.GUEST)):
+            self.assertFalse(task.can_be_claimed_by(user), user.username)
+
+    def test_department_page_hides_titles_of_others_work(self):
+        self.club("Việc nội bộ của Kỹ thuật")
+        self.client.force_login(self.member)
+        page = self.client.get(self.team.get_absolute_url())
+        self.assertNotContains(page, "Việc nội bộ của Kỹ thuật")
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(self.team.get_absolute_url()), "Việc nội bộ của Kỹ thuật")
+
+    def test_member_does_not_see_how_colleagues_were_rated(self):
+        self.client.force_login(self.member)
+        self.assertNotContains(self.client.get(reverse("evaluations:analytics")), "Phân bổ nhận định")
+        head = User.objects.create_user("tb", password="x", role=Role.GUEST)
+        approve_club_member(self.admin, head, [self.dept])
+        appoint_officer(self.admin, head, Position.objects.get(code=PositionCode.DEPT_HEAD), department=self.dept)
+        self.client.force_login(User.objects.get(pk=head.pk))
+        page = self.client.get(reverse("evaluations:analytics"))
+        self.assertContains(page, "Phân bổ nhận định")
+        self.assertNotContains(page, "NEEDS_SUPPORT")
+        self.assertEqual(page.context["selected_dept"], self.dept)      # mở đúng Ban của mình trước

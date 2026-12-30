@@ -21,7 +21,10 @@ def main():
             return [identity]
         return application(environ, start_response)
 
-    serve(app, host="127.0.0.1", port=WEB, threads=8, max_request_body_size=25 * 1024 * 1024, ident=None)
+    # Mỗi trình duyệt giữ khoảng 6 kết nối. Mặc định 100 kết nối, nhả sau 120 giây, làm trang treo từ khoảng 17 người.
+    # Windows cho một vòng select tối đa 512 kết nối nên giới hạn dừng ở 450.
+    serve(app, host="127.0.0.1", port=WEB, threads=12, connection_limit=450, channel_timeout=20, cleanup_interval=5,
+          max_request_body_size=25 * 1024 * 1024, ident=None)
 
 
 if __name__ == "__main__":

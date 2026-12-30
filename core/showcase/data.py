@@ -49,8 +49,8 @@ ADVISOR = ("covan", "Phạm Thu Hà", "Cố vấn, chỉ xem")
 GUESTS = [
     ("khach", "Đoàn Thùy Dương", "Người ngoài CLB, mua vé"),
     ("khach02", "Nguyễn Văn Lộc", "Khách"), ("khach03", "Trần Mai Phương", "Khách"),
-    ("khach04", "Lê Quang Vinh", "Khách"), ("khach05", "Phạm Ngọc Diệp", "Khách"),
-    ("khach06", "Hoàng Tiến Đạt", "Khách"), ("khach07", "Vũ Thị Hòa", "Khách"),
+    ("khach04", "Lê Quang Vinh", "Khách"), ("khach05", "Phạm Ngọc Diệp", "Sinh viên Học viện, chưa vào CLB"),
+    ("khach06", "Hoàng Tiến Đạt", "Sinh viên Học viện, chưa vào CLB"), ("khach07", "Vũ Thị Hòa", "Khách"),
     ("khach08", "Bùi Thanh Tâm", "Khách"), ("khach09", "Đỗ Minh Quân", "Khách"),
     ("khach10", "Ngô Kim Ngân", "Khách"), ("khach11", "Phan Hữu Nghĩa", "Khách"),
     ("khach12", "Dương Tuệ Lâm", "Khách"),

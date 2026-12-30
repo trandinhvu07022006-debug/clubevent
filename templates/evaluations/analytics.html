@@ -9,10 +9,10 @@
   </div>
   <div class="d-flex flex-wrap gap-2">
     <a href="?{% if selected_dept %}dept={{ selected_dept.id }}&{% endif %}ai=1" class="btn btn-primary btn-sm">
-      {% kmg_icon "sparkles" "sm" "me-1" %}AI Phân tích Vận hành
+      {% kmg_icon "sparkles" "sm" "me-1" %}Phân tích hoạt động
     </a>
     {% if can_export %}
-    <a href="{% url 'evaluations:analytics_csv' %}" class="btn btn-outline-success btn-sm">{% kmg_icon "download" "sm" "me-1" %}Xuất Báo cáo CSV an toàn</a>
+    <a href="{% url 'evaluations:analytics_csv' %}" class="btn btn-outline-success btn-sm">{% kmg_icon "download" "sm" "me-1" %}Xuất báo cáo CSV</a>
     {% endif %}
   </div>
 </div>
@@ -60,7 +60,7 @@
 </div>
 
 <div class="kmg-card p-4 mb-4">
-  <h2 class="h5 fw-bold mb-3">Chỉ số Hoạt động So sánh giữa các Ban</h2>
+  <h2 class="h5 fw-bold mb-3">Chỉ số hoạt động so sánh giữa các Ban</h2>
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">
       <thead><tr><th>Ban</th><th>Thành viên</th><th>Tiến độ công việc</th><th>Có mặt sự kiện</th><th>Tập luyện</th><th>Đề xuất duyệt</th><th>Đánh giá chốt</th></tr></thead>
@@ -88,29 +88,33 @@
   <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Nhân sự Ban đang hoạt động</div><div class="h4 fw-bold text-success mb-0">{{ dept_data.active_members_count }}</div></div></div>
   <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Hoàn thành công việc</div><div class="h4 fw-bold text-primary mb-0">{{ dept_data.tasks.rate }}%</div></div></div>
   <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Tỉ lệ tham gia sự kiện</div><div class="h4 fw-bold mb-0">{{ dept_data.events.attendance_rate }}%</div></div></div>
+  {% if dept_data.evaluations %}
   <div class="col-6 col-lg-3"><div class="kmg-card p-3"><div class="small text-body-secondary">Phiếu đánh giá đã chốt</div><div class="h4 fw-bold text-info mb-0">{{ dept_data.evaluations.confirmed }}/{{ dept_data.evaluations.total }}</div></div></div>
+  {% endif %}
 </div>
 
 <div class="row g-4">
+  {% if dept_data.evaluations %}
   <div class="col-lg-6">
     <div class="kmg-card p-4 h-100">
-      <h2 class="h6 fw-bold mb-3">Phân bổ Nhận định Kỳ này</h2>
-      {% for rating_code, count in dept_data.evaluations.distribution.items %}
+      <h2 class="h6 fw-bold mb-3">Phân bổ nhận định kỳ này</h2>
+      {% for label, count in rating_rows %}
       <div class="d-flex justify-content-between small py-1 border-bottom">
-        <span>{{ rating_code }}</span>
+        <span>{{ label }}</span>
         <span class="badge text-bg-light border">{{ count }}</span>
       </div>
       {% endfor %}
     </div>
   </div>
+  {% endif %}
   <div class="col-lg-6">
     <div class="kmg-card p-4 h-100">
-      <h2 class="h6 fw-bold mb-3">Tài nguyên &amp; Đào tạo của Ban</h2>
+      <h2 class="h6 fw-bold mb-3">Tài nguyên và đào tạo của Ban</h2>
       <ul class="list-group list-group-flush small">
         <li class="list-group-item d-flex justify-content-between px-0"><span>Khóa đào tạo tổ chức:</span> <strong>{{ dept_data.training.courses_count }}</strong></li>
         <li class="list-group-item d-flex justify-content-between px-0"><span>Lượt hoàn thành đào tạo:</span> <strong>{{ dept_data.training.training_completions }}</strong></li>
         <li class="list-group-item d-flex justify-content-between px-0"><span>Buổi tập Band đã thực hiện:</span> <strong>{{ dept_data.training.practices_count }}</strong></li>
-        <li class="list-group-item d-flex justify-content-between px-0"><span>Tài liệu mật lưu trong Kho:</span> <strong>{{ dept_data.documents_count }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between px-0"><span>Tài liệu mật lưu trong kho:</span> <strong>{{ dept_data.documents_count }}</strong></li>
         <li class="list-group-item d-flex justify-content-between px-0"><span>Danh hiệu vinh danh đã cấp:</span> <strong>{{ dept_data.recognitions_count }}</strong></li>
       </ul>
     </div>

@@ -3,7 +3,7 @@
 {% block title %}{{ club_event.event.name }} · Sự kiện CLB{% endblock %}
 
 {% block content %}
-<div class="mb-3"><a href="{% url 'operations:event_hub' %}" class="text-decoration-none small">{% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Trung tâm Sự kiện</a></div>
+<div class="mb-3"><a href="{% url 'operations:event_hub' %}" class="text-decoration-none small">{% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Sự kiện nội bộ</a></div>
 
 <div class="kmg-card p-4 mb-4">
   <div class="d-flex flex-wrap justify-content-between gap-3">
@@ -52,7 +52,7 @@
     </div>
   </form>
   {% elif club_event.approval_status == 'SUBMITTED' and club_event.event_scope != 'DEPT_INTERNAL' %}
-  <div class="small text-body-secondary mt-3">{% kmg_icon "info" "sm" %} Sự kiện cấp CLB / Show công khai chỉ do Chủ nhiệm hoặc Phó CN mảng Sự kiện phê duyệt; Trưởng ban chỉ đề xuất.</div>
+  <div class="small text-body-secondary mt-3">{% kmg_icon "info" "sm" %} Sự kiện cấp CLB / Show công khai chỉ do Chủ nhiệm hoặc phó CN mảng sự kiện phê duyệt; trưởng ban chỉ đề xuất.</div>
   {% endif %}
 </div>
 

@@ -649,7 +649,7 @@ def soft_delete_social_post(actor: User, post: SocialPost) -> SocialPost:
     post.is_deleted = True
     post.deleted_at = timezone.now()
     post.save(update_fields=["is_deleted", "deleted_at", "updated_at"])
-    AuditLog.write(actor, "Xoá bài viết MXH nội bộ", f"SocialPost #{post.id} ({post.visibility})")
+    AuditLog.write(actor, "Xoá bài viết MXH nội bộ", f"Bài viết {post.id}, {post.get_visibility_display()}")
     return post
 
 
@@ -782,7 +782,7 @@ def report_social_post(actor: User, post: SocialPost, reason: str) -> SocialRepo
         reporter=actor,
         reason=clean_reason[:1000],
     )
-    AuditLog.write(actor, "Báo cáo bài viết MXH", f"SocialPost #{post.id}", clean_reason[:120])
+    AuditLog.write(actor, "Báo cáo bài viết MXH", f"Bài viết {post.id}", clean_reason[:120])
     return report
 
 
@@ -875,7 +875,7 @@ def moderate_social_post(
     AuditLog.write(
         actor,
         f"Kiểm duyệt MXH: {log_entry.get_action_display()}",
-        f"SocialPost #{post.id} ({post.visibility})",
+        f"Bài viết {post.id}, {post.get_visibility_display()}",
         clean_note,
     )
     if post.author_id != actor.id and action in (SocialModerationAction.HIDE, SocialModerationAction.RESTORE):
@@ -1124,7 +1124,7 @@ def leave_conversation(actor: User, conversation: Conversation) -> ConversationM
     )
     cm.left_at = timezone.now()
     cm.save(update_fields=["left_at"])
-    AuditLog.write(actor, "Rời hội thoại nội bộ", f"Conversation #{conversation.id}")
+    AuditLog.write(actor, "Rời hội thoại nội bộ", f"Hội thoại {conversation.id}")
     return cm
 
 
@@ -1590,7 +1590,7 @@ def report_message_abuse(
     AuditLog.write(
         actor,
         "Gửi tố cáo tin nhắn vi phạm (BE-07)",
-        f"MessageAbuseReport #{report.id}",
+        f"Báo cáo tin nhắn {report.id}",
         f"Đối tượng: {message.sender.public_name} · Không ghi nội dung tin nhắn",
     )
     return report
@@ -1666,7 +1666,7 @@ def review_message_abuse_report(
     AuditLog.write(
         actor,
         "Xử lý tố cáo tin nhắn (BE-07)",
-        f"MessageAbuseReport #{report.id} -> {report.get_status_display()}",
+        f"Báo cáo tin nhắn {report.id}: {report.get_status_display()}",
         report.resolution_note,
     )
     return report

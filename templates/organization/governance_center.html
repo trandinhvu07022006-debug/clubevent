@@ -12,7 +12,7 @@
   </div>
   <div class="d-flex gap-2">
     <a href="{% url 'organization:advisor_overview' %}" class="btn btn-outline-secondary btn-sm">
-      {% kmg_icon "eye" "sm" "me-1" %}Cổng Giám sát
+      {% kmg_icon "eye" "sm" "me-1" %}Giám sát
     </a>
     <a href="{% url 'organization:workspace_home' %}" class="btn btn-outline-primary btn-sm">
       {% kmg_icon "grid" "sm" "me-1" %}Không gian CLB
@@ -30,7 +30,7 @@
 
 {% if announce_depts or can_publish_club_announcement %}
 <div class="kmg-card p-4 mb-4">
-  <h2 class="h5 fw-bold mb-3">Phát Thông báo Chính thức</h2>
+  <h2 class="h5 fw-bold mb-3">Gửi thông báo chính thức</h2>
   <div class="row g-4">
     <div class="col-lg-7">
       <form method="post" class="row g-2">
@@ -67,7 +67,7 @@
 {% if can_approve_member %}
 <div class="kmg-card p-4 mb-4">
   <h2 class="h5 fw-bold mb-3">
-    1. Duyệt Khách &rarr; Thành viên CLB &amp; Phân Ban (Chủ nhiệm / Phó CN)
+    1. Duyệt Khách &rarr; thành viên, phân Ban (Chủ nhiệm / Phó CN)
   </h2>
 
   <div class="p-3 rounded-3 bg-body-tertiary border mb-4">
@@ -106,7 +106,7 @@
       <div class="col-lg-3">
         <input type="hidden" name="note" value="Ban Chủ nhiệm nâng role Thành viên & phân Ban">
         <button type="submit" class="btn btn-sm btn-success w-100 fw-semibold">
-          {% nhip_icon "unlock" "md" "me-1" %}Nâng lên Thành viên &amp; Phân Ban
+          {% nhip_icon "unlock" "md" "me-1" %}Nhận vào CLB
         </button>
       </div>
     </form>
@@ -126,7 +126,7 @@
           <th>Ứng viên</th>
           <th>Nguyện vọng</th>
           <th>Trạng thái sơ duyệt</th>
-          <th>Phê duyệt &amp; Cấp mã KMG</th>
+          <th>Phê duyệt</th>
         </tr>
       </thead>
       <tbody>
@@ -254,7 +254,7 @@
 <div class="kmg-card p-4 mb-4">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h2 class="h5 fw-bold mb-0">
-      2. Quản lý Nhiệm kỳ Chức vụ (Bổ nhiệm &amp; Thu hồi tức thời)
+      2. Nhiệm kỳ và chức vụ (bổ nhiệm, thu hồi)
     </h2>
     {% if can_appoint_head %}
       {% if user.is_admin_role %}<a href="{% url 'accounts:user_list' %}" class="btn btn-sm btn-outline-primary">
@@ -319,7 +319,7 @@
   </form>
   {% endif %}
 
-  <h3 class="h6 fw-bold text-uppercase text-body-secondary mb-2">Danh sách Chức vụ Đương nhiệm ({{ active_appointments|length }})</h3>
+  <h3 class="h6 fw-bold text-uppercase text-body-secondary mb-2">Chức vụ đương nhiệm ({{ active_appointments|length }})</h3>
   <div class="table-responsive mb-3">
     <table class="table table-sm align-middle">
       <thead>
@@ -408,7 +408,7 @@
 <!-- 3. Phân công Mảng Phụ trách Phó CN & Gói Ủy quyền Phó Ban (Chỉ thị 3.1) -->
 <div class="kmg-card p-4 mb-4">
   <h2 class="h5 fw-bold mb-3">
-    3. Ủy quyền Mảng phụ trách (Phó CN) &amp; Gói năng lực (Phó ban)
+    3. Uỷ quyền: mảng phụ trách (Phó CN) và gói quyền (Phó ban)
   </h2>
 
   {% if can_delegate_club and delegable_appointments %}
@@ -484,7 +484,7 @@
 <!-- 4. Danh bạ Thành viên CLB & Tạm khoá / Khôi phục -->
 <div class="kmg-card p-4 mb-4">
   <h2 class="h5 fw-bold mb-3">
-    4. Hồ sơ Thành viên CLB &amp; Kiểm soát Trạng thái ({{ club_members|length }})
+    4. Thành viên và tư cách ({{ club_members|length }})
   </h2>
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">

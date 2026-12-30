@@ -86,7 +86,7 @@
           </div>
         </div>
         <div class="mb-2" id="customAudienceWrapper">
-          <label class="form-label small fw-semibold mb-1" for="feed-audience">Thành viên được xem (chỉ dùng cho Nhóm tùy chọn)</label>
+          <label class="form-label small fw-semibold mb-1" for="feed-audience">Thành viên được xem (chỉ dùng cho nhóm tùy chọn)</label>
           <select id="feed-audience" name="audience_user_ids" class="form-select form-select-sm" multiple size="3">
             {% for p in peer_members %}
               <option value="{{ p.id }}">{{ p.public_name }} (@{{ p.username }})</option>
@@ -107,13 +107,13 @@
     </details>
     {% elif is_advisor %}
     <div class="alert alert-info small border-0 shadow-sm mb-4">
-      {% kmg_icon "eye" "sm" "me-1" %}Bạn đang truy cập Bảng tin Nội bộ ở chế độ <strong>Cố vấn chỉ đọc</strong>.
+      {% kmg_icon "eye" "sm" "me-1" %}Bạn đang xem Cộng đồng ở chế độ <strong>Cố vấn chỉ đọc</strong>.
     </div>
     {% endif %}
 
     {% if scope == 'MODERATION' %}
       <div class="kmg-card p-4">
-        <h2 class="h5 fw-bold mb-3">Hàng đợi Kiểm duyệt Theo Phạm vi</h2>
+        <h2 class="h5 fw-bold mb-3">Báo cáo cần xử lý</h2>
         <p class="small text-body-secondary mb-3">
           Bạn chỉ nhìn thấy báo cáo của các phạm vi mình được phân quyền kiểm duyệt. Bài viết riêng tư hoặc của Ban khác tuyệt đối không xuất hiện.
         </p>
@@ -174,7 +174,7 @@
       <summary>{% kmg_icon "shield" "sm" %} Phạm vi và quyền riêng tư</summary>
       <ul class="small text-body-secondary ps-3 mb-0">
         <li class="mb-1"><strong>Nhật ký riêng tư:</strong> Chỉ mình bạn đọc được, không đưa vào hàng đợi kiểm duyệt.</li>
-        <li class="mb-1"><strong>Kiểm tra quyền khi chia sẻ:</strong> Chia sẻ bài Nội bộ Ban ra Toàn CLB vẫn tự động che nội dung gốc với người ngoài Ban.</li>
+        <li class="mb-1"><strong>Kiểm tra quyền khi chia sẻ:</strong> Chia sẻ bài nội bộ Ban ra toàn CLB vẫn tự động che nội dung gốc với người ngoài Ban.</li>
         <li><strong>Lưu trữ riêng tư:</strong> Ảnh/tệp đính kèm được bảo vệ theo quyền xem bài viết, không công khai đại trà.</li>
       </ul>
     </details>

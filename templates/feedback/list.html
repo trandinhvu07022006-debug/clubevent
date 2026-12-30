@@ -117,9 +117,9 @@
   <div class="card shadow-sm border-0 mb-4 bg-primary-subtle rounded-4 overflow-hidden">
     <div class="card-body p-4">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="card-title fw-bold text-primary-emphasis mb-0">
-           Insight từ AI
-        </h5>
+        <h2 class="h5 card-title fw-bold text-primary-emphasis mb-0">
+           {% if summary.by_rule %}Tổng hợp theo số sao và chủ đề{% else %}Tóm tắt bằng AI{% endif %}
+        </h2>
         <span class="badge bg-primary text-white rounded-pill px-3 py-2">
           Dựa trên {{ summary.feedback_count }} phản hồi
         </span>
@@ -128,24 +128,24 @@
         <div class="col-md-6">
           <div class="p-3 bg-body rounded-3 h-100 border">
             <h6 class="fw-bold text-success-emphasis mb-2"> Được khen</h6>
-            <p class="mb-0 small text-body">{{ summary.positive|default:"-" }}</p>
+            <p class="mb-0 small text-body">{{ summary.positive|linebreaksbr|default:"Chưa có nhận xét nào từ 4 sao trở lên." }}</p>
           </div>
         </div>
         <div class="col-md-6">
           <div class="p-3 bg-body rounded-3 h-100 border">
             <h6 class="fw-bold text-danger-emphasis mb-2"> Cần cải thiện</h6>
-            <p class="mb-0 small text-body">{{ summary.negative|default:"-" }}</p>
+            <p class="mb-0 small text-body">{{ summary.negative|linebreaksbr|default:"Chưa có góp ý nào từ 3 sao trở xuống." }}</p>
           </div>
         </div>
         <div class="col-12">
           <div class="p-3 bg-body rounded-3 shadow-sm border border-primary-subtle">
             <h6 class="fw-bold text-primary-emphasis mb-2"> Đề xuất hành động</h6>
-            <p class="mb-0 text-body">{{ summary.suggestion|linebreaksbr|default:"-" }}</p>
+            <p class="mb-0 text-body">{{ summary.suggestion|linebreaksbr|default:"Chưa có góp ý đủ rõ để đề xuất." }}</p>
           </div>
         </div>
       </div>
       <div class="text-end mt-3">
-        <small class="text-primary-emphasis opacity-75">Tạo lúc: {{ summary.generated_at|date:"H:i d/m/Y" }}</small>
+        <small class="text-primary-emphasis">Tạo lúc: {{ summary.generated_at|date:"H:i d/m/Y" }}</small>
       </div>
     </div>
   </div>

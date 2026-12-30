@@ -176,6 +176,28 @@ def _progress(legacy, club, key) -> dict:
     return rows
 
 
+def department_counts(departments) -> dict:
+    """{id Ban của module cũ: (tổng, xong, chờ nhận, quá hạn)} gộp cả hai nguồn."""
+    now = timezone.now()
+    rows = {d.pk: [0, 0, 0, 0] for d in departments}
+    owner = {d.canonical_id: d.pk for d in departments if d.canonical_id}
+
+    def add(pk, done, free, deadline):
+        row = rows[pk]
+        row[0] += 1
+        row[1] += done
+        row[2] += not done and free
+        row[3] += bool(not done and deadline and deadline < now)
+
+    for pk, status, assignee, deadline in legacy_tasks().filter(department__in=rows).values_list(
+            "department_id", "status", "assignee_id", "deadline"):
+        add(pk, status == "DONE", assignee is None, deadline)
+    for pk, status, deadline in club_tasks().filter(department__in=owner).values_list(
+            "department_id", "workflow_status", "deadline"):
+        add(owner[pk], status in CLOSED, False, deadline)
+    return {pk: tuple(row) for pk, row in rows.items()}
+
+
 def event_progress(event_ids) -> dict:
     """{id sự kiện: số liệu công việc}. Sự kiện chưa có việc nào trả về số 0."""
     ids = list(event_ids)

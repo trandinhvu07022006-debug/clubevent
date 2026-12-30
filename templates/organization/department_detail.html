@@ -5,17 +5,17 @@
 {% block content %}
 <div class="mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
   <a href="{% url 'organization:workspace_home' %}" class="text-decoration-none small">
-    {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Không gian Nội bộ CLB
+    {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Không gian CLB
   </a>
   <div class="d-flex flex-wrap gap-2">
     <a href="{% url 'programs:proposal_hub' %}?dept={{ dept.slug }}" class="btn btn-sm btn-outline-secondary">
       {% kmg_icon "sparkles" "sm" "me-1" %}Đề xuất Ban
     </a>
     <a href="{% url 'programs:training_practice_hub' %}?dept={{ dept.slug }}" class="btn btn-sm btn-outline-secondary">
-      {% kmg_icon "music" "sm" "me-1" %}Đào tạo &amp; Lịch tập
+      {% kmg_icon "music" "sm" "me-1" %}Đào tạo và lịch tập
     </a>
     <a href="{% url 'programs:document_vault' %}?dept={{ dept.slug }}" class="btn btn-sm btn-outline-primary">
-      {% nhip_icon "security" "md" "me-1" %}Kho Tài liệu Ban
+      {% nhip_icon "security" "md" "me-1" %}Tài liệu Ban
     </a>
   </div>
 </div>
@@ -65,12 +65,12 @@
 <ul class="nav nav-tabs mb-4" id="deptPortalTabs" role="tablist">
   <li class="nav-item" role="presentation">
     <button class="nav-link {% if active_tab == 'overview' %}active{% endif %}" id="tab-overview-btn" data-bs-toggle="tab" data-bs-target="#tab-overview" type="button" role="tab">
-      {% kmg_icon "users" "sm" "me-1" %}Tổng quan &amp; Nhân sự
+      {% kmg_icon "users" "sm" "me-1" %}Tổng quan và nhân sự
     </button>
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link {% if active_tab == 'ops' %}active{% endif %}" id="tab-ops-btn" data-bs-toggle="tab" data-bs-target="#tab-ops" type="button" role="tab">
-      {% kmg_icon "clipboard-list" "sm" "me-1" %}Công việc &amp; Sự kiện ({{ dept_task_stats.open }})
+      {% kmg_icon "clipboard-list" "sm" "me-1" %}Công việc và sự kiện ({{ dept_task_stats.open }})
     </button>
   </li>
   <li class="nav-item" role="presentation">
@@ -80,7 +80,7 @@
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link {% if active_tab == 'training' %}active{% endif %}" id="tab-training-btn" data-bs-toggle="tab" data-bs-target="#tab-training" type="button" role="tab">
-      {% kmg_icon "guitar" "sm" "me-1" %}Đào tạo &amp; Lịch tập ({{ dept_courses|length }})
+      {% kmg_icon "guitar" "sm" "me-1" %}Đào tạo và lịch tập ({{ dept_courses|length }})
     </button>
   </li>
   <li class="nav-item" role="presentation">
@@ -90,7 +90,7 @@
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link {% if active_tab == 'vault' %}active{% endif %}" id="tab-vault-btn" data-bs-toggle="tab" data-bs-target="#tab-vault" type="button" role="tab">
-      {% nhip_icon "security" "md" "me-1" %}Kho Tài liệu Mật ({{ dept_vault_docs|length }})
+      {% nhip_icon "security" "md" "me-1" %}Tài liệu ({{ dept_vault_docs|length }})
     </button>
   </li>
 </ul>
@@ -192,11 +192,11 @@
         </div>
       </div>
 
-      <!-- Danh sách Thành viên Ban (Tự động che PII theo quyền riêng tư Data Privacy Rule 10) -->
+      <!-- Danh sách thành viên Ban (Tự động che PII theo quyền riêng tư Data Privacy Rule 10) -->
       <div class="col-lg-7">
         <div class="kmg-card p-4 h-100">
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-            <h2 class="h5 fw-bold mb-0">Danh sách Thành viên {{ dept.name }} ({{ roster|length }})</h2>
+            <h2 class="h5 fw-bold mb-0">Danh sách thành viên {{ dept.name }} ({{ roster|length }})</h2>
             <span class="small text-body-secondary">Thông tin liên hệ chỉ hiển thị cho người có quyền.</span>
           </div>
           <div class="table-responsive">
@@ -317,10 +317,10 @@
       <div class="col-lg-7">
         <div class="kmg-card p-4 h-100">
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-            <h2 class="h5 fw-bold mb-0">Tiến độ Công việc {{ dept.name }}</h2>
+            <h2 class="h5 fw-bold mb-0">Tiến độ công việc {{ dept.name }}</h2>
             {% if task_scope_mode != 'AGGREGATE_ONLY' %}
               <a href="{% url 'operations:task_list' %}" class="btn btn-sm btn-outline-primary">
-                {% if perms.can_assign_tasks %}{% kmg_icon "plus" "sm" "me-1" %}Giao việc / Điều phối{% else %}Không gian Công việc{% endif %}
+                {% if perms.can_assign_tasks %}{% kmg_icon "plus" "sm" "me-1" %}Giao việc / Điều phối{% else %}Công việc{% endif %}
               </a>
             {% endif %}
           </div>
@@ -394,7 +394,7 @@
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
             <h2 class="h5 fw-bold mb-0">Sự kiện của Ban</h2>
             {% if access_mode != 'READ_ONLY' %}
-              <a href="{% url 'operations:event_hub' %}" class="btn btn-sm btn-outline-secondary">{% nhip_icon "stage" "sm" %} Trung tâm Sự kiện</a>
+              <a href="{% url 'operations:event_hub' %}" class="btn btn-sm btn-outline-secondary">{% nhip_icon "stage" "sm" %} Sự kiện nội bộ</a>
             {% endif %}
           </div>
           {% if dept_events %}
@@ -430,9 +430,9 @@
         <div class="kmg-card p-4 h-100">
           <h2 class="h5 fw-bold mb-3">
             {% if dept.code == 'MEDIA_EVENT' %}
-              {% nhip_icon "camera" "md" "me-2" %}Portfolio Truyền thông, Ấn phẩm &amp; Kế hoạch sự kiện
+              {% nhip_icon "camera" "md" "me-2" %}Ấn phẩm, sản phẩm truyền thông và kế hoạch sự kiện
             {% elif dept.code == 'SPECIALTY' %}
-              {% kmg_icon "guitar" "sm" "me-2" %}Kho Tiết mục, Hòa âm &amp; Tiêu chuẩn Chuyên môn
+              {% kmg_icon "guitar" "sm" "me-2" %}Tiết mục, hoà âm và tiêu chuẩn chuyên môn
             {% elif dept.code == 'TECHNICAL' %}
               {% nhip_icon "sliders" "md" "me-2" %}Thiết bị âm thanh và sân khấu (thử nghiệm)
             {% else %}
@@ -528,8 +528,8 @@
       <div class="col-lg-6">
         <div class="kmg-card p-4 h-100">
           <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="h5 fw-bold mb-0">Khóa Đào tạo tại Ban ({{ dept_courses|length }})</h2>
-            <a href="{% url 'programs:training_practice_hub' %}?dept={{ dept.slug }}" class="btn btn-sm btn-outline-primary">{% nhip_icon "training" "sm" %} Mở trang Đào tạo</a>
+            <h2 class="h5 fw-bold mb-0">Khóa đào tạo tại Ban ({{ dept_courses|length }})</h2>
+            <a href="{% url 'programs:training_practice_hub' %}?dept={{ dept.slug }}" class="btn btn-sm btn-outline-primary">{% nhip_icon "training" "sm" %} Mở trang đào tạo</a>
           </div>
           {% for c in dept_courses %}
           <div class="border rounded-3 p-3 mb-2 small">
@@ -547,7 +547,7 @@
       <div class="col-lg-6">
         <div class="kmg-card p-4 h-100">
           <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="h5 fw-bold mb-0">Lịch Tập luyện Band ({{ dept_practices_count }})</h2>
+            <h2 class="h5 fw-bold mb-0">Lịch tập ({{ dept_practices_count }})</h2>
             <a href="{% url 'programs:training_practice_hub' %}?dept={{ dept.slug }}" class="btn btn-sm btn-outline-primary">{% nhip_icon "expand" "sm" %} Xem toàn bộ</a>
           </div>
           {% if access_mode == 'READ_ONLY' %}
@@ -574,8 +574,8 @@
   <div class="tab-pane fade {% if active_tab == 'proposals' %}show active{% endif %}" id="tab-proposals" role="tabpanel">
     <div class="kmg-card p-4">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h5 fw-bold mb-0">Đề xuất Hoạt động của {{ dept.name }} ({{ dept_proposals|length }})</h2>
-        <a href="{% url 'programs:proposal_hub' %}?dept={{ dept.slug }}" class="btn btn-sm btn-primary">{% nhip_icon "file" "sm" %} Mở Trung tâm Đề xuất</a>
+        <h2 class="h5 fw-bold mb-0">Đề xuất hoạt động của {{ dept.name }} ({{ dept_proposals|length }})</h2>
+        <a href="{% url 'programs:proposal_hub' %}?dept={{ dept.slug }}" class="btn btn-sm btn-primary">{% nhip_icon "file" "sm" %} Mở đề xuất</a>
       </div>
       {% for p in dept_proposals %}
       <div class="border rounded-3 p-3 mb-2 d-flex justify-content-between align-items-center gap-2">
@@ -599,7 +599,7 @@
         <div class="kmg-card p-4 h-100">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <h2 class="h5 fw-bold mb-0">Tài liệu bạn được xem ({{ dept_vault_docs|length }})</h2>
-            <a href="{% url 'programs:document_vault' %}?dept={{ dept.slug }}" class="btn btn-sm btn-primary">{% nhip_icon "folder" "sm" %} Mở Kho Tài liệu Đầy đủ</a>
+            <a href="{% url 'programs:document_vault' %}?dept={{ dept.slug }}" class="btn btn-sm btn-primary">{% nhip_icon "folder" "sm" %} Mở toàn bộ tài liệu</a>
           </div>
           {% for item in dept_vault_docs %}
           {% with d=item.document %}

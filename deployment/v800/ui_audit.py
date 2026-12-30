@@ -76,7 +76,7 @@ COVERED = """() => {
 FORMS = """() => [...document.querySelectorAll('form')].filter(f => f.method === 'post').flatMap(f => {
   const fixed = f.querySelector('input[type=hidden][name=action]')?.value || '';
   return [...f.elements].filter(e => e.type === 'submit').map(b => [
-    new URL(f.action).pathname, b.name === 'action' ? b.value : fixed, (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 50)]);
+    new URL(f.getAttribute('action') || location.pathname, location.href).pathname, b.name === 'action' ? b.value : fixed, (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 50)]);
 })"""
 
 

@@ -69,8 +69,7 @@ def _http_error_message(code: int, model: str = "", daily: bool = False) -> str:
     """
     model = model or settings.AI_MODEL
     if code in (401, 403):
-        return (f"API key không hợp lệ hoặc không có quyền (mã {code}). "
-                f"Kiểm tra AI_API_KEY trong file .env.")
+        return f"Khoá dịch vụ AI không hợp lệ hoặc không có quyền (mã {code}). Báo quản trị viên kiểm tra."
     if code == 404:
         return (f"Không tìm thấy model '{model}' (mã 404). Model có thể đã bị "
                 f"nhà cung cấp ngừng - đổi tên model trong file .env.")
@@ -229,7 +228,7 @@ def _ask_ai(prompt: str, model: str | None = None,
     """
     primary = (getattr(settings, "AI_PROVIDER", "mock") or "mock").strip().lower()
     if primary == "mock":
-        raise AIError("Đang ở chế độ mock, không gọi API thật.")
+        raise AIError("Máy chủ này chưa bật dịch vụ AI bên ngoài.")
 
     raw_fallback = (getattr(settings, "AI_FALLBACK_PROVIDER", "") or "").strip().lower()
     decision = evaluate_egress(
@@ -242,7 +241,7 @@ def _ask_ai(prompt: str, model: str | None = None,
         raise AIError(decision.reason)
 
     if not providers.is_local_provider(primary) and not settings.AI_API_KEY:
-        raise AIError("Chưa cấu hình AI_API_KEY trong file .env.")
+        raise AIError("Quản trị viên chưa cài khoá dịch vụ AI.")
 
     try:
         providers.budget_tracker.check_and_reserve(len(prompt))

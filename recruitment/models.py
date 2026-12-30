@@ -38,6 +38,10 @@ class RecruitmentRound(models.Model):
         return self.name
 
     @property
+    def days_left(self):
+        return max((timezone.localdate(self.closes_at) - timezone.localdate()).days, 0)
+
+    @property
     def is_open(self):
         return self.opens_at <= timezone.now() <= self.closes_at
 

@@ -992,11 +992,11 @@ def break_glass_document_access(
         or getattr(actor, "is_server_admin", False)
     ):
         raise PermissionDenied(
-            "Chỉ Chủ nhiệm CLB đương nhiệm mới được kích hoạt truy cập khẩn cấp Break-Glass."
+            "Chỉ Chủ nhiệm CLB đương nhiệm mới được mở quyền khẩn cấp."
         )
     clean_reason = (reason or "").strip()
     if len(clean_reason) < 8:
-        raise GovernanceError("Bắt buộc nhập lý do khẩn cấp cụ thể (tối thiểu 8 ký tự) khi mở Break-Glass.")
+        raise GovernanceError("Nhập lý do khẩn cấp cụ thể, tối thiểu 8 ký tự.")
 
     expires_at = timezone.now() + timedelta(hours=max(1, min(72, int(duration_hours))))
     entry = DocumentACLEntry.objects.create(
@@ -1019,7 +1019,7 @@ def break_glass_document_access(
     )
     AuditLog.write(
         actor,
-        "Mở khoá khẩn cấp Break-Glass tài liệu",
+        "Mở quyền khẩn cấp với tài liệu",
         f"[{document.code}] {document.title}",
         note=clean_reason[:180],
     )
@@ -1041,8 +1041,8 @@ def break_glass_document_access(
         send_operational_alert(
             user=recipient,
             kind=NotificationKind.DOCUMENT_SECURITY,
-            title=f"Cảnh báo Break-Glass: {document.code}",
-            message=f"{actor.public_name} vừa kích hoạt Break-Glass xem tài liệu '{document.title}'. Lý do: {clean_reason[:140]}",
+            title=f"Mở quyền khẩn cấp: {document.code}",
+            message=f"{actor.public_name} vừa mở quyền khẩn cấp để xem tài liệu '{document.title}'. Lý do: {clean_reason[:140]}",
             url=f"/workspace/tai-lieu/{document.pk}/",
             email_category="important",
         )

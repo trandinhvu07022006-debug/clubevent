@@ -5,7 +5,7 @@
 {% block content %}
 <div class="mb-3">
   <a href="{% url 'programs:proposal_hub' %}" class="text-decoration-none small">
-    {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Trung tâm Đề xuất Hoạt động
+    {% kmg_icon "arrow-left" "sm" "me-1" %}Quay lại Đề xuất
   </a>
 </div>
 
@@ -38,7 +38,7 @@
         {{ proposal.get_status_display }}
       </span>
       <a href="?ai=1" class="btn btn-sm btn-outline-primary">
-        {% kmg_icon "sparkles" "sm" "me-1" %}AI Thẩm định sơ bộ
+        {% kmg_icon "sparkles" "sm" "me-1" %}Nhận xét sơ bộ bằng AI
       </a>
     </div>
   </div>
@@ -46,7 +46,7 @@
   {% if ai_review %}
   <div class="alert alert-primary border-0 shadow-sm mt-3 mb-0 small">
     <div class="d-flex justify-content-between align-items-center mb-2">
-      <strong>{% kmg_icon "sparkles" "sm" "me-1" %}Nhận xét AI Thẩm định Đề xuất {% if not ai_used %}(Dự phòng){% endif %}</strong>
+      <strong>{% kmg_icon "sparkles" "sm" "me-1" %}Nhận xét AI Xét duyệt đề xuất {% if not ai_used %}(Dự phòng){% endif %}</strong>
       <span class="badge text-bg-primary">Điểm khả thi: {{ ai_review.score }}/10</span>
     </div>
     <p class="mb-2">{{ ai_review.recommendation }}</p>
@@ -64,10 +64,10 @@
   {% endif %}
 
   <hr class="my-3">
-  <h2 class="h6 fw-bold">Nội dung &amp; Kế hoạch triển khai</h2>
+  <h2 class="h6 fw-bold">Nội dung và kế hoạch triển khai</h2>
   <p class="small mb-3" style="white-space: pre-line;">{{ proposal.summary }}</p>
   {% if proposal.objectives %}
-    <h2 class="h6 fw-bold">Mục tiêu &amp; Kết quả kỳ vọng</h2>
+    <h2 class="h6 fw-bold">Mục tiêu và kết quả kỳ vọng</h2>
     <p class="small mb-3" style="white-space: pre-line;">{{ proposal.objectives }}</p>
   {% endif %}
   {% if proposal.decision_note %}
@@ -79,13 +79,13 @@
 
   {% if proposal.linked_event %}
   <div class="alert alert-success border-0 small mt-3 mb-0 d-flex justify-content-between align-items-center">
-    <span>{% kmg_icon "calendar" "sm" "me-1" %}Đã khởi tạo thành Sự kiện: <strong>{{ proposal.linked_event.event.name }}</strong></span>
-    <a href="{% url 'operations:event_detail' proposal.linked_event_id %}" class="btn btn-sm btn-success">{% nhip_icon "calendar" "sm" %} Mở Sự kiện</a>
+    <span>{% kmg_icon "calendar" "sm" "me-1" %}Đã tạo sự kiện: <strong>{{ proposal.linked_event.event.name }}</strong></span>
+    <a href="{% url 'operations:event_detail' proposal.linked_event_id %}" class="btn btn-sm btn-success">{% nhip_icon "calendar" "sm" %} Mở sự kiện</a>
   </div>
   {% elif proposal.linked_course %}
   <div class="alert alert-success border-0 small mt-3 mb-0 d-flex justify-content-between align-items-center">
-    <span>{% nhip_icon "training" "md" "me-1" %}Đã khởi tạo thành Khóa đào tạo: <strong>{{ proposal.linked_course.title }}</strong></span>
-    <a href="{% url 'programs:training_practice_hub' %}" class="btn btn-sm btn-success">{% nhip_icon "training" "sm" %} Mở Trung tâm Đào tạo</a>
+    <span>{% nhip_icon "training" "md" "me-1" %}Đã tạo khoá đào tạo: <strong>{{ proposal.linked_course.title }}</strong></span>
+    <a href="{% url 'programs:training_practice_hub' %}" class="btn btn-sm btn-success">{% nhip_icon "training" "sm" %} Mở đào tạo</a>
   </div>
   {% endif %}
 </div>
@@ -118,7 +118,7 @@
     </div>
 
     <div class="kmg-card p-4">
-      <h2 class="h5 fw-bold mb-3">Thảo luận &amp; Góp ý ({{ comments|length }})</h2>
+      <h2 class="h5 fw-bold mb-3">Thảo luận và góp ý ({{ comments|length }})</h2>
       {% for c in comments %}
       <div class="border-bottom py-2">
         <div class="d-flex justify-content-between small">
@@ -146,7 +146,7 @@
   <div class="col-lg-5">
     {% if can_submit %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-2">Nộp / Gửi lại Đề xuất</h2>
+      <h2 class="h6 fw-bold mb-2">Nộp / Gửi lại đề xuất</h2>
       <p class="small text-body-secondary mb-3">Gửi đề xuất lên Trưởng ban phụ trách để bắt đầu quy trình sơ duyệt.</p>
       <form method="post">
         {% csrf_token %}
@@ -158,7 +158,7 @@
 
     {% if can_review %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h5 fw-bold mb-2">Thẩm định Đề xuất</h2>
+      <h2 class="h5 fw-bold mb-2">Xét duyệt đề xuất</h2>
       <p class="small text-body-secondary mb-3">
         Tác giả không thể tự phê duyệt. Đề xuất toàn CLB hoặc đã trình Ban Chủ nhiệm do Chủ nhiệm hoặc Phó chủ nhiệm duyệt. Khi yêu cầu sửa hoặc từ chối cần ghi nhận xét.
       </p>
@@ -174,11 +174,11 @@
           </select>
         </div>
         <div class="col-12">
-          <label class="form-label small fw-semibold">Nhận xét &amp; Lý do thẩm định</label>
+          <label class="form-label small fw-semibold">Nhận xét và lý do thẩm định</label>
           <textarea name="feedback" rows="3" class="form-control form-control-sm" placeholder="Nhập nhận xét chi tiết..."></textarea>
         </div>
         <div class="col-12">
-          <button type="submit" class="btn btn-sm btn-primary w-100">{% nhip_icon "check" "sm" %} Ghi nhận Thẩm định</button>
+          <button type="submit" class="btn btn-sm btn-primary w-100">{% nhip_icon "check" "sm" %} Lưu kết luận</button>
         </div>
       </form>
     </div>
@@ -186,15 +186,15 @@
 
     {% if can_convert %}
     <div class="kmg-card p-4">
-      <h2 class="h5 fw-bold mb-2">Chuyển đổi thành Thực thi</h2>
-      <p class="small text-body-secondary mb-3">Đề xuất đã được phê duyệt. Khởi tạo trực tiếp thành kế hoạch Sự kiện hoặc Khóa đào tạo:</p>
+      <h2 class="h5 fw-bold mb-2">Đưa vào thực hiện</h2>
+      <p class="small text-body-secondary mb-3">Đề xuất đã được phê duyệt. Tạo sẵn sự kiện nháp hoặc khoá đào tạo từ đề xuất này:</p>
       <div class="vstack gap-2">
         {% if can_convert_event %}
         <form method="post">
           {% csrf_token %}
           <input type="hidden" name="action" value="convert_event">
           <button type="submit" class="btn btn-sm btn-success w-100">
-            {% kmg_icon "calendar" "sm" "me-1" %}Khởi tạo Dự thảo Sự kiện
+            {% kmg_icon "calendar" "sm" "me-1" %}Tạo sự kiện nháp
           </button>
         </form>
         {% endif %}
@@ -203,7 +203,7 @@
           {% csrf_token %}
           <input type="hidden" name="action" value="convert_course">
           <button type="submit" class="btn btn-sm btn-outline-success w-100">
-            {% nhip_icon "training" "md" "me-1" %}Khởi tạo Khóa Đào tạo
+            {% nhip_icon "training" "md" "me-1" %}Tạo khoá đào tạo
           </button>
         </form>
         {% endif %}

@@ -274,7 +274,7 @@ class RetryTests(TestCase):
             _ask_ai("x", classification=DataClassification.PUBLIC)
         self.assertEqual(mock_call.call_count, 1)
         mock_sleep.assert_not_called()
-        self.assertIn("AI_API_KEY", str(ctx.exception))
+        self.assertIn("Khoá dịch vụ AI", str(ctx.exception))
 
     @patch("aiassist.services._call_gemini", side_effect=[_http_error(404)])
     def test_404_not_retried_and_names_the_model(self, mock_call, mock_sleep):

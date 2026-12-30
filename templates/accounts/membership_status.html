@@ -24,7 +24,7 @@
             {% endif %}
           </div>
           <p class="small text-body-secondary mb-0">
-            Trong thời gian tạm khoá tư cách thành viên CLB, quyền truy cập Không gian Nội bộ các Ban được tạm ngưng và hệ thống tự động miễn trừ điểm danh sự kiện nội bộ mới.
+            Trong thời gian tạm khoá tư cách thành viên CLB, quyền truy cập không gian nội bộ các Ban được tạm ngưng và hệ thống tự động miễn trừ điểm danh sự kiện nội bộ mới.
             {% if club_membership.on_leave %}Khi muốn quay lại, hãy liên hệ Ban Chủ nhiệm để được khôi phục.{% else %}Bạn vẫn có quyền gửi đơn khiếu nại ngay bên dưới.{% endif %}
           </p>
         {% else %}
@@ -35,7 +35,7 @@
 
     {% if club_membership and club_membership.status == 'SUSPENDED' and not club_membership.on_leave %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h5 fw-bold mb-2">Gửi Đơn Khiếu nại / Giải trình Độc lập</h2>
+      <h2 class="h5 fw-bold mb-2">Gửi khiếu nại / giải trình</h2>
       <p class="small text-body-secondary mb-3">
         Người ra quyết định tạm khoá không được tự bác đơn khiếu nại của bạn.
       </p>
@@ -72,7 +72,7 @@
 
     {% if my_appeals %}
     <div class="kmg-card p-4 mb-4">
-      <h2 class="h6 fw-bold mb-3">Lịch sử Đơn Khiếu nại của bạn ({{ my_appeals|length }})</h2>
+      <h2 class="h6 fw-bold mb-3">Khiếu nại đã gửi ({{ my_appeals|length }})</h2>
       <div class="vstack gap-2">
         {% for ap in my_appeals %}
         <div class="border rounded-3 p-3">

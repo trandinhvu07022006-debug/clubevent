@@ -67,11 +67,12 @@ class DepartmentPermissionTests(Base):
         self.assertNotContains(r, "Nhận việc</button>")
         self.assertFalse(claim_task(self.member, t))
 
-    def test_member_in_department_not_notified_of_tasks(self):
+    def test_every_department_member_hears_about_open_work(self):
+        # V8: thành viên thường được tự nhận việc của Ban mình, nên cũng được báo.
         self.dept.members.add(self.member)
         with self.captureOnCommitCallbacks(execute=True):
             save_task(self.lead, Task(title="Việc Ban", department=self.dept))
-        self.assertFalse(Notification.objects.filter(user=self.member).exists())
+        self.assertTrue(Notification.objects.filter(user=self.member).exists())
 
     def test_staff_sees_list_and_detail(self):
         self.client.force_login(self.outsider)

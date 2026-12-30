@@ -125,7 +125,7 @@
   {% if not is_advisor and manageable_depts or not is_advisor and can_manage_club_docs %}
   <div class="col-xl-4">
     <div class="kmg-card p-4">
-      <h2 class="h5 fw-bold mb-3">Tải lên Tài liệu Mật mới</h2>
+      <h2 class="h5 fw-bold mb-3">Tải tài liệu lên</h2>
       <form method="post" enctype="multipart/form-data" class="row g-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="create_document">
@@ -188,7 +188,7 @@
         </div>
         <div class="col-12 mt-2">
           <button type="submit" class="btn btn-sm btn-primary w-100">
-            {% kmg_icon "lock" "sm" "me-1" %}Lưu vào Kho Tài liệu Mật
+            {% kmg_icon "lock" "sm" "me-1" %}Lưu tài liệu
           </button>
         </div>
       </form>

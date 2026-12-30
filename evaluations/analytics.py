@@ -31,13 +31,12 @@ from operations.models import (
 )
 from operations.services import redact_pii_for_advisor
 from organization.models import (
+    Appointment,
     ClubMembership,
     ClubMembershipStatus,
     Department,
     DepartmentMembership,
     DeptMembershipStatus,
-    PositionCode,
-    ScopeType,
     UserSkill,
 )
 from organization.permissions import PermissionEngine
@@ -64,6 +63,7 @@ from .models import (
     OverallRating,
     RecognitionStatus,
 )
+from .services import can_draft_in_department
 
 
 def can_view_club_analytics(actor: User, *, _preloaded: dict | None = None) -> bool:
@@ -94,14 +94,21 @@ def accessible_departments_for_analytics(actor: User) -> list[Department]:
     all_depts = list(Department.objects.filter(is_active=True))
     if can_view_club_analytics(actor):
         return all_depts
-    return [d for d in all_depts if can_view_dept_analytics(actor, d)]
+    # Ban của chính người xem đứng đầu, vì trang mở sẵn Ban đầu tiên.
+    own = set(DepartmentMembership.objects.filter(user=actor, status="ACTIVE").values_list("department_id", flat=True))
+    leads = set(Appointment.objects.filter(user=actor, is_active=True, department__isnull=False).values_list("department_id", flat=True))
+    return sorted((d for d in all_depts if can_view_dept_analytics(actor, d)), key=lambda d: (d.pk not in leads, d.pk not in own))
 
 
 def build_department_analytics(actor: User, department: Department) -> dict[str, Any]:
     """Tổng hợp chỉ số vận hành & đánh giá trong phạm vi 1 Ban."""
     if not can_view_dept_analytics(actor, department):
         raise PermissionDenied(f"Bạn không có quyền xem thống kê của {department.name}.")
-    return _build_department_summaries([department])[0]
+    summary = _build_department_summaries([department])[0]
+    # Ban ít người thì từ bảng đếm đoán ra được kết quả của từng người, nên chỉ người làm đánh giá mới nhận.
+    if not (can_view_club_analytics(actor) or can_draft_in_department(actor, department)):
+        summary["evaluations"] = None
+    return summary
 
 
 def _build_department_summaries(departments: list[Department]) -> list[dict[str, Any]]:

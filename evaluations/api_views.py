@@ -267,11 +267,8 @@ def api_analytics_summary(request):
                 "training": data["training"],
                 "proposals": data["proposals"],
                 "documents_count": data["documents_count"],
-                "evaluations": {
-                    "total": data["evaluations"]["total"],
-                    "confirmed": data["evaluations"]["confirmed"],
-                    "draft": data["evaluations"]["draft"],
-                    "distribution": data["evaluations"]["distribution"],
+                "evaluations": data["evaluations"] and {
+                    key: data["evaluations"][key] for key in ("total", "confirmed", "draft", "distribution")
                 },
                 "recognitions_count": data["recognitions_count"],
             }

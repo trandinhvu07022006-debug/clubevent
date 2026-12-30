@@ -128,8 +128,8 @@ class EventPostMortemTests(TestCase):
         self.client.force_login(self.lead)
         resp_lead = self.client.get(url)
         self.assertEqual(resp_lead.status_code, 200)
-        self.assertContains(resp_lead, "Báo cáo Tổng kết Sự kiện")
-        self.assertContains(resp_lead, "Tỷ lệ Tham dự")
+        self.assertContains(resp_lead, "Báo cáo tổng kết sự kiện")
+        self.assertContains(resp_lead, "Tỷ lệ tham dự")
 
     def test_event_report_generate_view(self):
         """POST lên action report_generate lưu dữ liệu vào EventPostMortem."""

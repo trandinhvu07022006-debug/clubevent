@@ -2,6 +2,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from aiassist.services import summarize_feedback
@@ -10,8 +11,8 @@ from events.models import Event, EventDuty
 
 from .forms import FeedbackForm
 from .models import Feedback
-from .services import (FeedbackError, can_submit_feedback, event_statistics,
-                       submit_feedback)
+from .services import (FeedbackError, can_submit_feedback, digest_feedback,
+                       event_statistics, submit_feedback)
 
 
 @login_required
@@ -55,7 +56,7 @@ def feedback_list(request, event_id):
         "stat": stat,
         "type_chart": type_chart,
         "rating_dist": {"counts": stat["rating_distribution"]},
-        "summary": getattr(event, "ai_summary", None),
+        "summary": digest_feedback(event) if "tong-hop" in request.GET else getattr(event, "ai_summary", None),
     })
 
 
@@ -78,8 +79,7 @@ def ai_summarize(request, event_id):
         messages.success(request,
                          f"AI đã tóm tắt {summary.feedback_count} phản hồi.")
     else:
-        # FALLBACK: không có AI thì vẫn xem được danh sách phản hồi thủ công
-        messages.warning(request,
-                         f"Không tóm tắt được bằng AI ({error}). "
-                         f"Bạn vẫn có thể đọc danh sách phản hồi bên dưới.")
+        # Không có AI thì tổng hợp theo số sao và chủ đề; bản này tính lại mỗi lần mở, không lưu như kết quả của AI.
+        messages.info(request, error)
+        return redirect(reverse("feedback:list", args=[event_id]) + "?tong-hop=1")
     return redirect("feedback:list", event_id=event_id)

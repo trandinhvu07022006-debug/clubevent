@@ -216,6 +216,11 @@ def event_set_status(request, pk):
     return redirect("events:detail", pk=pk)
 
 
+def _tickets_tab(pk):
+    """Quay lại đúng thẻ Loại vé, để người dùng thấy ngay việc mình vừa làm."""
+    return redirect(reverse("events:detail", args=[pk]) + "#dang-ky")
+
+
 @event_duty_required(EventDuty.MANAGER)
 def ticket_type_create(request, pk):
     """F2.2 - Thêm loại vé cho sự kiện."""
@@ -223,14 +228,14 @@ def ticket_type_create(request, pk):
     # Chặn ở server, không chỉ ẩn nút trên giao diện
     if event.status in (EventStatus.CANCELLED, EventStatus.DONE):
         messages.error(request, "Không thêm loại vé cho sự kiện đã huỷ hoặc đã diễn ra.")
-        return redirect("events:detail", pk=pk)
+        return _tickets_tab(pk)
     form = TicketTypeForm(request.POST or None, event=event)
     if request.method == "POST" and form.is_valid():
         ticket_type = form.save(commit=False)
         ticket_type.event = event
         ticket_type.save()
         messages.success(request, f"Đã thêm loại vé '{ticket_type.name}'.")
-        return redirect("events:detail", pk=pk)
+        return _tickets_tab(pk)
     return render(request, "events/ticket_type_form.html",
                   {"form": form, "event": event})
 
@@ -243,7 +248,7 @@ def ticket_type_update(request, pk):
     require_duty(request.user, event, EventDuty.MANAGER)
     if event.status in (EventStatus.CANCELLED, EventStatus.DONE):
         messages.error(request, "Không sửa loại vé của sự kiện đã huỷ hoặc đã diễn ra.")
-        return redirect("events:detail", pk=event.pk)
+        return _tickets_tab(event.pk)
     form = TicketTypeForm(request.POST or None, instance=ticket_type, event=event)
     if request.method == "POST" and form.is_valid():
         try:
@@ -253,7 +258,7 @@ def ticket_type_update(request, pk):
         else:
             extra = f" Đã cấp vé cho {promoted} người trong danh sách chờ." if promoted else ""
             messages.success(request, f"Đã lưu loại vé '{form.cleaned_data['name']}'.{extra}")
-            return redirect("events:detail", pk=event.pk)
+            return _tickets_tab(event.pk)
     return render(request, "events/ticket_type_form.html",
                   {"form": form, "event": event, "ticket_type": ticket_type})
 
@@ -297,7 +302,7 @@ def ticket_type_delete(request, pk):
     else:
         ticket_type.delete()
         messages.success(request, "Đã xoá loại vé.")
-    return redirect("events:detail", pk=event_id)
+    return _tickets_tab(event_id)
 
 
 @lead_required
@@ -461,7 +466,7 @@ def event_media_ai(request, pk):
     if not used_ai and error:
         messages.warning(
             request,
-            f"Không gọi được AI ({error}) nên đang hiển thị nội dung mẫu mặc định."
+            f"{error} Nội dung dưới đây soạn theo mẫu có sẵn, bạn sửa lại trước khi đăng."
         )
 
     return render(request, "events/media_ai.html", {

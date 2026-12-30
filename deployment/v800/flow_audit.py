@@ -30,7 +30,7 @@ class Flow:
         self.password = re.search(r"^Mật khẩu chung: (\S+)$", accounts, re.M)[1]
         self.admin_password = re.search(r"^Mật khẩu riêng của quantri: (\S+)$", accounts, re.M)[1]
         self.stamp = datetime.now().strftime("%H%M%S")
-        self.pages, self.errors = {}, []
+        self.pages, self.errors, self.answer = {}, [], "Lý do thử"
 
     # --- Công cụ ---------------------------------------------------------------------------------
     def page(self, user="-", *, password=None, size=(1366, 768)):
@@ -49,7 +49,7 @@ class Flow:
         return page
 
     def watch(self, page, user):
-        page.on("dialog", lambda dialog: dialog.accept())
+        page.on("dialog", lambda dialog: dialog.accept(self.answer if dialog.type == "prompt" else ""))
         page.on("pageerror", lambda error: self.errors.append(f"{user}: {error}"))
         page.on("response", lambda r: self.errors.append(f"{user}: HTTP {r.status} {r.url}") if r.status >= 500 else None)
 
@@ -79,14 +79,21 @@ class Flow:
 
     def otp(self, address, seen=()):
         """Mã trong thư mới nhất gửi tới địa chỉ này. Không in mã ra màn hình hay báo cáo."""
-        folder = rt.HOME / rt.active()["storage"] / "mail"
         for _ in range(40):
-            for file in sorted(folder.glob("*.log"), key=lambda p: p.stat().st_mtime, reverse=True):
-                mail = message_from_bytes(file.read_bytes(), policy=policy.default)
-                if address in str(mail["To"]) and file.name not in seen:
-                    return re.search(r"\b\d{6}\b", mail.get_body(("plain",)).get_content())[0]
+            for file in sorted(self.mail_folder().glob("*.log"), key=lambda p: p.stat().st_mtime, reverse=True):
+                if file.name not in seen and (text := self.mail_text(file, address)):
+                    if code := re.search(r"\b\d{6}\b", text):
+                        return code[0]
             time.sleep(0.25)
         raise AssertionError("Không thấy thư chứa mã xác minh")
+
+    def mail_folder(self) -> Path:
+        return rt.HOME / rt.active()["storage"] / "mail"
+
+    def mail_text(self, file, address) -> str:
+        """Nội dung thư nếu gửi tới địa chỉ này, ngược lại chuỗi rỗng."""
+        mail = message_from_bytes(file.read_bytes(), policy=policy.default)
+        return mail.get_body(("plain",)).get_content() if address in str(mail["To"]) else ""
 
     def step(self, number, title, run):
         started = time.perf_counter()

@@ -15,6 +15,7 @@ import zipfile
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from email import message_from_bytes, policy
+from functools import partial
 from pathlib import Path
 
 from . import runtime as rt
@@ -46,8 +47,11 @@ def port_open(port) -> bool:
 
 def spawn(name, args, *, cwd=ROOT, env=None, port=None):
     with (HOME / "logs" / f"{name}.log").open("ab") as log:
-        process = subprocess.Popen([str(a) for a in args], cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=log,
-                                   stderr=log, creationflags=HIDDEN)
+        launch = partial(subprocess.Popen, [str(a) for a in args], cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+        try:  # Tách khỏi cửa sổ đã gọi, để đóng cửa sổ đó không kéo theo máy chủ.
+            process = launch(creationflags=HIDDEN | getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0))
+        except OSError:
+            process = launch(creationflags=HIDDEN)
     pids = rt.read("pids.json") if (HOME / "pids.json").exists() else {}
     rt.write("pids.json", {**pids, name: process.pid})
     for _ in range(240 if port else 0):

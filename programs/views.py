@@ -207,10 +207,7 @@ def document_detail(request, pk: int):
                     duration_hours=int(request.POST.get("duration_hours") or 24),
                     request=request,
                 )
-                messages.warning(
-                    request,
-                    "Đã kích hoạt truy cập khẩn cấp Break-Glass có thời hạn. Nhật ký kiểm toán & cảnh báo bảo mật đã được ghi nhận.",
-                )
+                messages.success(request, "Đã mở quyền khẩn cấp có thời hạn. Việc này được ghi nhật ký và báo cho người giữ tài liệu.")
                 return redirect("programs:document_detail", pk=doc.pk)
             except (GovernanceError, ValueError) as exc:
                 messages.error(request, str(exc))

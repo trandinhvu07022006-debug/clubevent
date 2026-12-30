@@ -173,7 +173,7 @@ def review_detail(request, pk):
         from aiassist.services import screen_application
         ai_screening, ai_used, ai_error = screen_application(app)
         if not ai_used and ai_error:
-            messages.warning(request, f"Không gọi được AI ({ai_error}), đang hiển thị câu hỏi gợi ý mặc định.")
+            messages.warning(request, f"{ai_error} Câu hỏi gợi ý dưới đây lấy từ mẫu có sẵn.")
 
     return render(request, "recruitment/review_detail.html", {
         "app": app, "form": form, "others": others if can_decide else [], "can_decide": can_decide,

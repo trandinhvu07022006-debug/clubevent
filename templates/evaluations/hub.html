@@ -11,16 +11,16 @@
       <p class="mt-2 mb-0">Đánh giá theo 7 tiêu chí, độc lập với kỷ luật. CLB xét vinh danh mà không xếp hạng theo điểm.</p>
     </details>
   </div>
-  <a href="{% url 'evaluations:analytics' %}" class="btn btn-outline-primary btn-sm">{% nhip_icon "chart" "md" "me-1" %}Trung tâm Phân tích &amp; Báo cáo</a>
+  <a href="{% url 'evaluations:analytics' %}" class="btn btn-outline-primary btn-sm">{% nhip_icon "chart" "md" "me-1" %}Phân tích và báo cáo</a>
 </div>
 
 {% if is_advisor %}
-<div class="alert alert-info small border-0 shadow-sm">{% kmg_icon "shield" "sm" "me-1" %}Chế độ Cố vấn (chỉ đọc) · chỉ xem tổng hợp tại Cổng Giám sát &amp; Phân tích, không can thiệp phiếu đánh giá cá nhân.</div>
+<div class="alert alert-info small border-0 shadow-sm">{% kmg_icon "shield" "sm" "me-1" %}Chế độ Cố vấn (chỉ đọc) · chỉ xem số liệu tổng hợp, không can thiệp phiếu đánh giá cá nhân.</div>
 {% endif %}
 
 <!-- Phiếu đánh giá của cá nhân -->
 <div class="kmg-card p-4 mb-4">
-  <h2 class="h5 fw-bold mb-3">Phiếu Đánh giá Cá nhân của Bạn</h2>
+  <h2 class="h5 fw-bold mb-3">Phiếu đánh giá của bạn</h2>
   <div class="row g-3">
     {% for ev in my_evaluations %}
       <div class="col-md-6">
@@ -34,7 +34,7 @@
             <div class="small text-body-secondary mb-2">Chốt ngày: {{ ev.finalized_at|date:"d/m/Y H:i" }} bởi {{ ev.finalized_by.public_name }}</div>
             {% if ev.strengths %}<div class="small text-muted mb-1"><strong>Điểm mạnh:</strong> {{ ev.strengths|truncatechars:80 }}</div>{% endif %}
           </div>
-          <a href="{% url 'evaluations:detail' ev.pk %}" class="btn btn-sm btn-outline-primary mt-2">{% nhip_icon "chat" "sm" %} Xem chi tiết &amp; Phản hồi hai chiều</a>
+          <a href="{% url 'evaluations:detail' ev.pk %}" class="btn btn-sm btn-outline-primary mt-2">{% nhip_icon "chat" "sm" %} Xem chi tiết và phản hồi hai chiều</a>
         </div>
       </div>
     {% empty %}
@@ -47,7 +47,7 @@
 <!-- Khu vực Cán bộ Ban: Lập nháp & Chốt đánh giá trong phạm vi Ban -->
 <div class="kmg-card p-4 mb-4">
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
-    <h2 class="h5 fw-bold mb-0">Đánh giá Thành viên trong Ban bạn Quản lý</h2>
+    <h2 class="h5 fw-bold mb-0">Đánh giá thành viên trong Ban bạn quản lý</h2>
     {% if current_cycle %}<span class="badge text-bg-primary">{{ current_cycle.name }}, đến {{ current_cycle.ends_on|date:"d/m/Y" }}</span>{% endif %}
   </div>
   {% if not current_cycle %}
@@ -108,9 +108,9 @@
 <!-- Vinh danh thành viên (Tách biệt khỏi điểm số) -->
 <div class="kmg-card p-4">
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
-    <h2 class="h5 fw-bold mb-0">Bảng Vinh danh Thành viên Tiêu biểu</h2>
+    <h2 class="h5 fw-bold mb-0">Vinh danh thành viên</h2>
     {% if not is_advisor %}
-    <button class="btn btn-sm btn-outline-warning" data-bs-toggle="collapse" data-bs-target="#nominateBox">{% nhip_icon "star" "md" "me-1" %}Đề cử Vinh danh</button>
+    <button class="btn btn-sm btn-outline-warning" data-bs-toggle="collapse" data-bs-target="#nominateBox">{% nhip_icon "star" "md" "me-1" %}Đề cử vinh danh</button>
     {% endif %}
   </div>
 
@@ -142,7 +142,7 @@
           </select>
         </div>
         <div class="col-md-6"><input name="title" class="form-control form-control-sm" placeholder="Danh hiệu vinh danh" required></div>
-        <div class="col-md-4 d-flex align-items-center"><div class="form-check"><input type="checkbox" name="is_public" value="1" class="form-check-input" id="chkPub"><label class="form-check-label small" for="chkPub">Xuất hiện Trang chủ</label></div></div>
+        <div class="col-md-4 d-flex align-items-center"><div class="form-check"><input type="checkbox" name="is_public" value="1" class="form-check-input" id="chkPub"><label class="form-check-label small" for="chkPub">Xuất hiện trang chủ</label></div></div>
         <div class="col-12"><textarea name="citation" rows="2" class="form-control form-control-sm" placeholder="Lời vinh danh định tính ghi nhận đóng góp..." required></textarea></div>
         <div class="col-12"><button class="btn btn-sm btn-warning fw-semibold text-dark">{% nhip_icon "award" "sm" %} Gửi đề cử</button></div>
       </form>

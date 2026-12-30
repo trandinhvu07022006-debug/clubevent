@@ -342,3 +342,18 @@ class Phase5EvaluationsTests(TestCase):
         before = MemberEvaluation.objects.count()
         self.assertEqual(c.get(reverse("evaluations:draft_new"), target).status_code, 405)
         self.assertEqual(MemberEvaluation.objects.count(), before)
+
+    def test_finalizing_from_the_form_keeps_what_was_just_typed(self):
+        """Sửa rồi bấm chốt ngay: bản chốt là nội dung đang hiện, không phải bản nháp lưu lần trước."""
+        scores = {c: 4 for c in EvaluationCriterion.values}
+        ev = create_or_update_evaluation_draft(
+            self.head_cm, cycle=self.cycle, member=self.single_member, department=self.dept_cm,
+            criteria=scores, overall_rating=OverallRating.MEETS, growth_areas="Bản nháp cũ")
+        self.client.force_login(self.head_cm)
+        self.client.post(reverse("evaluations:detail", args=[ev.pk]), {
+            "action": ["save_draft", "finalize"], "overall_rating": OverallRating.STRONG, "growth_areas": "Nội dung vừa sửa",
+            **{f"criterion_{c}": 5 for c in scores}})
+        ev.refresh_from_db()
+        self.assertEqual((ev.status, ev.overall_rating, ev.growth_areas),
+                         (EvaluationStatus.CONFIRMED, OverallRating.STRONG, "Nội dung vừa sửa"))
+        self.assertEqual({s.rating_level for s in ev.criterion_scores.all()}, {5})

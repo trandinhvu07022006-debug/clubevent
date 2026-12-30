@@ -165,7 +165,7 @@ class Task(models.Model):
     def can_be_claimed_by(self, user):
         """Việc giao cho Ban mà chưa có người nhận: thành viên Ban được tự nhận."""
         return (self.assignee_id is None and self.department_id is not None
-                and self.status != TaskStatus.DONE and user.is_staff_btc
+                and self.status != TaskStatus.DONE and (user.is_staff_btc or user.has_active_club_access)
                 and self.department.has_member(user))
 
     def mark(self, new_status):

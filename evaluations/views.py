@@ -179,32 +179,26 @@ def evaluation_detail(request, pk: int):
             raise PermissionDenied("Cố vấn chỉ có quyền xem.")
         action = request.POST.get("action", "")
         try:
-            if action == "save_draft" and can_draft and ev.status == EvaluationStatus.DRAFT:
-                criteria_data = {}
-                comments_data = {}
-                for c in EvaluationCriterion.values:
-                    score_val = request.POST.get(f"criterion_{c}")
-                    if score_val:
-                        criteria_data[c] = score_val
-                    comments_data[c] = request.POST.get(f"comment_{c}", "")
-                create_or_update_evaluation_draft(
-                    actor,
-                    cycle=ev.cycle,
-                    member=ev.member,
-                    department=ev.department,
-                    criteria=criteria_data,
-                    comments=comments_data,
-                    overall_rating=request.POST.get("overall_rating", ""),
-                    strengths=request.POST.get("strengths", ""),
-                    growth_areas=request.POST.get("growth_areas", ""),
-                    development_plan=request.POST.get("development_plan", ""),
-                )
-                messages.success(request, "Đã lưu bản nháp đánh giá.")
-                return redirect("evaluations:detail", pk=ev.pk)
-
-            elif action == "finalize" and can_finalize and ev.status == EvaluationStatus.DRAFT:
-                finalize_evaluation(actor, ev)
-                messages.success(request, "Đã chốt phiếu đánh giá và gửi kết quả cho thành viên.")
+            finalizing = action == "finalize" and can_finalize
+            if (action == "save_draft" or finalizing) and can_draft and ev.status == EvaluationStatus.DRAFT:
+                # Chốt dùng đúng nội dung đang hiện trên màn hình, không phải bản nháp lưu lần trước.
+                if "overall_rating" in request.POST:
+                    create_or_update_evaluation_draft(
+                        actor,
+                        cycle=ev.cycle,
+                        member=ev.member,
+                        department=ev.department,
+                        criteria={c: v for c in EvaluationCriterion.values if (v := request.POST.get(f"criterion_{c}"))},
+                        comments={c: request.POST.get(f"comment_{c}", "") for c in EvaluationCriterion.values},
+                        overall_rating=request.POST.get("overall_rating", ""),
+                        strengths=request.POST.get("strengths", ""),
+                        growth_areas=request.POST.get("growth_areas", ""),
+                        development_plan=request.POST.get("development_plan", ""),
+                    )
+                if finalizing:
+                    finalize_evaluation(actor, ev)
+                messages.success(request, "Đã chốt phiếu đánh giá và gửi kết quả cho thành viên." if finalizing
+                                 else "Đã lưu bản nháp đánh giá.")
                 return redirect("evaluations:detail", pk=ev.pk)
 
             elif action == "submit_response":
@@ -306,6 +300,10 @@ def analytics_dashboard(request):
     elif depts:
         ctx["dept_data"] = build_department_analytics(actor, depts[0])
         ctx["selected_dept"] = depts[0]
+
+    if "dept_data" in ctx:
+        labels, ratings = dict(OverallRating.choices), ctx["dept_data"]["evaluations"] or {}
+        ctx["rating_rows"] = [(labels.get(code, code), n) for code, n in ratings.get("distribution", {}).items()]
 
     if request.GET.get("ai") == "1":
         from aiassist.services import analyze_club_operations
