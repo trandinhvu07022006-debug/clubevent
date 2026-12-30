@@ -9,7 +9,8 @@ WITH RECURSIVE ky AS (
     SELECT id FROM finance_fundperiod WHERE status = 'OPEN' ORDER BY starts_on DESC, id DESC LIMIT 1
 ), but_toan AS (
     -- Phiếu thu đã duyệt của kỳ, rồi tới các bút toán điều chỉnh nối theo phiếu đó.
-    SELECT g.id AS phieu_id, c.member_id, g.amount AS so_tien, g.transaction_date AS ngay_nop
+    -- Đổi sang số có dấu ngay từ đây: MySQL lấy kiểu cột theo phần đầu, còn bút toán giảm là số âm.
+    SELECT g.id AS phieu_id, c.member_id, CAST(g.amount AS SIGNED) AS so_tien, g.transaction_date AS ngay_nop
     FROM finance_membercontribution c
     JOIN ky ON ky.id = c.period_id
     JOIN finance_financialtransaction g ON g.id = c.ledger_transaction_id AND g.status = 'CONFIRMED'
