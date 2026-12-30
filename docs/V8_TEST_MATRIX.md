@@ -1,6 +1,6 @@
 # V8 · Ma trận kiểm thử
 
-Kết quả ngày 30/12/2026 trên commit `56560db`. Các bài dùng trình duyệt, đặt vé đồng thời và nâng cấp chạy trên `f94d026`; giữa hai commit chỉ có lệnh quay về bản cũ và tài liệu thay đổi. Mọi bài chạy với dữ liệu mẫu, cơ sở dữ liệu và cổng riêng.
+Kết quả ngày 30/12/2026 trên commit `3be7e98`. Các commit sau đó chỉ đổi tài liệu. Mọi bài chạy với dữ liệu mẫu, cơ sở dữ liệu và cổng riêng.
 
 | Nhóm | Cách chạy | Kết quả |
 |---|---|---|
@@ -10,9 +10,9 @@ Kết quả ngày 30/12/2026 trên commit `56560db`. Các bài dùng trình duy�
 | Ma trận 21 vai trò | `organization/test_v8_actor_matrix.py` | Đạt |
 | Kịch bản 12 bước | `deployment/v800/flow_audit.py` | Chrome 12/12, Firefox 12/12, WebKit 12/12 |
 | Dùng thử từng tính năng | `deployment/v800/feature_audit.py` | 124/124 đạt, 0 lỗi trang, còn 0 biểu mẫu chưa gửi thử trong 147 |
-| Quét giao diện sáu cỡ màn hình và WCAG 2.1 AA | `deployment/v800/ui_audit.py --axe` | Đã mở 1095 trang với 16 vai trò trong 282 giây. 0 vấn đề khác nhau, 147 biểu mẫu khác nhau. |
+| Quét giao diện sáu cỡ màn hình và WCAG 2.1 AA | `deployment/v800/ui_audit.py --axe` | Đã mở 1095 trang với 16 vai trò trong 285 giây. 0 vấn đề khác nhau, 146 biểu mẫu khác nhau. |
 | Đặt vé đồng thời qua HTTP | `deployment/v800/race_audit.py` | 24 người đặt cùng lúc, 5 chỗ, đúng 5 vé |
-| Tốc độ trả lời | Đo trong bài dùng thử | P50 71 ms, P95 199 ms trên 925 lượt mở trang |
+| Tốc độ trả lời | Đo trong bài dùng thử | P50 96 ms, P95 291 ms trên 925 lượt mở trang |
 | Nâng cấp từ V7.3.6.9 | `deployment/v800/upgrade_rehearsal.py` | 882 và 2023 dòng, không mất dòng, không mồ côi, quay lui khớp từng ô |
 | Sao lưu, khôi phục, đặt lại, quay về bản cũ | `deployment/v800/demo.py` | Đạt trên bản diễn tập |
 | V8 trên Internet | `deployment/v800/online.py check`, mở trang và đăng nhập từ ngoài | Đạt tại `https://kmg-v8.vudz.workers.dev`, dữ liệu mẫu |
@@ -22,11 +22,13 @@ Kết quả ngày 30/12/2026 trên commit `56560db`. Các bài dùng trình duy�
 | KMG AI, bộ hồi quy 411 câu | `deployment/v734/ai_gate.py` | 330/411 đúng tuyến, chưa đạt ngưỡng 370, xem B-02 |
 | Phụ thuộc | `pip-audit` | 1 lỗ hổng ở Pillow, chưa có bản vá, xem B-01 |
 
-Số đo KMG AI lấy từ lượt chạy trên `f4be779`; mã trong `aiassist` không đổi từ đó.
-
 Bài bỏ qua là bài dành riêng cho cơ sở dữ liệu còn lại hoặc cho môi trường không có trên máy.
 
-Lượt chạy MySQL ngay trước đó trên cùng commit có một bài hỏng ở bước chuẩn bị vì quá 10 giây không kết nối được MySQL khi máy quá tải, chưa chạy tới phần nghiệp vụ. Số trong bảng là của lượt chạy lại trọn bộ.
+Lượt quét giao diện thấy 146 biểu mẫu, không phải 147, vì chạy sau 19:30: khi đó còn dưới 24 giờ tới đêm nhạc mẫu nên nút hủy vé đã ẩn theo đúng quy định. Bài dùng thử từng tính năng chạy trước giờ đó và đã gửi biểu mẫu này.
+
+Tốc độ trả lời đo khi ba nhóm bài khác nhau chạy cùng lúc trên một máy. Khi chạy riêng, P95 là 199 ms.
+
+Sau khi đổi tên biến cục bộ sang tiếng Việt, toàn bộ bài trong bảng đã chạy lại từ đầu. Số đúng của KMG AI không đổi so với trước khi đổi tên.
 
 ## CI trên GitHub
 

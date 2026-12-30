@@ -23,6 +23,7 @@ Cập nhật ngày 30/12/2026, nhánh `feature/kmg-v8-system-consolidation`.
 | 16, 17 Kiểm thử và cổng phát hành | Xem [V8_TEST_MATRIX.md](V8_TEST_MATRIX.md) | 7a54940, 59fa566, 51acd9e, 4541f7f | |
 | 18, 19 Tài liệu và kịch bản | Xong | 2367dfa, 59fa566 | |
 | 20 Gói nghiệm thu | Tạo bằng script, nằm ngoài Git | | |
+| Mã nguồn tiếng Việt | Xong. Biến trong hàm của 16 module và toàn bộ chú thích, xem [quy ước](QUY_UOC_DAT_TEN.md) | 5f146ce, 29b7ede, 6b2289a, 3be7e98 | |
 
 ## Lỗi tìm thấy khi kiểm thử lại và đã sửa
 
@@ -42,6 +43,7 @@ Danh sách này chỉ gồm những lỗi lộ ra khi dùng thử thật, sau kh
 | Mỗi lần kiểm thử để lại vài chục thư mục tạm trên máy | Rà ổ C |
 | Câu SQL theo dõi quỹ báo lỗi trên MySQL khi phiếu có bút toán điều chỉnh giảm | Bộ kiểm thử trên MySQL |
 | Lệnh quay về bản cũ luôn báo bản cũ không phản hồi vì Cloudflare chặn cách gọi mặc định của Python, và đã tắt V8 trước khi kiểm tra | Diễn tập quay lui |
+| Nút xem hồ sơ trong tin nhắn riêng chỉ cao 32 px trên điện thoại, khó bấm trúng | Quét giao diện |
 
 ## Tiếp tục từ đâu
 
