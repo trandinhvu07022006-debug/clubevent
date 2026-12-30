@@ -6,7 +6,9 @@ Hệ thống hỗ trợ trọn vòng đời một sự kiện CLB: chuẩn bị 
 BTC) → mở đăng ký / bán vé → check-in → thu phản hồi và thống kê. Có tích hợp
 AI để gợi ý công việc và tóm tắt phản hồi, cùng một trợ lý tra cứu chạy nội bộ.
 
-Dự án đã sẵn sàng deploy lên host thật - xem `docs/huong-dan-deploy.md`.
+Bản hiện tại là **V8**. Tài liệu kỹ thuật (use case, UML, CSDL, phân quyền, API) nằm ở
+[docs/v800](docs/v800/README.md). Phần chưa làm được hoặc còn vướng ghi ở
+[V8_BLOCKERS.md](docs/V8_BLOCKERS.md).
 
 ---
 
@@ -120,19 +122,34 @@ Hoặc dùng OpenAI: `AI_PROVIDER=openai`, `AI_MODEL=gpt-4o-mini`.
 
 ## 3. Cấu trúc code
 
-Mỗi app Django ứng với một module trong SRS:
+Mỗi thư mục dưới đây là một app Django hoặc một nhóm tệp. Cách đặt tên biến và chú thích xem ở
+[QUY_UOC_DAT_TEN.md](docs/QUY_UOC_DAT_TEN.md).
 
 ```
-config/          Settings, URL gốc
-accounts/        M1 - Tài khoản & phân quyền (4 role) + nhật ký thao tác
-events/          M2 - Quản lý sự kiện, loại vé, máy trạng thái sự kiện
-organizing/      M3 - Phân công công việc BTC
-registrations/   M4 - Đăng ký vé + M5 - Check-in
-feedback/        M6 - Phản hồi & thống kê
-aiassist/        Tích hợp AI + trợ lý tra cứu rule-based
-templates/       Giao diện (Bootstrap 5)
-static/vendor/   Bootstrap và Chart.js tải sẵn về, KHÔNG dùng CDN
-docs/            Tài liệu, kịch bản demo, bảng test case, hướng dẫn deploy
+config/          Cấu hình, URL gốc
+core/            Phần dùng chung: biểu tượng, lệnh quản trị, dữ liệu trình diễn
+accounts/        Tài khoản, vai trò, OTP, nhật ký thao tác
+organization/    Ban, chức vụ, ủy quyền, duyệt thành viên, tìm kiếm, bảng việc cần làm
+events/          Sự kiện, loại vé, lịch
+registrations/   Đặt vé, giữ chỗ, danh sách chờ, chuyển nhượng, đối soát tiền vé, check-in
+finance/         Thu chi, quyết toán, kỳ thu quỹ
+operations/      Công việc của Ban, họp, tập luyện, kỷ luật
+organizing/      Công việc và ngân sách theo sự kiện
+programs/        Đề xuất, đào tạo, kho tài liệu mật
+recruitment/     Tuyển thành viên
+evaluations/     Đánh giá, vinh danh
+feedback/        Phản hồi sau sự kiện
+notifications/   Thông báo trong web và email
+social/          Tin nhắn, bài đăng, playlist
+pages/           Trang giới thiệu, tổng quan
+public_portal/   Trang công khai của CLB
+aiassist/        KMG AI và Music Coach
+music_coach_data/  Dữ liệu nghiên cứu Music Coach
+deployment/      Sao lưu, khôi phục, chạy bản trình diễn, kiểm tra tự động
+trinh-dien/      Các tệp .bat bấm để chạy
+templates/       Giao diện
+static/          CSS, JS, ảnh; thư viện nằm trong static/vendor/, KHÔNG dùng CDN
+docs/            Tài liệu, xem mục 8
 ```
 
 Vì sao Bootstrap và Chart.js để trong `static/vendor/` chứ không lấy từ CDN:
@@ -161,7 +178,7 @@ dựng HTTP request.
 
 ---
 
-## 4. Kiểm thử & Đánh giá RC1
+## 4. Kiểm thử
 
 ```bash
 python manage.py check --settings=config.settings_test
@@ -173,12 +190,7 @@ python manage.py evaluate_ai --with-migrate --settings=config.settings_test
 python -m unittest deployment/test_backup_restore.py deployment/test_scheduler.py -v
 ```
 
-Tài liệu kiểm định chi tiết và quy trình phát hành xem tại:
-
-- `docs/audit/08_INDEPENDENT_REVIEW_REMEDIATION.md`
-- `docs/audit/09_RELEASE_CANDIDATE_READINESS.md`
-- `docs/UAT_PILOT_MATRIX.md`
-- `docs/huong-dan-deploy.md` & `compose.yaml` (cùng `requirements.lock.txt`)
+Kết quả lần chạy gần nhất: [V8_TEST_MATRIX.md](docs/V8_TEST_MATRIX.md).
 
 Test chạy hơi lâu (khoảng 2–3 phút cho toàn bộ suite) vì băm mật khẩu Argon2id/bcrypt và kiểm thử concurrency đa luồng — đây là hành vi bảo mật có chủ đích.
 
@@ -199,8 +211,11 @@ RTM. Test đáng chú ý:
 
 | Hằng số | Giá trị | Ý nghĩa |
 |---|---|---|
-| `MAX_TICKETS_PER_USER_PER_EVENT` | 4 | Tối đa 4 vé/người/sự kiện |
-| `PAYMENT_DEADLINE_HOURS` | 24 | Vé chờ thanh toán quá 24h thì tự huỷ |
+| `MAX_TICKETS_PER_USER_PER_EVENT` | 4 | Tối đa 4 vé/người/sự kiện, đổi được theo từng sự kiện |
+| `PAYMENT_HOLD_MINUTES` | 15 | Giữ chỗ vé có phí trong 15 phút |
+| `PAYMENT_DEADLINE_HOURS` | 24 | Sau khi báo đã chuyển khoản, giữ thêm 24h để BTC đối soát |
+| `WAITLIST_HOLD_MINUTES` | 120 | Người được gọi từ danh sách chờ có 120 phút |
+| `TRANSFER_OFFER_HOURS` | 24 | Người nhận vé chuyển nhượng phải đồng ý trong 24h |
 | `CANCEL_BEFORE_HOURS` | 24 | Huỷ vé trước giờ diễn ra 24h |
 | `FEEDBACK_WINDOW_DAYS` | 7 | Gửi đánh giá trong 7 ngày sau sự kiện |
 
@@ -254,5 +269,22 @@ Quy ước:
 - Nhánh `main` luôn phải chạy được. Không push thẳng vào `main`.
 - Code trên nhánh `feature/<tên-chức-năng>`, merge qua Pull Request, cần 1
   người review.
-- Comment trong code viết bằng tiếng Việt.
+- Comment và biến trong hàm viết bằng tiếng Việt, xem `docs/QUY_UOC_DAT_TEN.md`.
 - Đổi model thì phải chạy `makemigrations` và commit cả file migration.
+
+---
+
+## 8. Tài liệu
+
+| Cần gì | Đọc ở đâu |
+|---|---|
+| Kiến trúc, use case, UML, CSDL, phân quyền, API | [docs/v800](docs/v800/README.md) |
+| Kịch bản trình diễn, câu hỏi phản biện, phương án dự phòng | `docs/v800/demo` |
+| Yêu cầu, quyết định, tiến độ, vướng mắc của V8 | `docs/REQUIREMENTS_TRACEABILITY_MATRIX.csv`, `docs/V8_DECISION_LOG.md`, `docs/V8_PROGRESS.md`, `docs/V8_BLOCKERS.md` |
+| Script SQL và truy vấn theo dõi quỹ | [docs/sql](docs/sql/README.md) |
+| Ôn bảo vệ, bảng test case | `docs/giai-thich-code.md`, `docs/bang-test-case.md` |
+| Khai báo sử dụng AI | `docs/khai-bao-su-dung-ai.md` |
+| Đưa lên máy chủ thật, sao lưu và khôi phục | `docs/huong-dan-deploy.md`, `docs/deployment/DEPLOYMENT_AND_BACKUP.md`, `docs/BACKUP_RESTORE_GUIDE.md` |
+| Hướng dẫn người dùng, quản trị, nhập dữ liệu | `docs/USER_GUIDE.md`, `docs/ADMIN_HANDBOOK.md`, `docs/IMPORT_GUIDE.md` |
+
+Tài liệu của các bản trước V8 đã gỡ khỏi nhánh này. Xem lại bằng `git show e8f77b2:<đường dẫn>`.

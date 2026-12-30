@@ -227,4 +227,4 @@ python manage.py seed_demo --reset     # dữ liệu demo sạch
 python manage.py run_periodic          # thử lệnh định kỳ
 ```
 
-Rồi đi đúng kịch bản trong `docs/kich-ban-demo.md`, kể cả phần mở rộng E1–E6.
+Rồi đi đúng kịch bản trong `docs/v800/demo/KICH_BAN_TRINH_DIEN.md`.
