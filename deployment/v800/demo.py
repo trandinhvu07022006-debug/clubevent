@@ -30,6 +30,9 @@ SAFE_DEMO = "https://kmg.vudz.workers.dev/"
 HIDDEN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 WEB_ARGS = ["-B", "-m", "deployment.v800.server"]
 SCHEDULER_ARGS = ["-B", "-m", "deployment.scheduler"]
+TITLE = "Hồ sơ CLB" if rt.CLUB else "Bản trình diễn V8"
+ACCOUNTS = HOME / ("TAI_KHOAN_QUAN_TRI.txt" if rt.CLUB else "TAI_KHOAN_TRINH_DIEN.txt")
+ROSTER = HOME / "danh-sach-thanh-vien.csv"
 
 
 class Stop(SystemExit):
@@ -215,12 +218,30 @@ def build_showcase() -> dict:
     code = ("import django;django.setup();from django.conf import settings;settings.ALLOW_DEMO_SEED=True;"
             "from django.core.management import call_command;import sys;"
             "call_command('seed_showcase',accounts_file=sys.argv[1])")
-    result = subprocess.run([sys.executable, "-B", "-c", code, str(HOME / "TAI_KHOAN_TRINH_DIEN.txt")], cwd=ROOT,
+    result = subprocess.run([sys.executable, "-B", "-c", code, str(ACCOUNTS)], cwd=ROOT,
                             env=django_env(data), capture_output=True, text=True, encoding="utf-8")
     if result.returncode:
         (HOME / "logs/setup.log").write_text(result.stdout + result.stderr, encoding="utf-8")
         raise Stop(f"[LỖI] Không dựng được dữ liệu. Xem {HOME / 'logs/setup.log'}")
     say(result.stdout.strip())
+    manage(data, "collectstatic", "--no-input")
+    return data
+
+
+def load_roster(data) -> None:
+    if not ROSTER.exists():
+        raise Stop(f'[LỖI] Chưa có danh sách. Hãy lưu tệp CSV có cột "Họ và tên" và "Ban" vào: {ROSTER}')
+    say(manage(data, "load_club_roster", f"--file={ROSTER}", f"--accounts-file={ACCOUNTS}").strip())
+
+
+def build_club() -> dict:
+    """Cơ sở dữ liệu trống theo cơ cấu CLB, nạp họ tên và Ban; không có dữ liệu mẫu, không có tiền quỹ."""
+    if not ROSTER.exists():
+        load_roster(None)
+    data = new_generation()
+    say("Tạo bảng dữ liệu...")
+    manage(data, "migrate", "--no-input", admin=True)
+    load_roster(data)
     manage(data, "collectstatic", "--no-input")
     return data
 
@@ -250,7 +271,7 @@ def start(_=None):
     if HAND_MODEL.exists() and not (HOME / HAND_MODEL.name).exists():
         shutil.copyfile(HAND_MODEL, HOME / HAND_MODEL.name)
     if not (HOME / "runtime.json").exists():
-        rt.write("runtime.json", build_showcase())
+        rt.write("runtime.json", build_club() if rt.CLUB else build_showcase())
     data = rt.active()
     site = identity()
     if port_open(rt.WEB) and (not site or site["marker"] != rt.MARKER):
@@ -262,9 +283,9 @@ def start(_=None):
         spawn("scheduler", [sys.executable, *SCHEDULER_ARGS], env=django_env(data))
     site = identity()
     if not site or site["schema"] != data["schema"]:
-        raise Stop("[LỖI] Trang web đang chạy không khớp dữ liệu hiện hành. Hãy chạy STOP_KMG_DEMO rồi START_KMG_DEMO.")
+        raise Stop(f"[LỖI] Trang web đang chạy không khớp dữ liệu hiện hành. Hãy chạy STOP_KMG_{rt.TOOLS} rồi START_KMG_{rt.TOOLS}.")
     say(f"SẴN SÀNG: {rt.URL}")
-    say(f"Tài khoản trình diễn: {HOME / 'TAI_KHOAN_TRINH_DIEN.txt'}")
+    say(f"Tài khoản: {ACCOUNTS}")
     when = show_time()
     if when and when < datetime.now():
         say("LƯU Ý: đêm nhạc trong dữ liệu đã qua. Chạy RESET_KMG_DEMO để ngày giờ mới lại theo hôm nay.")
@@ -277,12 +298,12 @@ def stop_web():
         if not port_open(rt.WEB):
             return
         time.sleep(0.25)
-    raise Stop(f"[LỖI] Cổng {rt.WEB} vẫn mở và không thuộc bản trình diễn này. Không dừng tiến trình lạ.")
+    raise Stop(f"[LỖI] Cổng {rt.WEB} vẫn mở và không thuộc hồ sơ này. Không dừng tiến trình lạ.")
 
 
 def stop(_=None):
     if not (HOME / "private.json").exists():
-        return say("Bản trình diễn V8 chưa được cài.")
+        return say(f"{TITLE} chưa được cài.")
     stop_web()
     if port_open(rt.REDIS):
         cache().shutdown(nosave=True)
@@ -296,9 +317,9 @@ def stop(_=None):
                 break
             time.sleep(0.25)
         else:
-            raise Stop("[LỖI] MySQL của bản trình diễn chưa dừng sau một phút. Hãy chờ rồi chạy lại STOP_KMG_DEMO.")
+            raise Stop(f"[LỖI] MySQL của hồ sơ này chưa dừng sau một phút. Hãy chờ rồi chạy lại STOP_KMG_{rt.TOOLS}.")
     rt.write("pids.json", {})
-    say("Đã dừng bản trình diễn V8. Các chương trình khác không bị ảnh hưởng.")
+    say(f"Đã dừng: {TITLE}. Các chương trình khác không bị ảnh hưởng.")
 
 
 def check(_=None):
@@ -347,13 +368,13 @@ def check(_=None):
     def last_backup():
         found = sorted((HOME / "backups").glob("*.json"))
         if not found:
-            raise RuntimeError("chưa có bản sao lưu, hãy chạy BACKUP_KMG_DEMO")
+            raise RuntimeError(f"chưa có bản sao lưu, hãy chạy BACKUP_KMG_{rt.TOOLS}")
         return found[-1].stem
 
     def show():
         when = show_time()
         if not when or when < datetime.now():
-            raise RuntimeError("đã qua, hãy chạy RESET_KMG_DEMO")
+            raise RuntimeError(f"đã qua, hãy chạy RESET_KMG_{rt.TOOLS}")
         return when.strftime("%H:%M %d/%m/%Y")
 
     def disk():
@@ -363,11 +384,13 @@ def check(_=None):
         return f"còn {free} GB"
 
     if not (HOME / "runtime.json").exists():
-        raise Stop("[LỖI] Bản trình diễn V8 chưa được cài. Hãy chạy START_KMG_DEMO.")
-    for label, probe in (("MySQL riêng", tables), ("Redis riêng", lambda: cache().ping() and None), ("Trang web", web),
-                         ("Trang chủ", home), ("Bảng dữ liệu đúng phiên bản", migrations), ("Tác vụ định kỳ", periodic),
-                         ("Giờ đêm nhạc", show), ("Bản sao lưu", last_backup), ("Dung lượng đĩa", disk)):
-        step(label, probe)
+        raise Stop(f"[LỖI] {TITLE} chưa được cài. Hãy chạy START_KMG_{rt.TOOLS}.")
+    probes = (("MySQL riêng", tables), ("Redis riêng", lambda: cache().ping() and None), ("Trang web", web),
+              ("Trang chủ", home), ("Bảng dữ liệu đúng phiên bản", migrations), ("Tác vụ định kỳ", periodic),
+              ("Giờ đêm nhạc", show), ("Bản sao lưu", last_backup), ("Dung lượng đĩa", disk))
+    for label, probe in probes:
+        if probe is not show or not rt.CLUB:
+            step(label, probe)
     if not all(results):
         raise Stop(1)
     say("Mọi hạng mục đều đạt.")
@@ -431,7 +454,17 @@ def switching():
     start()
 
 
+def roster(_=None):
+    """Nạp thêm người mới từ danh sách. Chạy lại nhiều lần không tạo trùng và không xóa ai."""
+    if not rt.CLUB:
+        raise Stop("[LỖI] Danh sách thành viên thật chỉ được nạp vào hồ sơ CLB.")
+    start_services()
+    load_roster(rt.active())
+
+
 def reset(args):
+    if rt.CLUB:
+        raise Stop("[LỖI] Hồ sơ CLB giữ danh sách thật nên không có lệnh đặt lại. Cần quay về bản cũ thì khôi phục từ bản sao lưu.")
     if not (HOME / "runtime.json").exists():
         return start()
     if args.confirm != "RESET DEMO":
@@ -516,7 +549,7 @@ def mailbox(_=None):
 
 
 ACTIONS = {"start": start, "stop": stop, "check": check, "open": open_demo, "local": open_local, "backup": backup,
-           "reset": reset, "restore": restore, "rollback": rollback, "mailbox": mailbox}
+           "reset": reset, "restore": restore, "roster": roster, "rollback": rollback, "mailbox": mailbox}
 
 
 def main():

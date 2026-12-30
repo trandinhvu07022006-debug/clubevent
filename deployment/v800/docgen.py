@@ -153,7 +153,7 @@ CLASS_AREAS = [
     ("cong-viec", "Công việc", ["organizing.Task", "operations.ClubTask", "operations.ClubTaskAssignee", "operations.TaskSubmission",
                                 "operations.TaskReview", "operations.TaskExtensionRequest", "operations.ClubEventProfile",
                                 "operations.EventAttendance"]),
-    ("tai-chinh", "Tài chính", ["finance.FundCategory", "finance.FinancialTransaction", "finance.MemberContribution"]),
+    ("tai-chinh", "Tài chính", ["finance.FundCategory", "finance.FinancialTransaction", "finance.MemberContribution", "finance.FundPeriod", "finance.FundDue"]),
 ]
 
 

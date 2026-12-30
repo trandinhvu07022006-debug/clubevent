@@ -17,6 +17,7 @@ from organization.models import Department
 from organization.permissions import api_login_required
 from organization.services import GovernanceError
 
+from .dues import record_contribution
 from .models import FinancialTransaction, FundCategory, MemberContribution
 from .services import (
     can_view_club_finance,
@@ -25,7 +26,6 @@ from .services import (
     create_adjustment_transaction,
     create_financial_transaction,
     export_ledger_csv,
-    record_member_contribution,
     review_financial_transaction,
 )
 
@@ -196,7 +196,7 @@ def api_finance_contributions(request):
     dept = None
     if payload.get("department_id"):
         dept = get_object_or_404(Department, pk=payload.get("department_id"))
-    c = record_member_contribution(
+    c = record_contribution(
         request.user,
         member=member,
         period_label=payload.get("period_label", ""),

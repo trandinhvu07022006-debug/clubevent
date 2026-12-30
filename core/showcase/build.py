@@ -14,6 +14,7 @@ from evaluations import services as evaluations
 from events import services as events
 from events.models import Event, EventDuty, TicketType
 from feedback.services import submit_feedback
+from finance import dues
 from finance import services as finance
 from finance.models import FundCategory
 from operations import services as operations
@@ -654,14 +655,27 @@ class Showcase:
             return row
 
         payers = [row[0] for row in data.MEMBERS if row[0].startswith(("tv", "nc", "pb"))]
+        with at(self.ago(62)):
+            opened = timezone.localdate()
+            year = opened.year if opened.month >= 8 else opened.year - 1
+            semester = "I" if opened.month >= 8 or opened.month == 1 else "II"
+            period = dues.open_period(
+                self.u("thuquy"), name=f"Học kỳ {semester} {year}-{year + 1}", standard_amount=100_000,
+                due_on=opened + timedelta(days=120))
+        # Đủ các tình huống của bảng theo dõi: nộp đủ, nộp một phần, nộp dư, miễn quỹ, chờ duyệt và chưa nộp.
+        amounts = {"thanhvien": 60_000, "daban": 200_000}
+        payers = ["chunhiem", "tb.truyenthong", "tb.kythuat", *amounts, *payers]
         for index, username in enumerate(payers):
             with at(self.ago(60 - index)):
-                contribution = finance.record_member_contribution(
-                    self.u("thuquy"), member=self.u(username), period_label="Quỹ học kỳ", title="Quỹ sinh hoạt học kỳ", amount=100_000)
+                contribution = dues.record_payment(
+                    self.u("thuquy"), member=self.u(username), period=period, title="Quỹ sinh hoạt học kỳ",
+                    amount=amounts.get(username, 100_000))
             if index < len(payers) - 3:
                 with at(self.ago(59.5 - index)):
                     finance.review_financial_transaction(
                         self.u("phocn.nhansu"), contribution.ledger_transaction, approve=True)
+        with at(self.ago(20)):
+            dues.set_exemption(self.u("phocn.nhansu"), period.dues.get(member=self.u("choduyetban")), True, "Vào giữa kỳ, thu từ kỳ sau")
         sold = sum(Ticket.objects.filter(event=self.past_event, status__in=[TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN])
                    .values_list("price", flat=True))
         entry("INCOME", "THU-TAI-TRO", f"Tài trợ hiện kim cho {data.SHOW}", 3_000_000, days=6, event=self.show_profile)

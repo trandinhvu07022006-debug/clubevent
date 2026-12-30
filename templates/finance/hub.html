@@ -11,8 +11,11 @@
       <p class="mt-2 mb-0">Giao dịch cần hai cấp phê duyệt độc lập. Sau khi duyệt, chỉ có thể điều chỉnh bằng bút toán bù trừ.</p>
     </details>
   </div>
-  {% if can_export %}
-  <a href="{% url 'finance:ledger_csv' %}" class="btn btn-outline-success btn-sm">{% kmg_icon "download" "sm" "me-1" %}Xuất sổ cái CSV</a>
+  {% if can_view_club or can_export %}
+  <div class="d-flex flex-wrap gap-2">
+    {% if can_view_club %}<a href="{% url 'finance:periods' %}" class="btn btn-outline-primary btn-sm">Kỳ quỹ thành viên</a>{% endif %}
+    {% if can_export %}<a href="{% url 'finance:ledger_csv' %}" class="btn btn-outline-success btn-sm">{% kmg_icon "download" "sm" "me-1" %}Xuất sổ cái CSV</a>{% endif %}
+  </div>
   {% endif %}
 </div>
 
@@ -22,11 +25,18 @@
 
 {% if summary %}
 <div class="row g-3 mb-4">
-  <div class="col-6 col-xl-3 min-w-0"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Tổng thu đã ghi sổ</div><div class="h5 fw-bold text-success text-break mb-0">{{ summary.confirmed_income|vnd }}đ</div></div></div>
-  <div class="col-6 col-xl-3 min-w-0"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Tổng chi đã ghi sổ</div><div class="h5 fw-bold text-danger text-break mb-0">{{ summary.confirmed_expense|vnd }}đ</div></div></div>
+  <div class="col-6 col-xl-3 min-w-0"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Tổng thu đã ghi sổ</div><div class="h5 fw-bold text-success text-break mb-0">{{ summary.confirmed_income|vnd }}đ</div><div class="small text-body-secondary">Quỹ thành viên {{ summary.member_income|vnd }}đ, thu khác {{ summary.other_income|vnd }}đ</div></div></div>
+  <div class="col-6 col-xl-3 min-w-0"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Tổng chi đã ghi sổ</div><div class="h5 fw-bold text-danger text-break mb-0">{{ summary.confirmed_expense|vnd }}đ</div><div class="small text-body-secondary">{{ summary.expense_count }} khoản chi</div></div></div>
   <div class="col-6 col-xl-3 min-w-0"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Số dư quỹ CLB</div><div class="h5 fw-bold text-break mb-0">{{ summary.net_club_balance|vnd }}đ</div></div></div>
   <div class="col-6 col-xl-3 min-w-0"><div class="kmg-card p-3 h-100"><div class="small text-body-secondary">Phiếu chờ duyệt</div><div class="h5 fw-bold text-warning mb-0">{{ summary.pending_count }}</div></div></div>
 </div>
+{% if fund_board %}
+<a href="{% url 'finance:period' fund_board.period.pk %}" class="kmg-card d-block p-3 p-sm-4 mb-4 text-decoration-none text-body">
+  <div class="d-flex flex-wrap justify-content-between gap-2"><h2 class="h6 fw-bold mb-0">Thu quỹ {{ fund_board.period.name }}</h2><span class="small">{{ fund_board.counts.PAID }}/{{ fund_board.paying }} người đã nộp đủ</span></div>
+  <progress class="w-100" max="100" value="{{ fund_board.percent }}" aria-label="Tiến độ thu quỹ {{ fund_board.period.name }}">{{ fund_board.percent }}%</progress>
+  <div class="small text-body-secondary">Đã thu {{ fund_board.collected|vnd }}đ, còn thiếu {{ fund_board.remaining|vnd }}đ</div>
+</a>
+{% endif %}
 <div class="alert bg-body-secondary text-body border small mb-4">
   {% kmg_icon "arrow-right" "sm" "me-1" %}Theo trang sự kiện: tiền vé đã xác nhận <strong>{{ summary.legacy_ticket_revenue|vnd }}đ</strong> ·
   khoản chi ban tổ chức nhập <strong>{{ summary.legacy_expense_total|vnd }}đ</strong>, trong đó <strong>{{ summary.legacy_expense_locked_count }}</strong> khoản đã ghi vào sổ quỹ.
@@ -109,7 +119,13 @@
           <select name="club_event_id" class="form-select form-select-sm"><option value="">Không gắn</option>{% for ce in club_events %}<option value="{{ ce.pk }}">{{ ce.event.name }}</option>{% endfor %}</select>
         </div>
         {% endif %}
-        <div class="col-md-4"><label class="form-label small fw-semibold">Chứng từ (PDF/PNG/JPG/WEBP)</label><input name="receipt" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" class="form-control form-control-sm"></div>
+        {% if can_make %}
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold" for="tx-handler">Người phụ trách</label>
+          <select id="tx-handler" name="handled_by_id" class="form-select form-select-sm"><option value="">Tôi</option>{% for m in active_members %}<option value="{{ m.pk }}">{{ m.public_name }}</option>{% endfor %}</select>
+        </div>
+        {% endif %}
+        <div class="col-md-4"><label class="form-label small fw-semibold">Chứng từ, ảnh chuyển khoản</label><input name="receipt" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" class="form-control form-control-sm"></div>
         <div class="col-12"><textarea name="description" rows="2" class="form-control form-control-sm" placeholder="Diễn giải chi tiết (tuỳ chọn)"></textarea></div>
         <div class="col-12"><button class="btn btn-primary btn-sm">{% kmg_icon "send" "sm" "me-1" %}Gửi phiếu chờ duyệt</button></div>
       </form>
@@ -129,7 +145,7 @@
             {% endfor %}
           </select>
         </div>
-        <div class="col-6"><input name="period_label" class="form-control form-control-sm" placeholder="Kỳ quỹ, vd 2026-HK1"></div>
+        <div class="col-6"><input name="period_label" aria-label="Kỳ quỹ hoặc tên khoản" class="form-control form-control-sm" placeholder="Kỳ quỹ, vd 2026-HK1"{% if fund_board %} value="{{ fund_board.period.name }}"{% endif %}></div>
         <div class="col-6"><input name="amount" type="number" min="1" class="form-control form-control-sm" placeholder="Số tiền" required></div>
         <div class="col-12"><input name="title" class="form-control form-control-sm" placeholder="Khoản đóng góp"></div>
         <div class="col-6"><input name="paid_on" type="date" aria-label="Ngày đóng" class="form-control form-control-sm"></div>
@@ -147,15 +163,16 @@
   <h2 class="h6 fw-bold mb-3">{% kmg_icon "file-text" "sm" "me-1" %}{% if recent_txs %}Sổ cái gần đây{% else %}Phiếu tài chính của Ban bạn quản lý{% endif %}</h2>
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">
-      <thead><tr><th>Mã phiếu</th><th>Ngày</th><th>Loại</th><th>Nội dung</th><th>Ban</th><th class="text-end">Số tiền</th><th>Trạng thái</th></tr></thead>
+      <thead><tr><th>Mã phiếu</th><th>Ngày</th><th>Loại</th><th>Nội dung</th><th>Ban</th><th>Phụ trách</th><th class="text-end">Số tiền</th><th>Trạng thái</th></tr></thead>
       <tbody>
         {% for tx in recent_txs|default:dept_txs %}
         <tr>
           <td><a href="{% url 'finance:transaction_detail' tx.pk %}"><code>{{ tx.tx_code }}</code></a></td>
           <td class="small">{{ tx.transaction_date|date:"d/m/Y" }}</td>
           <td class="small">{{ tx.get_tx_type_display }}</td>
-          <td class="small">{{ tx.title|truncatechars:60 }}</td>
+          <td class="small">{{ tx.title|truncatechars:60 }}<div class="text-body-secondary">{{ tx.category.name }}{% if tx.receipt %} · <a href="{% url 'finance:transaction_receipt' tx.pk %}" target="_blank" rel="noopener">Chứng từ</a>{% endif %}</div></td>
           <td class="small">{{ tx.department.name|default:"Toàn CLB" }}</td>
+          <td class="small">{% firstof tx.handled_by.public_name tx.created_by.public_name %}</td>
           <td class="text-end fw-semibold {% if tx.signed_amount < 0 %}text-danger{% else %}text-success{% endif %}">{{ tx.signed_amount|vnd }}đ</td>
           <td>{% if tx.status == 'CONFIRMED' %}<span class="badge text-bg-success">{% kmg_icon "lock" "sm" %} {{ tx.get_status_display }}</span>{% elif tx.status == 'REJECTED' %}<span class="badge text-bg-danger">{{ tx.get_status_display }}</span>{% else %}<span class="badge text-bg-warning">{{ tx.get_status_display }}</span>{% endif %}</td>
         </tr>
@@ -168,6 +185,12 @@
 
 <div class="kmg-card p-3 p-sm-4">
   <h2 class="h6 fw-bold mb-3">Đóng góp quỹ của tôi</h2>
+  {% for row in my_dues %}
+    <a href="{% url 'finance:due' row.due.pk %}" class="d-flex flex-wrap justify-content-between gap-2 border-bottom py-2 text-decoration-none text-body">
+      <span class="fw-semibold">Kỳ {{ row.due.period.name }}</span>
+      <span>{% if row.state != 'EXEMPT' %}{{ row.paid|vnd }}đ trên {{ row.due.amount|vnd }}đ {% endif %}{% include "finance/_due_state.html" %}</span>
+    </a>
+  {% endfor %}
   {% for c in my_contributions %}
     <div class="d-flex justify-content-between border-bottom py-1 small">
       <span>{{ c.period_label }} · {{ c.title }}</span>

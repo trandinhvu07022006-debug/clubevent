@@ -1,7 +1,7 @@
 """Cấu hình của bản trình diễn V8. Mọi giá trị do `deployment.v800.demo` cung cấp."""
 import os
 
-from .runtime import HOME, MARKER, MYSQL, ONLINE, active, read
+from .runtime import CLUB, HOME, MARKER, MYSQL, ONLINE, active, read
 
 if os.environ.get("KMG_V800_MARKER") != MARKER or os.environ.get("DB_PORT") != str(MYSQL):
     raise RuntimeError("Hãy mở bản trình diễn bằng START_KMG_DEMO")
@@ -24,6 +24,10 @@ else:
     EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
     EMAIL_FILE_PATH = HOME / (os.environ.get("KMG_V800_STORAGE") or active()["storage"]) / "mail"
 SMS_PROVIDER = "console"
+CLUB_ROSTER_ALLOWED = CLUB
+if CLUB:
+    # Trình duyệt không tách cookie theo cổng; tên riêng để đăng nhập ở đây không đẩy phiên của bản trình diễn ra.
+    SESSION_COOKIE_NAME, CSRF_COOKIE_NAME = "kmgclb_session", "kmgclb_csrf"
 if ONLINE:
     from .online_policy import templates_with_notice
 

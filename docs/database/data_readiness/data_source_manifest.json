@@ -350,6 +350,20 @@
           ]
         },
         {
+          "table": "finance_funddue",
+          "model": "finance.FundDue",
+          "key": [
+            "id"
+          ]
+        },
+        {
+          "table": "finance_fundperiod",
+          "model": "finance.FundPeriod",
+          "key": [
+            "id"
+          ]
+        },
+        {
           "table": "finance_membercontribution",
           "model": "finance.MemberContribution",
           "key": [
@@ -1637,6 +1651,28 @@
         "id"
       ],
       "policy": "Đối chiếu tại services và kiểm tra quyền. Chỉ mở importer hiện có nếu có hợp đồng."
+    },
+    {
+      "table": "finance_funddue",
+      "model": "finance.FundDue",
+      "classification": "RESTRICTED",
+      "source_id": "APP-FINANCE",
+      "sensitivity": "HIGH_FINANCIAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Phát sinh trong quy trình trên hệ thống, không nhập từ nguồn ngoài."
+    },
+    {
+      "table": "finance_fundperiod",
+      "model": "finance.FundPeriod",
+      "classification": "RESTRICTED",
+      "source_id": "APP-FINANCE",
+      "sensitivity": "LOW_INTERNAL",
+      "reconciliation_key": [
+        "id"
+      ],
+      "policy": "Phát sinh trong quy trình trên hệ thống, không nhập từ nguồn ngoài."
     },
     {
       "table": "finance_membercontribution",

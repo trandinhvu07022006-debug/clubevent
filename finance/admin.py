@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import FinancialTransaction, FundCategory, MemberContribution
+from .models import FinancialTransaction, FundCategory, FundDue, FundPeriod, MemberContribution
 
 
 class LedgerReadOnlyAdmin(admin.ModelAdmin):
@@ -46,3 +46,16 @@ class MemberContributionAdmin(LedgerReadOnlyAdmin):
     list_display = ("member", "period_label", "title", "amount", "status", "paid_on")
     list_filter = ("status", "period_label", "department")
     search_fields = ("member__username", "member__full_name", "title")
+
+
+@admin.register(FundPeriod)
+class FundPeriodAdmin(LedgerReadOnlyAdmin):
+    list_display = ("name", "standard_amount", "starts_on", "due_on", "status")
+    list_filter = ("status",)
+
+
+@admin.register(FundDue)
+class FundDueAdmin(LedgerReadOnlyAdmin):
+    list_display = ("member", "period", "department", "amount", "is_exempt")
+    list_filter = ("period", "is_exempt", "department")
+    search_fields = ("member__username", "member__full_name")

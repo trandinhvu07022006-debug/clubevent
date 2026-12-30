@@ -31,6 +31,7 @@ from .models import (
     TransactionStatus,
     TransactionType,
 )
+from . import dues
 from .services import (
     bootstrap_finance_categories,
     can_export_ledger,
@@ -41,7 +42,6 @@ from .services import (
     create_adjustment_transaction,
     create_financial_transaction,
     export_ledger_csv,
-    record_member_contribution,
     review_financial_transaction,
 )
 
@@ -85,13 +85,14 @@ def finance_hub(request):
                     club_event=club_event,
                     description=request.POST.get("description", ""),
                     receipt_file=request.FILES.get("receipt"),
+                    handled_by=User.objects.filter(pk=_int_or_none(request.POST.get("handled_by_id"))).first(),
                 )
                 messages.success(request, f"Đã lập phiếu {tx.tx_code}. Phiếu đang chờ người duyệt độc lập xác nhận.")
             elif action == "record_contribution":
                 member = get_object_or_404(User, pk=request.POST.get("member_id"))
                 dept_id = _int_or_none(request.POST.get("department_id"))
                 dept = Department.objects.filter(pk=dept_id).first() if dept_id else None
-                contrib = record_member_contribution(
+                contrib = dues.record_contribution(
                     actor,
                     member=member,
                     period_label=request.POST.get("period_label", ""),
@@ -127,11 +128,14 @@ def finance_hub(request):
         "dept_txs": [],
         "club_events": [],
         "my_contributions": my_contributions,
+        "my_dues": dues.dues_of(actor),
         "categories": list(FundCategory.objects.filter(is_active=True).exclude(tx_type="ADJUSTMENT")),
         "tx_types": [(TransactionType.INCOME, "Phiếu thu"), (TransactionType.EXPENSE, "Phiếu chi")],
     }
     if can_view_club:
         ctx["summary"] = compute_club_fund_summary()
+        period = dues.current_period()
+        ctx["fund_board"] = dues.board(period) if period else None
         ctx["pending_txs"] = list(
             FinancialTransaction.objects.select_related("category", "department", "created_by")
             .filter(status=TransactionStatus.PENDING_APPROVAL)
@@ -139,7 +143,7 @@ def finance_hub(request):
         )
         ctx["recent_txs"] = list(
             FinancialTransaction.objects.select_related(
-                "category", "department", "created_by", "approved_by"
+                "category", "department", "created_by", "approved_by", "handled_by"
             )[:40]
         )
         if can_make and not is_advisor:
@@ -150,7 +154,7 @@ def finance_hub(request):
             ctx["departments"] = list(Department.objects.filter(is_active=True))
     elif proposable_depts:
         ctx["dept_txs"] = list(
-            FinancialTransaction.objects.select_related("category", "department", "created_by")
+            FinancialTransaction.objects.select_related("category", "department", "created_by", "handled_by")
             .filter(department__in=proposable_depts)[:40]
         )
         ctx["club_events"] = list(
@@ -165,7 +169,7 @@ def transaction_detail(request, pk: int):
     actor = request.user
     tx = get_object_or_404(
         FinancialTransaction.objects.select_related(
-            "category", "department", "created_by", "approved_by", "adjusted_from", "legacy_expense"
+            "category", "department", "created_by", "handled_by", "approved_by", "adjusted_from", "legacy_expense"
         ),
         pk=pk,
     )

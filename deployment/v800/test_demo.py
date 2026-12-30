@@ -170,3 +170,22 @@ class OnlineGuardTests(TestCase):
         pages = engine["OPTIONS"]["loaders"][0][1][0][1]
         self.assertEqual(sorted(pages), sorted(NOTICE_PAGES))
         self.assertTrue(all(NOTICE in page for page in pages.values()))
+
+
+class ClubGuardTests(TestCase):
+    """Hồ sơ giữ danh sách thật không dùng chung gì với các bản trình diễn."""
+
+    def test_every_profile_has_its_own_folder_and_ports(self):
+        profiles = rt.PROFILES.values()
+        self.assertEqual(len({profile[0] for profile in profiles}), len(profiles))
+        ports = [port for profile in profiles for port in profile[1:4]]
+        self.assertEqual(len(set(ports)), len(ports))
+
+    def test_real_roster_is_never_reset_and_never_goes_to_a_demo(self):
+        with patch.object(rt, "CLUB", True), patch("deployment.v800.demo.backup") as backup:
+            with self.assertRaisesRegex(SystemExit, "không có lệnh đặt lại"):
+                demo.reset(Namespace(confirm="RESET DEMO"))
+            backup.assert_not_called()
+        with patch("deployment.v800.demo.start_services") as services, self.assertRaisesRegex(SystemExit, "chỉ được nạp vào hồ sơ CLB"):
+            demo.roster()
+        services.assert_not_called()

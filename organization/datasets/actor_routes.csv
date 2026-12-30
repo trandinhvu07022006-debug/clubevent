@@ -37,6 +37,10 @@ Vé và tiền,In vé của người khác,/ve/{ticket}/in/,LOGIN,404,404,404,40
 Vé và tiền,Quỹ CLB,/workspace/tai-chinh/,LOGIN,403,403,403,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,CHUYỂN,OK,LOGIN
 Vé và tiền,Một phiếu chờ duyệt,/workspace/tai-chinh/phieu/{voucher}/,LOGIN,403,403,403,403,403,403,403,403,403,OK,403,OK,OK,OK,403,403,OK,CHUYỂN,403,LOGIN
 Vé và tiền,Xuất sổ cái,/workspace/tai-chinh/so-cai.csv,LOGIN,403,403,403,403,403,403,403,403,403,403,403,OK,OK,OK,403,403,OK,CHUYỂN,403,LOGIN
+Vé và tiền,Danh sách kỳ quỹ,/workspace/tai-chinh/ky-quy/,LOGIN,403,403,403,403,403,403,403,403,403,OK,403,OK,OK,OK,403,403,OK,CHUYỂN,403,LOGIN
+Vé và tiền,Bảng theo dõi thu quỹ,/workspace/tai-chinh/ky-quy/{period}/,LOGIN,403,403,403,403,403,403,403,403,403,OK,403,OK,OK,OK,403,403,OK,CHUYỂN,403,LOGIN
+Vé và tiền,Quỹ của một thành viên khác,/workspace/tai-chinh/ky-quy/thanh-vien/{due}/,LOGIN,403,403,403,403,403,403,403,403,403,OK,403,OK,OK,OK,403,403,OK,CHUYỂN,403,LOGIN
+Vé và tiền,Xuất bảng theo dõi thu quỹ,/workspace/tai-chinh/ky-quy/{period}/theo-doi.csv,LOGIN,403,403,403,403,403,403,403,403,403,403,403,OK,OK,OK,403,403,OK,CHUYỂN,403,LOGIN
 Điều hành,Trung tâm phê duyệt,/workspace/cho-duyet/,LOGIN,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,OK,CHUYỂN,OK,LOGIN
 Điều hành,Danh sách đơn ứng tuyển,/tuyen-thanh-vien/duyet/,LOGIN,403,403,403,403,403,403,403,OK,OK,OK,403,OK,403,403,403,403,OK,403,403,LOGIN
 Điều hành,Một đơn ứng tuyển,/tuyen-thanh-vien/duyet/{application}/,LOGIN,404,404,404,404,404,404,404,404,404,OK,404,OK,404,404,404,404,OK,404,404,LOGIN

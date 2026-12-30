@@ -29,7 +29,7 @@ from core.showcase.clock import at
 from evaluations.models import MemberEvaluation, MemberRecognition
 from events.models import Event, EventStaff, TicketType
 from feedback.models import Feedback
-from finance.models import FinancialTransaction, FundCategory
+from finance.models import FinancialTransaction, FundCategory, FundDue, FundPeriod
 from operations.models import Appeal, ClubAnnouncement, ClubEventProfile, ClubTask, DisciplineCase, TaskSubmission
 from operations.services import open_event_file, propose_event
 from organization.models import (
@@ -106,6 +106,7 @@ class ActorMatrixTests(TestCase):
             "specialty": Department.objects.get(code=data.SPECIALTY).pk,
             "standard": TicketType.objects.get(event=show, name="Vé phổ thông").pk,
             "voucher": FinancialTransaction.objects.filter(status="PENDING_APPROVAL").last().pk,
+            "period": FundPeriod.objects.get().pk, "due": FundDue.objects.get(member__username="chuyenban").pk,
             "category": FundCategory.objects.get(code="CHI-SU-KIEN").pk,
             "task": ClubTask.objects.filter(department=technical, workflow_status="ASSIGNED").first().pk,
             "submitted": ClubTask.objects.get(department=technical, workflow_status="SUBMITTED").pk,
@@ -209,6 +210,12 @@ ACTIONS = [
       "department_id": "{technical}"}, count(FinancialTransaction)),
     ("Vé và tiền", "Duyệt phiếu chi", "/workspace/tai-chinh/phieu/{voucher}/", {"action": "approve"},
      value(FinancialTransaction, "voucher", "status")),
+    ("Vé và tiền", "Mở kỳ quỹ thành viên", "/workspace/tai-chinh/ky-quy/", {"name": "Kỳ thử", "standard_amount": "50000"},
+     count(FundPeriod)),
+    ("Vé và tiền", "Ghi nhận tiền nộp quỹ", "/workspace/tai-chinh/ky-quy/thanh-vien/{due}/", {"action": "pay", "amount": "50000"},
+     count(FinancialTransaction)),
+    ("Vé và tiền", "Miễn quỹ cho thành viên", "/workspace/tai-chinh/ky-quy/thanh-vien/{due}/",
+     {"action": "exempt", "reason": "Thu vào quý sau"}, value(FundDue, "due", "is_exempt")),
     ("Sự kiện", "Tạo sự kiện", "/sukien/tao/",
      {"name": "Đêm thử", "category": "MUSIC", "description": "Thử", "location": "Phòng A", "starts_at": when(20), "ends_at": when(20, 20),
       "register_deadline": when(19), "capacity": "20", "budget": "0", "max_tickets_per_user": "4"}, count(Event)),
@@ -322,6 +329,10 @@ ROUTES = [
     ("Vé và tiền", "Quỹ CLB", "/workspace/tai-chinh/"),
     ("Vé và tiền", "Một phiếu chờ duyệt", "/workspace/tai-chinh/phieu/{voucher}/"),
     ("Vé và tiền", "Xuất sổ cái", "/workspace/tai-chinh/so-cai.csv"),
+    ("Vé và tiền", "Danh sách kỳ quỹ", "/workspace/tai-chinh/ky-quy/"),
+    ("Vé và tiền", "Bảng theo dõi thu quỹ", "/workspace/tai-chinh/ky-quy/{period}/"),
+    ("Vé và tiền", "Quỹ của một thành viên khác", "/workspace/tai-chinh/ky-quy/thanh-vien/{due}/"),
+    ("Vé và tiền", "Xuất bảng theo dõi thu quỹ", "/workspace/tai-chinh/ky-quy/{period}/theo-doi.csv"),
     ("Điều hành", "Trung tâm phê duyệt", "/workspace/cho-duyet/"),
     ("Điều hành", "Danh sách đơn ứng tuyển", "/tuyen-thanh-vien/duyet/"),
     ("Điều hành", "Một đơn ứng tuyển", "/tuyen-thanh-vien/duyet/{application}/"),

@@ -5,17 +5,26 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MARKER = "KMG_V800_DEMO"
-# Bản diễn tập dùng thư mục và cổng khác để thử sao lưu, khôi phục mà không đụng bản đang trình bày.
-REHEARSAL = os.environ.get("KMG_V800_REHEARSAL") == "1"
-# Bản trên Internet cũng có thư mục, cổng và dữ liệu mẫu riêng. Người lạ thao tác không ảnh hưởng bản trình bày trên máy.
-ONLINE = os.environ.get("KMG_V800_ONLINE") == "1"
-if REHEARSAL and ONLINE:
-    raise RuntimeError("Chỉ chọn một trong hai: bản diễn tập hoặc bản trên Internet")
+# Mỗi hồ sơ có thư mục, cổng, MySQL và Redis riêng: (thư mục, web, MySQL, Redis, đuôi tên tệp .bat).
+PROFILES = {
+    "": ("demo-v800", 18800, 18980, 18970, "DEMO"),
+    # Bản diễn tập để thử sao lưu, khôi phục mà không đụng bản đang trình bày.
+    "REHEARSAL": ("demo-v800-rehearsal", 18801, 18981, 18971, "DEMO"),
+    # Bản trên Internet: người lạ thao tác không ảnh hưởng bản trình bày trên máy.
+    "ONLINE": ("demo-v800-online", 18802, 18982, 18972, "ONLINE"),
+    # Danh sách thành viên thật của CLB. Chỉ mở trên máy này, không có dữ liệu mẫu và không có lệnh đặt lại.
+    "CLUB": ("clb-v800", 18803, 18983, 18973, "CLB"),
+}
+_chosen = [name for name in PROFILES if name and os.environ.get(f"KMG_V800_{name}") == "1"]
+if len(_chosen) > 1:
+    raise RuntimeError("Chỉ chọn một hồ sơ: " + ", ".join(_chosen))
+PROFILE = _chosen[0] if _chosen else ""
+REHEARSAL, ONLINE, CLUB = (PROFILE == name for name in ("REHEARSAL", "ONLINE", "CLUB"))
+# Bản sao lưu ghi kèm dấu này, nên không khôi phục nhầm dữ liệu mẫu vào hồ sơ CLB hoặc ngược lại.
+MARKER = "KMG_V800_CLUB" if CLUB else "KMG_V800_DEMO"
 HOST = "kmg-v8.vudz.workers.dev"
-HOME = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local/share") / "KMG" / (
-    "demo-v800-rehearsal" if REHEARSAL else "demo-v800-online" if ONLINE else "demo-v800")
-WEB, MYSQL, REDIS = (18801, 18981, 18971) if REHEARSAL else (18802, 18982, 18972) if ONLINE else (18800, 18980, 18970)
+_folder, WEB, MYSQL, REDIS, TOOLS = PROFILES[PROFILE]
+HOME = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local/share") / "KMG" / _folder
 URL = f"http://localhost:{WEB}/"
 SCHEMA = re.compile(r"kmg_v800_[0-9a-f]{12}")
 STORAGE = re.compile(r"data-[0-9a-f]{12}")

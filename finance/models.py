@@ -54,6 +54,48 @@ class FundCategory(models.Model):
         return f"[{self.get_tx_type_display()}] {self.name}"
 
 
+class FundPeriodStatus(models.TextChoices):
+    OPEN = "OPEN", "Đang thu"
+    CLOSED = "CLOSED", "Đã chốt"
+
+
+class FundPeriod(models.Model):
+    """Một kỳ thu quỹ thành viên, ví dụ cả năm học hoặc một học kỳ, với mức quỹ quy định chung."""
+
+    name = models.CharField("Tên kỳ quỹ", max_length=60, unique=True)
+    standard_amount = models.PositiveBigIntegerField("Mức quỹ quy định (VND)")
+    starts_on = models.DateField("Bắt đầu thu")
+    due_on = models.DateField("Hạn nộp", null=True, blank=True)
+    status = models.CharField(
+        "Trạng thái", max_length=8, choices=FundPeriodStatus.choices, default=FundPeriodStatus.OPEN
+    )
+    note = models.CharField("Ghi chú", max_length=255, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", verbose_name="Người mở kỳ"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Kỳ quỹ thành viên"
+        verbose_name_plural = "Kỳ quỹ thành viên"
+        ordering = ["-starts_on", "-id"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(standard_amount__gt=0), name="fin_period_amount_positive"),
+            models.CheckConstraint(
+                condition=models.Q(due_on__isnull=True) | models.Q(due_on__gte=models.F("starts_on")),
+                name="fin_period_due_after_start",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+    @property
+    def is_open(self) -> bool:
+        return self.status == FundPeriodStatus.OPEN
+
+
 class TransactionType(models.TextChoices):
     INCOME = "INCOME", "Phiếu thu quỹ"
     EXPENSE = "EXPENSE", "Phiếu chi quỹ"
@@ -131,6 +173,7 @@ class FinancialTransaction(models.Model):
         "adjusted_from_id",
         "transaction_date",
         "created_by_id",
+        "handled_by_id",
         "approved_by_id",
         "approved_at",
     )
@@ -207,6 +250,15 @@ class FinancialTransaction(models.Model):
         on_delete=models.PROTECT,
         related_name="created_finance_transactions",
         verbose_name="Người lập phiếu",
+    )
+    handled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="handled_finance_transactions",
+        verbose_name="Người phụ trách",
+        help_text="Người trực tiếp thu hoặc chi khoản này, có thể khác người lập phiếu.",
     )
     approved_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -347,7 +399,16 @@ class MemberContribution(models.Model):
         related_name="member_contributions",
         verbose_name="Ban trực thuộc",
     )
-    period_label = models.CharField("Kỳ quỹ", max_length=60)
+    period = models.ForeignKey(
+        FundPeriod,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="contributions",
+        verbose_name="Kỳ quỹ",
+        help_text="Để trống với khoản đóng góp ngoài kỳ quỹ và với dữ liệu có trước bảng kỳ quỹ.",
+    )
+    period_label = models.CharField("Tên kỳ ghi trên phiếu", max_length=60)
     title = models.CharField("Khoản đóng góp", max_length=200)
     amount = models.PositiveBigIntegerField("Số tiền (VND)")
     status = models.CharField(
@@ -385,3 +446,60 @@ class MemberContribution(models.Model):
 
     def __str__(self) -> str:
         return f"{self.member} · {self.period_label} ({self.amount:,}đ)"
+
+
+class FundDue(models.Model):
+    """Mức quỹ một thành viên phải nộp trong một kỳ.
+
+    Bảng này không lưu số đã nộp hay trạng thái nộp: hai thứ đó luôn tính từ sổ cái (`finance.dues`),
+    nên không thể lệch với phiếu thu.
+    """
+
+    period = models.ForeignKey(FundPeriod, on_delete=models.PROTECT, related_name="dues", verbose_name="Kỳ quỹ")
+    member = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="fund_dues", verbose_name="Thành viên"
+    )
+    department = models.ForeignKey(
+        Department, null=True, blank=True, on_delete=models.PROTECT, related_name="fund_dues",
+        verbose_name="Ban trong kỳ",
+    )
+    is_executive = models.BooleanField("Thuộc Ban Chủ nhiệm", default=False)
+    amount = models.PositiveBigIntegerField("Mức phải nộp (VND)")
+    is_exempt = models.BooleanField("Miễn quỹ", default=False)
+    exempt_reason = models.CharField("Lý do miễn", max_length=255, blank=True)
+    exempted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+",
+        verbose_name="Người duyệt miễn",
+    )
+    note = models.CharField("Ghi chú", max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Mức quỹ của thành viên"
+        verbose_name_plural = "Mức quỹ của thành viên"
+        ordering = ["-is_executive", "department__display_order", "member__full_name", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["period", "member"], name="uniq_fin_due_period_member"),
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="fin_due_amount_positive"),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(is_exempt=False, exempt_reason="", exempted_by__isnull=True)
+                    | (models.Q(is_exempt=True, exempted_by__isnull=False) & ~models.Q(exempt_reason=""))
+                ),
+                name="fin_due_exempt_has_reason",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(exempted_by__isnull=True) | ~models.Q(exempted_by=models.F("member")),
+                name="fin_due_no_self_exemption",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.member} · {self.period} ({self.amount:,}đ)"
+
+    @property
+    def unit(self) -> str:
+        if self.is_executive:
+            return "Ban Chủ nhiệm"
+        return self.department.name if self.department_id else "Chưa có Ban"

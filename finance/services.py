@@ -44,6 +44,7 @@ from .models import (
     FinancialTransaction,
     FundCategory,
     FundCategoryType,
+    FundPeriod,
     MemberContribution,
     TransactionStatus,
     TransactionType,
@@ -63,6 +64,11 @@ def bootstrap_finance_categories() -> list[FundCategory]:
         ("CHI-TAP-LUYEN", "Thuê phòng tập, nhạc cụ & đạo cụ", FundCategoryType.EXPENSE, 5, "Chi phí thuê studio, dây đàn, dùi trống, phụ kiện"),
         ("CHI-THIET-BI", "Mua sắm & bảo trì thiết bị CLB", FundCategoryType.EXPENSE, 6, "Micro, dây tín hiệu, mixer, vật tư kỹ thuật"),
         ("CHI-DAO-TAO", "Chi phí đào tạo & gắn kết nội bộ", FundCategoryType.EXPENSE, 7, "Workshop chuyên môn, tài liệu học thuật"),
+        ("THU-KHAC", "Thu khác", FundCategoryType.INCOME, 8, "Khoản thu không thuộc quỹ thành viên, tài trợ hay vé"),
+        ("CHI-LIEN-HOAN", "Ăn uống & liên hoan", FundCategoryType.EXPENSE, 9, "Liên hoan, nước uống, bữa ăn chung của CLB"),
+        ("CHI-IN-AN", "In ấn & vật phẩm", FundCategoryType.EXPENSE, 10, "Áp phích, thẻ, áo, quà lưu niệm"),
+        ("CHI-TEAMBUILDING", "Teambuilding & sự kiện nội bộ", FundCategoryType.EXPENSE, 11, "Dã ngoại, trò chơi, sinh hoạt gắn kết thành viên"),
+        ("CHI-PHAT-SINH", "Chi phí phát sinh", FundCategoryType.EXPENSE, 12, "Khoản chi ngoài kế hoạch, cần ghi rõ nội dung"),
         ("DIEU-CHINH", "Bút toán điều chỉnh & hoàn ứng", FundCategoryType.ADJUSTMENT, 99, "Bút toán bù trừ sai sót sổ cái sau khi đã CONFIRMED"),
     ]
     existing = {cat.code: cat for cat in FundCategory.objects.filter(code__in=[row[0] for row in defaults])}
@@ -234,6 +240,7 @@ def create_financial_transaction(
     club_event=None,
     description: str = "",
     receipt_file=None,
+    handled_by: User | None = None,
 ) -> FinancialTransaction:
     """
     Lập phiếu Thu hoặc Chi mới ở trạng thái `PENDING_APPROVAL` (Maker-Checker `INV-03`).
@@ -284,6 +291,9 @@ def create_financial_transaction(
             f"Danh mục '{category.name}' ({category.get_tx_type_display()}) không khớp loại phiếu."
         )
 
+    if handled_by is not None and handled_by != actor and not _is_active_club_actor(handled_by):
+        raise GovernanceError("Người phụ trách phải là thành viên đang sinh hoạt tại CLB.")
+
     receipt_meta = validate_receipt_file(receipt_file) if receipt_file is not None else None
 
     tx = FinancialTransaction(
@@ -298,6 +308,7 @@ def create_financial_transaction(
         amount=amount_val,
         transaction_date=transaction_date or timezone.localdate(),
         created_by=actor,
+        handled_by=handled_by or actor,
     )
     if receipt_meta:
         tx.receipt = receipt_meta["content_file"]
@@ -502,8 +513,12 @@ def record_member_contribution(
     paid_on: date | None = None,
     note: str = "",
     receipt_file=None,
+    period: FundPeriod | None = None,
 ) -> MemberContribution:
-    """Ghi nhận đóng góp quỹ thành viên và đồng bộ tạo phiếu thu `PENDING_APPROVAL` trên sổ cái."""
+    """Ghi nhận đóng góp quỹ thành viên và đồng bộ tạo phiếu thu `PENDING_APPROVAL` trên sổ cái.
+
+    Tiền nộp cho một kỳ quỹ phải đi qua `finance.dues`, nơi kiểm tra kỳ còn mở và người nộp không được miễn.
+    """
     if _is_pure_advisor(actor):
         raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     PermissionEngine.require(actor, "club.finance.create_transaction")
@@ -527,6 +542,7 @@ def record_member_contribution(
     contrib = MemberContribution.objects.create(
         member=member,
         department=department,
+        period=period,
         period_label=clean_period[:60],
         title=clean_title[:200],
         amount=tx.amount,
@@ -613,6 +629,9 @@ def compute_club_fund_summary() -> dict:
         pending=Count("pk", filter=Q(status=TransactionStatus.PENDING_APPROVAL)),
         rejected=Count("pk", filter=Q(status=TransactionStatus.REJECTED)),
         confirmed=Count("pk", filter=Q(status=TransactionStatus.CONFIRMED)),
+        member_income=Sum("amount", default=0, filter=Q(
+            status=TransactionStatus.CONFIRMED, tx_type=TransactionType.INCOME, category__code="THU-QUY")),
+        expense_count=Count("pk", filter=Q(status=TransactionStatus.CONFIRMED, tx_type=TransactionType.EXPENSE)),
     )
     confirmed_income, confirmed_expense = totals["income"], totals["expense"]
     pending_count, rejected_count = totals["pending"], totals["rejected"]
@@ -660,6 +679,9 @@ def compute_club_fund_summary() -> dict:
         "confirmed_income": int(confirmed_income),
         "confirmed_expense": int(confirmed_expense),
         "net_club_balance": int(confirmed_income) - int(confirmed_expense),
+        "member_income": int(totals["member_income"]),
+        "other_income": int(confirmed_income) - int(totals["member_income"]),
+        "expense_count": totals["expense_count"],
         "pending_count": pending_count,
         "rejected_count": rejected_count,
         "confirmed_count": totals["confirmed"],
@@ -698,10 +720,12 @@ def export_ledger_csv(actor: User) -> str:
             "Người lập",
             "Người duyệt",
             "Phiếu gốc điều chỉnh",
+            "Người phụ trách",
+            "Có chứng từ",
         ]
     )
     txs = FinancialTransaction.objects.select_related(
-        "category", "department", "created_by", "approved_by", "adjusted_from"
+        "category", "department", "created_by", "approved_by", "adjusted_from", "handled_by"
     ).order_by("-transaction_date", "-id")
     for tx in txs:
         writer.writerow(
@@ -718,6 +742,8 @@ def export_ledger_csv(actor: User) -> str:
                     tx.created_by.public_name if tx.created_by_id else "",
                     tx.approved_by.public_name if tx.approved_by_id else "",
                     tx.adjusted_from.tx_code if tx.adjusted_from_id else "",
+                    tx.handled_by.public_name if tx.handled_by_id else "",
+                    "Có" if tx.receipt else "",
                 ]
             )
         )

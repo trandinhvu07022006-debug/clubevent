@@ -8,6 +8,9 @@ Vé và tiền,Duyệt yêu cầu hoàn tiền,/ve/hoantien/{checked_refund}/,LO
 Vé và tiền,Lập phiếu chi của CLB,/workspace/tai-chinh/,LOGIN,403,403,403,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,403,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LOGIN
 Vé và tiền,Đề xuất chi cho Ban Kỹ thuật,/workspace/tai-chinh/,LOGIN,403,403,403,BÁO LỖI,BÁO LỖI,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,LÀM ĐƯỢC,403,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LÀM ĐƯỢC,BÁO LỖI,BÁO LỖI,LOGIN
 Vé và tiền,Duyệt phiếu chi,/workspace/tai-chinh/phieu/{voucher}/,LOGIN,403,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,403,BÁO LỖI,403,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
+Vé và tiền,Mở kỳ quỹ thành viên,/workspace/tai-chinh/ky-quy/,LOGIN,403,403,403,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,403,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
+Vé và tiền,Ghi nhận tiền nộp quỹ,/workspace/tai-chinh/ky-quy/thanh-vien/{due}/,LOGIN,403,403,403,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,403,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
+Vé và tiền,Miễn quỹ cho thành viên,/workspace/tai-chinh/ky-quy/thanh-vien/{due}/,LOGIN,403,403,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,BÁO LỖI,403,LOGIN
 Sự kiện,Tạo sự kiện,/sukien/tao/,LOGIN,403,403,403,403,403,403,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,403,403,LOGIN
 Sự kiện,Gửi duyệt sự kiện Ban Kỹ thuật tự lập,/sukien/{draft}/gui-duyet/,LOGIN,403,403,403,403,403,403,403,LÀM ĐƯỢC,403,403,LÀM ĐƯỢC,LÀM ĐƯỢC,403,403,403,403,LÀM ĐƯỢC,403,403,LOGIN
 Sự kiện,Mở đăng ký sự kiện chưa được duyệt,/sukien/{draft}/trangthai/,LOGIN,403,403,403,403,403,403,403,BÁO LỖI,403,403,BÁO LỖI,BÁO LỖI,403,403,403,403,BÁO LỖI,403,403,LOGIN
