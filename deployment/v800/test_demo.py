@@ -115,3 +115,58 @@ class DemoGuardTests(TestCase):
             demo.restore(Namespace(name="", confirm="RESET DEMO"))
         backup.assert_not_called()
         self.assertEqual(rt.read(), GOOD)
+
+
+class OnlineGuardTests(TestCase):
+    """Phần chỉ có ở bản mở ra Internet."""
+
+    def _call(self, **environ):
+        from deployment.v800.server import behind_worker
+
+        seen = {}
+
+        def app(env, start_response):
+            seen.update(env)
+            start_response("200 OK", [])
+            return [b"ok"]
+        answer = MagicMock()
+        behind_worker(app)({"HTTP_HOST": "x", "REMOTE_ADDR": "127.0.0.1", "wsgi.url_scheme": "http", **environ}, answer)
+        return seen, answer
+
+    def test_client_address_comes_only_from_the_worker(self):
+        seen, answer = self._call(HTTP_X_KMG_CLIENT="203.0.113.9", HTTP_X_FORWARDED_FOR="10.0.0.1", HTTP_CF_RAY="1")
+        self.assertEqual((seen["REMOTE_ADDR"], seen["HTTP_HOST"], seen["wsgi.url_scheme"]), ("203.0.113.9", rt.HOST, "https"))
+        self.assertNotIn("HTTP_X_FORWARDED_FOR", seen)
+        self.assertIn(("X-KMG-Application", "v800"), answer.call_args.args[1])
+        seen, answer = self._call(HTTP_X_KMG_CLIENT="not-an-ip")
+        self.assertEqual((seen, answer.call_args.args[0]), ({}, "400 Bad Request"))
+
+    def test_online_profile_uses_https_and_its_own_name(self):
+        with tempfile.TemporaryDirectory() as folder, patch.multiple(rt, HOME=Path(folder), ONLINE=True):
+            rt.write("private.json", {n: n * 8 for n in ("root", "cache", "secret", "cert", "chat")})
+            env = rt.environment(GOOD)
+        self.assertEqual((env["USE_HTTPS"], env["ALLOWED_HOSTS"], env["SITE_URL"]), ("1", rt.HOST, f"https://{rt.HOST}"))
+        self.assertEqual((env["BANK_BIN"], env["AI_ALLOW_EXTERNAL_PROVIDERS"], env["DEBUG"]), ("000000", "0", "0"))
+
+    def test_server_pages_are_closed_and_system_admin_is_signed_out(self):
+        from deployment.v800 import online_policy
+
+        def visit(path="/", **flags):
+            user = MagicMock(**{"is_authenticated": True, "is_superuser": False, "is_staff": False, **flags})
+            view = MagicMock(return_value="page")
+            with patch.multiple(online_policy, logout=MagicMock(), messages=MagicMock(), redirect=lambda name: name):
+                result = online_policy.OnlinePolicy(view)(MagicMock(path_info=path, user=user))
+                return result, view.called, online_policy.logout.called
+        with patch.object(online_policy, "HttpResponseNotFound", return_value="404"):
+            for path in online_policy.CLOSED:
+                self.assertEqual(visit(path), ("404", False, False))
+        self.assertEqual(visit(), ("page", True, False))
+        self.assertEqual(visit(is_superuser=True), ("accounts:login", False, True))
+
+    def test_visitors_are_told_that_no_mail_is_sent(self):
+        from deployment.v800.online_policy import NOTICE, NOTICE_PAGES, templates_with_notice
+
+        engine = templates_with_notice([{"APP_DIRS": True, "OPTIONS": {}}], rt.ROOT / "templates")[0]
+        pages = engine["OPTIONS"]["loaders"][0][1][0][1]
+        self.assertEqual(sorted(pages), sorted(NOTICE_PAGES))
+        self.assertTrue(all(NOTICE in page for page in pages.values()))

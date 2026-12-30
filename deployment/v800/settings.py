@@ -1,7 +1,7 @@
 """Cấu hình của bản trình diễn V8. Mọi giá trị do `deployment.v800.demo` cung cấp."""
 import os
 
-from .runtime import HOME, MARKER, MYSQL, active, read
+from .runtime import HOME, MARKER, MYSQL, ONLINE, active, read
 
 if os.environ.get("KMG_V800_MARKER") != MARKER or os.environ.get("DB_PORT") != str(MYSQL):
     raise RuntimeError("Hãy mở bản trình diễn bằng START_KMG_DEMO")
@@ -24,4 +24,12 @@ else:
     EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
     EMAIL_FILE_PATH = HOME / (os.environ.get("KMG_V800_STORAGE") or active()["storage"]) / "mail"
 SMS_PROVIDER = "console"
+if ONLINE:
+    from .online_policy import templates_with_notice
+
+    # Tiền tố __Host- buộc trình duyệt chỉ gửi cookie qua HTTPS tới đúng tên miền này.
+    SESSION_COOKIE_NAME, CSRF_COOKIE_NAME = "__Host-kmgv8_session", "__Host-kmgv8_csrf"
+    MIDDLEWARE = [*MIDDLEWARE, "deployment.v800.online_policy.OnlinePolicy"]  # noqa: F405
+    if not _mail:
+        TEMPLATES = templates_with_notice(TEMPLATES, BASE_DIR / "templates")  # noqa: F405
 SMS_API_KEY = SMS_WEBHOOK_URL = ""
