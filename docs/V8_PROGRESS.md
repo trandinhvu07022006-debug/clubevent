@@ -24,6 +24,7 @@ Cập nhật ngày 30/12/2026, nhánh `feature/kmg-v8-system-consolidation`.
 | 18, 19 Tài liệu và kịch bản | Xong | 2367dfa, 59fa566 | |
 | 20 Gói nghiệm thu | Tạo bằng script, nằm ngoài Git | | |
 | Mã nguồn tiếng Việt | Xong. Biến trong hàm của 16 module và toàn bộ chú thích, xem [quy ước](QUY_UOC_DAT_TEN.md) | 5f146ce, 29b7ede, 6b2289a, 3be7e98 | |
+| Dọn tệp cũ | Xong. Gỡ 473 tệp của các bản trước V8, xem lại ở `e8f77b2` | 3833959, 67d334b | |
 
 ## Lỗi tìm thấy khi kiểm thử lại và đã sửa
 
