@@ -189,14 +189,28 @@ class Event(models.Model):
         return self.ends_at or (self.starts_at + timezone.timedelta(
             hours=DEFAULT_EVENT_HOURS))
 
+    @staticmethod
+    def ended_by(now):
+        return (models.Q(ends_at__lte=now) | models.Q(
+            ends_at__isnull=True, starts_at__lte=now - timezone.timedelta(hours=DEFAULT_EVENT_HOURS)))
+
+    @classmethod
+    def nearest_first(cls, events, now):
+        """Sự kiện đang và sắp diễn ra, gần nhất trước; rồi tới sự kiện đã qua hoặc đã huỷ, mới nhất trước."""
+        over = models.Q(status__in=[EventStatus.DONE, EventStatus.CANCELLED]) | cls.ended_by(now)
+        return events.annotate(
+            is_over=models.Case(models.When(over, then=1), default=0, output_field=models.IntegerField()),
+            next_start=models.Case(models.When(over, then=None), default=models.F("starts_at"),
+                                   output_field=models.DateTimeField()),
+        ).order_by("is_over", "next_start", "-starts_at", "id")
+
     @classmethod
     def in_period(cls, events, period, now):
         """Half-open event interval. Cancelled shows and drafts have no live interval."""
         active = models.Q(status__in=[EventStatus.OPEN, EventStatus.CLOSED])
         if period == "upcoming":
             return events.filter(active, starts_at__gt=now).order_by("starts_at")
-        ended = (models.Q(ends_at__lte=now) | models.Q(
-            ends_at__isnull=True, starts_at__lte=now - timezone.timedelta(hours=DEFAULT_EVENT_HOURS)))
+        ended = cls.ended_by(now)
         if period == "ongoing":
             return events.filter(active, ~ended, starts_at__lte=now)
         if period == "past":

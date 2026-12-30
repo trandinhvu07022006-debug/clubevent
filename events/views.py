@@ -65,6 +65,7 @@ def event_list(request):
         events = events.filter(tickets__user=request.user, tickets__status=TicketStatus.CHECKED_IN).distinct()
     else:
         when = ""
+        events = Event.nearest_first(events, now)
     if keyword:
         events = events.filter(Q(name__icontains=keyword)
                                | Q(location__icontains=keyword)
