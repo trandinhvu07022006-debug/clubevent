@@ -21,6 +21,11 @@ SHOW = "KMG ACOUSTIC NIGHT"
 DENIED = "Không có quyền truy cập"
 
 
+def private(page):
+    """Phần phải che khi chụp: tài khoản nhận tiền thật của chủ dự án. Bản diễn tập dùng mã giả nên không cần che."""
+    return [] if rt.REHEARSAL else [page.locator("img.pay-qr, .pay-recipient")]
+
+
 class Flow:
     def __init__(self, browser, out: Path, sessions=None):
         self.browser, self.out, self.steps = browser, out, []
@@ -79,7 +84,7 @@ class Flow:
         page.wait_for_load_state("networkidle")
 
     def shot(self, page, name, full=False):
-        page.screenshot(path=str(self.out / f"{name}.jpg"), type="jpeg", quality=80, full_page=full)
+        page.screenshot(path=str(self.out / f"{name}.jpg"), type="jpeg", quality=80, full_page=full, mask=private(page), mask_color="#c9d3e2")
 
     def otp(self, address, seen=()):
         """Mã trong thư mới nhất gửi tới địa chỉ này. Không in mã ra màn hình hay báo cáo."""

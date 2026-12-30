@@ -14,15 +14,15 @@ ROOT_URLCONF = "deployment.v800.urls"
 SESSION_COOKIE_NAME = "kmgv800_session"
 CSRF_COOKIE_NAME = "kmgv800_csrf"
 CACHES["default"]["KEY_PREFIX"] = os.environ["DB_NAME"]  # noqa: F405
+EMAIL_FILE_PATH = HOME / (os.environ.get("KMG_V800_STORAGE") or active()["storage"]) / "mail"
 if _mail:
-    # Chủ dự án tự đặt tệp này khi muốn gửi OTP thật tới hộp thư của mình.
-    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    # Tệp do CAI_THU_THAT.bat ghi. Địa chỉ mẫu vẫn vào hộp thư nội bộ, xem mail.py.
+    EMAIL_BACKEND = "deployment.v800.mail.Backend"
     EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS = _mail["host"], int(_mail["port"]), True
     EMAIL_HOST_USER, EMAIL_HOST_PASSWORD = _mail["user"], _mail["password"]
     DEFAULT_FROM_EMAIL = _mail.get("sender") or _mail["user"]
 else:
     EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
-    EMAIL_FILE_PATH = HOME / (os.environ.get("KMG_V800_STORAGE") or active()["storage"]) / "mail"
 SMS_PROVIDER = "console"
 CLUB_ROSTER_ALLOWED = CLUB
 if CLUB:

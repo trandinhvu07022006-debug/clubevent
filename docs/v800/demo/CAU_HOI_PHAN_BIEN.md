@@ -71,7 +71,7 @@ Bản này cần kết nối tới máy chủ. Có thể chạy trên máy đặ
 ## Thanh toán và tài chính
 
 **21. Có tự nhận tiền từ ngân hàng không?**
-Có mã nguồn nhận báo có từ SePay và bài kiểm thử, nhưng chưa nối tài khoản thật. Hiện nhân sự đối soát theo sao kê.
+Có mã nguồn nhận báo có từ SePay và bài kiểm thử, nhưng chưa nối tài khoản thật. Mã QR trỏ đúng tài khoản nhận của nhóm và điền sẵn số tiền, nội dung; tiền có về hay không thì nhân sự đối soát theo sao kê rồi bấm xác nhận.
 
 **22. Khách chuyển thiếu, thừa hoặc trễ?**
 Ghi thành sáu loại: khớp, thiếu, thừa, trùng, muộn, sai nội dung. Vé chỉ xác nhận khi khớp; các loại khác chờ người xử lý.
@@ -172,16 +172,22 @@ Không. Nhà cung cấp ngoài bị tắt trong cấu hình, muốn bật phải
 ## Music Coach
 
 **52. Nhận diện bàn tay bằng gì?**
-MediaPipe chạy trên máy, tìm 21 điểm bàn tay. Không có mô hình hoặc máy nhận sai thì người dùng tự chỉ đầu ngón, khi đó ảnh không rời khỏi máy.
+MediaPipe tìm 21 điểm bàn tay. Với ảnh thì chạy trên máy chủ của nhóm, với camera trực tiếp thì chạy ngay trong trình duyệt. Không có mô hình hoặc máy nhận sai thì người dùng tự chỉ đầu ngón, khi đó ảnh không rời khỏi máy.
 
 **53. Độ chính xác?**
-Chưa đo trên ảnh người thật. Em mới kiểm phép biến đổi hình học và phép so thế bấm với toạ độ dựng sẵn, nên không nêu phần trăm.
+Chưa đo, nên em không nêu phần trăm. Em đã kiểm phép biến đổi hình học, phép so thế bấm, và thử với hai ảnh cùng một đoạn video người đàn thật. Ảnh chụp chếch từ phía đầu đàn thì chỉ đúng ngón sai; ảnh chụp chính diện ngón co lại thì mô hình không thấy tay và trang nói rõ là chưa thấy, không đoán.
 
 **54. Có biết bấm đúng hay chưa?**
 Không. Ảnh 2D chỉ cho biết vị trí ngón, không biết dây có kêu không. Trang ghi rõ giới hạn này.
 
 **55. Ảnh có bị lưu không?**
-Không. Ảnh xử lý trong bộ nhớ rồi bỏ.
+Không. Ảnh xử lý trong bộ nhớ rồi bỏ. Ở chế độ trực tiếp, hình camera không rời khỏi trình duyệt; em đã theo dõi mạng khi chạy và không có kết nối nào ra ngoài.
+
+**55a. Chế độ trực tiếp phát hiện lỗi nhanh cỡ nào?**
+Trên máy trình diễn, mỗi khung hình xử lý khoảng 28 ms nên theo kịp camera 25 khung một giây. Trang chờ kết quả giống nhau trong 0,3 giây rồi mới báo, để chữ không nhấp nháy. Đây là bản thử nghiệm, chưa đưa vào sử dụng thật và mặc định tắt trong cấu hình.
+
+**55b. Sao không dùng bản MediaPipe mới nhất?**
+Bản mới hơn tự gửi số liệu sử dụng về Google. Em ghim bản cuối cùng không có phần đó để giữ lời hứa "không gửi gì ra ngoài".
 
 ## Kiểm thử và vận hành
 
@@ -195,7 +201,7 @@ Chưa. Khi dùng thử bằng trình duyệt thật em còn tìm ra lỗi mà b�
 Khôi phục nạp vào cơ sở dữ liệu mới, so số dòng mọi bảng với biên bản rồi mới chuyển sang. Lỗi giữa chừng thì mở lại bản cũ. Em đã diễn tập.
 
 **59. Phần nào chưa hoàn thành?**
-Gửi OTP thật qua Gmail trên V8 chưa kiểm; Music Coach chưa đo với ảnh thật; bộ 411 câu chưa đạt ngưỡng; chưa thử trên điện thoại thật.
+Music Coach mới thử vài ảnh và video, chưa đo độ chính xác, chế độ trực tiếp còn thử nghiệm; bộ 411 câu chưa đạt ngưỡng; chưa thử trên điện thoại thật.
 
 **60. Em làm phần nào, AI làm phần nào?**
 Trả lời theo `docs/khai-bao-su-dung-ai.md`: yêu cầu, quy tắc và quyết định là của em; phần lớn mã và bài kiểm thử của V8 do công cụ AI viết theo đó. Commit có dòng `Co-Authored-By` là commit AI viết.

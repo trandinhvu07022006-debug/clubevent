@@ -2,7 +2,7 @@
 
 # Danh mục đường dẫn
 
-282 đường dẫn. Trang quản trị dữ liệu `/admin/` của Django không liệt kê. Cột Quyền là bộ kiểm tra đặt trước hàm xử lý; nhiều hàm còn kiểm tra thêm theo Ban, sự kiện hoặc bản ghi. Kết quả thử thật theo 21 vai trò nằm trong `PERMISSION_MATRIX.xlsx`.
+283 đường dẫn. Trang quản trị dữ liệu `/admin/` của Django không liệt kê. Cột Quyền là bộ kiểm tra đặt trước hàm xử lý; nhiều hàm còn kiểm tra thêm theo Ban, sự kiện hoặc bản ghi. Kết quả thử thật theo 21 vai trò nằm trong `PERMISSION_MATRIX.xlsx`.
 
 ## accounts
 
@@ -37,6 +37,7 @@
 | `/troly/luyen-dan/` | GET, POST | kiểm tra trong hàm hoặc công khai | practice_room | Công cụ luyện tập chạy trong trình duyệt nên ai cũng dùng được; nhật ký cần đăng nhập. |
 | `/troly/luyen-dan/<int:pk>/xoa/` | POST | đã đăng nhập | practice_log_delete |  |
 | `/troly/music-coach/` | GET | đã đăng nhập | coach_page |  |
+| `/troly/music-coach/truc-tiep/` | GET | đã đăng nhập | live_page |  |
 | `/troly/music-coach/phan-tich/` | POST | kiểm tra trong hàm hoặc công khai | analyze | Nhận một khung hình, tìm bàn tay và so với thế bấm; ảnh chỉ xử lý trong bộ nhớ, không lưu lại. |
 | `/troly/stream/` | POST | kiểm tra trong hàm hoặc công khai | chat_stream_api | Endpoint SSE chia nhỏ câu trả lời hoàn chỉnh để hiển thị dạng máy gõ. |
 | `/troly/danh-gia/` | POST | kiểm tra trong hàm hoặc công khai | chat_feedback_api | Nhận đánh giá 👍/👎. Chỉ nhận token đã ký (không nhận id thô) và mỗi câu |

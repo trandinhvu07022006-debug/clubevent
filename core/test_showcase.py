@@ -16,12 +16,12 @@ from django.utils import timezone
 
 from accounts.models import User
 from core.management.commands.seed_showcase import _saved_secrets
-from core.showcase import data
+from core.showcase import cast as casting, data
 from core.showcase.clock import at
 from events.models import Event, EventStatus
 from finance.models import FinancialTransaction
 from operations.approvals import queues
-from operations.models import ClubEventProfile, ClubTask
+from operations.models import ClubEventProfile, ClubTask, DisciplineCase
 from organization.models import (
     Appointment,
     ClubMembership,
@@ -30,6 +30,8 @@ from organization.models import (
     DepartmentMembership,
     DepartmentTransferRequest,
 )
+from organization.departments import vn_slug
+from pages.services import current_officers
 from programs.models import DepartmentProposal
 from recruitment.models import Application
 from registrations.models import RefundRequest, Ticket, TicketTransfer, WaitlistEntry
@@ -188,3 +190,72 @@ class ShowcaseTests(TestCase):
         for username in ("chunhiem", "phocn.nhansu", "tb.truyenthong"):
             with self.subTest(username=username):
                 self._open_every_link(username)
+
+
+ROSTER = [("Nhật Hoàng", "Ban Chủ nhiệm"), ("Đình Vũ", "Ban Chủ nhiệm"),
+          *((f"Bạn Chuyên {n}", "Ban Chuyên môn") for n in range(1, 15)),
+          *((f"Bạn Truyền {n}", "Ban Truyền thông - Sự kiện") for n in range(1, 7)), ("Bạn Chưa Ban", "Vô Gia Cư")]
+FICTIONAL = [row[1] for row in (*data.MEMBERS, data.ADVISOR, *data.GUESTS, *data.CANDIDATES)]
+
+
+class RealNameShowcaseTests(TestCase):
+    """Bản trình diễn dùng tên thật: không còn người hư cấu, không gán chức vụ hay lỗi vi phạm cho thành viên thật."""
+
+    @classmethod
+    def setUpTestData(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        cls.names, roster = Path(folder.name, "ten.csv"), Path(folder.name, "danh-sach.csv")
+        roster.write_text("Họ và tên,Ban\n" + "\n".join(map(",".join, ROSTER)), encoding="utf-8-sig")
+        cls.options = {"accounts_file": str(Path(folder.name, "accounts.txt")), "names_file": str(cls.names), "roster": str(roster)}
+        call_command("seed_showcase", **cls.options, stdout=io.StringIO())
+
+    def test_every_real_member_is_present_once_and_nobody_is_fictional(self):
+        names = list(User.objects.values_list("full_name", flat=True))
+        for name, unit in ROSTER:
+            if unit != "Ban Chủ nhiệm":
+                self.assertEqual(names.count(name), 1, name)
+        for name in data.LEADERS.values():
+            self.assertEqual(names.count(name), 1, name)
+        self.assertEqual(set(names) & set(FICTIONAL), set())
+        self.assertFalse(ClubMembership.objects.get(user__full_name="Bạn Chưa Ban").primary_department)
+
+    def test_real_members_keep_their_department_and_get_no_title_or_blame(self):
+        real = User.objects.filter(full_name__startswith="Bạn ")
+        for user in real.filter(full_name__startswith="Bạn Chuyên"):
+            self.assertEqual(user.club_membership.primary_department.code, data.SPECIALTY, user.full_name)
+        self.assertFalse(Appointment.objects.filter(user__in=real).exists())
+        self.assertFalse(DisciplineCase.objects.filter(target_user__in=real).exists())
+        self.assertFalse(ClubMembership.objects.filter(user__in=real).exclude(status="ACTIVE", standing="").exists())
+
+    def test_introduction_shows_only_the_real_board(self):
+        self.assertEqual([officer.name for officer in current_officers()], [
+            data.LEADERS[name] for name in ("chunhiem", "phocn.sukien", "tb.truyenthong", "tb.chuyenmon")])
+        for page in ("/", "/gioi-thieu/", "/danh-cho-ban-to-chuc/"):
+            text = self.client.get(page).content.decode()
+            for name in (*FICTIONAL, *data.ROLE_NAMES.values(), "Vinh danh"):
+                self.assertNotIn(f">{name}<", text, page)
+        self.assertContains(self.client.get("/gioi-thieu/"), "Các Ban của KMG")
+
+    def test_texts_name_the_people_who_hold_the_roles(self):
+        with self.assertRaisesMessage(CommandError, "cơ sở dữ liệu trống"):
+            call_command("seed_showcase", **self.options)
+        cast = casting.read(self.names)
+        self.assertEqual(cast.name("thanhvien"), User.objects.get(username="thanhvien").full_name)
+        self.assertEqual((cast.name("khach"), cast.name("khach02"), cast.name("ungvien")), ("Khách mời 01", "Khách mời 02", "Ứng viên 01"))
+
+    def test_names_file_errors_point_at_the_line(self):
+        for rows, message in (([("tv99", "A", "")], "Dòng 2"), ([("tv01", "A", ""), ("tv01", "B", "")], "Dòng 3")):
+            casting.write(self.names.with_name("sai.csv"), rows)
+            with self.subTest(message), self.assertRaisesMessage(ValueError, message):
+                casting.read(self.names.with_name("sai.csv"))
+        with self.assertRaisesMessage(CommandError, "ngoài thư mục mã nguồn"):
+            call_command("seed_showcase", accounts_file=self.options["accounts_file"], names_file=str(Path(settings.BASE_DIR) / "ten.csv"))
+
+    def test_public_copy_without_a_roster_has_role_names_only(self):
+        rows = casting.assign([], vn_slug)
+        self.assertEqual({name for _, name, _ in rows}, set(data.LEADERS.values()))
+        cast = casting.Cast()
+        shown = {cast.name(row[0]) for row in (*data.MEMBERS, data.ADVISOR, *data.GUESTS, *data.CANDIDATES)}
+        self.assertEqual(shown & set(FICTIONAL), set())
+        self.assertEqual(len(shown), len(FICTIONAL))

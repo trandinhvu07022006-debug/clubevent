@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import secrets
 import shutil
 import socket
@@ -33,6 +34,9 @@ SCHEDULER_ARGS = ["-B", "-m", "deployment.scheduler"]
 TITLE = "Hồ sơ CLB" if rt.CLUB else "Bản trình diễn V8"
 ACCOUNTS = HOME / ("TAI_KHOAN_QUAN_TRI.txt" if rt.CLUB else "TAI_KHOAN_TRINH_DIEN.txt")
 ROSTER = HOME / "danh-sach-thanh-vien.csv"
+# Tên thật cho bản trình diễn trên máy. Lập lần đầu từ danh sách của hồ sơ CLB, sau đó chủ dự án sửa trực tiếp tệp này.
+NAMES = HOME / "ten-nguoi-that.csv"
+CLUB_ROSTER = rt.BASE / rt.PROFILES["CLUB"][0] / "danh-sach-thanh-vien.csv"
 
 
 class Stop(SystemExit):
@@ -209,6 +213,15 @@ def manage(data, *args, admin=False):
     return result.stdout
 
 
+def showcase_names() -> dict:
+    """Tên người trong bản trình diễn: diễn tập dùng tên hư cấu, bản Internet không bao giờ nhận danh sách thành viên."""
+    if rt.REHEARSAL:
+        return {}
+    if rt.ONLINE or not (NAMES.exists() or CLUB_ROSTER.exists()):
+        return {"real_names": True}
+    return {"names_file": str(NAMES), "roster": str(CLUB_ROSTER)}
+
+
 def build_showcase() -> dict:
     data = new_generation()
     say("Tạo bảng dữ liệu...")
@@ -217,8 +230,8 @@ def build_showcase() -> dict:
     # Lệnh dựng dữ liệu bị khóa trong cấu hình chạy thật; chỉ mở trong tiến trình con này, trên schema vừa tạo.
     code = ("import django;django.setup();from django.conf import settings;settings.ALLOW_DEMO_SEED=True;"
             "from django.core.management import call_command;import sys;"
-            "call_command('seed_showcase',accounts_file=sys.argv[1])")
-    result = subprocess.run([sys.executable, "-B", "-c", code, str(ACCOUNTS)], cwd=ROOT,
+            "import json;call_command('seed_showcase',accounts_file=sys.argv[1],**json.loads(sys.argv[2]))")
+    result = subprocess.run([sys.executable, "-B", "-c", code, str(ACCOUNTS), json.dumps(showcase_names())], cwd=ROOT,
                             env=django_env(data), capture_output=True, text=True, encoding="utf-8")
     if result.returncode:
         (HOME / "logs/setup.log").write_text(result.stdout + result.stderr, encoding="utf-8")
@@ -377,6 +390,23 @@ def check(_=None):
             raise RuntimeError(f"đã qua, hãy chạy RESET_KMG_{rt.TOOLS}")
         return when.strftime("%H:%M %d/%m/%Y")
 
+    def receiving():
+        if not rt.recipient()["BANK_ACCOUNT"]:
+            raise RuntimeError(f"chưa có tài khoản nhận tiền, trang thanh toán đang ẩn mã. Xem {rt.RECIPIENT}")
+
+    def mail():
+        """Đăng nhập thử máy chủ thư, không gửi thư nào."""
+        import smtplib
+        import ssl
+
+        config = rt.read("mail.json")
+        with smtplib.SMTP(config["host"], int(config["port"]), timeout=15) as server:
+            server.starttls(context=ssl.create_default_context())
+            try:
+                server.login(config["user"], config["password"])
+            except smtplib.SMTPAuthenticationError as exc:
+                raise RuntimeError("mật khẩu ứng dụng không còn dùng được, hãy chạy lại CAI_THU_THAT") from exc
+
     def disk():
         free = shutil.disk_usage(HOME).free // 2**30
         if free < 3:
@@ -387,9 +417,11 @@ def check(_=None):
         raise Stop(f"[LỖI] {TITLE} chưa được cài. Hãy chạy START_KMG_{rt.TOOLS}.")
     probes = (("MySQL riêng", tables), ("Redis riêng", lambda: cache().ping() and None), ("Trang web", web),
               ("Trang chủ", home), ("Bảng dữ liệu đúng phiên bản", migrations), ("Tác vụ định kỳ", periodic),
-              ("Giờ đêm nhạc", show), ("Bản sao lưu", last_backup), ("Dung lượng đĩa", disk))
+              ("Giờ đêm nhạc", show), ("QR nhận tiền", receiving), ("Bản sao lưu", last_backup), ("Dung lượng đĩa", disk))
+    if (HOME / "mail.json").exists():
+        probes += (("Gửi thư thật", mail),)
     for label, probe in probes:
-        if probe is not show or not rt.CLUB:
+        if probe not in (show, receiving) or not rt.CLUB:
             step(label, probe)
     if not all(results):
         raise Stop(1)
@@ -540,14 +572,22 @@ def rollback(_=None):
 def mailbox(_=None):
     """Thư mới nhất của bản trình diễn, thay cho Gmail khi không có Internet."""
     if (HOME / "mail.json").exists():
-        return say("Bản trình diễn đang gửi thư thật qua mail.json, hãy mở hộp thư của người nhận.")
+        say("Đang bật gửi thư thật: người đăng ký nhận mã ở hộp thư của họ."
+            + ("" if rt.ONLINE else " Dưới đây là bản lưu trên máy, dùng khi thư tới chậm hoặc mất mạng.") + "\n")
     files = sorted((HOME / rt.active()["storage"] / "mail").glob("*.log"), key=lambda p: p.stat().st_mtime)
-    if not files:
+    letters = []
+    for file in files[-40:]:
+        for part in file.read_bytes().split(b"-" * 79):  # một tệp có thể chứa nhiều thư gửi cùng lúc
+            if part.strip():
+                mail = message_from_bytes(part.lstrip(), policy=policy.default)
+                body = mail.get_body(("plain",))
+                letters.append((mail["Subject"], mail["To"], body.get_content().strip() if body else ""))
+    if not letters:
         return say("Chưa có thư nào.")
-    for file in files[-3:]:
-        mail = message_from_bytes(file.read_bytes(), policy=policy.default)
-        body = mail.get_body(("plain",))
-        say(f"--- {mail['Subject']}\nTới: {mail['To']}\n{body.get_content().strip() if body else ''}\n")
+    # Thư nhắc lịch tới liên tục, nên thư có mã xác minh mới nhất luôn được in cuối cùng, ngay trên dấu nhắc.
+    codes = [letter for letter in letters if re.search(r"(?<!\d)\d{6}(?!\d)", letter[2])][-1:]
+    for subject, to, text in [letter for letter in letters if letter not in codes][-2:] + codes:
+        say(f"--- {subject}\nTới: {to}\n{text}\n")
 
 
 ACTIONS = {"start": start, "stop": stop, "check": check, "open": open_demo, "local": open_local, "backup": backup,

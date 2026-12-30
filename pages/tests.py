@@ -128,6 +128,24 @@ class PublicPagesTests(Base):
             self.assertNotContains(self.client.get(page), old.full_name)
             self.assertContains(self.client.get(page), new.full_name)
 
+    def test_admin_can_keep_an_officer_off_the_public_pages(self):
+        """Bỏ dấu Đương nhiệm ở nhiệm kỳ này thì ẩn; dòng của nhiệm kỳ cũ không che người đang giữ chức."""
+        from organization.models import Department as Official, PositionCode
+        from organization.services import activate_membership, appoint_officer, bootstrap_organization_catalog
+        from pages.models import ClubOfficer
+
+        positions = bootstrap_organization_catalog()["positions"]
+        head = User.objects.create_user(username="truongban", password="x", full_name="Lý Trưởng Ban")
+        unit = Official.objects.get(code="TECHNICAL")
+        activate_membership(self.admin, head, [unit])
+        term = appoint_officer(self.admin, head, positions[PositionCode.DEPT_HEAD], unit)
+        row = ClubOfficer.objects.create(name=head.full_name, position="Trưởng ban", user=head, term=term.term_label, is_current=False)
+        for page in ("/", reverse("pages:about"), reverse("pages:for_organizers")):
+            self.assertNotContains(self.client.get(page), head.full_name)
+        ClubOfficer.objects.filter(pk=row.pk).update(term="2020 - 2021")
+        for page in ("/", reverse("pages:about"), reverse("pages:for_organizers")):
+            self.assertContains(self.client.get(page), head.full_name)
+
     def test_event_list_moved_but_reachable(self):
         self.assertEqual(reverse("events:list"), "/sukien/")
         self.assertEqual(self.client.get("/sukien/").status_code, 200)

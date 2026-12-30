@@ -19,7 +19,8 @@ from .practice_room import FINGERING
 
 CORE = Path(settings.BASE_DIR) / "static" / "js" / "tuner_core.js"
 SCRIPT = """
-import {STRINGS, detectPitch, reading, beatSeconds} from %s;
+import {STRINGS, TUNINGS, buildStrings, cleanSettings, detectPitch, nearestString, noteHz, noteName, reading, sameTuning, shiftNote,
+  beatSeconds} from %s;
 const out = {strings: [], noise: 0, beat: [beatSeconds(120), beatSeconds(5), beatSeconds(999)]};
 let seed = 7;
 const random = () => (seed = (seed * 16807) %% 2147483647) / 2147483647 - .5;
@@ -40,6 +41,19 @@ for (let round = 0; round < 40; round++) {
   if (detectPitch(Float32Array.from({length: 4096}, () => .2 * random()), 48000)) out.noise++;
 }
 out.silence = detectPitch(new Float32Array(4096), 48000);
+// Mọi dây của mọi kiểu dây, ở ba chuẩn La khác nhau.
+out.tunings = [];
+for (const a4 of [432, 440, 445]) for (const tuning of TUNINGS) for (const item of buildStrings(tuning.notes, a4)) {
+  const wave = Float32Array.from({length: 4096}, (_, i) => .12 * [.6, 1, .5, .3].reduce((sum, amp, k) =>
+    sum + amp * Math.sin(2 * Math.PI * item.hz * (k + 1) * i / 48000 + k), 0) + .004 * random());
+  const pitch = detectPitch(wave, 48000), result = pitch && reading(pitch.hz, nearestString(pitch.hz, buildStrings(tuning.notes, a4)));
+  out.tunings.push({id: tuning.id, a4, string: item.string, found: result && result.target.string, cents: result && result.cents});
+}
+out.names = Object.fromEntries(TUNINGS.map(item => [item.id, buildStrings(item.notes).map(s => s.name).join(" ")]));
+out.dropD = {wrongIfStandard: reading(noteHz(38), STRINGS[0]).cents, step: shiftNote(40, -1), edges: [shiftNote(36, -1), shiftNote(76, 1)]};
+out.same = [sameTuning([38, 45, 50, 55, 59, 64])?.id, sameTuning([40, 45, 50, 55, 59, 63])];
+out.clean = [null, {notes: "x"}, {notes: [40, 45, 50, 55, 59]}, {notes: [1, 45, 50, 55, 59, 64], a4: 442}, {notes: [38, 45, 50, 55, 59, 64], a4: 9999},
+  {notes: [67, 60, 64, 69], a4: 432}].map(cleanSettings);
 console.log(JSON.stringify(out));
 """
 
@@ -61,6 +75,29 @@ class TunerAccuracyTests(SimpleTestCase):
             with self.subTest(**row):
                 self.assertEqual(row["found"], row["string"])
                 self.assertLess(abs(row["error"]), 2)
+
+    def test_every_tuning_and_reference_pitch_is_heard(self):
+        self.assertEqual(len(self.data["tunings"]), 3 * (7 * 6 + 4))
+        for row in self.data["tunings"]:
+            with self.subTest(**row):
+                self.assertEqual(row["found"], row["string"])
+                self.assertLess(abs(row["cents"]), 2)
+
+    def test_tunings_have_the_right_notes(self):
+        self.assertEqual(self.data["names"], {
+            "chuan": "E2 A2 D3 G3 B3 E4", "drop-d": "D2 A2 D3 G3 B3 E4", "nua-cung": "D#2 G#2 C#3 F#3 A#3 D#4",
+            "mot-cung": "D2 G2 C3 F3 A3 D4", "dadgad": "D2 A2 D3 G3 A3 D4", "open-g": "D2 G2 D3 G3 B3 D4",
+            "open-d": "D2 A2 D3 F#3 A3 D4", "ukulele": "G4 C4 E4 A4"})
+        # Cùng một nốt Rê: đúng với Drop D nhưng thấp một cung so với dây chuẩn.
+        self.assertAlmostEqual(self.data["dropD"]["wrongIfStandard"], -200, places=6)
+        self.assertEqual((self.data["dropD"]["step"], self.data["dropD"]["edges"]), (39, [36, 76]))
+        self.assertEqual(self.data["same"], ["drop-d", None])
+
+    def test_saved_settings_are_checked_before_use(self):
+        standard = [40, 45, 50, 55, 59, 64]
+        self.assertEqual(self.data["clean"], [
+            {"notes": standard, "a4": 440}, {"notes": standard, "a4": 440}, {"notes": standard, "a4": 440},
+            {"notes": standard, "a4": 442}, {"notes": [38, 45, 50, 55, 59, 64], "a4": 440}, {"notes": [67, 60, 64, 69], "a4": 432}])
 
     def test_direction_matches_the_offset(self):
         for row in self.data["strings"]:

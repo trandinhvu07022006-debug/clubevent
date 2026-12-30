@@ -1,0 +1,6 @@
+{% load ui %}
+<nav class="studio-tabs mb-3" aria-label="Music Coach">
+  {% if live_enabled %}<a class="nav-link" href="{% url 'aiassist:music_coach_live' %}"{% if here == "live" %} aria-current="page"{% endif %}>{% nhip_icon "scan" "sm" %} Trực tiếp</a>{% endif %}
+  <a class="nav-link" href="{% url 'aiassist:music_coach' %}"{% if here == "photo" %} aria-current="page"{% endif %}>{% nhip_icon "guitar" "sm" %} Ảnh chụp</a>
+  <a class="nav-link" href="{% url 'aiassist:practice_room' %}">{% nhip_icon "tune" "sm" %} Lên dây và luyện tập</a>
+</nav>

@@ -37,7 +37,7 @@
 36,"Văn phong thân thiện, chính xác",aiassist,Có,Từ kỹ thuật trên giao diện,Viết lại lời văn,templates/;aiassist/,deployment/v800/feature_audit.py,Không còn chữ kỹ thuật trong bài quét,11_UI_UX,P2,PASS
 37,"Hiện nguồn, thời điểm, đường dẫn",aiassist,Có,,,aiassist/insights.py,aiassist.test_phase2_features,Đạt,09_AI,P1,PASS
 38,Đăng ký tối giản,accounts,Có,Form dài,"Ba trường, phần còn lại bổ sung sau",accounts/forms.py,accounts.test_affiliation,Đạt,07_OTP,P0,PASS
-39,Chính sách OTP,accounts,Có,"Ba cơ chế OTP, khoá cứng 5 lượt gửi",Một chính sách ở accounts/services.py,accounts/services.py,accounts.test_otp_release,Đạt với thư nội bộ. Chưa gửi thư thật trên V8,07_OTP,P0,PARTIAL
+39,Chính sách OTP,accounts,Có,"Ba cơ chế OTP, khoá cứng 5 lượt gửi",Một chính sách ở accounts/services.py,accounts/services.py,accounts.test_otp_release,Đạt với thư nội bộ và Gmail thật,07_OTP,P0,PASS
 40,Vòng đời thành viên,organization,Có,Bảo lưu và đình chỉ lẫn nhau,Cột standing,organization/models.py,organization.test_v8_standing,Đạt,06_TESTS,P1,PASS
 41,Casting theo tiêu chí từng Ban,recruitment,Có,Không có phiếu chấm,recruitment/casting.py,recruitment/casting.py,recruitment.test_v8_casting,Đạt,06_TESTS,P1,PASS
 42,Chuyển Ban có bàn giao,organization,Có,"Đổi Ban trực tiếp, lỗi bị nuốt","organization/transfers.py, huỷ cả giao dịch khi thu hồi quyền lỗi",organization/transfers.py,pages.test_v8_navigation,Đạt,06_TESTS,P0,PASS

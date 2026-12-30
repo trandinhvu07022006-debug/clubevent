@@ -42,20 +42,45 @@ def public_events(limit=3):
     ).prefetch_related("ticket_types").order_by("starts_at")[:limit])
 
 
+def _term(nhan: str) -> str:
+    """"2026 - 2027" và "2026-2027" là cùng một nhiệm kỳ."""
+    return "".join((nhan or "").split())
+
+
+def hidden_officer_terms() -> set[tuple[int, str]]:
+    """Người giữ chức được chọn không đưa lên trang công khai, kèm nhiệm kỳ áp dụng."""
+    return {(ma, _term(nhan)) for ma, nhan in ClubOfficer.objects.filter(
+        is_current=False, user__isnull=False).values_list("user_id", "term")}
+
+
+def public_departments():
+    """Các Ban trên trang công khai; Trưởng ban đã chọn không hiện thì bỏ trống tên."""
+    ds_ban, da_an = departments_with_stats(), {ma for ma, _ in hidden_officer_terms()}
+    if any(ban.lead_id in da_an for ban in ds_ban):
+        da_an -= {can_bo.user_id for can_bo in current_officers()}  # bị ẩn ở nhiệm kỳ cũ, nhiệm kỳ này vẫn hiện
+    for ban in ds_ban:
+        if ban.lead_id in da_an:
+            ban.lead = None  # chỉ đổi trên đối tượng đang hiển thị, không lưu
+    return ds_ban
+
+
 def current_officers() -> list[ClubOfficer]:
     """Ban Quản trị trên trang công khai, theo chức vụ đang hiệu lực.
 
     Bảng `ClubOfficer` nhập tay bổ sung ảnh và những người chưa có tài khoản. Ai đã thôi chức thì không còn hiện,
-    kể cả khi chưa có người sửa bảng đó.
+    kể cả khi chưa có người sửa bảng đó. Bỏ dấu "Đương nhiệm" ở dòng của đúng nhiệm kỳ này thì người đó không hiện.
     """
     bay_gio = timezone.now()
     ds_nhiem_ky = Appointment.objects.filter(position__code__in=(
         PositionCode.CHAIRMAN, PositionCode.VICE_CHAIRMAN, PositionCode.ADVISOR, PositionCode.DEPT_HEAD))
     da_nhap = list(ClubOfficer.objects.filter(is_current=True).select_related("user"))
+    da_an = hidden_officer_terms()
     ds_dong_du_lieu, ds_can_bo = {dong_du_lieu.user_id: dong_du_lieu for dong_du_lieu in da_nhap if dong_du_lieu.user_id}, {}
     for nhiem_ky in ds_nhiem_ky.filter(is_active=True, ended_at__isnull=True, started_at__lte=bay_gio).filter(
             Q(ends_at__isnull=True) | Q(ends_at__gt=bay_gio)).select_related("user", "position", "department").order_by(
             "position__rank_order", "department__display_order", "pk"):
+        if (nhiem_ky.user_id, _term(nhiem_ky.term_label)) in da_an:
+            continue
         tieu_de = position_title(nhiem_ky)
         if nhiem_ky.user_id in ds_can_bo:
             ds_can_bo[nhiem_ky.user_id].position += f", {tieu_de}"

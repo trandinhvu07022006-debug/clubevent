@@ -589,6 +589,12 @@ if not DEBUG:
 # KMG Music Coach: bản thử chạy trên máy, tắt trừ khi được bật rõ ràng.
 MUSIC_COACH_ENABLED = env_bool("MUSIC_COACH_ENABLED", False)
 MUSIC_COACH_MODEL_PATH = os.getenv("MUSIC_COACH_MODEL_PATH", "")
+# Bản trực tiếp là thử nghiệm, chưa đưa vào sử dụng thật: phải bật riêng và phải có thư mục chứa bộ nhận diện chạy trong
+# trình duyệt (xem docs/v800/MUSIC_COACH_ARCHITECTURE.md). Các tệp này không nằm trong Git.
+MUSIC_COACH_LIVE_ENABLED = env_bool("MUSIC_COACH_LIVE_ENABLED", False)
+MUSIC_COACH_LIVE_ASSETS = env("MUSIC_COACH_LIVE_ASSETS", "")
+if MUSIC_COACH_LIVE_ENABLED and MUSIC_COACH_LIVE_ASSETS and Path(MUSIC_COACH_LIVE_ASSETS).is_dir():
+    STATICFILES_DIRS.append(("coach-live", MUSIC_COACH_LIVE_ASSETS))
 MUSIC_COACH_RESEARCH_ENABLED = env_bool("MUSIC_COACH_RESEARCH_ENABLED", False) and KMG_ENV not in ("prod", "production")
 MUSIC_COACH_RESEARCH_MODEL_VERSION = env("MUSIC_COACH_RESEARCH_MODEL_VERSION", "Hand Landmarker (checkpoint cục bộ)")
 MUSIC_COACH_RESEARCH_DB_NAME = env("MUSIC_COACH_RESEARCH_DB_NAME", "")

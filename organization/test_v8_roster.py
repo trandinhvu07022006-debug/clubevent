@@ -11,6 +11,7 @@ from accounts.models import User
 from finance import dues
 from finance.models import FinancialTransaction, FundPeriod, MemberContribution
 from organization.models import Appointment, ClubMembership
+from organizing.models import Department as LegacyDepartment
 
 ROWS = """STT,Họ và tên,Ban / Bộ phận,Số tiền đã nộp,Trạng thái,Miễn quỹ
 1,Người Mẫu Một,Ban Chủ nhiệm,50000,Đã nộp đủ,FALSE
@@ -45,6 +46,15 @@ class ClubRosterTests(TestCase):
         self.assertEqual(sorted(row.due.unit for row in board.rows), [
             "Ban Chuyên môn", "Ban Chuyên môn", "Ban Chủ nhiệm", "Ban Truyền thông sự kiện", "Chưa có Ban"])
         self.assertTrue(User.objects.filter(username="do.mau.hai").exists())
+
+    def test_public_pages_see_the_departments_even_after_an_older_load(self):
+        for text in (ROWS, ROWS):
+            self.load(text)
+            self.assertEqual({d.name: d.members.count() for d in LegacyDepartment.objects.all()},
+                             {"Ban Chuyên môn": 2, "Ban Truyền thông sự kiện": 1, "Ban Kỹ thuật": 0})
+            LegacyDepartment.objects.all().delete()  # hồ sơ nạp trước khi có bước chép này
+        self.load()
+        self.assertContains(self.client.get("/gioi-thieu/"), "Các Ban của KMG")
 
     def test_nobody_gets_a_password_or_a_position(self):
         self.load()

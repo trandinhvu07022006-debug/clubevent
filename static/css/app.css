@@ -690,7 +690,7 @@ html:not([data-bs-theme="dark"]) .theme-icon-dark { display: none; }
   border: 1px solid var(--app-border); border-radius: var(--bs-border-radius-lg);
   background: var(--app-surface); overflow: hidden;
 }
-.pay-qr { width: 180px; height: 180px; background: #fff; padding: 8px;
+.pay-qr { width: 240px; height: 240px; background: #fff; padding: 8px;
           border-radius: 12px; object-fit: contain; }
 .pay-row { display: flex; justify-content: space-between; gap: 1rem;
            padding: .45rem 0; border-bottom: 1px dashed var(--app-border); font-size: .92rem; }

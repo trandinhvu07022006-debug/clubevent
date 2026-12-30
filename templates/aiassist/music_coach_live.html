@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% load ui static %}
+{% block title %}Music Coach trực tiếp{% endblock %}
+{% block content %}
+<section class="py-2" id="live-coach" data-sound-quiet>
+  <a href="{% url 'aiassist:chat' %}" class="text-decoration-none">{% nhip_icon "arrow-left" "sm" %} Trợ lý KMG</a>
+  <header class="my-3"><h1 class="h3 mb-0">KMG Music Coach trực tiếp <small class="fs-6 text-body-secondary">(thử nghiệm)</small></h1></header>
+  {% include "aiassist/_music_coach_tabs.html" with here="live" live_enabled=True %}
+  <div class="alert alert-warning"><strong>Bản thử nghiệm, chưa đưa vào sử dụng thật.</strong> Máy so vị trí ngón tay với thế bấm mẫu và có thể nhận sai, nhất là khi ngón gập kín hoặc thiếu sáng. Máy không nghe tiếng đàn và không biết dây đã được ấn chặt chưa. Hình từ camera được xử lý ngay trên máy của bạn, không ghi lại và không gửi đi.</div>
+  {% if live_ready %}
+  <div class="live-grid">
+    <div class="card p-3">
+      <div class="live-stage" data-lc="stage" data-state="off">
+        <video data-lc="video" autoplay playsinline muted></video>
+        <canvas data-lc="canvas" tabindex="0" aria-label="Hình camera và vị trí ngón" aria-describedby="lc-keys"></canvas>
+        <p class="live-empty" data-lc="empty">Đặt camera hơi chếch về phía đầu đàn, thấy rõ lược đàn, ba ngăn đầu và các đầu ngón.</p>
+      </div>
+      <p class="fw-semibold mt-2 mb-2" data-lc="step" role="status">Chưa bật camera.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-primary" data-lc="start">Bật camera</button>
+        <button type="button" class="btn btn-primary" data-lc="mark" hidden>Đánh dấu cần đàn</button>
+        <button type="button" class="btn btn-outline-secondary" data-lc="undo" hidden>Xóa mốc vừa đặt</button>
+        <button type="button" class="btn btn-outline-secondary" data-lc="mirror" aria-pressed="false" hidden>Lật ngang</button>
+        <button type="button" class="btn btn-outline-secondary" data-lc="stop" hidden>Tắt camera</button>
+      </div>
+      <label class="form-label small mt-2 mb-0" data-lc="devices" hidden>Camera
+        <select class="form-select" data-lc="device"></select></label>
+      <p class="small text-body-secondary mt-2 mb-0" id="lc-keys">Khi đánh dấu, có thể dùng phím mũi tên để di chuyển dấu, giữ Shift để đi nhanh, nhấn Enter để đặt mốc.</p>
+    </div>
+    <div class="card p-3">
+      <fieldset class="live-chords"><legend class="h6">Hợp âm đang tập</legend>
+        {% for chord in chords %}<label><input type="radio" name="live-chord" value="{{ chord }}"{% if forloop.first %} checked{% endif %}><span>{{ chord }}</span></label>{% endfor %}
+      </fieldset>
+      <div class="live-verdict" data-lc="verdict" data-status="idle">
+        <strong data-lc="title">Chưa bắt đầu</strong>
+        <ul data-lc="lines" class="mb-0"><li>Bật camera rồi đánh dấu bốn mốc trên cần đàn.</li></ul>
+      </div>
+      <p class="visually-hidden" data-lc="say" role="status"></p>
+      <p class="small text-body-secondary mb-2" data-lc="speed"></p>
+      <button type="button" class="btn btn-outline-secondary" data-lc="learn" disabled>Tay tôi đang bấm đúng, chỉnh theo tay tôi</button>
+      <p class="small text-body-secondary mt-1 mb-0" data-lc="learned">Dùng khi bạn chắc chắn bấm đúng mà máy vẫn báo lệch một dây do góc đặt camera.</p>
+      <details class="mt-3"><summary>Đặt bốn mốc thế nào</summary>
+        <ol class="small mt-2 mb-0">
+          <li>Lược đàn, ở dây 6 (dây to nhất).</li><li>Lược đàn, ở dây 1 (dây nhỏ nhất).</li>
+          <li>Thanh kim loại cuối ngăn 3, ở dây 1.</li><li>Thanh kim loại cuối ngăn 3, ở dây 6.</li>
+        </ol>
+        <p class="small mt-2 mb-0">Đặt mốc đúng trên dây, không đặt ở mép gỗ. Sau đó đàn có thể xê dịch nhẹ, máy tự bám theo.</p>
+      </details>
+    </div>
+  </div>
+  {{ live|json_script:"live-data" }}
+  {% else %}
+  <div class="card p-3"><p class="mb-2">Máy chủ này chưa cài bộ nhận diện chạy trong trình duyệt nên chưa mở được camera trực tiếp.</p>
+    <a class="btn btn-primary align-self-start" href="{% url 'aiassist:music_coach' %}">Dùng phân tích ảnh chụp</a></div>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}{{ block.super }}{% if live_ready %}<script src="{% static 'js/music_coach_live.js' %}" type="module"></script>{% endif %}{% endblock %}

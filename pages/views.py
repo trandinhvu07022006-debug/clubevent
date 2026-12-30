@@ -20,13 +20,14 @@ from core.nhip_icons import NHIP_ICONS
 from evaluations.services import public_recognitions
 from events.templatetags.kmg_navigation import access_for
 from organization.permissions import PermissionEngine, position_label
-from organizing.services import departments_with_stats
 from programs.services import _is_pure_advisor
 from recruitment.models import RecruitmentRound
 
 from .club_content import ACHIEVEMENTS, CLUB_PROFILE, HIGHLIGHTS
 from .search import search
-from .services import club_numbers, current_officers, has_duties, org_space, personal_space, public_events
+from .services import (
+    club_numbers, current_officers, has_duties, org_space, personal_space, public_departments, public_events,
+)
 
 
 def _club_context():
@@ -48,7 +49,7 @@ def home(request):
         **_club_context(),
         "events": public_events(3),
         "numbers": club_numbers(),
-        "departments": departments_with_stats()[:6],
+        "departments": public_departments()[:6],
     })
 
 
@@ -60,7 +61,7 @@ def for_members(request):
 def for_organizers(request):
     """Lối đi TỔ CHỨC: Ban chủ nhiệm / BTC / các Ban vận hành sự kiện ra sao."""
     return render(request, "pages/for_organizers.html", {
-        "departments": departments_with_stats(),
+        "departments": public_departments(),
     })
 
 
@@ -68,7 +69,7 @@ def about(request):
     return render(request, "pages/about.html", {
         **_club_context(),
         "numbers": club_numbers(),
-        "departments": departments_with_stats(),
+        "departments": public_departments(),
         "honors": public_recognitions(limit=6),
     })
 

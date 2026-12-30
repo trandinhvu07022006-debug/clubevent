@@ -27,7 +27,7 @@ Cơ sở dữ liệu, bộ định kỳ và module nội bộ không phải acto
 | Hệ thống | Dùng để | Trạng thái ở bản V8 trình diễn |
 |---|---|---|
 | Máy chủ thư | Gửi OTP và thông báo | Thư lưu thành tệp; gửi thật khi có `mail.json` |
-| Ngân hàng | Nhận tiền vé, trả hoàn tiền | Đối soát theo sao kê; mã QR trình diễn không chuyển được tiền |
+| Ngân hàng | Nhận tiền vé, trả hoàn tiền | Đối soát theo sao kê; mã QR trỏ tài khoản nhận đã được chủ dự án xác nhận |
 | Cổng SePay | Báo tiền về tự động | Có mã nguồn và bài kiểm thử, chưa nối tài khoản thật |
 | Dịch vụ AI ngoài | Trả lời câu tự do | Tắt |
 | Cloudflare | Đường truy cập công khai | `kmg-v8` trỏ về V8, `kmg` trỏ về V7.3.6 |

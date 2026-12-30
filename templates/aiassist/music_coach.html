@@ -6,6 +6,7 @@
 <section class="py-2" id="music-coach" data-sound-quiet data-endpoint="{% url 'aiassist:music_coach_analyze' %}">
   <a href="{% url 'aiassist:chat' %}" class="text-decoration-none">{% nhip_icon "arrow-left" "sm" %} Trợ lý KMG</a>
   <header class="my-3"><h1 class="h3 mb-0">KMG Music Coach <small class="fs-6 text-body-secondary">(thử nghiệm)</small></h1></header>
+  {% include "aiassist/_music_coach_tabs.html" with here="photo" %}
   <div class="alert alert-secondary">KMG chỉ phân tích ảnh bạn gửi. Ảnh không được lưu hay gửi tới dịch vụ AI bên ngoài. Camera không ghi video. Kết quả vị trí 2D chưa xác nhận dây được bấm hay âm thanh đúng.</div>
   <div class="row g-3 layout-pair">
     <div>
