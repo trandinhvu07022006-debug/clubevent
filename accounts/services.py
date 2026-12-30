@@ -706,7 +706,7 @@ def send_email_otp(user: User, *, resend=False):
             da_nhan = send_account(user, otp=ma)
         else:
             da_nhan = send_templated_email("registration_otp", {
-                "user": user, "code": ma, "resend": resend, "site_url": settings.SITE_URL, "title": tieu_de,
+                "user": user, "code": ma, "ttl": otp_ttl_text(), "resend": resend, "site_url": settings.SITE_URL, "title": tieu_de,
                 "message": f"Mã xác minh của bạn là {ma}. Mã có hiệu lực trong {otp_ttl_text()}.",
                 "details": [("Mã xác minh", ma)],
                 "note": "Không chia sẻ mã này cho bất kỳ ai, kể cả người xưng là BTC. "

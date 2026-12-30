@@ -1,6 +1,7 @@
 """F1.7 - Xác minh email bằng OTP trước khi Khách được đặt vé."""
 import re
 
+from django.conf import settings
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -130,6 +131,9 @@ class VerifyServiceTests(OTPBase):
         with self.assertRaisesMessage(OTPError, "chờ"):
             send_email_otp(self.guest)
         self.assertEqual(len(mail.outbox), 1)
+        for text in (mail.outbox[0].body, mail.outbox[0].alternatives[0][0]):
+            self.assertIn(f"{settings.OTP_TTL_SECONDS // 60} phút", text)
+            self.assertNotRegex(text, r"\d+ giây")
 
     def test_many_sends_slow_down_but_never_lock_out(self):
         for _ in range(5):

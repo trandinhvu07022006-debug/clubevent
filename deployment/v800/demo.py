@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import secrets
 import shutil
 import socket
@@ -393,6 +394,19 @@ def check(_=None):
         if not rt.recipient()["BANK_ACCOUNT"]:
             raise RuntimeError(f"chưa có tài khoản nhận tiền, trang thanh toán đang ẩn mã. Xem {rt.RECIPIENT}")
 
+    def mail():
+        """Đăng nhập thử máy chủ thư, không gửi thư nào."""
+        import smtplib
+        import ssl
+
+        config = rt.read("mail.json")
+        with smtplib.SMTP(config["host"], int(config["port"]), timeout=15) as server:
+            server.starttls(context=ssl.create_default_context())
+            try:
+                server.login(config["user"], config["password"])
+            except smtplib.SMTPAuthenticationError as exc:
+                raise RuntimeError("mật khẩu ứng dụng không còn dùng được, hãy chạy lại CAI_THU_THAT") from exc
+
     def disk():
         free = shutil.disk_usage(HOME).free // 2**30
         if free < 3:
@@ -404,6 +418,8 @@ def check(_=None):
     probes = (("MySQL riêng", tables), ("Redis riêng", lambda: cache().ping() and None), ("Trang web", web),
               ("Trang chủ", home), ("Bảng dữ liệu đúng phiên bản", migrations), ("Tác vụ định kỳ", periodic),
               ("Giờ đêm nhạc", show), ("QR nhận tiền", receiving), ("Bản sao lưu", last_backup), ("Dung lượng đĩa", disk))
+    if (HOME / "mail.json").exists():
+        probes += (("Gửi thư thật", mail),)
     for label, probe in probes:
         if probe not in (show, receiving) or not rt.CLUB:
             step(label, probe)
@@ -556,14 +572,22 @@ def rollback(_=None):
 def mailbox(_=None):
     """Thư mới nhất của bản trình diễn, thay cho Gmail khi không có Internet."""
     if (HOME / "mail.json").exists():
-        return say("Bản trình diễn đang gửi thư thật qua mail.json, hãy mở hộp thư của người nhận.")
+        say("Đang bật gửi thư thật: người đăng ký nhận mã ở hộp thư của họ."
+            + ("" if rt.ONLINE else " Dưới đây là bản lưu trên máy, dùng khi thư tới chậm hoặc mất mạng.") + "\n")
     files = sorted((HOME / rt.active()["storage"] / "mail").glob("*.log"), key=lambda p: p.stat().st_mtime)
-    if not files:
+    letters = []
+    for file in files[-40:]:
+        for part in file.read_bytes().split(b"-" * 79):  # một tệp có thể chứa nhiều thư gửi cùng lúc
+            if part.strip():
+                mail = message_from_bytes(part.lstrip(), policy=policy.default)
+                body = mail.get_body(("plain",))
+                letters.append((mail["Subject"], mail["To"], body.get_content().strip() if body else ""))
+    if not letters:
         return say("Chưa có thư nào.")
-    for file in files[-3:]:
-        mail = message_from_bytes(file.read_bytes(), policy=policy.default)
-        body = mail.get_body(("plain",))
-        say(f"--- {mail['Subject']}\nTới: {mail['To']}\n{body.get_content().strip() if body else ''}\n")
+    # Thư nhắc lịch tới liên tục, nên thư có mã xác minh mới nhất luôn được in cuối cùng, ngay trên dấu nhắc.
+    codes = [letter for letter in letters if re.search(r"(?<!\d)\d{6}(?!\d)", letter[2])][-1:]
+    for subject, to, text in [letter for letter in letters if letter not in codes][-2:] + codes:
+        say(f"--- {subject}\nTới: {to}\n{text}\n")
 
 
 ACTIONS = {"start": start, "stop": stop, "check": check, "open": open_demo, "local": open_local, "backup": backup,

@@ -9,7 +9,7 @@ Cập nhật ngày 30/12/2026, nhánh `feature/kmg-v8-system-consolidation`.
 | 02 Vai trò và phân quyền | Xong | 5744379, d1fd910, 9504894 | |
 | 03 Cơ cấu Ban | Xong | 5744379, d1fd910 | |
 | 04 Giao diện | Xong trên trình duyệt máy tính | cfe8134, 12829d9, 51acd9e | Chưa thử điện thoại thật |
-| 05 Tài khoản và thành viên | Xong | cef178f, 4859c69, 2daa7c1 | OTP qua Gmail thật, xem B-05 |
+| 05 Tài khoản và thành viên | Xong | cef178f, 4859c69, 2daa7c1 | |
 | 06 Sự kiện và vé | Xong | 5327248 | |
 | 07 Công việc, lịch, phê duyệt | Xong phần giao diện và số liệu | 2b493e2, cfe8134 | Gộp hai bảng công việc |
 | 08 Đánh giá và kỷ luật | Xong | 7a54940 | |

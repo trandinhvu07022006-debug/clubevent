@@ -41,7 +41,9 @@ Trang dùng thật và dữ liệu MySQL84 chuyển sang ổ D ngày 30/12/2026 
 - Thư mục riêng: `D:\KMG\demo-v800`, chỉ tài khoản Windows hiện tại và hệ thống đọc được.
 - Tiến trình: Waitress (12 luồng, tối đa 450 kết nối), MySQL, Redis, bộ chạy định kỳ. Tất cả chỉ nghe ở `127.0.0.1`.
 - Tài khoản MySQL của trang web chỉ có quyền đọc, thêm, sửa, xoá dòng; tạo bảng dùng tài khoản khác.
-- Thư gửi đi lưu thành tệp, xem bằng `HOP_THU_KMG_DEMO.bat`. Muốn gửi thật, chủ dự án tự tạo `mail.json` trong thư mục riêng.
+- Thư: `CAI_THU_THAT.bat` hỏi địa chỉ Gmail và mật khẩu ứng dụng, đăng nhập thử, gửi một thư thử rồi mới ghi `mail.json` vào thư mục riêng của bản trên máy và bản Internet. Thêm `--off` để tắt và xóa mật khẩu. Tệp này nằm ngoài Git và không vào bản sao lưu.
+- Khi có `mail.json`, OTP, liên kết đặt lại mật khẩu và thông báo gửi tới địa chỉ thật. Địa chỉ mẫu (`.invalid`, `.test`, `example.com`) luôn vào hộp thư nội bộ. Bản trên máy giữ thêm bản lưu và vẫn chạy khi mất mạng; bản Internet không lưu mã và báo lỗi khi không gửi được.
+- Trần số thư của mỗi bản: 60 thư mỗi giờ, 300 mỗi ngày; mỗi địa chỉ nhận 10 thư mỗi giờ, 30 mỗi ngày. Không có `mail.json` thì mọi thư lưu thành tệp, xem bằng `HOP_THU_KMG_DEMO.bat`.
 - Mã QR chuyển khoản đọc từ `D:\KMG\payment-recipient.json`, tệp riêng ngoài Git. Chỉ dùng khi `owner_verified` là `true`; thiếu tệp hoặc chưa xác nhận thì trang ẩn mã QR. Đây là tài khoản thật: tiền chuyển vào là tiền thật dù sự kiện là dữ liệu mẫu. Bản diễn tập và kiểm thử luôn dùng ngân hàng `000000` không tồn tại.
 - Music Coach trực tiếp cần bốn tệp ở `D:\KMG\tools\coach-live` (xem [MUSIC_COACH_ARCHITECTURE.md](MUSIC_COACH_ARCHITECTURE.md)). Thiếu một tệp thì chế độ này tự tắt.
 - KMG AI chạy trên máy, không gọi dịch vụ tính phí.
@@ -59,7 +61,7 @@ Bản V8 trên Internet siết thêm so với bản localhost:
 
 - Chỉ HTTPS. Cookie có tiền tố `__Host-`. Worker chỉ chuyển cookie và header ứng dụng cần, tự gắn địa chỉ IP thật của khách để giới hạn số lần đăng nhập.
 - `/admin/`, `/health/` và webhook ngân hàng trả về 404. Tài khoản quản trị hệ thống bị từ chối, chỉ dùng trên máy.
-- Chưa gửi thư thật. Trang đăng ký và quên mật khẩu nói rõ điều đó. Người trình bày đọc mã bằng `HOP_THU_KMG_ONLINE.bat`.
+- Gửi thư thật từ ngày 30/12/2026, theo mục về thư ở trên. Khi tắt bằng `CAI_THU_THAT.bat --off`, trang đăng ký và quên mật khẩu tự nói rõ là chưa gửi thư, và người trình bày đọc mã bằng `HOP_THU_KMG_ONLINE.bat`.
 - Máy tìm kiếm được yêu cầu không lập chỉ mục.
 
 Cấu hình đẩy Worker nằm ngoài Git, ở `D:\KMG\demo-v800-online\edge`.

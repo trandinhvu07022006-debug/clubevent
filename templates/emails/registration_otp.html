@@ -4,7 +4,7 @@
 <main style="max-width:480px;margin:24px auto;padding:24px;background:white;border-top:4px solid #435da5">
 <p style="font-weight:bold;color:#435da5">KMG Club</p>
 <h1 style="font-size:23px">{% if resend %}Mã xác minh mới{% else %}Xác minh tài khoản{% endif %}</h1>
-<p>Chào {{ user.public_name }},</p><p>Nhập mã sau trên trang xác minh KMG trong vòng <strong>2 phút</strong>.</p>
+<p>Chào {{ user.public_name }},</p><p>Nhập mã sau trên trang xác minh KMG trong vòng <strong>{{ ttl }}</strong>.</p>
 <p style="font-size:32px;letter-spacing:0.15em;font-weight:bold">{{ code }}</p>
 <p>Giữ mã này cho riêng bạn. Nếu bạn không yêu cầu xác minh, hãy bỏ qua thư.</p>
 <footer style="border-top:1px solid #dedfe3;padding-top:12px;color:#48586d">KMG Club</footer></main></body></html>

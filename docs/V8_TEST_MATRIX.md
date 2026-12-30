@@ -4,6 +4,8 @@ Kết quả ngày 30/12/2026 trên commit `e12b9bc`. Các commit sau đó tới 
 
 Đo lại trên commit `cfdbba0` (tên thật cho bản trình diễn): 1.145 bài SQLite đạt, trong đó 38 bài bỏ qua vì cần MySQL hoặc Redis; kịch bản 12 bước trên Chrome 12/12; dùng thử tính năng 126/126, 147/147 biểu mẫu. Chưa chạy lại Firefox, WebKit, quét giao diện, thao tác đồng thời và bộ kiểm thử trên MySQL.
 
+Đo lại sau khi bật gửi thư qua Gmail (30/12/2026): 1.328 bài SQLite, 0 hỏng, 39 bỏ qua; kiểm tra Django và migration đạt; `demo check` 11/11 trên bản trên máy và bản Internet. Bài trình duyệt, MySQL và quét giao diện chưa chạy lại vì phần này không đổi trang nào.
+
 Bốn dòng KMG AI, dòng nâng cấp và dòng phụ thuộc đo trên commit `67d334b`. Từ đó đến `e12b9bc`, phần trả lời của KMG AI, migration và `requirements.txt` không đổi.
 
 | Nhóm | Cách chạy | Kết quả |
@@ -22,6 +24,7 @@ Bốn dòng KMG AI, dòng nâng cấp và dòng phụ thuộc đo trên commit `
 | Lên dây chỉnh được | `aiassist/test_v8_practice_room.py` và mở trên bản trình diễn, micro giả phát âm thanh mẫu | Báo đúng cao, thấp và đúng tông với kiểu dây chuẩn, Drop D, La 445 Hz và dây chỉnh tay |
 | Music Coach trực tiếp (thử nghiệm) | `aiassist/music_coach/test_live.py` và mở trên bản trình diễn, camera giả phát video người đàn thật | Bấm La trưởng: báo đúng khi chọn A, chỉ đúng ngón lệch khi chọn Am. Không có kết nối nào ra ngoài. Đây không phải số đo độ chính xác |
 | Mã QR nhận tiền | Đặt vé trên bản trình diễn rồi giải mã QR | Trang chỉ có một mã QR; ngân hàng, tài khoản, số tiền và nội dung đều khớp. Chưa quét bằng ứng dụng ngân hàng |
+| Gửi OTP qua Gmail thật | Đăng ký, nhập mã sai rồi mã đúng trên bản trên máy và bản Internet, chạy trong giao dịch rồi hoàn tác; `deployment/v800/test_mail.py` | Gmail nhận thư sau khoảng 5 giây, mã sai bị từ chối, mã đúng xác minh được tài khoản |
 | V8 trên Internet | `deployment/v800/online.py check`, mở trang và đăng nhập từ ngoài | Đạt tại `https://kmg-v8.vudz.workers.dev`, dữ liệu mẫu |
 | KMG AI, bộ phát triển | `aiassist/test_v8_questions.py` | 215/215 |
 | KMG AI, bộ giữ lại | Như trên | 202/209 |
@@ -47,7 +50,7 @@ Số bài kiểm thử là số bài khác nhau. Các bản trước của bản
 
 | Nội dung | Lý do |
 |---|---|
-| OTP tới hộp thư Gmail thật | Chưa có hộp thư được phép dùng, B-05 |
+| Hộp thư ngoài Gmail và tỷ lệ thư rơi vào mục Thư rác | Mới gửi tới một hộp thư Gmail của chủ dự án |
 | Điện thoại, camera, micro, đàn thật và trình duyệt Edge | Không có thiết bị, máy không cài Edge, B-06 |
 | Độ chính xác của Music Coach với người đàn thật | Mới thử 2 ảnh và 1 video người đàn thật. Cần một bộ ảnh có nhãn mới tính được tỷ lệ |
 | Quét mã QR nhận tiền bằng ứng dụng ngân hàng | Mới giải mã bằng phần mềm |

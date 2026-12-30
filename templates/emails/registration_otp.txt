@@ -1,6 +1,6 @@
 Chào {{ user.public_name }},
 
-{% if resend %}Bạn đã yêu cầu mã mới. {% endif %}Mã xác minh tài khoản KMG Club của bạn là {{ code }}. Mã có hiệu lực trong 120 giây.
+{% if resend %}Bạn đã yêu cầu mã mới. {% endif %}Mã xác minh tài khoản KMG Club của bạn là {{ code }}. Mã có hiệu lực trong {{ ttl }}.
 
 Chỉ nhập mã trên trang xác minh KMG. Giữ mã này cho riêng bạn. Nếu bạn không yêu cầu, hãy bỏ qua thư.
 

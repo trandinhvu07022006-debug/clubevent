@@ -25,7 +25,7 @@ Các vai đổi trong lúc trình bày, đăng nhập lại ở cửa sổ ghi t
 
 Bản trên máy dùng tên thành viên thật. Tên của `tv08` xem ở dòng `tv08` trong tệp tài khoản, vì tài liệu này nằm trên GitHub nên không ghi ra.
 
-Cửa sổ thứ năm là `HOP_THU_KMG_DEMO.bat` để lấy mã OTP.
+Mã OTP gửi về Gmail thật. Mở sẵn hộp thư của địa chỉ sẽ dùng để đăng ký, trên điện thoại hoặc một cửa sổ khác, và chọn địa chỉ chưa có tài khoản trong bản trình diễn. Cửa sổ thứ năm là `HOP_THU_KMG_DEMO.bat`: bản lưu của mọi thư trên máy, dùng khi thư tới chậm hoặc mất mạng.
 
 ## Kịch bản 10 phút (chính)
 
@@ -33,7 +33,7 @@ Cửa sổ thứ năm là `HOP_THU_KMG_DEMO.bat` để lấy mã OTP.
 |---|---|---|---|
 | 0:00 | A | Trang chủ, rồi Giới thiệu | "CLB có ba Ban. Trước đây dùng bảng tính, nhóm chat và sổ quỹ rời nhau. KMG WEB gộp vào một chỗ." |
 | 0:45 | A | "Đăng ký": họ tên, email, mật khẩu | "Chỉ hỏi ba thông tin." |
-| 1:15 | A | Nhập mã sai một lần, lấy mã ở hộp thư rồi nhập đúng | "Mã sống 5 phút, sai tối đa 5 lần. Cơ sở dữ liệu chỉ lưu dấu băm." Nói rõ thư đi vào hộp thư nội bộ của bản trình diễn |
+| 1:15 | A | Nhập mã sai một lần, mở Gmail lấy mã rồi nhập đúng | "Mã gửi về email thật, sống 5 phút, sai tối đa 5 lần. Cơ sở dữ liệu chỉ lưu dấu băm." Không thấy thư sau 30 giây thì xem mục Thư rác, rồi mở `HOP_THU_KMG_DEMO.bat` |
 | 2:00 | A | Sự kiện, KMG ACOUSTIC NIGHT, "Xem vé và đăng ký", chọn 2 vé phổ thông | "Chỗ được giữ 15 phút. Hai người cùng bấm vé cuối thì chỉ một người được." |
 | 2:45 | A | Kéo tới mã QR, "Tôi đã chuyển khoản" | "Mã QR đã điền sẵn tài khoản nhận, số tiền và nội dung của đúng đơn này. Đây là tài khoản thật nên em không chuyển tiền trong buổi trình diễn." |
 | 3:15 | B | Tìm mã giao dịch, "Đã nhận tiền" | "Nhân sự đối soát theo sao kê. Lúc này mã vào cửa mới xuất hiện." |

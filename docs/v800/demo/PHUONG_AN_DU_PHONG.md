@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Mất Internet | Đường công khai không mở | Dùng `http://localhost:18800`. Toàn bộ kịch bản chạy trên máy, không cần mạng | "Bản này chạy trên máy em, không cần Internet." |
 | Link V8 trên Internet lỗi | "Tạm mất kết nối" | Chạy lại `START_KMG_ONLINE.bat`, hoặc dùng localhost | "Em chuyển sang bản chạy trên máy." |
-| Thư OTP chậm | Chờ quá 30 giây khi dùng Gmail thật | Mặc định bản trình diễn không dùng Gmail: mở `HOP_THU_KMG_DEMO.bat`. Nếu đã bật gửi thật mà chậm, đăng nhập `khach` đã xác minh sẵn và đi tiếp từ bước đặt vé | "Thư đang chờ máy chủ thư. Em dùng tài khoản đã xác minh để đi tiếp." |
+| Thư OTP chậm | Chờ quá 30 giây | Xem mục Thư rác. Vẫn không có thì mở `HOP_THU_KMG_DEMO.bat`: bản trên máy luôn giữ một bản lưu, kể cả khi mất mạng. Bản Internet không giữ mã, nên đăng nhập `khach` đã xác minh sẵn và đi tiếp từ bước đặt vé | "Thư đang chờ máy chủ thư. Em dùng tài khoản đã xác minh để đi tiếp." |
 | Camera không chạy ở check-in | Nút quét không hiện hoặc màn hình đen | Nhập mã vé bằng tay ở ô ngay dưới | "Tại cửa luôn có cách nhập tay." |
 | Camera không chạy ở Music Coach | Trình duyệt từ chối | Chọn tải ảnh đã chuẩn bị | |
 | Music Coach trực tiếp báo "Chưa thấy tay bấm" hoặc "Mất dấu cần đàn" | Chữ báo ở khung kết quả | Đưa camera chếch về phía đầu đàn, đánh dấu lại bốn mốc. Vẫn không được thì sang tab phân tích ảnh | "Bản này đang thử nghiệm. Không chắc thì nó nói chưa thấy, không đoán." |

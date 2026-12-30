@@ -201,7 +201,7 @@ Chưa. Khi dùng thử bằng trình duyệt thật em còn tìm ra lỗi mà b�
 Khôi phục nạp vào cơ sở dữ liệu mới, so số dòng mọi bảng với biên bản rồi mới chuyển sang. Lỗi giữa chừng thì mở lại bản cũ. Em đã diễn tập.
 
 **59. Phần nào chưa hoàn thành?**
-Gửi OTP thật qua Gmail trên V8 chưa kiểm; Music Coach mới thử vài ảnh và video, chưa đo độ chính xác, chế độ trực tiếp còn thử nghiệm; bộ 411 câu chưa đạt ngưỡng; chưa thử trên điện thoại thật.
+Music Coach mới thử vài ảnh và video, chưa đo độ chính xác, chế độ trực tiếp còn thử nghiệm; bộ 411 câu chưa đạt ngưỡng; chưa thử trên điện thoại thật.
 
 **60. Em làm phần nào, AI làm phần nào?**
 Trả lời theo `docs/khai-bao-su-dung-ai.md`: yêu cầu, quy tắc và quyết định là của em; phần lớn mã và bài kiểm thử của V8 do công cụ AI viết theo đó. Commit có dòng `Co-Authored-By` là commit AI viết.
