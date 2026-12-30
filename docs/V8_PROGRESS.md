@@ -40,6 +40,7 @@ Danh sách này chỉ gồm những lỗi lộ ra khi dùng thử thật, sau kh
 | Trang Sự kiện xếp sự kiện xa nhất lên đầu | Dùng thử từng tính năng qua Internet |
 | Phó chủ nhiệm mảng Sự kiện mở được phiếu nộp quỹ của thành viên khi phiếu gắn với Ban | Ma trận quyền |
 | Mỗi lần kiểm thử để lại vài chục thư mục tạm trên máy | Rà ổ C |
+| Câu SQL theo dõi quỹ báo lỗi trên MySQL khi phiếu có bút toán điều chỉnh giảm | Bộ kiểm thử trên MySQL |
 
 ## Tiếp tục từ đâu
 

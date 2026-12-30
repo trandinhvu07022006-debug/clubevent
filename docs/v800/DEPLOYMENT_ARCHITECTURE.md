@@ -30,8 +30,9 @@ Mọi thứ của dự án nằm ở ổ D. Mã nguồn ở `D:\clubevent`. Dữ
 | `demo-v800-python`, `tools` | Thư viện Python, Redis, mô hình tìm bàn tay |
 | `presentation-v7351`, `full-demo-*` | Dữ liệu bản V7.3.6 |
 | `tmp` | Tệp tạm khi chạy và khi kiểm thử |
+| `production-windows`, `mysql84` | Nơi đến của trang dùng thật (cổng 8080) và dữ liệu dịch vụ MySQL84 |
 
-Nơi lưu do `deployment/v800/runtime.py` quyết định: thư mục `KMG` ở gốc ổ đĩa chứa mã nguồn. Trên ổ C chỉ còn các chương trình cài sẵn (Python, MySQL Server, Chrome) và phần của bản dùng thật chưa chuyển.
+Nơi lưu do `deployment/v800/runtime.py` quyết định: thư mục `KMG` ở gốc ổ đĩa chứa mã nguồn. Trên ổ C chỉ còn các chương trình cài sẵn (Python, MySQL Server, Chrome) và bản dùng thật cho tới khi chủ máy chạy `D:\KMG\CHUYEN_BAN_CHINH_THUC_SANG_D.bat`. Kịch bản đó dừng trang và MySQL, chép, so SHA-256 từng tệp, so số dòng và mã kiểm từng bảng, rồi mới chạy lại từ ổ D; lỗi ở bước nào thì tự quay về ổ C. Đã diễn tập với cơ sở dữ liệu và trang thử, kể cả ba tình huống lỗi. Phần đổi cấu hình dịch vụ Windows cần quyền quản trị nên chưa thử được trước.
 
 ## Bản V8 trình diễn
 
