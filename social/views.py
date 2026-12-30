@@ -109,6 +109,7 @@ def _active_non_advisor_peers(actor: User) -> list[User]:
 
 
 def _handle_social_post_action(request, actor: User, redirect_to: str):
+    """Nơi xử lý chung các thao tác trên bài đăng: đăng, xóa, bình luận, cảm xúc và báo cáo."""
     if _is_pure_advisor(actor):
         raise PermissionDenied("Cố vấn chỉ có quyền xem, không được tương tác hoặc chỉnh sửa.")
     hanh_dong = request.POST.get("action", "")
@@ -223,6 +224,7 @@ def _handle_social_post_action(request, actor: User, redirect_to: str):
 # ---------------------------------------------------------------------------
 @club_member_required
 def social_feed(request):
+    """Trang bảng tin nội bộ, kèm hàng chờ kiểm duyệt cho người có quyền."""
     nguoi_thuc_hien = request.user
     la_co_van = _is_pure_advisor(nguoi_thuc_hien)
     pham_vi = (request.GET.get("scope") or "ALL").strip().upper()
@@ -305,6 +307,7 @@ def social_feed(request):
 
 @club_member_required
 def social_post_detail(request, pk: int):
+    """Trang một bài đăng cùng bình luận."""
     nguoi_thuc_hien = request.user
     bai_dang = get_object_or_404(
         SocialPost.objects.select_related(
@@ -389,6 +392,7 @@ def social_attachment_download(request, pk: int):
 # 2. NHẮN TIN NỘI BỘ BẢO MẬT AES-256-GCM
 # ---------------------------------------------------------------------------
 def _handle_messaging_action(request, actor: User, active_conv: Conversation | None):
+    """Nơi xử lý chung các thao tác nhắn tin: mở phòng, gửi, thu hồi và tố cáo."""
     if _is_pure_advisor(actor):
         raise PermissionDenied("Cố vấn chỉ có quyền xem, không thể nhắn tin hoặc tạo hội thoại.")
     hanh_dong = request.POST.get("action", "")
@@ -498,6 +502,7 @@ def _handle_messaging_action(request, actor: User, active_conv: Conversation | N
 
 
 def _messaging_sidebar_context(actor: User) -> dict:
+    """Dữ liệu cho cột bên của trang nhắn tin: người có thể nhắn, Ban, sự kiện và công việc của người dùng."""
     ma_ban_cua_toi = PermissionEngine.get_active_department_ids(actor)
     ban_cua_toi = list(Department.objects.filter(pk__in=ma_ban_cua_toi, is_active=True))
     su_kien_cua_toi = list(
@@ -532,6 +537,7 @@ def _messaging_sidebar_context(actor: User) -> dict:
 @never_cache
 @club_member_required
 def messaging_inbox(request):
+    """Trang hộp thư khi chưa chọn hội thoại nào."""
     nguoi_thuc_hien = request.user
     if request.method == "POST":
         try:
@@ -555,6 +561,7 @@ def messaging_inbox(request):
 @never_cache
 @club_member_required
 def conversation_detail(request, pk: int):
+    """Trang một hội thoại; chỉ thành viên đang ở trong hội thoại mới mở được."""
     nguoi_thuc_hien = request.user
     hoi_thoai = get_object_or_404(Conversation, pk=pk)
     if not can_access_conversation(nguoi_thuc_hien, hoi_thoai):
@@ -582,6 +589,7 @@ def conversation_detail(request, pk: int):
 
 @club_member_required
 def chat_attachment_download(request, pk: int):
+    """Tải tệp trong tin nhắn; kiểm tra quyền ở mỗi lần tải và không cho lưu bản sao."""
     diem_danh = get_object_or_404(
         ChatAttachment.objects.select_related("message__conversation"), pk=pk
     )
@@ -604,6 +612,7 @@ def chat_attachment_download(request, pk: int):
 
 @club_member_required
 def message_abuse_reports_view(request):
+    """Trang xử lý các tố cáo tin nhắn."""
     nguoi_thuc_hien = request.user
     if request.method == "POST":
         bao_cao = get_object_or_404(MessageAbuseReport, pk=request.POST.get("report_id"))
@@ -639,6 +648,7 @@ def message_abuse_reports_view(request):
 # ---------------------------------------------------------------------------
 @club_member_required
 def music_hub(request):
+    """Trang nhạc: danh sách của mình, của CLB và quà nhạc."""
     nguoi_thuc_hien = request.user
     la_co_van = _is_pure_advisor(nguoi_thuc_hien)
 
@@ -727,6 +737,7 @@ def music_hub(request):
 
 @club_member_required
 def playlist_detail(request, pk: int):
+    """Trang một danh sách nhạc: nghe nhúng, thêm và bỏ bài."""
     nguoi_thuc_hien = request.user
     playlist = get_object_or_404(
         MusicPlaylist.objects.select_related("owner").prefetch_related("items"), pk=pk

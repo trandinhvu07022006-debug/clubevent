@@ -197,10 +197,10 @@ class Event(models.Model):
     @classmethod
     def nearest_first(cls, events, now):
         """Sự kiện đang và sắp diễn ra, gần nhất trước; rồi tới sự kiện đã qua hoặc đã huỷ, mới nhất trước."""
-        vuot = models.Q(status__in=[EventStatus.DONE, EventStatus.CANCELLED]) | cls.ended_by(now)
+        da_ket_thuc = models.Q(status__in=[EventStatus.DONE, EventStatus.CANCELLED]) | cls.ended_by(now)
         return events.annotate(
-            is_over=models.Case(models.When(vuot, then=1), default=0, output_field=models.IntegerField()),
-            next_start=models.Case(models.When(vuot, then=None), default=models.F("starts_at"),
+            is_over=models.Case(models.When(da_ket_thuc, then=1), default=0, output_field=models.IntegerField()),
+            next_start=models.Case(models.When(da_ket_thuc, then=None), default=models.F("starts_at"),
                                    output_field=models.DateTimeField()),
         ).order_by("is_over", "next_start", "-starts_at", "id")
 
@@ -250,12 +250,12 @@ class Event(models.Model):
     def price_label(self):
         """Giá ghi trên thẻ sự kiện. Có cả vé mời lẫn vé bán thì nói rõ, không ghi cả đêm là miễn phí."""
         ds_gia = [t.price for t in self.ticket_types.all()]
-        da_nop = [gia for gia in ds_gia if gia]
+        gia_co_phi = [gia for gia in ds_gia if gia]
         if not ds_gia:
             return "Chưa mở bán"
-        if not da_nop:
+        if not gia_co_phi:
             return "Miễn phí"
-        so_tien = f"{min(da_nop):,}đ".replace(",", ".")
+        so_tien = f"{min(gia_co_phi):,}đ".replace(",", ".")
         return f"Vé bán từ {so_tien}" if len(ds_gia) > 1 else so_tien
 
     @property

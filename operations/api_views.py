@@ -79,6 +79,7 @@ def _parse_dt(raw):
 
 
 def _serialize_task(task: ClubTask) -> dict:
+    """Đổi một công việc CLB sang dữ liệu JSON."""
     return {
         "id": task.id,
         "title": task.title,
@@ -106,6 +107,7 @@ def _serialize_task(task: ClubTask) -> dict:
 
 
 def _serialize_club_event(ce: ClubEventProfile, viewer: User) -> dict:
+    """Đổi một sự kiện CLB sang JSON, kèm trạng thái tham gia của chính người đang xem."""
     diem_danh_cua_toi = ce.attendances.filter(user=viewer).first()
     return {
         "id": ce.id,
@@ -180,6 +182,7 @@ def api_tasks(request):
 @api_login_required
 @_api_guard
 def api_task_detail(request, pk: int):
+    """API chi tiết công việc; chỉ người liên quan hoặc người quản lý được xem."""
     viec = get_object_or_404(ClubTask.objects.select_related("department"), pk=pk)
     if not can_view_club_task(request.user, viec):
         raise PermissionDenied("Bạn không có quyền xem nhiệm vụ này.")
@@ -221,13 +224,13 @@ def api_task_submit(request, pk: int):
     """Nộp kết quả qua API (JSON — tệp đính kèm dùng giao diện Web multipart)."""
     viec = get_object_or_404(ClubTask, pk=pk)
     du_lieu_gui = _parse_json_body(request)
-    bai_nop_moi = submit_task_deliverable(
+    bai_nop = submit_task_deliverable(
         actor=request.user,
         task=viec,
         submission_note=str(du_lieu_gui.get("submission_note", "")),
         evidence_url=str(du_lieu_gui.get("evidence_url", "")),
     )
-    return api_ok({"submission_id": bai_nop_moi.id, "is_late": bai_nop_moi.is_late, "task": _serialize_task(viec)}, status=201)
+    return api_ok({"submission_id": bai_nop.id, "is_late": bai_nop.is_late, "task": _serialize_task(viec)}, status=201)
 
 
 @require_POST
@@ -253,6 +256,7 @@ def api_task_review(request, pk: int):
 @api_login_required
 @_api_guard
 def api_club_events(request):
+    """API danh sách sự kiện CLB dành cho thành viên."""
     PermissionEngine.require(request.user, "club.event.view_internal")
     qs = ClubEventProfile.objects.select_related("event", "policy_version")
     if not (
@@ -307,6 +311,7 @@ def api_club_event_review(request, pk: int):
 @api_login_required
 @_api_guard
 def api_discipline_cases(request):
+    """API hồ sơ kỷ luật: người quản lý thấy toàn bộ, thành viên chỉ thấy hồ sơ của mình."""
     if PermissionEngine.authorize(request.user, "club.member.suspend_temporary") or PermissionEngine.authorize(
         request.user, "club.overview.supervise"
     ):
@@ -397,6 +402,7 @@ def api_appeal_adjudicate(request, pk: int):
 @api_login_required
 @_api_guard
 def api_announcements(request):
+    """API gửi thông báo chung cho cả CLB hoặc một Ban."""
     du_lieu_gui = _parse_json_body(request)
     ban = None
     if du_lieu_gui.get("department_id"):
@@ -443,7 +449,7 @@ def api_push_subscribe(request):
     auth = str(ds_khoa.get("auth", "")).strip()
     if not p256dh or not auth:
         raise GovernanceError("Thiếu khoá p256dh / auth.")
-    bai_nop_moi, moi_tao = PushSubscription.objects.update_or_create(
+    dang_ky_nhan_tin, moi_tao = PushSubscription.objects.update_or_create(
         user=request.user,
         endpoint=diem_nhan[:500],
         defaults={
@@ -457,4 +463,4 @@ def api_push_subscribe(request):
     if not tuy_chon.web_push_enabled:
         tuy_chon.web_push_enabled = True
         tuy_chon.save(update_fields=["web_push_enabled", "updated_at"])
-    return api_ok({"id": bai_nop_moi.id, "created": moi_tao}, status=201 if moi_tao else 200)
+    return api_ok({"id": dang_ky_nhan_tin.id, "created": moi_tao}, status=201 if moi_tao else 200)

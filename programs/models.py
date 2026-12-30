@@ -320,6 +320,7 @@ class DocumentACLEntry(models.Model):
 
     @property
     def is_currently_effective(self) -> bool:
+        """Quyền chỉ còn hiệu lực khi chưa bị thu hồi, chưa hết hạn và tư cách gắn kèm (ở Ban hoặc chức vụ) vẫn còn."""
         bay_gio = timezone.now()
         if not self.is_active or self.revoked_at is not None:
             return False

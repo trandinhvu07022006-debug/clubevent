@@ -40,6 +40,7 @@ def _tell(user, title, message):
 # --- Ghi nhận tiền vào ------------------------------------------------------
 def record_payment(*, tickets, amount, expected, state, ref="", content="",
                    external_id=None, staff=None, received_at=None, note="") -> PaymentRecord:
+    """Ghi một lần tiền về, kể cả khi sai số tiền hoặc không khớp đơn vé nào, để sau này còn đối soát."""
     dau_tien = tickets[0] if tickets else None
     return PaymentRecord.objects.create(
         booking_ref=ref[:8],
@@ -218,6 +219,10 @@ def refund_actions(user, refund: RefundRequest) -> set[str]:
 @transaction.atomic
 def advance_refund(actor, refund_id: int, action: str, *, note: str = "",
                    reference: str = "") -> RefundRequest:
+    """Đưa yêu cầu hoàn tiền qua một bước: kiểm tra, duyệt, từ chối hoặc xác nhận đã chuyển.
+    Mỗi bước phải do người có quyền ở bước đó làm; từ chối phải có lý do, hoàn xong phải có mã giao dịch ngân hàng.
+    Hệ thống chỉ ghi nhận, không tự chuyển tiền.
+    """
     hoan_tien = (RefundRequest.objects.select_for_update(of=("self",))
               .select_related("user", "event").filter(pk=refund_id).first())
     if hoan_tien is None:

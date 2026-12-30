@@ -94,6 +94,7 @@ def managed_event(user, query, duty):
 
 # --- Cá nhân ----------------------------------------------------------------
 def my_tasks(user, query):
+    """Công việc của chính người hỏi, theo khoảng thời gian hoặc chỉ việc quá hạn."""
     from operations.worklist import my_work
 
     if not (PermissionEngine.authorize(user, "club.event.view_internal") or getattr(user, "is_staff_btc", False)):
@@ -148,6 +149,7 @@ def my_submissions(user, query):
 
 
 def my_practice(user, query):
+    """Lịch tập của người hỏi trong khoảng thời gian được hỏi."""
     from .business_queries import query_my_practice
 
     period = query.period
@@ -280,6 +282,7 @@ def _until(value, words):
 
 # --- Ban ---------------------------------------------------------------------
 def department_tasks(user, query):
+    """Tình hình công việc của Ban hoặc toàn CLB, trong phạm vi người hỏi được giám sát."""
     from operations.worklist import department_work
 
     whole_club = bool(re.search(r"\b(?:toan clb|toan cau lac bo|ca clb|cac ban)\b", query.text))
@@ -314,6 +317,7 @@ def department_tasks(user, query):
 
 
 def department_workload(user, query):
+    """Số việc đang mở của từng thành viên, để biết ai đang nhiều việc và ai còn rảnh."""
     from operations.worklist import CLOSED, club_tasks, legacy_tasks
 
     departments, denied = department_scope(user, query, "dept.task.view_all", "dept.task.assign")
@@ -344,6 +348,7 @@ def department_workload(user, query):
 
 
 def find_skill(user, query):
+    """Tìm thành viên có kỹ năng được hỏi trong các Ban người hỏi được xem."""
     from organization.models import DeptMembershipStatus, SkillVerificationStatus, UserSkill
 
     if not PermissionEngine.authorize(user, "club.event.view_internal"):
@@ -387,6 +392,7 @@ def review_queue(user, query):
 
 
 def department_attendance(user, query):
+    """Tỷ lệ chuyên cần của Ban, hoặc danh sách người vắng nhiều."""
     from operations.models import CheckinStatus, EventAttendance
 
     departments, denied = department_scope(user, query, "dept.task.view_all", "dept.evaluation.propose")
@@ -436,6 +442,7 @@ def compare_departments(user, query):
 
 
 def club_risks(user, query):
+    """Các điểm cần xử lý ở cấp CLB: việc trễ, đề xuất, đơn ứng tuyển và phiếu quỹ chờ duyệt."""
     from finance.models import FinancialTransaction, TransactionStatus
     from operations.models import ClubTask
     from operations.worklist import CLOSED, club_tasks, legacy_tasks
@@ -478,6 +485,7 @@ def proposals(user, query):
 
 
 def compare_events(user, query):
+    """So sánh các sự kiện đã diễn ra theo lượng khách, tỷ lệ check-in hoặc điểm đánh giá."""
     from events.access import events_for_duty
     from events.models import EventDuty, EventStatus
 
@@ -507,6 +515,7 @@ def compare_events(user, query):
 
 
 def terms(user, query):
+    """Nhiệm kỳ sắp hết trong 60 ngày, hoặc các vị trí chủ chốt đang trống."""
     from organization.models import Appointment, PositionCode
 
     if not supervises_club(user):
@@ -529,6 +538,7 @@ def terms(user, query):
 
 
 def recruitment_report(user, query):
+    """Số liệu đợt tuyển: số đơn theo trạng thái, theo Ban và tỷ lệ đạt."""
     from recruitment.models import Application, ApplicationStatus, RecruitmentRound
 
     allowed = departments_with(user, "dept.member.screen")
@@ -616,6 +626,7 @@ def event_checkin(user, query):
 
 
 def event_feedback(user, query):
+    """Tổng hợp phản hồi của khách về một sự kiện; nội dung được lược thông tin riêng trước khi hiện."""
     from events.models import EventDuty
     from feedback.models import Feedback
 
@@ -639,6 +650,7 @@ def event_feedback(user, query):
 
 
 def event_result(user, query):
+    """Thu, chi và lãi lỗ của một sự kiện so với ngân sách."""
     from events.models import EventDuty
     from events.services import budget_summary
     from finance.services import can_view_club_finance
@@ -670,6 +682,7 @@ def event_result(user, query):
 
 # --- Tài chính -------------------------------------------------------------------
 def fund_summary(user, query):
+    """Số dư và thu chi của quỹ CLB, chỉ dành cho người được xem tài chính."""
     from .business_queries import query_finance_summary
 
     result = query_finance_summary(user)
@@ -692,6 +705,7 @@ def fund_summary(user, query):
 
 
 def finance_approvals(user, query):
+    """Phiếu quỹ và yêu cầu hoàn tiền đang chờ duyệt."""
     from finance.models import FinancialTransaction, TransactionStatus
     from finance.services import can_view_club_finance
     from registrations.models import RefundStatus
@@ -715,6 +729,7 @@ def finance_approvals(user, query):
 
 # --- Quản trị kỹ thuật -------------------------------------------------------------
 def system_status(user, query):
+    """Tình trạng hệ thống dành cho quản trị viên; phần nào web không đọc được thì nói rõ là không biết."""
     if not getattr(user, "is_server_admin", False):
         return refuse("tình trạng kỹ thuật của hệ thống")
     from django.contrib.auth import get_user_model

@@ -61,6 +61,7 @@ def _marketing(event):
 
 
 def draft_reply(query: Query, user) -> dict:
+    """Soạn sẵn khung kế hoạch, danh sách việc hoặc bài truyền thông bằng luật có sẵn, để người dùng sửa trước khi gửi."""
     kind = next((name for name, pattern in _KINDS if re.search(pattern, query.text)), "plan")
     links = []
     event = find_event(query.text, user) or (

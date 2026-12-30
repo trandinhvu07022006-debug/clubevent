@@ -60,6 +60,7 @@ class Command(BaseCommand):
         parser.add_argument("--starts-on", type=date.fromisoformat, default=None)
 
     def handle(self, *args, **options):
+        """Kiểm tra môi trường và đường dẫn tệp trước, sau đó mới nạp danh sách trong một giao dịch."""
         if not getattr(settings, "CLUB_ROSTER_ALLOWED", False):
             raise CommandError("Lệnh này chỉ chạy trong hồ sơ CLB riêng trên máy.")
         root = Path(settings.BASE_DIR).resolve()
@@ -79,6 +80,7 @@ class Command(BaseCommand):
             self.stdout.write(f"  {unit}: {count}")
 
     def load(self, rows, accounts, options):
+        """Nạp từng thành viên theo Ban, rồi mở kỳ thu quỹ với mức nộp chuẩn; không ghi khoản nộp nào."""
         bootstrap_organization_catalog()
         bootstrap_finance_categories()
         units = {vn_slug(d.name): d for d in Department.objects.filter(is_active=True)}
@@ -119,6 +121,7 @@ class Command(BaseCommand):
 
     @staticmethod
     def member(admin: User, full_name: str, department: Department | None) -> User:
+        """Tạo một thành viên từ danh sách, chưa có mật khẩu và ghi chú rõ các thông tin còn thiếu."""
         base = vn_slug(full_name).replace("-", ".") or "thanh.vien"
         username, number = base, 2
         while User.objects.filter(username=username).exists():

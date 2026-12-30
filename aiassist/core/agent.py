@@ -24,6 +24,7 @@ class AgentResponse:
 
 
 class Agent:
+    """Vòng hỏi đáp có gọi công cụ, giới hạn số lượt, số lần gọi và độ dài ngữ cảnh."""
     def __init__(
         self,
         provider: ModelProvider,
@@ -49,6 +50,9 @@ class Agent:
         self.max_context_chars = max_context_chars
 
     def answer(self, actor: Actor, question: str) -> AgentResponse:
+        """Trả lời một câu hỏi: hỏi mô hình, chạy công cụ mô hình yêu cầu rồi hỏi tiếp, đến khi có câu trả lời.
+        Quyền được kiểm tra ở từng lần gọi công cụ, không dựa vào lời của mô hình. Quá giới hạn thì dừng và nói rõ.
+        """
         if not isinstance(actor, Actor) or not actor.is_valid():
             return AgentResponse("Bạn cần đăng nhập và chọn câu lạc bộ.", "unauthorized")
         if not isinstance(question, str) or not question.strip() or len(question) > 4000:

@@ -16,9 +16,9 @@ def can_answer(user, preloaded=None) -> bool:
     """Ban Chủ nhiệm phụ trách truyền thông và người phụ trách Ban Truyền thông sự kiện."""
     if PermissionEngine.authorize(user, "club.media.approve_public", _preloaded=preloaded):
         return True
-    da_phuong_tien = Department.objects.filter(code="MEDIA_EVENT", is_active=True).first()
-    return bool(da_phuong_tien) and PermissionEngine.authorize(
-        user, "dept.event.manage_internal", department=da_phuong_tien, _preloaded=preloaded)
+    ban_truyen_thong = Department.objects.filter(code="MEDIA_EVENT", is_active=True).first()
+    return bool(ban_truyen_thong) and PermissionEngine.authorize(
+        user, "dept.event.manage_internal", department=ban_truyen_thong, _preloaded=preloaded)
 
 
 @transaction.atomic

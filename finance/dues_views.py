@@ -35,6 +35,7 @@ def _require_view(actor) -> None:
 
 @club_member_required
 def periods(request):
+    """Trang danh sách kỳ thu quỹ; người có quyền thu được mở kỳ mới tại đây."""
     _require_view(request.user)
     if request.method == "POST":
         try:
@@ -56,6 +57,7 @@ def periods(request):
 
 @club_member_required
 def period(request, pk: int):
+    """Trang một kỳ thu quỹ: bảng ai đã nộp, còn thiếu, được miễn; kèm các thao tác thêm thành viên và đóng hoặc mở kỳ."""
     _require_view(request.user)
     ky = get_object_or_404(FundPeriod, pk=pk)
     if request.method == "POST":

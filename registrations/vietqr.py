@@ -28,6 +28,7 @@ def crc16_ccitt(data: str) -> str:
 
 
 def vietqr_payload(bin_code, account, amount, content):
+    """Ghép nội dung mã VietQR theo chuẩn EMVCo: ngân hàng, số tài khoản, số tiền, nội dung chuyển khoản và mã kiểm CRC16."""
     ben_nhan_tien = (tlv("00", "A000000727")
                 + tlv("01", tlv("00", bin_code) + tlv("01", account))
                 + tlv("02", "QRIBFTTA"))                  # chuyển tới SỐ TÀI KHOẢN

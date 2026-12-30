@@ -69,6 +69,7 @@ class RowError(CommandError):
 
 @dataclass
 class ImportReport:
+    """Báo cáo một lần nhập tệp: số dòng thêm, sửa, bỏ qua, bị loại, kèm lỗi theo từng dòng."""
     kind: str
     dry_run: bool
     total_rows: int = 0
@@ -119,6 +120,9 @@ def _col_index(cell_ref: str) -> int:
 
 
 def _tabular_rows(matrix, kind=None):
+    """Đổi bảng thô thành các dòng có tên cột.
+    Từ chối cột trùng hoặc cột lạ, dòng thừa ô và ô chứa công thức, vì công thức trong tệp lạ có thể gây hại.
+    """
     if not matrix:
         raise RowError("MISSING_HEADER", row=1)
     ds_dong_dau = [gia_tri.strip() for gia_tri in matrix[0][1]]
@@ -139,6 +143,7 @@ def _tabular_rows(matrix, kind=None):
 
 
 def _xlsx_rows(content):
+    """Đọc tệp XLSX bằng thư viện chuẩn, chỉ nhận tệp có đúng một trang tính và giới hạn kích thước sau khi giải nén."""
     ns = "{" + "http://schemas.openxmlformats.org/spreadsheetml/2006/main" + "}"
     with zipfile.ZipFile(BytesIO(content)) as so_tinh_excel:
         if sum(muc.file_size for muc in so_tinh_excel.infolist()) > 4 * SOURCE_LIMIT:
@@ -156,21 +161,21 @@ def _xlsx_rows(content):
     for so_thu_tu, dong_du_lieu in enumerate(sheet.iter(ns + "row"), 1):
         so = int(dong_du_lieu.get("r", so_thu_tu))
         cac_o, dang_so = {}, set()
-        for o in dong_du_lieu.findall(ns + "c"):
-            cot = _col_index(o.get("r", ""))
+        for o_tinh in dong_du_lieu.findall(ns + "c"):
+            cot = _col_index(o_tinh.get("r", ""))
             if cot in cac_o:
                 raise RowError("DUPLICATE_CELL", row=so)
-            if o.find(ns + "f") is not None:
+            if o_tinh.find(ns + "f") is not None:
                 raise RowError("FORMULA_UNSUPPORTED", row=so)
-            kieu = o.get("t", "n")
-            gia_tri = o.findtext(ns + "v") or ""
+            kieu = o_tinh.get("t", "n")
+            gia_tri = o_tinh.findtext(ns + "v") or ""
             if kieu == "s":
                 vi_tri = int(gia_tri)
                 if not 0 <= vi_tri < len(dung_chung):
                     raise RowError("INVALID_WORKBOOK", row=so)
                 gia_tri = dung_chung[vi_tri]
             elif kieu == "inlineStr":
-                gia_tri = "".join(t.text or "" for t in o.iter(ns + "t"))
+                gia_tri = "".join(t.text or "" for t in o_tinh.iter(ns + "t"))
             elif kieu == "e":
                 raise RowError("CELL_ERROR", row=so)
             elif kieu in {"n", "b", "d"} and gia_tri:
@@ -182,6 +187,7 @@ def _xlsx_rows(content):
 
 
 def _read_rows(content, suffix, kind=None):
+    """Chọn cách đọc theo đuôi tệp CSV hoặc XLSX, trả về cùng một dạng dòng."""
     try:
         if suffix == ".csv":
             bo_doc = csv.reader(StringIO(content.decode("utf-8-sig"), newline=""), strict=True)
@@ -222,6 +228,7 @@ def read_tabular_file(file_path):
 
 
 def _parse_dt(raw, *, default_now=False, field_name=""):
+    """Đọc ngày giờ ISO; chỉ có ngày thì tính là 9 giờ sáng, thiếu múi giờ thì dùng múi giờ của hệ thống."""
     if not raw:
         return timezone.now() if default_now else None
     try:
@@ -262,6 +269,7 @@ def _lookup(model, key, value, field_name, *, required=True):
 
 
 def _resolve_user(value, key="username_or_email", *, allow_email=True):
+    """Tìm đúng một người theo tên đăng nhập hoặc email; không thấy hoặc khớp nhiều người đều là lỗi, không đoán."""
     tu_tim = Q(username__iexact=value)
     email = canonical_email(value) if allow_email else None
     if email:
@@ -278,6 +286,7 @@ def _resolve_user(value, key="username_or_email", *, allow_email=True):
 
 
 def _target_user(row):
+    """Xác định thành viên mà dòng này nói tới; các cột định danh phải cùng chỉ về một người."""
     danh_tinh = _get(row, "username_or_email", 254)
     ten_dang_nhap = _get(row, "username", 150)
     if danh_tinh and ten_dang_nhap:
@@ -347,6 +356,9 @@ def _save_values(model, existing, values):
 
 
 def _structure(row, seen, update):
+    """Lập thay đổi cho một dòng cơ cấu: Ban, nhóm kỹ năng và kỹ năng.
+    Hàm chỉ kiểm tra và trả về việc cần làm; việc ghi dữ liệu diễn ra sau, khi cả tệp không còn lỗi.
+    """
     ma = _get(row, "department_code", 32, required=True).upper()
     duong_dan_ngan = _get(row, "slug", 80, required=True).lower()
     try:
@@ -400,6 +412,9 @@ def _structure(row, seen, update):
 
 
 def _members(row, seen, update):
+    """Lập thay đổi cho một dòng thành viên: tạo hồ sơ mới hoặc bổ sung hồ sơ đã có.
+    Tài khoản mới không có mật khẩu dùng được, người đó phải tự đặt lại.
+    """
     ten_dang_nhap = _get(row, "username", 150, required=True)
     ho_ten = _get(row, "full_name", 120, required=True)
     try:
@@ -529,6 +544,7 @@ def _members(row, seen, update):
 
 
 def _skills(row, seen, update):
+    """Lập thay đổi cho một dòng kỹ năng của thành viên."""
     nguoi_dung = _target_user(row)
     ma = _get(row, "skill_code", 40, required=True).upper()
     ky_nang = _lookup(Skill, "code", ma, "skill_code")
@@ -555,6 +571,7 @@ def _skills(row, seen, update):
 
 
 def _appointments(row, seen, actor):
+    """Lập thay đổi cho một dòng bổ nhiệm; người duyệt phải thật sự có quyền bổ nhiệm chức vụ đó."""
     nguoi_dung = _target_user(row)
     ma = _enum(row, "position_code", PositionCode.values)
     chuc_vu = _lookup(Position, "code", ma, "position_code")
@@ -602,6 +619,7 @@ def _appointments(row, seen, actor):
 
 
 def _history(row, seen):
+    """Lập thay đổi cho một dòng lịch sử thành viên; dòng đã nhập trước đó được nhận ra và bỏ qua."""
     nguoi_dung = _target_user(row)
     duoc_phep = set(LifecycleEventType.values) - {
         LifecycleEventType.APPROVED_CLUB, LifecycleEventType.APPOINTED, LifecycleEventType.ROLE_ENDED,
@@ -632,6 +650,9 @@ def _history(row, seen):
 
 
 def _target_identity():
+    """Chỉ cho nhập vào cơ sở dữ liệu kiểm thử tách riêng và trả về dấu nhận dạng của nó.
+    Đây là chốt chặn để lệnh nhập không bao giờ ghi nhầm vào dữ liệu thật.
+    """
     cau_hinh = connection.settings_dict
     ten = str(cau_hinh["NAME"])
     if settings.SETTINGS_MODULE != "config.settings_test" or settings.KMG_ENV == "prod":
@@ -665,6 +686,9 @@ def _digest(value):
 
 
 def _manifest(content, suffix, kind, update, actor, *, lock):
+    """Chụp dấu vân tay của tệp nguồn, cấu trúc bảng và dữ liệu hiện có.
+    Lượt chạy thật chỉ được duyệt khi dấu này giống hệt lúc chạy thử.
+    """
     danh_tinh = _target_identity()
     luoc_do = sorted(MigrationRecorder(connection).applied_migrations())
     ds_bang = sorted(connection.introspection.table_names())
@@ -676,22 +700,23 @@ def _manifest(content, suffix, kind, update, actor, *, lock):
             cac_bo_may = dict(cursor.fetchall())
         if any(cac_bo_may.get(bang_du_lieu) != "InnoDB" for bang_du_lieu in ds_bang):
             raise RowError("TARGET_SCHEMA_UNVERIFIED")
-    tinh_trang = hashlib.sha256()
+    bo_bam = hashlib.sha256()
     for mo_hinh in STATE_MODELS:
         ds_truong_du_lieu = [f.attname for f in mo_hinh._meta.concrete_fields]
         ds_dong_du_lieu = mo_hinh.objects.order_by("pk").values_list(*ds_truong_du_lieu)
         if lock:
             ds_dong_du_lieu = ds_dong_du_lieu.select_for_update()
-        tinh_trang.update(mo_hinh._meta.label.encode())
+        bo_bam.update(mo_hinh._meta.label.encode())
         for dong_du_lieu in ds_dong_du_lieu.iterator():
-            tinh_trang.update(bytes.fromhex(_digest(dong_du_lieu)))
+            bo_bam.update(bytes.fromhex(_digest(dong_du_lieu)))
     return {"source_sha256": hashlib.sha256(content).hexdigest(), "format": suffix,
-            "schema_sha256": _digest([luoc_do, ds_bang]), "target_sha256": danh_tinh, "state_sha256": tinh_trang.hexdigest(),
+            "schema_sha256": _digest([luoc_do, ds_bang]), "target_sha256": danh_tinh, "state_sha256": bo_bam.hexdigest(),
             "policy": "org-v3", "timezone": timezone.get_current_timezone_name(),
             "kind": kind, "update_existing": update, "actor": actor.pk if actor else None}
 
 
 def _plan(kind, rows, report, update, actor):
+    """Kiểm tra toàn bộ các dòng và gom lỗi theo số dòng; dòng lỗi không giữ chỗ các khóa đã đặt trước."""
     da_gap, ke_hoach = {}, []
     for dong_du_lieu in rows:
         so_truoc_day = len(da_gap)
@@ -715,6 +740,10 @@ def _plan(kind, rows, report, update, actor):
 
 def run_org_import(*, kind, file_path, dry_run=True, update_existing=False, approve_by_username="",
                    approval_token="", actor=None):
+    """Nhập một tệp dữ liệu tổ chức theo hai bước.
+    Chạy thử (dry_run) kiểm tra và cấp mã duyệt có hạn một giờ; chạy thật phải kèm mã đó và dữ liệu chưa thay đổi.
+    Mọi thay đổi nằm trong một giao dịch: hỏng một dòng thì hoàn tác tất cả.
+    """
     bao_cao_tong_hop = ImportReport(kind if kind in SUPPORTED_KINDS else "", dry_run)
     da_ap_dung = 0
     dong_hien_tai = 0

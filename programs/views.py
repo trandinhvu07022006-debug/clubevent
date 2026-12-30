@@ -98,6 +98,7 @@ def _parse_dt_input(raw: str):
 # ---------------------------------------------------------------------------
 @club_member_required
 def document_vault(request):
+    """Trang kho tài liệu: lọc, xem danh sách được phép và tạo tài liệu mới."""
     nguoi_thuc_hien = request.user
     la_co_van = _is_pure_advisor(nguoi_thuc_hien)
     tat_ca_ban = list(Department.objects.filter(is_active=True))
@@ -182,6 +183,7 @@ def document_vault(request):
 
 @club_member_required
 def document_detail(request, pk: int):
+    """Trang chi tiết tài liệu: xem, tải phiên bản mới, cấp hoặc thu hồi quyền, mở khẩn cấp; đều ghi nhật ký."""
     nguoi_thuc_hien = request.user
     tai_lieu = get_object_or_404(
         ConfidentialDocument.objects.select_related("department", "category", "owner").prefetch_related(
@@ -410,6 +412,7 @@ def document_download(request, pk: int):
 # ---------------------------------------------------------------------------
 @club_member_required
 def proposal_hub(request):
+    """Trang đề xuất: danh sách theo quyền xem và biểu mẫu tạo đề xuất."""
     nguoi_thuc_hien = request.user
     la_co_van = _is_pure_advisor(nguoi_thuc_hien)
     tat_ca_ban = list(Department.objects.filter(is_active=True))
@@ -480,6 +483,7 @@ def proposal_hub(request):
 
 @club_member_required
 def proposal_detail(request, pk: int):
+    """Trang một đề xuất: gửi duyệt, góp ý, quyết định và nhờ AI nhận xét (có giới hạn số lần)."""
     nguoi_thuc_hien = request.user
     de_xuat_moi = get_object_or_404(
         DepartmentProposal.objects.select_related(
@@ -543,13 +547,13 @@ def proposal_detail(request, pk: int):
                 )
                 messages.success(request, "Đã ghi nhận góp ý thảo luận.")
             elif hanh_dong == "review":
-                lan_sua = review_proposal(
+                luot_xet = review_proposal(
                     actor=nguoi_thuc_hien,
                     proposal=de_xuat_moi,
                     decision=request.POST.get("decision", ""),
                     feedback=request.POST.get("feedback", ""),
                 )
-                messages.success(request, f"Đã ghi nhận thẩm định: {lan_sua.get_decision_display()}.")
+                messages.success(request, f"Đã ghi nhận thẩm định: {luot_xet.get_decision_display()}.")
             elif hanh_dong == "convert_event":
                 ce = convert_proposal_to_event(actor=nguoi_thuc_hien, proposal=de_xuat_moi)
                 messages.success(
@@ -605,6 +609,7 @@ def proposal_detail(request, pk: int):
 # ---------------------------------------------------------------------------
 @club_member_required
 def training_practice_hub(request):
+    """Trang đào tạo và lịch tập: mở khóa, ghi danh, đặt buổi tập, xác nhận tham gia và điểm danh."""
     nguoi_thuc_hien = request.user
     la_co_van = _is_pure_advisor(nguoi_thuc_hien)
     tat_ca_ban = list(Department.objects.filter(is_active=True))
@@ -784,6 +789,7 @@ def training_practice_hub(request):
 @require_POST
 @club_member_required
 def department_add_showcase(request, slug: str):
+    """Thêm một mục vào phần giới thiệu chuyên môn của Ban."""
     ban = get_object_or_404(Department, slug=slug, is_active=True)
     ma_tai_lieu = (request.POST.get("linked_document_id") or "").strip()
     tai_lieu = (

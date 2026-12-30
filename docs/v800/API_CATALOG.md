@@ -9,7 +9,7 @@
 | Đường dẫn | Phương thức | Quyền | Hàm | Mô tả |
 |---|---|---|---|---|
 | `/taikhoan/dangky/` | GET, POST | kiểm tra trong hàm hoặc công khai | register | F1.1 - Đăng ký tài khoản qua Email hoặc SĐT: |
-| `/taikhoan/xacminh/sua-email/` | POST | đã đăng nhập | correct_pending_email | Correct the mailbox of a pending guest after confirming their password. |
+| `/taikhoan/xacminh/sua-email/` | POST | đã đăng nhập | correct_pending_email | Sửa địa chỉ email của khách chưa xác minh, sau khi hỏi lại mật khẩu. |
 | `/taikhoan/xacminh/` | GET, POST | kiểm tra trong hàm hoặc công khai | verify_email | Xác minh địa chỉ email qua mã OTP (khi token rỗng) hoặc liên kết token 1 lần. |
 | `/taikhoan/xacminh-otp/` | GET, POST | đã đăng nhập | verify_otp_view | Trang nhập mã xác minh OTP 6 chữ số qua SMS hoặc Email (`/taikhoan/xacminh-otp/`). |
 | `/taikhoan/xacminh-otp/gui-lai/` | POST | đã đăng nhập | resend_otp_view | Gửi mới / gửi lại mã OTP 6 chữ số qua Email hoặc SMS (có Rate-Limit chống spam). |
@@ -37,7 +37,7 @@
 | `/troly/luyen-dan/` | GET, POST | kiểm tra trong hàm hoặc công khai | practice_room | Công cụ luyện tập chạy trong trình duyệt nên ai cũng dùng được; nhật ký cần đăng nhập. |
 | `/troly/luyen-dan/<int:pk>/xoa/` | POST | đã đăng nhập | practice_log_delete |  |
 | `/troly/music-coach/` | GET | đã đăng nhập | coach_page |  |
-| `/troly/music-coach/phan-tich/` | POST | kiểm tra trong hàm hoặc công khai | analyze |  |
+| `/troly/music-coach/phan-tich/` | POST | kiểm tra trong hàm hoặc công khai | analyze | Nhận một khung hình, tìm bàn tay và so với thế bấm; ảnh chỉ xử lý trong bộ nhớ, không lưu lại. |
 | `/troly/stream/` | POST | kiểm tra trong hàm hoặc công khai | chat_stream_api | Endpoint SSE chia nhỏ câu trả lời hoàn chỉnh để hiển thị dạng máy gõ. |
 | `/troly/danh-gia/` | POST | kiểm tra trong hàm hoặc công khai | chat_feedback_api | Nhận đánh giá 👍/👎. Chỉ nhận token đã ký (không nhận id thô) và mỗi câu |
 | `/troly/ho-so-nhac/` | GET, POST | kiểm tra trong hàm hoặc công khai | music_profile_api | Quản lý hồ sơ học nhạc cá nhân hóa (GET/POST/DELETE): |
@@ -66,25 +66,25 @@
 
 | Đường dẫn | Phương thức | Quyền | Hàm | Mô tả |
 |---|---|---|---|---|
-| `/health/` | GET | kiểm tra trong hàm hoặc công khai | health |  |
+| `/health/` | GET | kiểm tra trong hàm hoặc công khai | health | Kiểm tra sống của máy chủ: thử đọc cơ sở dữ liệu và ghi rồi đọc bộ nhớ đệm; hỏng thì trả 503. |
 
 ## evaluations
 
 | Đường dẫn | Phương thức | Quyền | Hàm | Mô tả |
 |---|---|---|---|---|
-| `/workspace/danh-gia/` | GET, POST | thành viên đang sinh hoạt | evaluation_hub |  |
+| `/workspace/danh-gia/` | GET, POST | thành viên đang sinh hoạt | evaluation_hub | Trang đánh giá: kỳ hiện tại, phiếu theo Ban, vinh danh; mở hoặc khóa kỳ tùy quyền. |
 | `/workspace/danh-gia/soan-moi/` | POST | thành viên đang sinh hoạt | evaluation_draft_new | Bắt đầu soạn phiếu đánh giá mới cho một thành viên trong Ban. |
-| `/workspace/danh-gia/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | evaluation_detail |  |
+| `/workspace/danh-gia/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | evaluation_detail | Trang một phiếu đánh giá: lưu nháp, chốt và để thành viên phản hồi. |
 | `/workspace/phan-tich/` | GET, POST | thành viên đang sinh hoạt | analytics_dashboard | Trung tâm Phân tích Vận hành & Đánh giá (Cấp CLB / Cấp Ban). |
 | `/workspace/phan-tich/bao-cao.csv` | GET, POST | thành viên đang sinh hoạt | analytics_csv |  |
 | `/api/v1/evaluations/my/` | GET | đã đăng nhập (API) | api_evaluations_my | Thành viên (kể cả SUSPENDED) xem các phiếu đánh giá của chính mình đã chốt. |
-| `/api/v1/evaluations/` | GET, POST | đã đăng nhập (API) | api_evaluations_list |  |
+| `/api/v1/evaluations/` | GET, POST | đã đăng nhập (API) | api_evaluations_list | API phiếu đánh giá: xem theo Ban và lập bản nháp. |
 | `/api/v1/evaluations/<int:pk>/` | GET | đã đăng nhập (API) | api_evaluation_detail |  |
 | `/api/v1/evaluations/<int:pk>/finalize/` | POST | đã đăng nhập (API) | api_evaluation_finalize |  |
-| `/api/v1/evaluations/<int:pk>/response/` | POST | đã đăng nhập (API) | api_evaluation_response |  |
-| `/api/v1/recognitions/` | GET, POST | kiểm tra trong hàm hoặc công khai | api_recognitions |  |
+| `/api/v1/evaluations/<int:pk>/response/` | POST | đã đăng nhập (API) | api_evaluation_response | API để thành viên phản hồi phiếu đánh giá của chính mình. |
+| `/api/v1/recognitions/` | GET, POST | kiểm tra trong hàm hoặc công khai | api_recognitions | API vinh danh: xem danh sách và gửi đề cử. |
 | `/api/v1/recognitions/<int:pk>/verify/` | POST | kiểm tra trong hàm hoặc công khai | api_recognition_verify |  |
-| `/api/v1/analytics/summary/` | GET | đã đăng nhập (API) | api_analytics_summary |  |
+| `/api/v1/analytics/summary/` | GET | đã đăng nhập (API) | api_analytics_summary | API số liệu tổng hợp theo Ban hoặc toàn CLB, tùy phạm vi người dùng được xem. |
 | `/api/v1/analytics/export/` | GET | đã đăng nhập (API) | api_analytics_export_csv |  |
 
 ## events
@@ -121,20 +121,20 @@
 
 | Đường dẫn | Phương thức | Quyền | Hàm | Mô tả |
 |---|---|---|---|---|
-| `/workspace/tai-chinh/` | GET, POST | thành viên đang sinh hoạt | finance_hub |  |
-| `/workspace/tai-chinh/phieu/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | transaction_detail |  |
-| `/workspace/tai-chinh/phieu/<int:pk>/chung-tu/` | GET, POST | thành viên đang sinh hoạt | transaction_receipt |  |
-| `/workspace/tai-chinh/ky-quy/` | GET, POST | thành viên đang sinh hoạt | periods |  |
-| `/workspace/tai-chinh/ky-quy/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | period |  |
+| `/workspace/tai-chinh/` | GET, POST | thành viên đang sinh hoạt | finance_hub | Trang chính của Tài chính: số dư, phiếu gần đây, kỳ thu quỹ, và nơi lập phiếu hoặc ghi nhận đóng quỹ. |
+| `/workspace/tai-chinh/phieu/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | transaction_detail | Trang chi tiết phiếu quỹ: duyệt, từ chối hoặc lập bút toán điều chỉnh tùy quyền của người xem. |
+| `/workspace/tai-chinh/phieu/<int:pk>/chung-tu/` | GET, POST | thành viên đang sinh hoạt | transaction_receipt | Trả tệp chứng từ sau khi kiểm tra quyền; đặt no-store để trình duyệt không lưu lại bản sao. |
+| `/workspace/tai-chinh/ky-quy/` | GET, POST | thành viên đang sinh hoạt | periods | Trang danh sách kỳ thu quỹ; người có quyền thu được mở kỳ mới tại đây. |
+| `/workspace/tai-chinh/ky-quy/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | period | Trang một kỳ thu quỹ: bảng ai đã nộp, còn thiếu, được miễn; kèm các thao tác thêm thành viên và đóng hoặc mở kỳ. |
 | `/workspace/tai-chinh/ky-quy/<int:pk>/theo-doi.csv` | GET, POST | thành viên đang sinh hoạt | period_csv |  |
 | `/workspace/tai-chinh/ky-quy/thanh-vien/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | due | Một thành viên trong một kỳ. Chính người đó xem được, người khác cần quyền xem quỹ. |
 | `/workspace/tai-chinh/so-cai.csv` | GET, POST | thành viên đang sinh hoạt | ledger_csv |  |
-| `/api/v1/finance/summary/` | GET | đã đăng nhập (API) | api_finance_summary |  |
-| `/api/v1/finance/transactions/` | GET, POST | đã đăng nhập (API) | api_finance_transactions |  |
+| `/api/v1/finance/summary/` | GET | đã đăng nhập (API) | api_finance_summary | API tổng quan quỹ CLB; chỉ người được xem tài chính mới gọi được. |
+| `/api/v1/finance/transactions/` | GET, POST | đã đăng nhập (API) | api_finance_transactions | API sổ quỹ: GET liệt kê tối đa 200 phiếu theo bộ lọc, POST lập phiếu mới ở trạng thái chờ duyệt. |
 | `/api/v1/finance/transactions/<int:pk>/` | GET | đã đăng nhập (API) | api_finance_transaction_detail |  |
-| `/api/v1/finance/transactions/<int:pk>/review/` | POST | đã đăng nhập (API) | api_finance_transaction_review |  |
+| `/api/v1/finance/transactions/<int:pk>/review/` | POST | đã đăng nhập (API) | api_finance_transaction_review | API duyệt hoặc từ chối phiếu quỹ; người lập phiếu không được tự duyệt phiếu của mình. |
 | `/api/v1/finance/transactions/<int:pk>/adjust/` | POST | đã đăng nhập (API) | api_finance_transaction_adjust |  |
-| `/api/v1/finance/contributions/` | POST | đã đăng nhập (API) | api_finance_contributions |  |
+| `/api/v1/finance/contributions/` | POST | đã đăng nhập (API) | api_finance_contributions | API ghi nhận đóng quỹ của thành viên theo kỳ. |
 | `/api/v1/finance/my-contributions/` | GET | đã đăng nhập (API) | api_finance_my_contributions | Chính chủ (kể cả thành viên đang SUSPENDED) xem lịch sử đóng góp quỹ của mình. |
 | `/api/v1/finance/export/` | GET | đã đăng nhập (API) | api_finance_ledger_export |  |
 
@@ -161,18 +161,18 @@
 | `/workspace/su-kien/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | event_detail | Chi tiết sự kiện nội bộ/kép, phê duyệt BCN, phản hồi RSVP & điểm danh tách rời quota vé. |
 | `/workspace/ky-luat/` | GET, POST | thành viên đang sinh hoạt | discipline_center | Trung tâm Cảnh báo Chuyên cần Minh bạch (`> 3` lần vi phạm — Cấm tự khoá `R04`) & Khiếu nại Độc lập (`WF23–WF24`): |
 | `/api/v1/tasks/` | GET, POST | đã đăng nhập (API) | api_tasks | `GET /api/v1/tasks/` — nhiệm vụ của tôi. `POST` — giao nhiệm vụ mới (`dept.task.assign`). |
-| `/api/v1/tasks/<int:pk>/` | GET | đã đăng nhập (API) | api_task_detail |  |
+| `/api/v1/tasks/<int:pk>/` | GET | đã đăng nhập (API) | api_task_detail | API chi tiết công việc; chỉ người liên quan hoặc người quản lý được xem. |
 | `/api/v1/tasks/<int:pk>/progress/` | POST | đã đăng nhập (API) | api_task_progress |  |
 | `/api/v1/tasks/<int:pk>/submit/` | POST | đã đăng nhập (API) | api_task_submit | Nộp kết quả qua API (JSON — tệp đính kèm dùng giao diện Web multipart). |
 | `/api/v1/tasks/<int:pk>/review/` | POST | đã đăng nhập (API) | api_task_review |  |
-| `/api/v1/club-events/` | GET | đã đăng nhập (API) | api_club_events |  |
+| `/api/v1/club-events/` | GET | đã đăng nhập (API) | api_club_events | API danh sách sự kiện CLB dành cho thành viên. |
 | `/api/v1/club-events/<int:pk>/rsvp/` | POST | đã đăng nhập (API) | api_club_event_rsvp |  |
 | `/api/v1/club-events/<int:pk>/review/` | POST | đã đăng nhập (API) | api_club_event_review |  |
-| `/api/v1/discipline-cases/` | GET | đã đăng nhập (API) | api_discipline_cases |  |
+| `/api/v1/discipline-cases/` | GET | đã đăng nhập (API) | api_discipline_cases | API hồ sơ kỷ luật: người quản lý thấy toàn bộ, thành viên chỉ thấy hồ sơ của mình. |
 | `/api/v1/discipline-cases/<int:pk>/resolve/` | POST | đã đăng nhập (API) | api_discipline_case_resolve |  |
 | `/api/v1/appeals/` | GET, POST | đã đăng nhập (API) | api_appeals | `GET/POST /api/v1/appeals/` — mở cho cả thành viên đang SUSPENDED (whitelist trong LockedUserMiddleware). |
 | `/api/v1/appeals/<int:pk>/adjudicate/` | POST | đã đăng nhập (API) | api_appeal_adjudicate |  |
-| `/api/v1/announcements/` | POST | đã đăng nhập (API) | api_announcements |  |
+| `/api/v1/announcements/` | POST | đã đăng nhập (API) | api_announcements | API gửi thông báo chung cho cả CLB hoặc một Ban. |
 | `/api/v1/notifications/preferences/` | GET, POST | đã đăng nhập (API) | api_notification_preferences |  |
 | `/api/v1/notifications/push-subscribe/` | POST | đã đăng nhập (API) | api_push_subscribe | Lưu Web Push Subscription chuẩn W3C (`{endpoint, keys:{p256dh, auth}}`). |
 
@@ -189,10 +189,10 @@
 | `/workspace/giam-sat/` | GET, POST | thành viên đang sinh hoạt | advisor_overview | Cổng Giám sát Tổng quan Độc lập (Hard Read-Only — `INV-04`) dành cho Cố vấn & Ban Chủ nhiệm. |
 | `/workspace/thanh-vien/<int:user_id>/lich-su/` | GET, POST | thành viên đang sinh hoạt | member_lifecycle_view | Xem dòng thời gian Lịch sử Vòng đời Bất biến của một thành viên (Chỉ thị 3.2). |
 | `/workspace/ban/<slug:slug>/` | GET, POST | thành viên đang sinh hoạt | department_detail | Trang không gian của từng Ban (`/workspace/ban/<slug>/`). |
-| `/workspace/ban/<slug:slug>/xac-minh-skill/<int:pk>/` | POST | thành viên đang sinh hoạt | department_verify_skill_view |  |
-| `/workspace/ban/<slug:slug>/so-duyet-don/<int:pk>/` | POST | thành viên đang sinh hoạt | department_screen_application_view |  |
-| `/workspace/ban/<slug:slug>/bo-nhiem-pho-ban/` | POST | thành viên đang sinh hoạt | department_appoint_deputy_view |  |
-| `/workspace/ban/<slug:slug>/uy-quyen/` | POST | thành viên đang sinh hoạt | department_grant_bundle_view |  |
+| `/workspace/ban/<slug:slug>/xac-minh-skill/<int:pk>/` | POST | thành viên đang sinh hoạt | department_verify_skill_view | Người điều hành Ban xác nhận hoặc từ chối một kỹ năng mà thành viên tự khai. |
+| `/workspace/ban/<slug:slug>/so-duyet-don/<int:pk>/` | POST | thành viên đang sinh hoạt | department_screen_application_view | Ban sơ duyệt đơn gia nhập trước khi chuyển lên Ban Chủ nhiệm. |
+| `/workspace/ban/<slug:slug>/bo-nhiem-pho-ban/` | POST | thành viên đang sinh hoạt | department_appoint_deputy_view | Bổ nhiệm Phó ban ngay tại trang của Ban. |
+| `/workspace/ban/<slug:slug>/uy-quyen/` | POST | thành viên đang sinh hoạt | department_grant_bundle_view | Giao một gói quyền cho người đang giữ chức vụ trong Ban; quyền gắn với chức vụ đó. |
 | `/api/v1/auth/me/` | GET | đã đăng nhập (API) | api_auth_me | `GET /api/v1/auth/me/` — Hồ sơ, trạng thái kép, OTP, danh sách Ban, chức vụ và route điều hướng. |
 | `/api/v1/auth/register/` | POST | kiểm tra trong hàm hoặc công khai | api_auth_register | `POST /api/v1/auth/register/` — Đăng ký tài khoản qua Email hoặc SĐT: |
 | `/api/v1/auth/otp/send/` | POST | đã đăng nhập (API) | api_auth_otp_send | `POST /api/v1/auth/otp/send/` — Yêu cầu phát hành / gửi lại mã OTP 6 chữ số qua Email hoặc SMS. |
@@ -227,14 +227,14 @@
 | `/congviec/viec-cua-toi/` | GET, POST | thành viên CLB | my_tasks | F3.3 - Công việc từ cả hai nguồn, chia theo tab, sắp theo mức gấp và hạn. |
 | `/congviec/giao-viec/` | GET, POST | BTC | task_assign | Giao việc: cho một sự kiện hoặc việc chung của CLB; cho một người hoặc |
 | `/congviec/ban/` | GET, POST | thành viên CLB | department_list | Tất cả các Ban kèm tiến độ; Ban của tôi được đưa lên đầu. |
-| `/congviec/ban/tao/` | GET, POST | Chủ nhiệm hoặc quản trị viên | department_create |  |
+| `/congviec/ban/tao/` | GET, POST | Chủ nhiệm hoặc quản trị viên | department_create | Tạo Ban mới; bấm gửi hai lần chỉ tạo một Ban. |
 | `/congviec/ban/<slug:slug>/` | GET, POST | thành viên CLB | department_detail | Trang của một Ban: thành viên, việc đang treo chờ nhận, tiến độ. |
-| `/congviec/ban/<slug:slug>/sua/` | GET, POST | Chủ nhiệm hoặc quản trị viên | department_update |  |
+| `/congviec/ban/<slug:slug>/sua/` | GET, POST | Chủ nhiệm hoặc quản trị viên | department_update | Sửa thông tin Ban và cho thấy các việc còn mở phải xử lý trước khi ngừng hoặc hợp nhất Ban. |
 | `/congviec/ban/<slug:slug>/hop-nhat/` | POST | Chủ nhiệm hoặc quản trị viên | department_merge |  |
 | `/congviec/ban/<slug:slug>/xoa/` | POST | Chủ nhiệm hoặc quản trị viên | department_delete | Ngừng hoạt động Ban. Đường dẫn cũ giữ tên `xoa`, nhưng không còn thao tác nào xoá dữ liệu của Ban. |
 | `/congviec/ban/<slug:slug>/mo-lai/` | POST | Chủ nhiệm hoặc quản trị viên | department_reopen |  |
 | `/congviec/sukien/<int:event_id>/ngansach/` | GET, POST | phụ trách sự kiện | budget | Tổng quan thu - chi - lãi/lỗ và danh sách khoản chi của sự kiện. |
-| `/congviec/sukien/<int:event_id>/ngansach/them/` | GET, POST | phụ trách sự kiện | expense_create |  |
+| `/congviec/sukien/<int:event_id>/ngansach/them/` | GET, POST | phụ trách sự kiện | expense_create | Ghi khoản chi của sự kiện; chỉ người được giao quản lý sự kiện đó mới vào được. |
 | `/congviec/sukien/<int:event_id>/ngansach/csv/` | GET, POST | phụ trách sự kiện | budget_csv | Xuất bảng chi tiêu ra CSV để nộp quyết toán (SEC-02: chống CSV Injection). |
 | `/congviec/khoanchi/<int:pk>/sua/` | GET, POST | đã đăng nhập | expense_update |  |
 | `/congviec/khoanchi/<int:pk>/xoa/` | POST | đã đăng nhập | expense_delete |  |
@@ -255,31 +255,31 @@
 | `/tong-quan/` | GET, POST | đã đăng nhập | dashboard | Một Tổng quan với hai phần, chuyển bằng ?space=: |
 | `/tim-kiem/` | GET, POST | đã đăng nhập | search_view | Tìm sự kiện, công việc, thành viên, tài liệu và chức năng trong phạm vi được xem. |
 | `/dev/design-system/` | GET, POST | kiểm tra trong hàm hoặc công khai | design_system_showcase | Trang nội bộ đối chiếu Design System & KMG Soft Icons 1.0 (cổng phê duyệt). |
-| `/dev/kmg-nhip/` | GET, POST | kiểm tra trong hàm hoặc công khai | nhip_showcase |  |
+| `/dev/kmg-nhip/` | GET, POST | kiểm tra trong hàm hoặc công khai | nhip_showcase | Trang trưng bày bộ biểu tượng NHỊP để kiểm tra giao diện. |
 
 ## programs
 
 | Đường dẫn | Phương thức | Quyền | Hàm | Mô tả |
 |---|---|---|---|---|
-| `/workspace/tai-lieu/` | GET, POST | thành viên đang sinh hoạt | document_vault |  |
-| `/workspace/tai-lieu/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | document_detail |  |
+| `/workspace/tai-lieu/` | GET, POST | thành viên đang sinh hoạt | document_vault | Trang kho tài liệu: lọc, xem danh sách được phép và tạo tài liệu mới. |
+| `/workspace/tai-lieu/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | document_detail | Trang chi tiết tài liệu: xem, tải phiên bản mới, cấp hoặc thu hồi quyền, mở khẩn cấp; đều ghi nhật ký. |
 | `/workspace/tai-lieu/<int:pk>/tai-xuong/` | GET, POST | thành viên đang sinh hoạt | document_download | Tải tệp từ `PrivateVaultStorage` có kiểm tra quyền & ghi sổ cái `DocumentAccessLog`. |
-| `/workspace/de-xuat/` | GET, POST | thành viên đang sinh hoạt | proposal_hub |  |
-| `/workspace/de-xuat/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | proposal_detail |  |
-| `/workspace/dao-tao/` | GET, POST | thành viên đang sinh hoạt | training_practice_hub |  |
-| `/workspace/ban/<slug:slug>/showcase/them/` | POST | thành viên đang sinh hoạt | department_add_showcase |  |
-| `/api/v1/documents/` | GET, POST | đã đăng nhập (API) | api_documents |  |
-| `/api/v1/documents/<int:pk>/` | GET | đã đăng nhập (API) | api_document_detail |  |
-| `/api/v1/documents/<int:pk>/download/` | GET | đã đăng nhập (API) | api_document_download |  |
-| `/api/v1/documents/<int:pk>/acl/` | GET, POST | đã đăng nhập (API) | api_document_acl |  |
-| `/api/v1/documents/<int:pk>/break-glass/` | POST | đã đăng nhập (API) | api_document_break_glass |  |
-| `/api/v1/proposals/` | GET, POST | đã đăng nhập (API) | api_proposals |  |
+| `/workspace/de-xuat/` | GET, POST | thành viên đang sinh hoạt | proposal_hub | Trang đề xuất: danh sách theo quyền xem và biểu mẫu tạo đề xuất. |
+| `/workspace/de-xuat/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | proposal_detail | Trang một đề xuất: gửi duyệt, góp ý, quyết định và nhờ AI nhận xét (có giới hạn số lần). |
+| `/workspace/dao-tao/` | GET, POST | thành viên đang sinh hoạt | training_practice_hub | Trang đào tạo và lịch tập: mở khóa, ghi danh, đặt buổi tập, xác nhận tham gia và điểm danh. |
+| `/workspace/ban/<slug:slug>/showcase/them/` | POST | thành viên đang sinh hoạt | department_add_showcase | Thêm một mục vào phần giới thiệu chuyên môn của Ban. |
+| `/api/v1/documents/` | GET, POST | đã đăng nhập (API) | api_documents | API kho tài liệu: GET liệt kê tài liệu được phép xem, POST tạo tài liệu mới. |
+| `/api/v1/documents/<int:pk>/` | GET | đã đăng nhập (API) | api_document_detail | API chi tiết tài liệu; mọi lần xem hoặc bị từ chối đều được ghi nhật ký. |
+| `/api/v1/documents/<int:pk>/download/` | GET | đã đăng nhập (API) | api_document_download | API tải tệp tài liệu; kiểm tra quyền ngay lúc tải, ghi nhật ký và cấm trình duyệt lưu bản sao. |
+| `/api/v1/documents/<int:pk>/acl/` | GET, POST | đã đăng nhập (API) | api_document_acl | API xem, cấp và thu hồi quyền truy cập của một tài liệu; cần quyền quản lý tài liệu đó. |
+| `/api/v1/documents/<int:pk>/break-glass/` | POST | đã đăng nhập (API) | api_document_break_glass | API mở khẩn cấp một tài liệu mật: phải nêu lý do, có thời hạn và để lại nhật ký. |
+| `/api/v1/proposals/` | GET, POST | đã đăng nhập (API) | api_proposals | API đề xuất: GET chỉ trả về đề xuất người dùng được xem, POST tạo đề xuất mới. |
 | `/api/v1/proposals/<int:pk>/` | GET | đã đăng nhập (API) | api_proposal_detail |  |
-| `/api/v1/proposals/<int:pk>/review/` | POST | đã đăng nhập (API) | api_proposal_review |  |
+| `/api/v1/proposals/<int:pk>/review/` | POST | đã đăng nhập (API) | api_proposal_review | API gửi duyệt hoặc quyết định một đề xuất. |
 | `/api/v1/proposals/<int:pk>/convert/` | POST | đã đăng nhập (API) | api_proposal_convert |  |
-| `/api/v1/training-courses/` | GET, POST | kiểm tra trong hàm hoặc công khai | api_training_courses |  |
+| `/api/v1/training-courses/` | GET, POST | kiểm tra trong hàm hoặc công khai | api_training_courses | API khóa đào tạo: liệt kê và mở khóa mới. |
 | `/api/v1/training-courses/<int:pk>/enroll/` | POST | kiểm tra trong hàm hoặc công khai | api_training_enroll |  |
-| `/api/v1/practice-sessions/` | GET, POST | kiểm tra trong hàm hoặc công khai | api_practice_sessions |  |
+| `/api/v1/practice-sessions/` | GET, POST | kiểm tra trong hàm hoặc công khai | api_practice_sessions | API lịch tập: liệt kê và đặt buổi tập mới. |
 | `/api/v1/practice-sessions/<int:pk>/attendance/` | POST | kiểm tra trong hàm hoặc công khai | api_practice_attendance |  |
 
 ## public_portal
@@ -296,14 +296,14 @@
 | Đường dẫn | Phương thức | Quyền | Hàm | Mô tả |
 |---|---|---|---|---|
 | `/tuyen-thanh-vien/` | GET, POST | kiểm tra trong hàm hoặc công khai | recruit_home | Trang công khai: đợt tuyển đang mở, các Ban, quy trình, nút nộp đơn. |
-| `/tuyen-thanh-vien/nop-don/` | GET, POST | đã đăng nhập | apply |  |
+| `/tuyen-thanh-vien/nop-don/` | GET, POST | đã đăng nhập | apply | Trang nộp đơn ứng tuyển; gửi trùng chỉ tính một lần. |
 | `/tuyen-thanh-vien/don-cua-toi/` | GET, POST | đã đăng nhập | my_application |  |
 | `/tuyen-thanh-vien/don/<int:pk>/bo-sung/` | POST | đã đăng nhập | supplement |  |
 | `/tuyen-thanh-vien/don/<int:pk>/rut/` | POST | đã đăng nhập | withdraw |  |
-| `/tuyen-thanh-vien/duyet/` | GET, POST | BTC | review_list |  |
+| `/tuyen-thanh-vien/duyet/` | GET, POST | BTC | review_list | Danh sách đơn cho người xét, lọc theo đợt tuyển và trạng thái, kèm số lượng từng loại. |
 | `/tuyen-thanh-vien/duyet/<int:pk>/` | GET, POST | đã đăng nhập | review_detail | Người duyệt thấy toàn bộ đơn; giám khảo của Ban chỉ thấy phần cần để chấm. |
-| `/tuyen-thanh-vien/dot/tao/` | GET, POST | kiểm tra trong hàm hoặc công khai | round_form |  |
-| `/tuyen-thanh-vien/dot/<int:pk>/sua/` | GET, POST | kiểm tra trong hàm hoặc công khai | round_form |  |
+| `/tuyen-thanh-vien/dot/tao/` | GET, POST | kiểm tra trong hàm hoặc công khai | round_form | Trang tạo hoặc sửa đợt tuyển. |
+| `/tuyen-thanh-vien/dot/<int:pk>/sua/` | GET, POST | kiểm tra trong hàm hoặc công khai | round_form | Trang tạo hoặc sửa đợt tuyển. |
 
 ## registrations
 
@@ -326,7 +326,7 @@
 | `/ve/thanhtoan/webhook/sepay/` | POST | kiểm tra trong hàm hoặc công khai | sepay_webhook | SePay gọi vào đây mỗi khi tài khoản ngân hàng có giao dịch. |
 | `/ve/thanhtoan/<int:pk>/xacnhan/` | POST | đã đăng nhập | payment_confirm | F4.4 - Xác nhận một vé đã thanh toán. |
 | `/ve/thanhtoan/nhom/<str:ref>/xacnhan/` | POST | đã đăng nhập | payment_confirm_booking | F4.7 - Xác nhận cả nhóm vé cùng mã giao dịch. |
-| `/ve/checkin/<int:event_id>/` | GET, POST | phụ trách sự kiện | checkin | F5.1 + F5.2 - Trang check-in. |
+| `/ve/checkin/<int:event_id>/` | GET, POST | phụ trách sự kiện | checkin | Trang soát vé vào cửa (F5.1 và F5.2). |
 | `/ve/checkin/<int:event_id>/quet/` | POST | phụ trách sự kiện | checkin_scan | F5.3 - API quét QR bằng camera. |
 | `/ve/checkin/<int:event_id>/tiendo/` | GET, POST | phụ trách sự kiện | checkin_progress | F5.4 - API lấy tiến độ điểm danh (cập nhật liên tục). |
 | `/ve/thamgia/<int:event_id>/` | GET, POST | phụ trách sự kiện | participant_list | F4.6 - Danh sách người tham gia, lọc theo trạng thái. |
@@ -336,37 +336,37 @@
 
 | Đường dẫn | Phương thức | Quyền | Hàm | Mô tả |
 |---|---|---|---|---|
-| `/workspace/mang-xa-hoi/` | GET, POST | thành viên đang sinh hoạt | social_feed |  |
-| `/workspace/mang-xa-hoi/bai/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | social_post_detail |  |
+| `/workspace/mang-xa-hoi/` | GET, POST | thành viên đang sinh hoạt | social_feed | Trang bảng tin nội bộ, kèm hàng chờ kiểm duyệt cho người có quyền. |
+| `/workspace/mang-xa-hoi/bai/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | social_post_detail | Trang một bài đăng cùng bình luận. |
 | `/workspace/mang-xa-hoi/tep/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | social_attachment_download | Tải / xem tệp đính kèm MXH từ PrivateVaultStorage — kiểm tra `can_view_post` (`SEC-01`, `PA-05`). |
-| `/workspace/tin-nhan/dong-bo/` | POST | đã đăng nhập (API) | sync |  |
-| `/workspace/tin-nhan/` | GET, POST | thành viên đang sinh hoạt | messaging_inbox |  |
-| `/workspace/tin-nhan/bao-cao/` | GET, POST | thành viên đang sinh hoạt | message_abuse_reports_view |  |
-| `/workspace/tin-nhan/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | conversation_detail |  |
-| `/workspace/tin-nhan/tep/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | chat_attachment_download |  |
-| `/workspace/nhac/` | GET, POST | thành viên đang sinh hoạt | music_hub |  |
-| `/workspace/nhac/playlist/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | playlist_detail |  |
-| `/api/v1/social/posts/` | GET, POST | đã đăng nhập (API) | api_social_posts |  |
+| `/workspace/tin-nhan/dong-bo/` | POST | đã đăng nhập (API) | sync | Một lần hỏi duy nhất cập nhật cả danh sách hội thoại lẫn tối đa ba cửa sổ chat đang mở. |
+| `/workspace/tin-nhan/` | GET, POST | thành viên đang sinh hoạt | messaging_inbox | Trang hộp thư khi chưa chọn hội thoại nào. |
+| `/workspace/tin-nhan/bao-cao/` | GET, POST | thành viên đang sinh hoạt | message_abuse_reports_view | Trang xử lý các tố cáo tin nhắn. |
+| `/workspace/tin-nhan/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | conversation_detail | Trang một hội thoại; chỉ thành viên đang ở trong hội thoại mới mở được. |
+| `/workspace/tin-nhan/tep/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | chat_attachment_download | Tải tệp trong tin nhắn; kiểm tra quyền ở mỗi lần tải và không cho lưu bản sao. |
+| `/workspace/nhac/` | GET, POST | thành viên đang sinh hoạt | music_hub | Trang nhạc: danh sách của mình, của CLB và quà nhạc. |
+| `/workspace/nhac/playlist/<int:pk>/` | GET, POST | thành viên đang sinh hoạt | playlist_detail | Trang một danh sách nhạc: nghe nhúng, thêm và bỏ bài. |
+| `/api/v1/social/posts/` | GET, POST | đã đăng nhập (API) | api_social_posts | API bảng tin: GET lấy bài người dùng được xem, POST đăng bài mới. |
 | `/api/v1/social/posts/<int:pk>/` | GET, DELETE | đã đăng nhập (API) | api_social_post_detail |  |
 | `/api/v1/social/posts/<int:pk>/react/` | POST | đã đăng nhập (API) | api_social_post_react |  |
-| `/api/v1/social/posts/<int:pk>/comments/` | POST | đã đăng nhập (API) | api_social_post_comments |  |
+| `/api/v1/social/posts/<int:pk>/comments/` | POST | đã đăng nhập (API) | api_social_post_comments | API thêm bình luận hoặc trả lời một bình luận. |
 | `/api/v1/social/posts/<int:pk>/report/` | POST | đã đăng nhập (API) | api_social_post_report |  |
-| `/api/v1/social/posts/<int:pk>/moderate/` | POST | đã đăng nhập (API) | api_social_post_moderate |  |
-| `/api/v1/social/moderation/queue/` | GET | đã đăng nhập (API) | api_social_moderation_queue |  |
-| `/api/v1/social/attachments/<int:pk>/download/` | GET | đã đăng nhập (API) | api_social_attachment_download |  |
-| `/api/v1/messages/conversations/` | GET, POST | đã đăng nhập (API) | api_conversations |  |
-| `/api/v1/messages/conversations/<int:pk>/messages/` | GET, POST | đã đăng nhập (API) | api_conversation_messages |  |
+| `/api/v1/social/posts/<int:pk>/moderate/` | POST | đã đăng nhập (API) | api_social_post_moderate | API kiểm duyệt bài đăng. |
+| `/api/v1/social/moderation/queue/` | GET | đã đăng nhập (API) | api_social_moderation_queue | API hàng chờ các bài bị báo cáo trong phạm vi người này được kiểm duyệt. |
+| `/api/v1/social/attachments/<int:pk>/download/` | GET | đã đăng nhập (API) | api_social_attachment_download | API tải tệp đính kèm của bài đăng; quyền xem bài được kiểm tra lại ở mỗi lần tải. |
+| `/api/v1/messages/conversations/` | GET, POST | đã đăng nhập (API) | api_conversations | API hội thoại: GET liệt kê, POST mở phòng chung, phòng Ban, nhóm riêng hoặc nhắn trực tiếp. |
+| `/api/v1/messages/conversations/<int:pk>/messages/` | GET, POST | đã đăng nhập (API) | api_conversation_messages | API tin nhắn: GET lấy tin đã giải mã, POST gửi tin. |
 | `/api/v1/messages/conversations/<int:pk>/leave/` | POST | đã đăng nhập (API) | api_conversation_leave |  |
 | `/api/v1/messages/<int:pk>/recall/` | POST | đã đăng nhập (API) | api_message_recall |  |
 | `/api/v1/messages/<int:pk>/react/` | POST | đã đăng nhập (API) | api_message_react |  |
 | `/api/v1/messages/<int:pk>/report/` | POST | đã đăng nhập (API) | api_message_report |  |
-| `/api/v1/messages/abuse-reports/` | GET | đã đăng nhập (API) | api_abuse_reports |  |
+| `/api/v1/messages/abuse-reports/` | GET | đã đăng nhập (API) | api_abuse_reports | API danh sách tố cáo tin nhắn cho người có quyền xử lý. |
 | `/api/v1/messages/abuse-reports/<int:pk>/review/` | POST | đã đăng nhập (API) | api_abuse_report_review |  |
-| `/api/v1/messages/attachments/<int:pk>/download/` | GET | đã đăng nhập (API) | api_chat_attachment_download |  |
-| `/api/v1/music/playlists/` | GET, POST | đã đăng nhập (API) | api_playlists |  |
-| `/api/v1/music/playlists/<int:pk>/` | GET, PATCH | đã đăng nhập (API) | api_playlist_detail |  |
-| `/api/v1/music/playlists/<int:pk>/items/` | POST | đã đăng nhập (API) | api_playlist_add_item |  |
+| `/api/v1/messages/attachments/<int:pk>/download/` | GET | đã đăng nhập (API) | api_chat_attachment_download | API tải tệp trong tin nhắn; chỉ người đang ở trong hội thoại tải được. |
+| `/api/v1/music/playlists/` | GET, POST | đã đăng nhập (API) | api_playlists | API danh sách nhạc: của mình và của CLB, kèm tạo mới. |
+| `/api/v1/music/playlists/<int:pk>/` | GET, PATCH | đã đăng nhập (API) | api_playlist_detail | API xem hoặc sửa một danh sách nhạc. |
+| `/api/v1/music/playlists/<int:pk>/items/` | POST | đã đăng nhập (API) | api_playlist_add_item | API thêm bài vào danh sách nhạc từ đường dẫn YouTube, Spotify hoặc SoundCloud. |
 | `/api/v1/music/items/<int:pk>/` | DELETE | đã đăng nhập (API) | api_playlist_remove_item |  |
 | `/api/v1/music/recipients/search/` | GET | đã đăng nhập (API) | api_music_recipients_search | Tìm thành viên nhận tặng nhạc (`BE-05` + `SEC-04` + `SEC-06`): ẩn Email/SĐT/MSSV, tối đa <= 10. |
-| `/api/v1/music/shares/` | GET, POST | đã đăng nhập (API) | api_music_shares |  |
+| `/api/v1/music/shares/` | GET, POST | đã đăng nhập (API) | api_music_shares | API tặng nhạc: xem quà đã nhận, đã gửi và gửi quà mới. |
 | `/api/v1/music/shares/<int:pk>/save/` | POST | đã đăng nhập (API) | api_music_share_save |  |

@@ -118,6 +118,9 @@ _SAFE_SPOTIFY_ID_RE = re.compile(r"^[A-Za-z0-9]{10,40}$")
 # TIỆN ÍCH BẢO MẬT TỆP & URL (`SEC-01`, `SEC-05`)
 # ---------------------------------------------------------------------------
 def _validate_safe_external_url(raw_url: str, *, field_label: str = "Liên kết") -> str:
+    """Chỉ nhận đường dẫn http hoặc https ra ngoài Internet.
+    Chặn localhost và địa chỉ IP nội bộ để không ai dùng liên kết dò vào mạng bên trong.
+    """
     url = (raw_url or "").strip()
     if not url:
         return ""
@@ -224,21 +227,21 @@ def parse_music_track_url(raw_url: str) -> tuple[str, str, str]:
         "music.youtube.com",
         "youtu.be",
     ):
-        id_phien_ban = ""
+        ma_video = ""
         if may_chu == "youtu.be":
             doan = duong_dan.strip("/").split("/")[0] if duong_dan.strip("/") else ""
-            id_phien_ban = doan
+            ma_video = doan
         else:
             qs = parse_qs(da_phan_tich.query)
             if qs.get("v"):
-                id_phien_ban = qs["v"][0]
+                ma_video = qs["v"][0]
             elif duong_dan.startswith("/shorts/") or duong_dan.startswith("/embed/"):
                 ds_phan = [p for p in duong_dan.split("/") if p]
                 if len(ds_phan) >= 2:
-                    id_phien_ban = ds_phan[1]
-        if not _SAFE_YT_ID_RE.fullmatch(id_phien_ban):
-            id_phien_ban = ""
-        return dia_chi_sach, MusicProvider.YOUTUBE, id_phien_ban
+                    ma_video = ds_phan[1]
+        if not _SAFE_YT_ID_RE.fullmatch(ma_video):
+            ma_video = ""
+        return dia_chi_sach, MusicProvider.YOUTUBE, ma_video
 
     # 2. Spotify
     if may_chu in ("open.spotify.com", "spotify.link"):
@@ -558,6 +561,9 @@ def create_social_post(
     link_url: str = "",
     attachments: list | None = None,
 ) -> SocialPost:
+    """Đăng bài: kiểm tra tư cách, phạm vi hiển thị, liên kết và tệp trước khi lưu.
+    Muốn đăng trong Ban thì phải thuộc Ban đó; bài đang để riêng tư thì không chia sẻ lại được.
+    """
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Chỉ thành viên chính thức CLB KMG mới được đăng bài.")
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể đăng bài.")
@@ -638,6 +644,7 @@ def create_social_post(
 
 @transaction.atomic
 def soft_delete_social_post(actor: User, post: SocialPost) -> SocialPost:
+    """Xóa mềm bài đăng: bài biến mất với người dùng nhưng còn trong cơ sở dữ liệu để kiểm tra khi cần."""
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Bạn không có quyền truy cập Mạng xã hội.")
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
@@ -661,6 +668,9 @@ def add_social_comment(
     content: str,
     parent_comment: SocialComment | None = None,
 ) -> SocialComment:
+    """Thêm bình luận và báo cho tác giả cùng người được nhắc tên.
+    Người được nhắc chỉ nhận thông báo khi họ thật sự xem được bài.
+    """
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Chỉ thành viên CLB đang hoạt động mới được bình luận.")
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể bình luận.")
@@ -725,6 +735,7 @@ def toggle_social_reaction(
     post: SocialPost | None = None,
     comment: SocialComment | None = None,
 ) -> dict:
+    """Bật, đổi hoặc bỏ cảm xúc trên đúng một bài hoặc một bình luận."""
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Chỉ thành viên CLB đang hoạt động mới được thả cảm xúc.")
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể thả cảm xúc.")
@@ -758,6 +769,7 @@ def toggle_social_reaction(
 
 @transaction.atomic
 def report_social_post(actor: User, post: SocialPost, reason: str) -> SocialReport:
+    """Báo cáo bài vi phạm; mỗi người chỉ có một báo cáo đang chờ cho mỗi bài và không báo cáo bài của mình."""
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Chỉ thành viên CLB mới có quyền gửi báo cáo.")
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể báo cáo.")
@@ -777,13 +789,13 @@ def report_social_post(actor: User, post: SocialPost, reason: str) -> SocialRepo
     ).exists():
         raise GovernanceError("Bạn đã gửi báo cáo cho bài viết này và đang chờ xử lý.")
 
-    bao_cao_tong_hop = SocialReport.objects.create(
+    bao_cao_bai_dang = SocialReport.objects.create(
         post=post,
         reporter=actor,
         reason=ly_do_sach[:1000],
     )
     AuditLog.write(actor, "Báo cáo bài viết MXH", f"Bài viết {post.id}", ly_do_sach[:120])
-    return bao_cao_tong_hop
+    return bao_cao_bai_dang
 
 
 def get_moderation_queue(actor: User) -> list[SocialReport]:
@@ -821,6 +833,9 @@ def moderate_social_post(
     note: str = "",
     report: SocialReport | None = None,
 ) -> SocialModerationLog:
+    """Kiểm duyệt: ẩn, khôi phục, giữ lại hoặc bác báo cáo, đồng thời đóng các báo cáo liên quan.
+    Người kiểm duyệt không được tự gỡ báo cáo trên bài của chính mình.
+    """
     if not can_moderate_post(actor, post):
         raise PermissionDenied("Bạn không có quyền kiểm duyệt bài viết trong phạm vi này.")
     if action not in {c[0] for c in SocialModerationAction.choices}:
@@ -914,6 +929,7 @@ def _sync_member_into_conversation(
     *,
     role: str = ConversationMemberRole.MEMBER,
 ) -> ConversationMember:
+    """Đưa người dùng vào hội thoại; người từng rời đi thì mở lại tư cách cũ thay vì tạo dòng mới."""
     cm, moi_tao = ConversationMember.objects.get_or_create(
         conversation=conv,
         user=user,
@@ -927,6 +943,7 @@ def _sync_member_into_conversation(
 
 @transaction.atomic
 def ensure_club_conversation(created_by: User | None = None) -> Conversation:
+    """Bảo đảm có phòng chung toàn CLB và mọi thành viên đang sinh hoạt đều ở trong phòng."""
     hoi_thoai = Conversation.objects.select_for_update().filter(
         channel_scope_key="CLUB_WIDE"
     ).first()
@@ -956,6 +973,7 @@ def ensure_department_conversation(
     *,
     created_by: User | None = None,
 ) -> Conversation:
+    """Bảo đảm mỗi Ban có một phòng riêng gồm các thành viên đang sinh hoạt của Ban."""
     khoa_pham_vi = f"DEPT:{department.id}"
     hoi_thoai = Conversation.objects.select_for_update().filter(
         channel_scope_key=khoa_pham_vi
@@ -983,6 +1001,9 @@ def ensure_department_conversation(
 
 @transaction.atomic
 def get_or_create_direct_conversation(actor: User, other_user: User) -> Conversation:
+    """Lấy hoặc tạo hội thoại riêng giữa hai người.
+    Khóa cặp luôn xếp theo mã nhỏ trước, nên hai người cùng bấm một lúc vẫn chỉ có một phòng.
+    """
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Bạn không có quyền sử dụng Nhắn tin nội bộ.")
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể nhắn tin.")
@@ -1014,6 +1035,7 @@ def get_or_create_direct_conversation(actor: User, other_user: User) -> Conversa
 
 @transaction.atomic
 def ensure_event_conversation(actor: User, club_event: ClubEventProfile) -> Conversation:
+    """Phòng chat của sự kiện, dành cho người tham gia, người đề xuất và người quản lý sự kiện."""
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Bạn không có quyền truy cập phòng chat Sự kiện.")
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
@@ -1051,6 +1073,7 @@ def ensure_event_conversation(actor: User, club_event: ClubEventProfile) -> Conv
 
 @transaction.atomic
 def ensure_task_conversation(actor: User, task: ClubTask) -> Conversation:
+    """Phòng chat của công việc, dành cho người giao, người nhận và người quản lý Ban."""
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Bạn không có quyền truy cập phòng chat Công việc.")
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
@@ -1092,6 +1115,7 @@ def create_custom_conversation(
     title: str,
     member_users: list[User],
 ) -> Conversation:
+    """Tạo nhóm chat tự chọn thành viên; người tạo là chủ nhóm, người không còn sinh hoạt bị bỏ qua."""
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Chỉ thành viên CLB đang hoạt động mới được tạo nhóm chat.")
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể tạo nhóm chat.")
@@ -1189,6 +1213,9 @@ def send_chat_message(
     reply_to: ChatMessage | None = None,
     client_nonce=None,
 ) -> ChatMessage:
+    """Gửi tin nhắn: mã hóa nội dung bằng khóa riêng của phòng rồi mới lưu.
+    Cùng một client_nonce thì trả lại tin đã gửi trước đó thay vì tạo tin mới.
+    """
     if not can_access_conversation(actor, conversation):
         raise PermissionDenied("Bạn không phải thành viên hoạt động của hội thoại này.")
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể gửi tin nhắn.")
@@ -1275,6 +1302,7 @@ def send_chat_message(
 
 
 def list_conversations_for_user(actor: User) -> list[dict]:
+    """Danh sách hội thoại của người dùng, kèm tin mới nhất, người trò chuyện và dấu chưa đọc."""
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Bạn không có quyền truy cập Nhắn tin nội bộ.")
 
@@ -1458,6 +1486,9 @@ def list_decrypted_messages(
 
 @transaction.atomic
 def recall_chat_message(actor: User, message: ChatMessage) -> ChatMessage:
+    """Thu hồi tin của chính mình trong vòng 15 phút.
+    Nội dung mã hóa cũ bị ghi đè nên không còn đọc lại được từ cơ sở dữ liệu.
+    """
     if not can_access_conversation(actor, message.conversation):
         raise PermissionDenied("Bạn không có quyền truy cập hội thoại này.")
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
@@ -1495,6 +1526,7 @@ def toggle_chat_reaction(
     *,
     emoji: str = ChatReactionEmoji.LIKE,
 ) -> dict:
+    """Bật, đổi hoặc bỏ cảm xúc trên một tin nhắn."""
     if not can_access_conversation(actor, message.conversation):
         raise PermissionDenied("Bạn không phải thành viên hội thoại này.")
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
@@ -1603,6 +1635,7 @@ def can_review_abuse_reports(actor: User) -> bool:
 
 
 def list_abuse_reports_for_reviewer(actor: User) -> list[dict]:
+    """Danh sách tố cáo tin nhắn, có kèm kết quả kiểm tra bằng chứng và người này có được phân xử hay không."""
     if not can_review_abuse_reports(actor):
         raise PermissionDenied("Chỉ Chủ nhiệm hoặc Phó CN Nhân sự mới có quyền xem báo cáo vi phạm tin nhắn.")
     ds_bao_cao = (
@@ -1640,6 +1673,7 @@ def review_message_abuse_report(
     status: str,
     resolution_note: str = "",
 ) -> MessageAbuseReport:
+    """Xử lý một tố cáo tin nhắn; người liên quan không được tự xử và bằng chứng sai chữ ký thì dừng lại."""
     if not can_review_abuse_reports(actor):
         raise PermissionDenied("Bạn không có quyền xử lý báo cáo vi phạm tin nhắn.")
     if actor.id in (report.reporter_id, report.reported_user_id):
@@ -1696,6 +1730,7 @@ def create_playlist(
     description: str = "",
     visibility: str = PlaylistVisibility.PRIVATE,
 ) -> MusicPlaylist:
+    """Tạo danh sách nhạc riêng tư hoặc chia sẻ với CLB."""
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Chỉ thành viên CLB đang hoạt động mới được tạo playlist.")
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể tạo playlist.")
@@ -1721,6 +1756,7 @@ def update_playlist(
     description: str | None = None,
     visibility: str | None = None,
 ) -> MusicPlaylist:
+    """Đổi tên, mô tả hoặc chế độ hiển thị; chỉ chủ danh sách làm được."""
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
     if playlist.owner_id != actor.id:
         raise PermissionDenied("Chỉ chủ sở hữu mới có quyền chỉnh sửa playlist này.")
@@ -1750,17 +1786,18 @@ def add_track_to_playlist(
     artist_name: str = "",
     duration_seconds: int | None = None,
 ) -> PlaylistItem:
+    """Thêm bài vào cuối danh sách; đường dẫn phải thuộc dịch vụ nhạc được hỗ trợ."""
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
     if playlist.owner_id != actor.id:
         raise PermissionDenied("Chỉ chủ sở hữu mới được thêm bài hát vào playlist.")
     tieu_de_sach = (title or "").strip()
     if not tieu_de_sach:
         raise GovernanceError("Vui lòng nhập tên bài hát.")
-    dia_chi_sach, nha_cung_cap, ma_nguoi_ngoai = parse_music_track_url(track_url)
+    dia_chi_sach, nha_cung_cap, ma_bai_ngoai = parse_music_track_url(track_url)
     muc = PlaylistItem.objects.create(
         playlist=playlist,
         source_provider=nha_cung_cap,
-        external_track_id=ma_nguoi_ngoai,
+        external_track_id=ma_bai_ngoai,
         track_url=dia_chi_sach[:400],
         title=tieu_de_sach[:160],
         artist_name=(artist_name or "").strip()[:120],
@@ -1858,6 +1895,7 @@ def send_music_share(
     personal_message: str = "",
     source_item: PlaylistItem | None = None,
 ) -> MusicShare:
+    """Tặng một bài hát cho thành viên khác, từ đường dẫn mới hoặc từ bài có sẵn trong danh sách nhạc."""
     if not _is_active_club_actor(actor):
         raise PermissionDenied("Chỉ thành viên CLB mới có quyền tặng nhạc.")
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể tặng nhạc.")
@@ -1908,6 +1946,7 @@ def save_shared_track_to_playlist(
     music_share: MusicShare,
     target_playlist: MusicPlaylist | None = None,
 ) -> PlaylistItem:
+    """Người nhận lưu bài được tặng vào danh sách của mình; chưa có danh sách nào thì tạo sẵn một danh sách riêng tư."""
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem.")
     if music_share.recipient_id != actor.id:
         raise PermissionDenied("Chỉ người nhận mới được lưu bài hát được tặng này.")

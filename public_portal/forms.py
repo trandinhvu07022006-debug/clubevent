@@ -7,6 +7,7 @@ CTRL = {"class": "form-control"}
 
 
 class PublicContactForm(forms.ModelForm):
+    """Biểu mẫu liên hệ của khách; ô website bị ẩn với người thật, có chữ trong đó nghĩa là máy gửi tự động."""
     # Trường bẫy bot tự động (ẩn với người thật)
     website = forms.CharField(required=False, widget=forms.HiddenInput)
 

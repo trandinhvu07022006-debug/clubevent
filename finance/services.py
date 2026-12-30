@@ -128,15 +128,15 @@ def validate_receipt_file(uploaded_file) -> dict:
     if len(du_lieu) > MAX_RECEIPT_BYTES:
         raise GovernanceError("Dung lượng chứng từ vượt quá 10 MB.")
 
-    truong_ban = du_lieu[:512]
-    head_l = truong_ban.lstrip().lower()
-    if truong_ban.startswith(b"MZ") or truong_ban.startswith(b"\x7fELF") or any(
+    phan_dau_tep = du_lieu[:512]
+    head_l = phan_dau_tep.lstrip().lower()
+    if phan_dau_tep.startswith(b"MZ") or phan_dau_tep.startswith(b"\x7fELF") or any(
         sig in head_l for sig in (b"<script", b"<html", b"<!doctype html", b"<svg", b"<?php", b"#!")
     ):
         raise GovernanceError("Phát hiện mã độc hoặc script giả mạo chứng từ, đã chặn tải lên.")
 
     # Kiểm tra magic bytes theo từng định dạng cho phép
-    if duoi_tep == ".pdf" and not truong_ban.lstrip().startswith(b"%PDF-"):
+    if duoi_tep == ".pdf" and not phan_dau_tep.lstrip().startswith(b"%PDF-"):
         raise GovernanceError("Tệp .pdf không đúng cấu trúc PDF chuẩn.")
     elif duoi_tep == ".png" and not du_lieu.startswith(b"\x89PNG\r\n\x1a\n"):
         raise GovernanceError("Tệp .png không đúng cấu trúc PNG chuẩn.")
@@ -656,8 +656,8 @@ def compute_club_fund_summary() -> dict:
     theo_ban = []
     for ban in Department.objects.filter(is_active=True):
         tong = tong_theo_ban.get(ban.pk, {})
-        khoan_thu_moi, khoan_chi_moi = int(tong.get("income", 0)), int(tong.get("expense", 0))
-        theo_ban.append({"department": ban, "income": khoan_thu_moi, "expense": khoan_chi_moi, "net": khoan_thu_moi - khoan_chi_moi})
+        tong_thu_moi, tong_chi_moi = int(tong.get("income", 0)), int(tong.get("expense", 0))
+        theo_ban.append({"department": ban, "income": tong_thu_moi, "expense": tong_chi_moi, "net": tong_thu_moi - tong_chi_moi})
 
     # Đối chiếu chỉ đọc sang hệ thống vé & Expense sự kiện legacy
     from organizing.models import Expense

@@ -54,6 +54,7 @@ def _semester(today: date) -> Period:
 
 
 def parse_period(question: str, text: str | None = None, today: date | None = None) -> Period | None:
+    """Hiểu cách nói thời gian trong câu hỏi (hôm nay, tuần sau, tháng 9, học kỳ này) thành khoảng ngày cụ thể."""
     text = prepare_query(question) if text is None else text
     today = today or timezone.localdate()
     monday = today - timedelta(days=today.weekday())

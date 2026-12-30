@@ -5,6 +5,7 @@ from django.db import connections, router
 
 
 class DateNavigationAdmin(admin.ModelAdmin):
+    """Trang quản trị lọc theo ngày vẫn chạy được khi MySQL chưa nạp bảng múi giờ: thay thanh ngày bằng bộ lọc khoảng."""
     def _use_range_filter(self):
         ket_noi = connections[router.db_for_read(self.model)]
         return settings.USE_TZ and ket_noi.vendor == "mysql" and not ket_noi.features.has_zoneinfo_database

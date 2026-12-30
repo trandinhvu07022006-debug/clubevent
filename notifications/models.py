@@ -4,6 +4,7 @@ from accounts.models import User
 
 
 class NotificationKind(models.TextChoices):
+    """Các loại thông báo trong hệ thống; loại quyết định biểu tượng và cách gom nhóm."""
     TICKET_CONFIRMED = "TICKET_OK", "Vé đã xác nhận"
     TICKET_PENDING = "TICKET_PEND", "Vé chờ thanh toán"
     TICKET_EXPIRED = "TICKET_EXP", "Vé hết hạn thanh toán"
@@ -43,6 +44,7 @@ NotificationKind.TASK_DEADLINE = NotificationKind.TASK_DUE
 
 
 class Notification(models.Model):
+    """Một thông báo của một người dùng, có đường dẫn mở đúng trang liên quan và trạng thái đã đọc."""
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
     kind = models.CharField(max_length=16, choices=NotificationKind.choices)
     title = models.CharField(max_length=120)

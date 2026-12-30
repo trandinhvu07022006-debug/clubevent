@@ -95,10 +95,10 @@ def _parse_local_dt(raw: str):
 @login_required
 def approvals(request):
     """Mọi việc đang chờ người này quyết định, dẫn tới phân hệ gốc để xử lý."""
-    dang_xep_hang = queues(request.user)
+    hang_cho_duyet = queues(request.user)
     return render(request, "operations/approvals.html", {
-        "queues": dang_xep_hang, "total": sum(q.count for q in dang_xep_hang),
-        "empty_labels": [q.label for q in dang_xep_hang if not q.count],
+        "queues": hang_cho_duyet, "total": sum(q.count for q in hang_cho_duyet),
+        "empty_labels": [q.label for q in hang_cho_duyet if not q.count],
     })
 
 
@@ -341,7 +341,7 @@ def task_detail(request, pk: int):
             elif hanh_dong == "finalize_review":
                 diem_tho = (request.POST.get("quality_score") or "5").strip()
                 diem = int(diem_tho) if diem_tho.isdigit() else 5
-                lan_sua = finalize_task_review(
+                luot_xet = finalize_task_review(
                     actor=nguoi_thuc_hien,
                     task=viec,
                     decision=request.POST.get("decision", ""),
@@ -350,7 +350,7 @@ def task_detail(request, pk: int):
                 )
                 messages.success(
                     request,
-                    f"Đã ghi biên bản nghiệm thu bất biến: {lan_sua.get_decision_display()} ({lan_sua.quality_score}/5).",
+                    f"Đã ghi biên bản nghiệm thu bất biến: {luot_xet.get_decision_display()} ({luot_xet.quality_score}/5).",
                 )
 
             elif hanh_dong == "reassign_task":
@@ -365,11 +365,11 @@ def task_detail(request, pk: int):
                 messages.success(request, "Đã phân công lại nhân sự thực hiện nhiệm vụ.")
 
             elif hanh_dong == "appeal_review":
-                lan_sua = get_object_or_404(TaskReview, pk=request.POST.get("review_id"), task=viec)
+                luot_xet = get_object_or_404(TaskReview, pk=request.POST.get("review_id"), task=viec)
                 ap = submit_appeal(
                     appellant=nguoi_thuc_hien,
                     target_type=AppealTargetType.TASK_REVIEW,
-                    task_review=lan_sua,
+                    task_review=luot_xet,
                     reason=request.POST.get("reason", ""),
                 )
                 messages.success(
@@ -413,20 +413,20 @@ def task_detail(request, pk: int):
 @club_member_required
 def download_task_submission_file(request, submission_id: int):
     """`SEC-01`: Tải tệp đính kèm bài nộp từ `PrivateVaultStorage` sau khi xác thực quyền Backend."""
-    bai_nop_moi = get_object_or_404(
+    bai_nop = get_object_or_404(
         TaskSubmission.objects.select_related("task__department", "submitted_by"),
         pk=submission_id,
     )
-    if not can_access_task_submission_file(request.user, bai_nop_moi):
+    if not can_access_task_submission_file(request.user, bai_nop):
         raise PermissionDenied("Bạn không có quyền truy cập tệp đính kèm bảo mật của bài nộp này.")
-    if not bai_nop_moi.attachment:
+    if not bai_nop.attachment:
         raise Http404("Bài nộp này không có tệp đính kèm.")
     try:
-        tep_dang_mo = bai_nop_moi.attachment.open("rb")
+        tep_dang_mo = bai_nop.attachment.open("rb")
     except FileNotFoundError as exc:
         raise Http404("Không tìm thấy tệp trên kho lưu trữ.") from exc
 
-    ten_tep = os.path.basename(bai_nop_moi.attachment.name)
+    ten_tep = os.path.basename(bai_nop.attachment.name)
     loai_noi_dung, _ = mimetypes.guess_type(ten_tep)
     phan_hoi_ngan = FileResponse(
         tep_dang_mo,

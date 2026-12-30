@@ -74,6 +74,7 @@ def api_error(
     status: int = 400,
     details: dict | None = None,
 ) -> JsonResponse:
+    """Dạng lỗi chung của mọi API tổ chức: ok=false, mã lỗi, lời giải thích và chi tiết."""
     return JsonResponse(
         {
             "ok": False,

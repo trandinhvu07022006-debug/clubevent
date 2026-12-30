@@ -26,6 +26,9 @@ def _content_words(text: str) -> set[str]:
 
 
 def match_score(query: str, title: str, keywords: str) -> float:
+    """Chấm mức khớp giữa câu hỏi và một mục tri thức.
+    Trả về 0 khi trùng quá ít, để thà nói không biết còn hơn trả lời lạc đề.
+    """
     asked = _content_words(query)
     if not asked:
         return 0.0

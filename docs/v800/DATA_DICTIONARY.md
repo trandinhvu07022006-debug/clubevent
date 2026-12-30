@@ -1553,7 +1553,7 @@ Ràng buộc: `chat_send_once`.
 
 ### social_chatreaction
 
-**Cảm xúc tin nhắn** (`social.ChatReaction`).
+**Cảm xúc tin nhắn** (`social.ChatReaction`). Cảm xúc của một người trên một tin nhắn.
 
 | Cột | Kiểu | Khoá | Bỏ trống | Ý nghĩa |
 |---|---|---|---|---|
@@ -1639,7 +1639,7 @@ Ràng buộc: `uniq_msg_abuse_rep_msg`.
 
 ### notifications_notification
 
-**Thông báo** (`notifications.Notification`).
+**Thông báo** (`notifications.Notification`). Một thông báo của một người dùng, có đường dẫn mở đúng trang liên quan và trạng thái đã đọc.
 
 | Cột | Kiểu | Khoá | Bỏ trống | Ý nghĩa |
 |---|---|---|---|---|
@@ -1742,7 +1742,7 @@ Ràng buộc: `uniq_scheduled_reminder_once`.
 
 ### evaluations_evaluationcycle
 
-**Kỳ đánh giá** (`evaluations.EvaluationCycle`).
+**Kỳ đánh giá** (`evaluations.EvaluationCycle`). Một kỳ đánh giá: khoảng thời gian, hạn phản hồi và trạng thái mở hay đã khóa.
 
 | Cột | Kiểu | Khoá | Bỏ trống | Ý nghĩa |
 |---|---|---|---|---|
@@ -1758,7 +1758,7 @@ Ràng buộc: `uniq_scheduled_reminder_once`.
 
 ### evaluations_memberevaluation
 
-**Phiếu đánh giá thành viên** (`evaluations.MemberEvaluation`).
+**Phiếu đánh giá thành viên** (`evaluations.MemberEvaluation`). Phiếu đánh giá một thành viên trong một Ban ở một kỳ, kèm số liệu hoạt động chụp lại lúc lập.
 
 | Cột | Kiểu | Khoá | Bỏ trống | Ý nghĩa |
 |---|---|---|---|---|
@@ -1782,7 +1782,7 @@ Ràng buộc: `uniq_eval_cycle_member_department`.
 
 ### evaluations_evaluationcriterionscore
 
-**Điểm tiêu chí** (`evaluations.EvaluationCriterionScore`).
+**Điểm tiêu chí** (`evaluations.EvaluationCriterionScore`). Mức đánh giá cho từng tiêu chí, gồm bằng chứng hệ thống tự lấy và nhận xét của người đánh giá.
 
 | Cột | Kiểu | Khoá | Bỏ trống | Ý nghĩa |
 |---|---|---|---|---|
@@ -1810,7 +1810,7 @@ Ràng buộc: `uniq_eval_criterion`.
 
 ### evaluations_memberrecognition
 
-**Vinh danh thành viên** (`evaluations.MemberRecognition`).
+**Vinh danh thành viên** (`evaluations.MemberRecognition`). Một lượt vinh danh: do người này đề cử và phải có người khác xác nhận.
 
 | Cột | Kiểu | Khoá | Bỏ trống | Ý nghĩa |
 |---|---|---|---|---|

@@ -85,6 +85,7 @@ def _free_code(name: str) -> str:
 
 
 def _clean_name(name: str, *, exclude: Department | None = None) -> str:
+    """Làm sạch tên Ban và từ chối tên trùng, tính cả Ban đang ngừng hoạt động và Ban cũ chưa hợp nhất."""
     from organizing.models import Department as Legacy
 
     name = " ".join((name or "").split())
@@ -246,9 +247,9 @@ def merge_department(actor, source: Department, target: Department, *, reason: s
         raise GovernanceError("Hãy chọn một Ban khác để nhận người và công việc.")
     if not source.is_active or not target.is_active:
         raise GovernanceError("Chỉ hợp nhất được hai Ban đang hoạt động.")
-    dang_xep_hang = [muc for muc in open_items(source) if muc.key in MUST_DECIDE]
-    if dang_xep_hang:
-        raise GovernanceError(f"Hãy xử lý xong trước khi hợp nhất: {_describe(dang_xep_hang)}.")
+    viec_phai_quyet = [muc for muc in open_items(source) if muc.key in MUST_DECIDE]
+    if viec_phai_quyet:
+        raise GovernanceError(f"Hãy xử lý xong trước khi hợp nhất: {_describe(viec_phai_quyet)}.")
 
     da_chuyen = {muc.key: muc.count for muc in open_items(source)}
     # Chuyển việc trước, để người theo sau không bị gắn cờ "cần giao lại".

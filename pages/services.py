@@ -260,7 +260,7 @@ def org_space(user, preloaded=None):
     dang_mo = Q(event__isnull=True) | ~Q(event__status=EventStatus.CANCELLED)
 
     muc_mo_cua_toi = my_work(user)
-    dang_xep_hang = queues(user, preloaded=preloaded)
+    hang_cho_duyet = queues(user, preloaded=preloaded)
     truy_van_ban_cua_toi = Department.objects.filter(Q(members=user) | Q(lead=user)).distinct()
     co_the_nhan = (Task.objects.filter(dang_mo, department__in=truy_van_ban_cua_toi,
                                      assignee__isnull=True)
@@ -268,8 +268,8 @@ def org_space(user, preloaded=None):
     du_lieu = {
         "my_tasks": muc_mo_cua_toi[:5],
         "task_counts": work_counts(muc_mo_cua_toi),
-        "waiting": [q for q in dang_xep_hang if q.count],
-        "waiting_total": sum(q.count for q in dang_xep_hang),
+        "waiting": [q for q in hang_cho_duyet if q.count],
+        "waiting_total": sum(q.count for q in hang_cho_duyet),
         "duties": my_event_duties(user),
         "my_departments": departments_with_stats(truy_van_ban_cua_toi),
         "claimable_count": co_the_nhan,

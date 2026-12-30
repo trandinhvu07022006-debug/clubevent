@@ -93,13 +93,13 @@ def advance_event_statuses() -> int:
             status__in=[EventStatus.OPEN, EventStatus.CLOSED]).filter(
             Q(register_deadline__lte=bay_gio) | Q(starts_at__lte=bay_gio)):
         if su_kien.effective_ends_at <= bay_gio:
-            doi_tuong_nhan = EventStatus.DONE
+            trang_thai_dich = EventStatus.DONE
         elif su_kien.status == EventStatus.OPEN and su_kien.register_deadline <= bay_gio:
-            doi_tuong_nhan = EventStatus.CLOSED
+            trang_thai_dich = EventStatus.CLOSED
         else:
             continue
         try:
-            change_event_status(None, su_kien, doi_tuong_nhan)
+            change_event_status(None, su_kien, trang_thai_dich)
             da_doi += 1
         except EventError:
             continue
@@ -119,9 +119,9 @@ def cancel_event(user: User, event: Event):
     ma_nguoi_hoan_tien = set(dang_hoat_dong.filter(
         price__gt=0, status__in=[TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN],
     ).values_list("user_id", flat=True))
-    dang_xep_hang = WaitlistEntry.objects.filter(ticket_type__event=event,
+    nguoi_dang_xep_hang = WaitlistEntry.objects.filter(ticket_type__event=event,
                                            status=WaitlistStatus.WAITING)
-    ma_nguoi_xep_hang = set(dang_xep_hang.values_list("user_id", flat=True))
+    ma_nguoi_xep_hang = set(nguoi_dang_xep_hang.values_list("user_id", flat=True))
 
     # 2. Khoá loại vé trước rồi mới đổi trạng thái, để không ai đặt chen vào lúc đang huỷ
     list(event.ticket_types.select_for_update().order_by("pk"))
@@ -138,7 +138,7 @@ def cancel_event(user: User, event: Event):
     # 4. Trả sold về 0 cho mọi loại vé của sự kiện (sự kiện đã huỷ, cho số liệu nhất quán)
     event.ticket_types.update(sold=0)
     # 5. Huỷ mọi lượt chờ còn hiệu lực
-    dang_xep_hang.update(status=WaitlistStatus.CANCELLED, resolved_at=timezone.now())
+    nguoi_dang_xep_hang.update(status=WaitlistStatus.CANCELLED, resolved_at=timezone.now())
     # 6. Nhật ký thao tác
     AuditLog.write(user, "Huỷ sự kiện", event.name,
                    f"{len(ma_nguoi_bi_anh_huong)} người giữ vé, "
@@ -249,6 +249,7 @@ def _ics_time(dt) -> str:
 
 
 def event_ics(event: Event) -> str:
+    """Xuất sự kiện thành nội dung tệp .ics để thêm vào lịch điện thoại, kèm lời nhắc trước giờ bắt đầu."""
     dia_chi_chi_tiet = settings.SITE_URL + event.get_absolute_url()
     mo_ta = (event.description or "")[:500]
     mo_ta = (mo_ta + "\n\n" if mo_ta else "") + f"Chi tiết: {dia_chi_chi_tiet}"
@@ -365,7 +366,7 @@ def budget_summary(event: Event) -> dict:
         tx_type=TransactionType.ADJUSTMENT, adjustment_direction=AdjustmentDirection.CREDIT)
     bo_qua = (Q(category__code="THU-VE-CLB") | Q(adjusted_from__category__code="THU-VE-CLB")
             | Q(legacy_expense__isnull=False))
-    so_tinh = so_cai.exclude(pk__in=so_cai.filter(bo_qua).values("pk")).aggregate(
+    tong_so_cai = so_cai.exclude(pk__in=so_cai.filter(bo_qua).values("pk")).aggregate(
         income=Sum("amount", filter=ghi_cong, default=0),
         spent=Sum("amount", filter=~ghi_cong, default=0))
 
@@ -374,17 +375,17 @@ def budget_summary(event: Event) -> dict:
     ds_nhan = dict(ExpenseCategory.choices)
     theo_hang_muc = [{"label": ds_nhan.get(r["category"], r["category"]),
                     "total": r["total"], "count": r["count"]} for r in ds_dong_du_lieu]
-    if so_tinh["spent"]:
-        theo_hang_muc.append({"label": "Phiếu chi sổ quỹ", "total": so_tinh["spent"],
+    if tong_so_cai["spent"]:
+        theo_hang_muc.append({"label": "Phiếu chi sổ quỹ", "total": tong_so_cai["spent"],
                             "count": so_cai.exclude(pk__in=so_cai.filter(bo_qua | ghi_cong).values("pk")).count()})
         theo_hang_muc.sort(key=lambda r: -r["total"])
     thu_tu_ve = ds_ve["paid"] + ds_ve["kept"]
-    khoan_thu = thu_tu_ve + so_tinh["income"]
+    khoan_thu = thu_tu_ve + tong_so_cai["income"]
     da_chi = sum(r["total"] for r in theo_hang_muc)
     return {
         "income": khoan_thu,
         "ticket_income": thu_tu_ve,
-        "other_income": so_tinh["income"],
+        "other_income": tong_so_cai["income"],
         "pending_income": ds_ve["pending"],
         "refund_pending": hoan_tien_cho,
         "spent": da_chi,

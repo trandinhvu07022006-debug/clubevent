@@ -64,6 +64,7 @@ class AppointmentAdmin(admin.ModelAdmin):
 
 @admin.register(MemberLifecycleEvent)
 class MemberLifecycleEventAdmin(admin.ModelAdmin):
+    """Nhật ký vòng đời thành viên trong trang quản trị: chỉ xem, không sửa và không xóa."""
     list_display = ("created_at", "user", "event_type", "department", "title", "actor")
     list_filter = ("event_type", "department")
     readonly_fields = (

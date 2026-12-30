@@ -150,6 +150,7 @@ def _tool_search_club_knowledge(actor: Actor, args: Mapping[str, Any]) -> list[d
 
 
 def _tool_get_club_overview(actor: Actor, args: Mapping[str, Any]) -> dict:
+    """Công cụ chỉ đọc cho AI: danh sách Ban và đợt tuyển hiện tại, đã lược thông tin riêng."""
     org_depts = list(OrgDepartment.objects.filter(is_active=True, is_demo=False).order_by("display_order", "id")[:12])
     if org_depts:
         depts = [
@@ -234,6 +235,9 @@ class DjangoGatewayProvider(ModelProvider):
         messages: Sequence[Message],
         tools: Sequence[Mapping[str, Any]],
     ) -> ModelReply:
+        """Hỏi mô hình qua cổng AI chung và đọc lại kết quả: một câu trả lời hoặc danh sách công cụ cần gọi.
+        Mức bảo mật của dữ liệu trong cuộc trò chuyện quyết định được gửi cho nhà cung cấp nào.
+        """
         self.highest_classification = max_classification(
             self.highest_classification,
             self._classify_messages(messages),

@@ -1124,9 +1124,9 @@ def extend_appointment(
 def close_expired_appointments(queryset=None) -> int:
     """Đóng các nhiệm kỳ đã qua ngày kết thúc, thu hồi quyền kèm theo và lưu lịch sử."""
     qs = queryset if queryset is not None else Appointment.objects.all()
-    muc_phai_nop = qs.filter(is_active=True, ended_at__isnull=True, ends_at__lte=timezone.now())
+    bo_nhiem_den_han = qs.filter(is_active=True, ended_at__isnull=True, ends_at__lte=timezone.now())
     da_dong = 0
-    for pk in list(muc_phai_nop.values_list("pk", flat=True)):
+    for pk in list(bo_nhiem_den_han.values_list("pk", flat=True)):
         with transaction.atomic():
             bo_nhiem = (
                 Appointment.objects.select_for_update()
@@ -1192,12 +1192,12 @@ def send_leave_reminders() -> int:
     from notifications.services import notify
 
     da_gui = 0
-    muc_phai_nop = ClubMembership.objects.select_related("user").filter(
+    thanh_vien_den_han = ClubMembership.objects.select_related("user").filter(
         status=ClubMembershipStatus.SUSPENDED, suspended_until__lte=timezone.now())
     ds_nguoi_xet = [a.user for a in Appointment.objects.select_related("user").filter(
         position__code__in=(PositionCode.CHAIRMAN, PositionCode.VICE_CHAIRMAN), is_active=True, ended_at__isnull=True)
-    ] if muc_phai_nop else []
-    for cm in muc_phai_nop:
+    ] if thanh_vien_den_han else []
+    for cm in thanh_vien_den_han:
         cho_toi = timezone.localtime(cm.suspended_until)
         dau_hieu = f"thanh-vien={cm.pk}&het-han={cho_toi:%Y%m%d}"
         ds_doi_tuong_nhan = [(cm.user, reverse("accounts:membership_status"))] + [

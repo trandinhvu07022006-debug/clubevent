@@ -11,6 +11,7 @@ from django.views.decorators.http import require_safe
 @never_cache
 @require_safe
 def health(request):
+    """Kiểm tra sống của máy chủ: thử đọc cơ sở dữ liệu và ghi rồi đọc bộ nhớ đệm; hỏng thì trả 503."""
     khoa = f"health:{uuid4().hex}"
     try:
         with connection.cursor() as cursor:

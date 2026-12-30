@@ -100,6 +100,7 @@ class DailyBudgetTracker:
         return f"kmg:ai:budget:{timezone.localdate().isoformat()}"
 
     def check_and_reserve(self, prompt_chars: int) -> None:
+        """Giữ chỗ ngân sách ký tự AI trong ngày trước khi gọi; vượt giới hạn thì từ chối gọi."""
         max_prompt = int(getattr(settings, "AI_MAX_PROMPT_CHARS", 32000) or 32000)
         if prompt_chars > max_prompt:
             raise BudgetExceededError(

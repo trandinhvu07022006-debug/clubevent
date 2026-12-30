@@ -48,6 +48,7 @@ from .services import (
 
 
 def _api_guard(view_func):
+    """Bọc API đánh giá: đổi lỗi nghiệp vụ, thiếu quyền, không tìm thấy thành JSON có mã lỗi."""
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
         try:
@@ -65,6 +66,7 @@ def _api_guard(view_func):
 
 
 def evaluation_to_json(ev: MemberEvaluation) -> dict:
+    """Đổi phiếu đánh giá sang JSON."""
     return {
         "id": ev.id,
         "cycle_code": ev.cycle.code,
@@ -92,6 +94,7 @@ def evaluation_to_json(ev: MemberEvaluation) -> dict:
 
 
 def recognition_to_json(r: MemberRecognition) -> dict:
+    """Đổi một lượt vinh danh sang JSON."""
     return {
         "id": r.id,
         "title": r.title,
@@ -122,6 +125,7 @@ def api_evaluations_my(request):
 @api_login_required
 @_api_guard
 def api_evaluations_list(request):
+    """API phiếu đánh giá: xem theo Ban và lập bản nháp."""
     nguoi_thuc_hien = request.user
     if request.method == "GET":
         id_ban = request.GET.get("department_id")
@@ -185,6 +189,7 @@ def api_evaluation_finalize(request, pk: int):
 @api_login_required
 @_api_guard
 def api_evaluation_response(request, pk: int):
+    """API để thành viên phản hồi phiếu đánh giá của chính mình."""
     ev = get_object_or_404(MemberEvaluation, pk=pk)
     du_lieu_gui = _parse_json_body(request)
     phan_hoi_ngan = submit_evaluation_response(request.user, ev, du_lieu_gui.get("message", ""))
@@ -204,6 +209,7 @@ def api_evaluation_response(request, pk: int):
 @api_login_before_csrf
 @_api_guard
 def api_recognitions(request):
+    """API vinh danh: xem danh sách và gửi đề cử."""
     nguoi_thuc_hien = request.user
     chi_cong_khai = request.method == "GET" and request.GET.get("public_only") == "1"
     if not chi_cong_khai:
@@ -251,6 +257,7 @@ def api_recognition_verify(request, pk: int):
 @api_login_required
 @_api_guard
 def api_analytics_summary(request):
+    """API số liệu tổng hợp theo Ban hoặc toàn CLB, tùy phạm vi người dùng được xem."""
     nguoi_thuc_hien = request.user
     id_ban = request.GET.get("department_id")
     if id_ban:

@@ -31,6 +31,7 @@ from .services import (
 
 
 def _api_guard(view_func):
+    """Bọc API tài chính: đổi lỗi nghiệp vụ, thiếu quyền, không tìm thấy thành JSON có mã lỗi thay vì trang HTML."""
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
         try:
@@ -48,6 +49,7 @@ def _api_guard(view_func):
 
 
 def tx_to_json(tx: FinancialTransaction) -> dict:
+    """Đổi một phiếu quỹ sang dữ liệu JSON trả về cho API."""
     return {
         "id": tx.id,
         "tx_code": tx.tx_code,
@@ -87,6 +89,7 @@ def contribution_to_json(c: MemberContribution) -> dict:
 @api_login_required
 @_api_guard
 def api_finance_summary(request):
+    """API tổng quan quỹ CLB; chỉ người được xem tài chính mới gọi được."""
     if not can_view_club_finance(request.user):
         raise PermissionDenied("Bạn không có quyền xem báo cáo quỹ CLB.")
     s = compute_club_fund_summary()
@@ -113,6 +116,7 @@ def api_finance_summary(request):
 @api_login_required
 @_api_guard
 def api_finance_transactions(request):
+    """API sổ quỹ: GET liệt kê tối đa 200 phiếu theo bộ lọc, POST lập phiếu mới ở trạng thái chờ duyệt."""
     nguoi_thuc_hien = request.user
     if request.method == "GET":
         if not can_view_club_finance(nguoi_thuc_hien):
@@ -157,6 +161,7 @@ def api_finance_transaction_detail(request, pk: int):
 @api_login_required
 @_api_guard
 def api_finance_transaction_review(request, pk: int):
+    """API duyệt hoặc từ chối phiếu quỹ; người lập phiếu không được tự duyệt phiếu của mình."""
     tx = get_object_or_404(FinancialTransaction, pk=pk)
     du_lieu_gui = _parse_json_body(request)
     quyet_dinh = (du_lieu_gui.get("decision") or "").upper()
@@ -191,6 +196,7 @@ def api_finance_transaction_adjust(request, pk: int):
 @api_login_required
 @_api_guard
 def api_finance_contributions(request):
+    """API ghi nhận đóng quỹ của thành viên theo kỳ."""
     du_lieu_gui = _parse_json_body(request)
     thanh_vien = get_object_or_404(User, pk=du_lieu_gui.get("member_id"))
     ban = None

@@ -58,6 +58,9 @@ def total(rubric, marks) -> float:
 
 @transaction.atomic
 def save_score(judge, application, marks: dict, comment: str = "") -> CastingScore:
+    """Lưu phiếu chấm của một giám khảo; phải chấm đủ tiêu chí và điểm nằm trong khung.
+    Mỗi giám khảo có một phiếu cho mỗi đơn, chấm lại thì cập nhật phiếu cũ.
+    """
     application = Application.objects.select_for_update().select_related("department__canonical", "user").get(pk=application.pk)
     if not can_score(judge, application):
         raise PermissionDenied("Bạn không thuộc hội đồng casting của Ban này.")

@@ -155,6 +155,9 @@ _LEVEL_RANK = {
 
 
 def _is_pure_advisor(actor: User, *, _preloaded: dict | None = None) -> bool:
+    """Người này có phải cố vấn thuần túy không, tức là có chức cố vấn và không giữ vai trò nào khác.
+    Cố vấn thuần túy chỉ được xem, mọi thao tác ghi đều bị từ chối.
+    """
     if not actor or not getattr(actor, "is_authenticated", False) or not actor.pk:
         return False
     if getattr(actor, "is_server_admin", False):
@@ -180,6 +183,9 @@ def _is_pure_advisor(actor: User, *, _preloaded: dict | None = None) -> bool:
 
 
 def _is_active_club_actor(actor: User, *, _preloaded: dict | None = None) -> bool:
+    """Người này có đang được dùng khu vực nội bộ của CLB không.
+    Tài khoản bị khóa hoặc bị đình chỉ thì không; cựu thành viên chỉ được khi vẫn còn giữ một chức vụ.
+    """
     if not actor or not getattr(actor, "is_authenticated", False) or not actor.pk:
         return False
     if actor.is_locked or actor.account_status == AccountStatus.LOCKED:
@@ -263,9 +269,9 @@ def validate_and_prepare_vault_file(uploaded_file) -> dict:
     if len(du_lieu) > MAX_VAULT_FILE_BYTES:
         raise GovernanceError("Dung lượng tệp vượt quá giới hạn tối đa 20 MB.")
 
-    truong_ban = du_lieu[:512]
-    head_l = truong_ban.lstrip().lower()
-    if truong_ban.startswith(b"MZ") or truong_ban.startswith(b"\x7fELF") or truong_ban[:4] in (
+    phan_dau_tep = du_lieu[:512]
+    head_l = phan_dau_tep.lstrip().lower()
+    if phan_dau_tep.startswith(b"MZ") or phan_dau_tep.startswith(b"\x7fELF") or phan_dau_tep[:4] in (
         b"\xfe\xed\xfa\xce",
         b"\xfe\xed\xfa\xcf",
         b"\xca\xfe\xba\xbe",
@@ -341,6 +347,7 @@ class _WorkspaceDocumentAccess:
 
     @cached_property
     def acl_by_document(self) -> dict[int, list[DocumentACLEntry]]:
+        """Lấy một lần mọi quyền có thể áp dụng cho người xem rồi gom theo tài liệu, tránh truy vấn lại cho từng tài liệu."""
         ds_ung_vien = (
             Q(subject_type=AclSubjectType.USER, user=self.actor)
             | Q(subject_type=AclSubjectType.POSITION,
@@ -449,6 +456,9 @@ def _can_access_document(
     actor: User, document: ConfidentialDocument, required_level: str, *,
     context: _WorkspaceDocumentAccess | None = None,
 ) -> bool:
+    """Quyết định người này có đạt mức quyền yêu cầu trên tài liệu không, xét theo độ mật.
+    Tài liệu càng mật thì càng ít cách có quyền; mức cao nhất chỉ nhận chủ sở hữu, Trưởng ban liên quan hoặc người được cấp đích danh.
+    """
     con_hieu_luc = context.is_active if context is not None else _is_active_club_actor(actor)
     if not con_hieu_luc:
         return False
@@ -901,6 +911,7 @@ def revoke_document_acl(
     reason: str = "Thu hồi quyền truy cập tài liệu",
     request=None,
 ) -> DocumentACLEntry:
+    """Thu hồi một quyền truy cập tài liệu, giữ lại dòng cũ kèm người thu hồi và lý do để tra cứu."""
     tai_lieu = acl_entry.document
     if not can_access_document(actor, tai_lieu, required_level=AclPermissionLevel.MANAGE):
         raise PermissionDenied("Bạn không được thu hồi quyền truy cập tài liệu này.")
@@ -1063,6 +1074,7 @@ def _generate_proposal_code() -> str:
 
 
 def can_view_proposal(actor: User, proposal: DepartmentProposal) -> bool:
+    """Ai được xem đề xuất: tác giả, người trong Ban, người duyệt cấp CLB; cố vấn chỉ thấy đề xuất cấp CLB hoặc đã trình duyệt."""
     if not _is_active_club_actor(actor):
         return False
     if getattr(actor, "is_server_admin", False):
@@ -1103,6 +1115,7 @@ def create_proposal(
     attachment=None,
     submit_immediately: bool = False,
 ) -> DepartmentProposal:
+    """Tạo đề xuất ở dạng nháp hoặc gửi duyệt ngay, kèm tệp đính kèm đã được kiểm tra."""
     if _is_pure_advisor(actor):
         raise PermissionDenied("Cố vấn chỉ có quyền xem, không được tạo đề xuất.")
     if not (
@@ -1149,6 +1162,7 @@ def create_proposal(
 
 
 def _notify_dept_leads_new_proposal(proposal: DepartmentProposal) -> None:
+    """Báo cho người điều hành Ban biết có đề xuất mới cần xem."""
     ds_phu_trach = Appointment.objects.select_related("user").filter(
         department=proposal.department,
         position__code__in=[PositionCode.DEPT_HEAD, PositionCode.DEPUTY_HEAD],
@@ -1168,6 +1182,7 @@ def _notify_dept_leads_new_proposal(proposal: DepartmentProposal) -> None:
 
 @transaction.atomic
 def submit_proposal(*, actor: User, proposal: DepartmentProposal) -> DepartmentProposal:
+    """Gửi duyệt đề xuất; chỉ áp dụng cho bản nháp hoặc bản bị trả lại để sửa."""
     if _is_pure_advisor(actor):
         raise PermissionDenied("Cố vấn chỉ có quyền xem, không được gửi đề xuất.")
     la_nguoi_de_xuat = proposal.proposer_id == actor.id
@@ -1190,6 +1205,7 @@ def submit_proposal(*, actor: User, proposal: DepartmentProposal) -> DepartmentP
 
 @transaction.atomic
 def add_proposal_comment(*, actor: User, proposal: DepartmentProposal, body: str) -> ProposalComment:
+    """Thêm góp ý vào đề xuất và báo cho tác giả."""
     if _is_pure_advisor(actor):
         raise PermissionDenied("Cố vấn chỉ có quyền xem, không được gửi bình luận ghi dữ liệu.")
     if not can_view_proposal(actor, proposal):
@@ -1443,6 +1459,7 @@ def create_training_course(
     capacity: int = 25,
     status: str = TrainingCourseStatus.OPEN,
 ) -> TrainingCourse:
+    """Mở khóa đào tạo của Ban; cần quyền quản lý đào tạo của Ban hoặc quyền giám sát cấp CLB."""
     if _is_pure_advisor(actor):
         raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if not (
@@ -1536,6 +1553,7 @@ def update_training_enrollment_status(
     attendance_count: int | None = None,
     completion_note: str = "",
 ) -> TrainingEnrollment:
+    """Đổi trạng thái ghi danh. Học viên chỉ được tự rút, các trạng thái khác do người quản lý đào tạo ghi."""
     if new_status not in TrainingEnrollmentStatus.values:
         raise GovernanceError("Trạng thái ghi danh không hợp lệ.")
     la_tu_rut = actor.id == enrollment.user_id and new_status == TrainingEnrollmentStatus.DROPPED
@@ -1638,6 +1656,9 @@ def update_practice_participant_status(
     new_status: str,
     note: str = "",
 ) -> PracticeParticipant:
+    """Đổi trạng thái tham gia buổi tập.
+    Người tham gia tự xác nhận hoặc xin vắng; điểm danh do người điều phối hoặc người quản lý đào tạo ghi.
+    """
     if new_status not in PracticeResponseStatus.values:
         raise GovernanceError("Trạng thái phản hồi buổi tập không hợp lệ.")
     if _is_pure_advisor(actor):

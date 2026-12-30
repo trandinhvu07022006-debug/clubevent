@@ -91,6 +91,7 @@ def _notify_reviewers(request):
 
 @transaction.atomic
 def request_transfer(member, to_department, *, reason: str, keep_old: bool = False) -> DepartmentTransferRequest:
+    """Thành viên gửi yêu cầu chuyển Ban; mỗi người chỉ có một yêu cầu đang chờ và phải nêu lý do."""
     reason = (reason or "").strip()
     if len(reason) < 10:
         raise GovernanceError("Hãy ghi lý do chuyển Ban, ít nhất 10 ký tự.")
@@ -106,11 +107,11 @@ def request_transfer(member, to_department, *, reason: str, keep_old: bool = Fal
         raise GovernanceError("Hãy chọn một Ban khác Ban chính hiện tại.")
     if DepartmentTransferRequest.objects.filter(member=member, status__in=OPEN).exists():
         raise GovernanceError("Bạn đang có một yêu cầu chuyển Ban chưa xử lý xong.")
-    yeu_cau_http = DepartmentTransferRequest.objects.create(
+    phieu_chuyen_ban = DepartmentTransferRequest.objects.create(
         member=member, from_department=nguon, to_department=to_department, keep_old=keep_old, reason=reason[:500])
     AuditLog.write(member, "Gửi yêu cầu chuyển Ban", member.public_name, f"{nguon.name} -> {to_department.name}")
-    _notify_reviewers(yeu_cau_http)
-    return yeu_cau_http
+    _notify_reviewers(phieu_chuyen_ban)
+    return phieu_chuyen_ban
 
 
 @transaction.atomic
@@ -158,14 +159,14 @@ def advance_transfer(actor, request, *, expected: str, approve: bool, note: str 
 
 
 def _apply(actor, request):
-    thanh_vien, nguon, doi_tuong_nhan = request.member, request.from_department, request.to_department
+    thanh_vien, nguon, ban_dich = request.member, request.from_department, request.to_department
     if not PermissionEngine.authorize(actor, APPROVE, target_user=thanh_vien):
         raise PermissionDenied("Chỉ Ban Chủ nhiệm phụ trách nhân sự được duyệt chuyển Ban.")
     if request.keep_old:
-        add_member_to_department(actor, thanh_vien, doi_tuong_nhan, note=f"Giữ {nguon.name} là Ban kiêm nhiệm")
-        set_primary_department(actor, thanh_vien, doi_tuong_nhan)
+        add_member_to_department(actor, thanh_vien, ban_dich, note=f"Giữ {nguon.name} là Ban kiêm nhiệm")
+        set_primary_department(actor, thanh_vien, ban_dich)
     else:
-        transfer_member_department(actor, thanh_vien, nguon, doi_tuong_nhan, note=request.reason[:120])
+        transfer_member_department(actor, thanh_vien, nguon, ban_dich, note=request.reason[:120])
 
 
 def destinations(member) -> list[Department]:

@@ -508,6 +508,7 @@ def department_detail(request, slug: str):
 @require_POST
 @club_member_required
 def department_verify_skill_view(request, slug: str, pk: int):
+    """Người điều hành Ban xác nhận hoặc từ chối một kỹ năng mà thành viên tự khai."""
     ban = get_object_or_404(Department, slug=slug, is_active=True)
     us = get_object_or_404(UserSkill.objects.select_related("user", "skill"), pk=pk)
     da_duyet = request.POST.get("decision") != "reject"
@@ -532,6 +533,7 @@ def department_verify_skill_view(request, slug: str, pk: int):
 @require_POST
 @club_member_required
 def department_screen_application_view(request, slug: str, pk: int):
+    """Ban sơ duyệt đơn gia nhập trước khi chuyển lên Ban Chủ nhiệm."""
     ban = get_object_or_404(Department, slug=slug, is_active=True)
     don = get_object_or_404(
         MembershipApplication.objects.select_related("user", "primary_department"),
@@ -556,6 +558,7 @@ def department_screen_application_view(request, slug: str, pk: int):
 @require_POST
 @club_member_required
 def department_appoint_deputy_view(request, slug: str):
+    """Bổ nhiệm Phó ban ngay tại trang của Ban."""
     ban = get_object_or_404(Department, slug=slug, is_active=True)
     doi_tuong_nhan = get_object_or_404(User, pk=request.POST.get("user_id"))
     can_tim = PositionCode.CORE_MEMBER if request.POST.get("position") == PositionCode.CORE_MEMBER else PositionCode.DEPUTY_HEAD
@@ -580,6 +583,7 @@ def department_appoint_deputy_view(request, slug: str):
 @require_POST
 @club_member_required
 def department_grant_bundle_view(request, slug: str):
+    """Giao một gói quyền cho người đang giữ chức vụ trong Ban; quyền gắn với chức vụ đó."""
     ban = get_object_or_404(Department, slug=slug, is_active=True)
     bo_nhiem = get_object_or_404(
         Appointment.objects.select_related("position", "department", "user"),
@@ -1147,14 +1151,14 @@ def transfer_requests(request):
         except GovernanceError as exc:
             messages.error(request, str(exc))
         return redirect("organization:transfer_requests")
-    dang_xep_hang = transfers.waiting_for(request.user)
+    phieu_cho_duyet = transfers.waiting_for(request.user)
     lich_su = []
     if PermissionEngine.authorize(request.user, transfers.APPROVE):
         lich_su = DepartmentTransferRequest.objects.exclude(status__in=transfers.OPEN).select_related(
             "member", "from_department", "to_department").order_by("-updated_at")[:10]
     return render(request, "organization/transfer_requests.html", {
         "items": [{"transfer": t, "handover": transfers.handover(t), "step": transfers.STEP_LABELS[t.status]}
-                  for t in dang_xep_hang],
+                  for t in phieu_cho_duyet],
         "history": lich_su,
     })
 

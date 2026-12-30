@@ -301,6 +301,7 @@ def _chords_in(question: str) -> list[tuple[str, str]]:
 
 
 def _chord_answer(question: str) -> dict | None:
+    """Trả lời câu hỏi về hợp âm: cấu tạo, cách bấm và bài tập chuyển hợp âm."""
     from django.urls import reverse
 
     from .music_coach.engine import CHORDS

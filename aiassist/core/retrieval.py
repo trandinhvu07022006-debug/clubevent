@@ -36,6 +36,9 @@ def search(
     *,
     limit: int = 5,
 ) -> list[Hit]:
+    """Tìm tài liệu theo điểm BM25.
+    Lọc theo câu lạc bộ và quyền trước khi tính điểm, nên tài liệu không được xem không ảnh hưởng tới kết quả.
+    """
     if (
         not isinstance(actor, Actor)
         or not actor.is_valid()

@@ -69,6 +69,7 @@ class Access:
 
 
 def sections(access: Access, view_name: str = "") -> list[Section]:
+    """Toàn bộ mục điều hướng nhóm theo khu vực; mỗi mục chỉ hiện khi người dùng thật sự vào được trang đó."""
     nguoi_dung, clb = access.user, access.club
     ban_to_chuc = nguoi_dung.is_staff_btc
     ds_cong_viec = nguoi_dung.is_club_member and not access.only_advises

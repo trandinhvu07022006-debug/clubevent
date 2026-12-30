@@ -121,8 +121,11 @@ class Board:
 
 
 def _with_payments(dues, contributions) -> list[DueRow]:
+    """Ghép khoản phải nộp với các phiếu thu để tính số đã nộp, số đang chờ duyệt và ngày nộp gần nhất.
+    Bút toán điều chỉnh được cộng hoặc trừ vào đúng khoản gốc, kể cả khi điều chỉnh nhiều lần nối tiếp.
+    """
     ds_dong_du_lieu = {(muc_phai_nop.period_id, muc_phai_nop.member_id): DueRow(muc_phai_nop) for muc_phai_nop in dues}
-    chu_so_huu = {}
+    dong_theo_khoan = {}
     ds_thanh_toan = contributions.filter(ledger_transaction__isnull=False).values_list(
         "period_id", "member_id", "ledger_transaction_id", "ledger_transaction__status",
         "ledger_transaction__amount", "ledger_transaction__transaction_date")
@@ -133,17 +136,17 @@ def _with_payments(dues, contributions) -> list[DueRow]:
         if trang_thai == TransactionStatus.CONFIRMED:
             dong_du_lieu.paid += so_tien
             dong_du_lieu.last_paid_on = max(filter(None, (dong_du_lieu.last_paid_on, ngay_nop)))
-            chu_so_huu[id_phieu] = dong_du_lieu
+            dong_theo_khoan[id_phieu] = dong_du_lieu
         elif trang_thai == TransactionStatus.PENDING_APPROVAL:
             dong_du_lieu.pending += so_tien
     # Bút toán điều chỉnh có thể nối tiếp nhau, nên đi theo từng lớp cho tới hết.
-    while chu_so_huu:
+    while dong_theo_khoan:
         lop_dang_xet = {}
         for thay_doi in FinancialTransaction.objects.filter(
-                status=TransactionStatus.CONFIRMED, adjusted_from__in=chu_so_huu):
-            dong_du_lieu = lop_dang_xet[thay_doi.pk] = chu_so_huu[thay_doi.adjusted_from_id]
+                status=TransactionStatus.CONFIRMED, adjusted_from__in=dong_theo_khoan):
+            dong_du_lieu = lop_dang_xet[thay_doi.pk] = dong_theo_khoan[thay_doi.adjusted_from_id]
             dong_du_lieu.paid += thay_doi.signed_amount
-        chu_so_huu = lop_dang_xet
+        dong_theo_khoan = lop_dang_xet
     return list(ds_dong_du_lieu.values())
 
 
@@ -291,9 +294,9 @@ def set_open(actor: User, period: FundPeriod, opened: bool) -> FundPeriod:
     period = FundPeriod.objects.select_for_update().get(pk=period.pk)
     if period.is_open == opened:
         raise GovernanceError(f"Kỳ quỹ {period.name} đang ở trạng thái {period.get_status_display().lower()}.")
-    dang_xep_hang = period.contributions.filter(ledger_transaction__status=TransactionStatus.PENDING_APPROVAL).count()
-    if not opened and dang_xep_hang:
-        raise GovernanceError(f"Còn {dang_xep_hang} phiếu thu của kỳ này chờ duyệt. Hãy duyệt hoặc từ chối trước khi chốt.")
+    so_phieu_cho_duyet = period.contributions.filter(ledger_transaction__status=TransactionStatus.PENDING_APPROVAL).count()
+    if not opened and so_phieu_cho_duyet:
+        raise GovernanceError(f"Còn {so_phieu_cho_duyet} phiếu thu của kỳ này chờ duyệt. Hãy duyệt hoặc từ chối trước khi chốt.")
     period.status = FundPeriodStatus.OPEN if opened else FundPeriodStatus.CLOSED
     period.save(update_fields=["status", "updated_at"])
     AuditLog.write(actor, "Mở lại kỳ quỹ" if opened else "Chốt kỳ quỹ", period.name)

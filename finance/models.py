@@ -314,6 +314,9 @@ class FinancialTransaction(models.Model):
         return self.status == TransactionStatus.CONFIRMED
 
     def clean(self):
+        """Ba luật của sổ quỹ: số tiền phải dương, phiếu ghi sổ phải do người khác người lập duyệt,
+        bút toán điều chỉnh phải trỏ về phiếu gốc và nêu rõ tăng hay giảm.
+        """
         super().clean()
         if not self.amount or self.amount <= 0:
             raise ValidationError("Số tiền giao dịch phải lớn hơn 0 VND.")
@@ -330,6 +333,10 @@ class FinancialTransaction(models.Model):
                 raise ValidationError("Bút toán điều chỉnh phải chỉ định chiều CREDIT hoặc DEBIT.")
 
     def save(self, *args, **kwargs):
+        """Lưu phiếu quỹ dưới khóa dòng.
+        Khóa khoản chi trước, phiếu quỹ sau, theo cùng một thứ tự để không khóa chéo nhau.
+        Phiếu đã ghi sổ thì không sửa được nữa; khoản chi nguồn đã đổi số tiền hoặc ngày thì phải đối soát lại.
+        """
         ket_noi_dung = kwargs.get("using") or router.db_for_write(type(self), instance=self)
         with transaction.atomic(using=ket_noi_dung):
             # Cùng thứ tự khóa với Expense: khoản chi trước, phiếu sổ quỹ sau.

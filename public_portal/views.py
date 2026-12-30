@@ -132,11 +132,11 @@ def api_public_contact(request):
             },
             status=400,
         )
-    bai_nop_moi = receive(form, _hash_ip(request))
+    thu_lien_he = receive(form, _hash_ip(request))
     return JsonResponse(
         {
             "ok": True,
-            "data": {"id": bai_nop_moi.id, "status": bai_nop_moi.status},
+            "data": {"id": thu_lien_he.id, "status": thu_lien_he.status},
             "meta": {"timestamp": timezone.localtime().isoformat()},
         },
         status=201,

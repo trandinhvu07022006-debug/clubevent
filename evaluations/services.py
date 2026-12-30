@@ -105,6 +105,7 @@ def ensure_cycle(actor: User | None, *, code: str, name: str, starts_on, ends_on
 
 
 def create_cycle(actor: User, *, code: str, name: str, starts_on, ends_on, response_deadline=None) -> EvaluationCycle:
+    """Mở kỳ đánh giá mới; ngày kết thúc phải sau ngày bắt đầu."""
     PermissionEngine.require(actor, "club.evaluation.finalize")
     if not code or not name or not starts_on or not ends_on:
         raise GovernanceError("Vui lòng nhập đủ mã kỳ, tên kỳ và khoảng thời gian.")
@@ -201,6 +202,7 @@ def compute_member_dept_telemetry(member: User, department: Department, cycle: E
 
 
 def _auto_evidence(criterion: str, t: dict) -> str:
+    """Viết câu bằng chứng cho từng tiêu chí từ số liệu thật; tiêu chí định tính thì để người đánh giá nhận xét."""
     if criterion == EvaluationCriterion.TASK_COMPLETION:
         return f"{t['tasks_approved']}/{t['tasks_total']} nhiệm vụ được duyệt hoàn thành · {t['tasks_overdue']} đang quá hạn"
     if criterion == EvaluationCriterion.ATTENDANCE:
@@ -242,6 +244,9 @@ def create_or_update_evaluation_draft(
     growth_areas: str = "",
     development_plan: str = "",
 ) -> MemberEvaluation:
+    """Lập hoặc sửa bản nháp phiếu đánh giá kèm số liệu hoạt động mới nhất.
+    Không ai được lập phiếu cho chính mình, và phiếu đã chốt thì không sửa được nữa.
+    """
     if _is_pure_advisor(actor):
         raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if member.pk == actor.pk:
@@ -293,6 +298,9 @@ def create_or_update_evaluation_draft(
 
 @transaction.atomic
 def finalize_evaluation(actor: User, ev: MemberEvaluation) -> MemberEvaluation:
+    """Chốt phiếu đánh giá và báo cho thành viên.
+    Điều kiện: kỳ còn mở, đủ 7 tiêu chí, có nhận định chung, và người chốt không phải người được đánh giá.
+    """
     ev = MemberEvaluation.objects.select_for_update().select_related("cycle", "member", "department").get(pk=ev.pk)
     if _is_pure_advisor(actor):
         raise PermissionDenied("Cố vấn chỉ có quyền xem.")
@@ -384,6 +392,7 @@ def nominate_recognition(
     cycle: EvaluationCycle | None = None,
     is_public: bool = False,
 ) -> MemberRecognition:
+    """Gửi đề cử vinh danh cho người khác, trong Ban hoặc toàn CLB tùy quyền."""
     if _is_pure_advisor(actor):
         raise PermissionDenied("Cố vấn chỉ có quyền xem.")
     if recipient.pk == actor.pk:
@@ -429,16 +438,19 @@ def recognitions_for(actor: User, limit: int = 20) -> list[MemberRecognition]:
     """Vinh danh đã xác nhận cho mọi người; đề cử đang chờ chỉ người gửi và người có quyền xác nhận thấy."""
     ds_dong_du_lieu = MemberRecognition.objects.select_related("recipient", "department", "proposed_by").order_by("-created_at")
     da_nap_san = PermissionEngine.preload_actor_permissions(actor)
-    dang_xep_hang = [r for r in ds_dong_du_lieu.filter(status=RecognitionStatus.PROPOSED)
+    dang_cho_duyet = [r for r in ds_dong_du_lieu.filter(status=RecognitionStatus.PROPOSED)
                if r.proposed_by_id == actor.pk or can_verify_recognition(actor, r, _preloaded=da_nap_san)]
-    for r in dang_xep_hang:
+    for r in dang_cho_duyet:
         r.can_verify = can_verify_recognition(actor, r, _preloaded=da_nap_san)
         r.is_mine = r.proposed_by_id == actor.pk
-    return dang_xep_hang + list(ds_dong_du_lieu.filter(status=RecognitionStatus.VERIFIED)[:limit])
+    return dang_cho_duyet + list(ds_dong_du_lieu.filter(status=RecognitionStatus.VERIFIED)[:limit])
 
 
 @transaction.atomic
 def verify_recognition(actor: User, rec: MemberRecognition, *, approve: bool, is_public: bool | None = None) -> MemberRecognition:
+    """Xác nhận hoặc từ chối đề cử vinh danh.
+    Người đề cử không tự xác nhận đề cử của mình; người được đề cử cũng không.
+    """
     rec = MemberRecognition.objects.select_for_update().select_related("recipient", "department").get(pk=rec.pk)
     if _is_pure_advisor(actor):
         raise PermissionDenied("Cố vấn chỉ có quyền xem.")

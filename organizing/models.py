@@ -202,6 +202,7 @@ def _lock_editable_expenses(using, ids):
 
 
 class ExpenseQuerySet(models.QuerySet):
+    """Chặn đường tắt sửa hàng loạt: khoản chi đã kết chuyển vào sổ quỹ thì không sửa hay xóa được qua update, bulk hoặc delete."""
     def update(self, **kwargs):
         with transaction.atomic(using=self.db):
             ds_id = list(self.order_by("pk").values_list("pk", flat=True))

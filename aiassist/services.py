@@ -167,6 +167,9 @@ def _generate(prompt: str, model: str, response_schema: dict | None,
 def _ask_single_provider(prompt: str, model: str,
                          response_schema: dict | None, provider: str,
                          classification: str | DataClassification = DataClassification.INTERNAL) -> dict | list:
+    """Gọi một nhà cung cấp AI, thử lại khi lỗi tạm thời.
+    Hết hạn mức ngày thì không thử lại; mọi lần thành công hay lỗi đều được ghi để ngắt tạm nhà cung cấp đang hỏng.
+    """
     attempts = len(RETRY_DELAYS) + 1
     daily = False
     try:
@@ -621,6 +624,7 @@ Chỉ trả về JSON đúng định dạng sau, không thêm markdown fence hay
 
 
 def _fallback_marketing(event: Event) -> dict:
+    """Bài truyền thông soạn sẵn theo mẫu khi không gọi được AI."""
     from django.utils import timezone
     start = timezone.localtime(event.starts_at)
     start_str = start.strftime("%H:%M ngày %d/%m/%Y")

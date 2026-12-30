@@ -374,6 +374,9 @@ class PermissionEngine:
 
     @staticmethod
     def get_active_grants(user) -> list[PermissionGrant]:
+        """Các quyền được ủy cho người này và còn hiệu lực lúc này.
+        Ủy quyền gắn với một nhiệm kỳ: nhiệm kỳ kết thúc thì quyền cũng tự hết.
+        """
         if not user or not getattr(user, "is_authenticated", False) or not user.pk:
             return []
         bay_gio = timezone.now()
@@ -415,6 +418,9 @@ class PermissionEngine:
 
     @classmethod
     def _grants_permissions_for_grant(cls, grant: PermissionGrant) -> set[str]:
+        """Đổi gói ủy quyền thành danh sách quyền rồi cắt theo trần của chức vụ.
+        Nhờ vậy cấp nhầm gói cũng không trao được quyền vượt mức cho Phó ban, Phó Chủ nhiệm hay thành viên nòng cốt.
+        """
         ma_chuc_vu = grant.bound_appointment.position.code
         ds_quyen = set(BUNDLE_PERMISSION_MAP.get(grant.bundle_code, frozenset()))
         if grant.bundle_code == GrantBundleCode.CUSTOM:

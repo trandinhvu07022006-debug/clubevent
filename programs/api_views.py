@@ -59,6 +59,7 @@ from .services import (
 
 
 def _api_guard(view_func):
+    """Bọc API chương trình: đổi lỗi nghiệp vụ, thiếu quyền, không tìm thấy thành JSON có mã lỗi."""
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
         try:
@@ -87,6 +88,7 @@ def _parse_dt(raw):
 
 
 def _serialize_document(doc: ConfidentialDocument, viewer: User, matched_skills=None) -> dict:
+    """Đổi tài liệu sang JSON, kèm việc người xem có được tải hoặc quản lý tài liệu này hay không."""
     moi_nhat = doc.latest_version
     return {
         "id": doc.id,
@@ -114,6 +116,7 @@ def _serialize_document(doc: ConfidentialDocument, viewer: User, matched_skills=
 
 
 def _serialize_proposal(p: DepartmentProposal) -> dict:
+    """Đổi đề xuất sang JSON."""
     return {
         "id": p.id,
         "code": p.code,
@@ -139,6 +142,7 @@ def _serialize_proposal(p: DepartmentProposal) -> dict:
 @api_login_required
 @_api_guard
 def api_documents(request):
+    """API kho tài liệu: GET liệt kê tài liệu được phép xem, POST tạo tài liệu mới."""
     if request.method == "GET":
         duong_dan_ban = (request.GET.get("dept") or "").strip()
         ban = Department.objects.filter(slug=duong_dan_ban, is_active=True).first() if duong_dan_ban else None
@@ -182,6 +186,7 @@ def api_documents(request):
 @api_login_required
 @_api_guard
 def api_document_detail(request, pk: int):
+    """API chi tiết tài liệu; mọi lần xem hoặc bị từ chối đều được ghi nhật ký."""
     tai_lieu = get_object_or_404(ConfidentialDocument, pk=pk)
     if not can_access_document(request.user, tai_lieu, AclPermissionLevel.VIEW):
         record_document_access(
@@ -207,6 +212,7 @@ def api_document_detail(request, pk: int):
 @api_login_required
 @_api_guard
 def api_document_download(request, pk: int):
+    """API tải tệp tài liệu; kiểm tra quyền ngay lúc tải, ghi nhật ký và cấm trình duyệt lưu bản sao."""
     tai_lieu = get_object_or_404(ConfidentialDocument, pk=pk)
     phien_ban = tai_lieu.latest_version
     if not can_access_document(request.user, tai_lieu, AclPermissionLevel.DOWNLOAD):
@@ -244,6 +250,7 @@ def api_document_download(request, pk: int):
 @api_login_required
 @_api_guard
 def api_document_acl(request, pk: int):
+    """API xem, cấp và thu hồi quyền truy cập của một tài liệu; cần quyền quản lý tài liệu đó."""
     tai_lieu = get_object_or_404(ConfidentialDocument, pk=pk)
     if not can_access_document(request.user, tai_lieu, AclPermissionLevel.MANAGE):
         raise PermissionDenied("Bạn không có quyền quản lý quyền truy cập tài liệu này.")
@@ -308,6 +315,7 @@ def api_document_acl(request, pk: int):
 @api_login_required
 @_api_guard
 def api_document_break_glass(request, pk: int):
+    """API mở khẩn cấp một tài liệu mật: phải nêu lý do, có thời hạn và để lại nhật ký."""
     tai_lieu = get_object_or_404(ConfidentialDocument, pk=pk)
     du_lieu_gui = _parse_json_body(request)
     muc_ghi = break_glass_document_access(
@@ -334,6 +342,7 @@ def api_document_break_glass(request, pk: int):
 @api_login_required
 @_api_guard
 def api_proposals(request):
+    """API đề xuất: GET chỉ trả về đề xuất người dùng được xem, POST tạo đề xuất mới."""
     if request.method == "GET":
         cac_de_xuat = [
             _serialize_proposal(p)
@@ -374,12 +383,13 @@ def api_proposal_detail(request, pk: int):
 @api_login_required
 @_api_guard
 def api_proposal_review(request, pk: int):
+    """API gửi duyệt hoặc quyết định một đề xuất."""
     de_xuat_moi = get_object_or_404(DepartmentProposal, pk=pk)
     du_lieu_gui = _parse_json_body(request)
     if du_lieu_gui.get("action") == "submit":
         submit_proposal(actor=request.user, proposal=de_xuat_moi)
         return api_ok(_serialize_proposal(de_xuat_moi))
-    lan_sua = review_proposal(
+    luot_xet = review_proposal(
         actor=request.user,
         proposal=de_xuat_moi,
         decision=du_lieu_gui.get("decision", ""),
@@ -387,8 +397,8 @@ def api_proposal_review(request, pk: int):
     )
     return api_ok(
         {
-            "review_id": lan_sua.id,
-            "decision": lan_sua.decision,
+            "review_id": luot_xet.id,
+            "decision": luot_xet.decision,
             "proposal_status": de_xuat_moi.status,
             "is_escalated_to_bcn": de_xuat_moi.is_escalated_to_bcn,
         }
@@ -401,8 +411,8 @@ def api_proposal_review(request, pk: int):
 def api_proposal_convert(request, pk: int):
     de_xuat_moi = get_object_or_404(DepartmentProposal, pk=pk)
     du_lieu_gui = _parse_json_body(request)
-    doi_tuong_nhan = du_lieu_gui.get("target", "event")
-    if doi_tuong_nhan == "course":
+    loai_dich = du_lieu_gui.get("target", "event")
+    if loai_dich == "course":
         khoa_hoc = convert_proposal_to_course(actor=request.user, proposal=de_xuat_moi)
         return api_ok({"course_id": khoa_hoc.id, "proposal_status": de_xuat_moi.status}, status=201)
     ce = convert_proposal_to_event(actor=request.user, proposal=de_xuat_moi)
@@ -417,6 +427,7 @@ def api_proposal_convert(request, pk: int):
 @_api_guard
 @api_club_access_required
 def api_training_courses(request):
+    """API khóa đào tạo: liệt kê và mở khóa mới."""
     if request.method == "GET":
         ds_khoa_hoc = TrainingCourse.objects.select_related("department", "instructor")
         return api_ok(
@@ -465,6 +476,7 @@ def api_training_enroll(request, pk: int):
 @_api_guard
 @api_club_access_required
 def api_practice_sessions(request):
+    """API lịch tập: liệt kê và đặt buổi tập mới."""
     if request.method == "GET":
         qs = PracticeSession.objects.select_related("department")
         return api_ok(

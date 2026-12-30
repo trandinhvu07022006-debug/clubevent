@@ -581,6 +581,7 @@ class ChatReactionEmoji(models.TextChoices):
 
 
 class ChatReaction(models.Model):
+    """Cảm xúc của một người trên một tin nhắn."""
     message = models.ForeignKey(
         ChatMessage,
         on_delete=models.CASCADE,

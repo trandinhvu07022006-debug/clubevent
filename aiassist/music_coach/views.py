@@ -35,6 +35,7 @@ def coach_page(request):
 @require_POST
 @csrf_protect
 def analyze(request):
+    """Nhận một khung hình, tìm bàn tay và so với thế bấm; ảnh chỉ xử lý trong bộ nhớ, không lưu lại."""
     if not enabled():
         raise Http404
     if not request.user.is_authenticated:

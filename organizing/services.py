@@ -156,6 +156,10 @@ def send_task_reminders() -> int:
 
 
 def _remind_one(pk, overdue: bool, now) -> int:
+    """Nhắc hạn cho một công việc, trả về 1 nếu đã gửi và 0 nếu không gửi.
+    Khóa dòng rồi ghi mốc đã nhắc trước khi gửi, nên nhiều tiến trình chạy cùng lúc cũng không nhắc hai lần.
+    Việc quá hạn thì báo thêm cho người giao.
+    """
     truong_du_lieu = "overdue_reminded_at" if overdue else "due_reminded_at"
     with transaction.atomic():
         viec = (Task.objects.select_for_update()
@@ -238,6 +242,7 @@ def delete_expense(actor, expense: Expense):
 # SỐ LIỆU BÁO CÁO TỔNG KẾT - trang xem trước và báo cáo AI dùng chung
 # ---------------------------------------------------------------------------
 def event_report_stats(event) -> dict:
+    """Số liệu cho báo cáo sự kiện: đăng ký, check-in, công việc, đánh giá của khách và thu chi."""
     from django.db.models import Avg
 
     from events.services import budget_summary

@@ -64,6 +64,9 @@ def eligibility(user, rnd: RecruitmentRound | None) -> str:
 
 @transaction.atomic
 def submit_application(user, rnd: RecruitmentRound, app: Application) -> Application:
+    """Nộp đơn vào đợt tuyển đang mở; Ban được chọn phải đang nhận đơn.
+    Mỗi người một đơn mỗi đợt: ràng buộc nằm ở cơ sở dữ liệu nên bấm hai lần cùng lúc cũng không tạo hai đơn.
+    """
     ly_do = eligibility(user, rnd)
     if ly_do:
         raise RecruitmentError(ly_do)

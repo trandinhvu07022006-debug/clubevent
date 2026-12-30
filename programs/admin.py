@@ -38,6 +38,7 @@ class DocumentVersionAdmin(admin.ModelAdmin):
 
 @admin.register(DocumentACLEntry)
 class DocumentACLEntryAdmin(admin.ModelAdmin):
+    """Danh sách quyền xem tài liệu trong trang quản trị."""
     list_display = (
         "document",
         "subject_type",
@@ -54,6 +55,7 @@ class DocumentACLEntryAdmin(admin.ModelAdmin):
 
 @admin.register(DocumentAccessLog)
 class DocumentAccessLogAdmin(admin.ModelAdmin):
+    """Nhật ký truy cập tài liệu: chỉ xem, không thêm, sửa hay xóa."""
     list_display = ("created_at", "document", "actor", "action", "ip_address", "reason")
     list_filter = ("action",)
     readonly_fields = ("document", "version", "actor", "action", "ip_address", "user_agent", "reason", "created_at")

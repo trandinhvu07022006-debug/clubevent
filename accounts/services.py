@@ -92,9 +92,9 @@ def mask_destination(channel: str, destination: str) -> str:
     if not noi_den:
         return "Chưa có"
     if channel == OtpChannel.EMAIL and "@" in noi_den:
-        gio_dia_phuong, ten_mien = noi_den.split("@", 1)
-        truong_ban = gio_dia_phuong[:2] if len(gio_dia_phuong) >= 2 else gio_dia_phuong[:1]
-        return f"{truong_ban}***@{ten_mien}"
+        ten_hop_thu, ten_mien = noi_den.split("@", 1)
+        phan_dau = ten_hop_thu[:2] if len(ten_hop_thu) >= 2 else ten_hop_thu[:1]
+        return f"{phan_dau}***@{ten_mien}"
     if len(noi_den) >= 7:
         return f"{noi_den[:3]}***{noi_den[-4:]}"
     return "***"
@@ -178,6 +178,7 @@ def _check_issue_limits(user):
 
 
 def _fresh_code(user):
+    """Sinh mã OTP 6 số bằng bộ sinh ngẫu nhiên an toàn, không trùng với mã nào của người này còn hiệu lực."""
     # Trong thời gian còn hiệu lực, hai thử thách khác nhau không được trùng mã số.
     email_gan_day, nhieu_muc_gan_day = _recent_otp_rows(user, settings.OTP_TTL_SECONDS)
     ma_bam_email = set(email_gan_day.values_list("code_hash", flat=True))
@@ -411,6 +412,7 @@ def verify_otp_challenge(
 
 
 def _describe_device(user_agent: str) -> str:
+    """Đổi chuỗi User-Agent thành tên dễ đọc, ví dụ "Chrome trên Windows", để hiện trong danh sách thiết bị."""
     ua = (user_agent or "").lower()
     if not ua:
         return "Trình duyệt Web"
@@ -673,6 +675,10 @@ def _otp_hash(user, code):
 
 @transaction.atomic
 def send_email_otp(user: User, *, resend=False):
+    """Cấp và gửi mã xác minh qua email.
+    Khóa dòng người dùng, kiểm tra giới hạn số lần gửi, hủy mọi mã cũ rồi mới tạo mã mới.
+    Cơ sở dữ liệu chỉ lưu bản băm. Dịch vụ thư không nhận thư thì báo lỗi, không coi như đã gửi.
+    """
     from notifications.services import send_templated_email
     user = User.objects.select_for_update().get(pk=user.pk)
     if not user.email:
@@ -727,6 +733,9 @@ def verify_email_otp(user: User, code: str) -> None:
 
 @transaction.atomic
 def _check_legacy_email_otp(user: User, code: str) -> str:
+    """Kiểm tra mã OTP email. Trả về chuỗi rỗng khi đúng, ngược lại trả về câu báo lỗi cho người dùng.
+    Mỗi lần sai bị trừ một lượt, hết lượt thì hủy mã. So sánh bằng compare_digest để không lộ thông tin qua thời gian xử lý.
+    """
     user = User.objects.select_for_update().get(pk=user.pk)
     otp = (EmailOTP.objects.select_for_update()
            .filter(user=user, used_at__isnull=True).first())

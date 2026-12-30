@@ -21,6 +21,7 @@ def access_for(user, *, club_access, assigns, payments, reviews=False, preloaded
 
 @register.simple_tag(takes_context=True)
 def kmg_navigation(context, user, club_access):
+    """Dựng thanh điều hướng theo quyền của người đang xem; khách chưa đăng nhập không có mục nào."""
     if user.is_locked:
         return {}
     quyen_truy_cap = access_for(user, club_access=club_access, assigns=bool(context.get("can_assign")),

@@ -103,6 +103,10 @@ def _active_timestamps(key: str, window_seconds: int, now: float | None = None) 
 
 
 def _rate_event(key: str, window_seconds: int, limit: int, record: bool) -> bool:
+    """Đếm số lần thực hiện trong khoảng thời gian và trả về True khi đã vượt giới hạn.
+    Trên Redis, việc đếm và ghi chạy trong một đoạn mã Lua nên nhiều tiến trình không vượt rào được.
+    Bộ nhớ trong tiến trình chỉ dùng cho máy phát triển và kiểm thử.
+    """
     if window_seconds <= 0:
         raise ValueError("window_seconds phải lớn hơn 0")
     backend = caches["default"]

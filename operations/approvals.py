@@ -60,6 +60,7 @@ def _queue(key, label, url, rows, make) -> Queue:
 
 
 def _applications(r):
+    """Đơn gia nhập và đơn casting đang chờ người này xử lý."""
     from organization.models import ApplicationStatus as JoinStatus, MembershipApplication
     from recruitment.models import Application, ApplicationStatus
     from recruitment.services import applications_for_reviewer, can_review
@@ -101,6 +102,7 @@ def _transfers(r):
 
 
 def _terms(r):
+    """Nhiệm kỳ sắp hết trong 30 ngày mà người này có quyền bổ nhiệm lại."""
     from organization.models import Appointment
     from organization.services import appointing_permission
 
@@ -117,6 +119,7 @@ def _terms(r):
 
 
 def _proposals(r):
+    """Đề xuất của Ban đang chờ người này xem xét."""
     from programs.models import DepartmentProposal, ProposalStatus
 
     clb = r.can("club.event.approve") or r.can("club.dept.supervise_ops")
@@ -134,6 +137,7 @@ def _proposals(r):
 
 
 def _events(r):
+    """Sự kiện chờ duyệt và đơn xin vắng chờ trả lời."""
     from .models import ClubEventApprovalStatus, ClubEventProfile, ClubEventScope, EventAttendance, RsvpStatus
 
     clb, dang_quan_ly = r.can("club.event.approve"), r.where("dept.event.manage_internal")
@@ -157,6 +161,7 @@ def _events(r):
 
 
 def _tasks(r):
+    """Bài nộp chờ nghiệm thu và đơn xin gia hạn công việc."""
     from .models import ClubTask, ExtensionStatus, TaskExtensionRequest, TaskWorkflowStatus
 
     ds_phong_ban = r.departments if r.can("club.dept.supervise_ops") else r.where("dept.task.approve")
@@ -178,6 +183,7 @@ def _tasks(r):
 
 
 def _money(r):
+    """Việc về tiền đang chờ: phiếu quỹ (trừ phiếu do chính mình lập), đơn vé chờ xác nhận thanh toán, hoàn tiền."""
     from events.access import events_for_duty
     from events.models import EventDuty
     from finance.models import FinancialTransaction, TransactionStatus
@@ -191,14 +197,14 @@ def _money(r):
             t.title, f"{t.tx_code}, {vnd(t.amount)}đ, {t.created_by.public_name if t.created_by else ''}",
             reverse("finance:transaction_detail", args=[t.pk]), t.created_at))
     ds_su_kien = events_for_duty(r.user, EventDuty.PAYMENT)
-    dang_xep_hang = list(Ticket.objects.filter(status=TicketStatus.PENDING, event__in=ds_su_kien).order_by(
+    ve_cho_thu_tien = list(Ticket.objects.filter(status=TicketStatus.PENDING, event__in=ds_su_kien).order_by(
         "event__name").values_list("event__name", "booking_ref").distinct())
-    if dang_xep_hang:
+    if ve_cho_thu_tien:
         url = reverse("registrations:payment_list")
         ds_ten = {}
-        for ten, _ in dang_xep_hang:
+        for ten, _ in ve_cho_thu_tien:
             ds_ten[ten] = ds_ten.get(ten, 0) + 1
-        yield Queue("payments", "Đơn vé chờ xác nhận thanh toán", url, len(dang_xep_hang),
+        yield Queue("payments", "Đơn vé chờ xác nhận thanh toán", url, len(ve_cho_thu_tien),
                     [Row(ten, f"{n} đơn", url) for ten, n in list(ds_ten.items())[:MAX_ROWS]])
     ds_hoan_tien = [f for f in refunds_for(r.user).exclude(status__in=(RefundStatus.DONE, RefundStatus.REJECTED))[:200]
                if refund_actions(r.user, f)]
@@ -220,6 +226,7 @@ def _contacts(r):
 
 
 def _people(r):
+    """Việc về con người: chuyên cần, khiếu nại, xác minh kỹ năng, phiếu đánh giá và đề cử vinh danh."""
     from evaluations.models import EvaluationStatus, MemberEvaluation, MemberRecognition, RecognitionScope, RecognitionStatus
     from organization.models import SkillVerificationStatus, UserSkill
 

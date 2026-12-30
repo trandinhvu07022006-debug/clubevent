@@ -23,6 +23,7 @@ from django.utils import timezone
 
 @dataclass
 class ConsolidationReport:
+    """Kết quả một lần hợp nhất dữ liệu cũ sang mô hình mới: đã tạo, bỏ qua vì trùng, chưa ghép được và lỗi."""
     dry_run: bool
     source_counts: dict[str, int] = field(default_factory=dict)
     created: dict[str, int] = field(default_factory=dict)

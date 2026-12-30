@@ -38,6 +38,7 @@ _RANK = {"URGENT": 0, "HIGH": 1}
 
 @dataclass(frozen=True)
 class WorkItem:
+    """Một công việc trong danh sách chung, gom từ hai nguồn: việc của CLB và việc của sự kiện."""
     obj: object
     is_club_task: bool
     title: str
@@ -166,11 +167,11 @@ def _tally(row, done, deadline, finished_at, now):
 def _progress(legacy, club, key) -> dict:
     bay_gio = timezone.now()
     ds_dong_du_lieu = defaultdict(_new_progress)
-    for chu_so_huu, trang_thai, han_chot, luc_xong in legacy.values_list(key, "status", "deadline", "done_at"):
-        _tally(ds_dong_du_lieu[chu_so_huu], trang_thai == "DONE", han_chot, luc_xong, bay_gio)
-    for chu_so_huu, trang_thai, han_chot, luc_xong in club.values_list(
+    for ma_nhom, trang_thai, han_chot, luc_xong in legacy.values_list(key, "status", "deadline", "done_at"):
+        _tally(ds_dong_du_lieu[ma_nhom], trang_thai == "DONE", han_chot, luc_xong, bay_gio)
+    for ma_nhom, trang_thai, han_chot, luc_xong in club.values_list(
             key, "workflow_status", "deadline", "completed_at"):
-        _tally(ds_dong_du_lieu[chu_so_huu], trang_thai in CLOSED, han_chot, luc_xong, bay_gio)
+        _tally(ds_dong_du_lieu[ma_nhom], trang_thai in CLOSED, han_chot, luc_xong, bay_gio)
     for dong_du_lieu in ds_dong_du_lieu.values():
         dong_du_lieu["percent"] = round(dong_du_lieu["done"] * 100 / dong_du_lieu["total"]) if dong_du_lieu["total"] else 0
     return ds_dong_du_lieu
@@ -180,7 +181,7 @@ def department_counts(departments) -> dict:
     """{id Ban của module cũ: (tổng, xong, chờ nhận, quá hạn)} gộp cả hai nguồn."""
     bay_gio = timezone.now()
     ds_dong_du_lieu = {d.pk: [0, 0, 0, 0] for d in departments}
-    chu_so_huu = {d.canonical_id: d.pk for d in departments if d.canonical_id}
+    ban_theo_chinh_thuc = {d.canonical_id: d.pk for d in departments if d.canonical_id}
 
     def add(pk, done, free, deadline):
         dong_du_lieu = ds_dong_du_lieu[pk]
@@ -192,9 +193,9 @@ def department_counts(departments) -> dict:
     for pk, trang_thai, nguoi_nhan_viec, han_chot in legacy_tasks().filter(department__in=ds_dong_du_lieu).values_list(
             "department_id", "status", "assignee_id", "deadline"):
         add(pk, trang_thai == "DONE", nguoi_nhan_viec is None, han_chot)
-    for pk, trang_thai, han_chot in club_tasks().filter(department__in=chu_so_huu).values_list(
+    for pk, trang_thai, han_chot in club_tasks().filter(department__in=ban_theo_chinh_thuc).values_list(
             "department_id", "workflow_status", "deadline"):
-        add(chu_so_huu[pk], trang_thai in CLOSED, False, han_chot)
+        add(ban_theo_chinh_thuc[pk], trang_thai in CLOSED, False, han_chot)
     return {pk: tuple(dong_du_lieu) for pk, dong_du_lieu in ds_dong_du_lieu.items()}
 
 

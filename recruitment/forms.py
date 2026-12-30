@@ -67,6 +67,7 @@ class ReviewForm(forms.Form):
                                "Vd: Mang theo đàn, casting tại phòng sinh hoạt CLB"}))
 
     def __init__(self, *args, app: Application, reviewer, **kwargs):
+        """Chỉ cho chọn bước tiếp theo hợp lệ của đơn; ô lý do đặc cách và ô chọn Ban chỉ hiện khi cần dùng."""
         super().__init__(*args, **kwargs)
         self.fields["status"].choices = app.next_statuses()
         da_chon = [d.pk for d in app.choices_made]
@@ -89,6 +90,7 @@ class ReviewForm(forms.Form):
 
 
 class RoundForm(forms.ModelForm):
+    """Biểu mẫu mở hoặc sửa đợt tuyển, có kiểm tra ngày mở và ngày đóng."""
     class Meta:
         model = RecruitmentRound
         fields = ("name", "opens_at", "closes_at", "departments", "description")

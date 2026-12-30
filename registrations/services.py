@@ -183,14 +183,15 @@ def _notify_issued(user, event, tickets, kind, title, lead):
 
 
 def _notify_confirmed(user, event, tickets):
+    """Báo cho người mua rằng vé đã có hiệu lực; chỉ gửi sau khi giao dịch cơ sở dữ liệu thành công."""
     tieu_de = f"Vé đã được xác nhận: {event.name}"
-    phu_trach = (f"BTC đã xác nhận thanh toán {len(tickets)} vé của bạn. "
+    cau_mo_dau = (f"BTC đã xác nhận thanh toán {len(tickets)} vé của bạn. "
             f"Vé đã có hiệu lực, hãy mang mã QR tới cửa để check-in.")
     dia_chi_ve_cua_toi = reverse("registrations:my_tickets")
     notify_on_commit(
-        user, NotificationKind.TICKET_CONFIRMED, tieu_de, phu_trach,
+        user, NotificationKind.TICKET_CONFIRMED, tieu_de, cau_mo_dau,
         url=dia_chi_ve_cua_toi, email_template="notice",
-        context={"title": tieu_de, "message": phu_trach,
+        context={"title": tieu_de, "message": cau_mo_dau,
                  "details": [("Sự kiện", event.name),
                              ("Thời gian", _local(event.starts_at)),
                              ("Địa điểm", event.location),
@@ -524,9 +525,9 @@ def auto_confirm_transfer(content: str, amount: int, account: str = "",
             save(PaymentState.UNMATCHED)
             return False, "Nội dung không khớp vé nào. BTC sẽ đối soát."
         if not dang_cho:
-            da_nop = any(t.is_active for t in ds_ve)
-            save(PaymentState.DUPLICATE if da_nop else PaymentState.LATE)
-            if da_nop:
+            con_ve_hieu_luc = any(t.is_active for t in ds_ve)
+            save(PaymentState.DUPLICATE if con_ve_hieu_luc else PaymentState.LATE)
+            if con_ve_hieu_luc:
                 return False, f"Mã {ma_tham_chieu} đã được thanh toán trước đó."
             return False, f"Mã {ma_tham_chieu} đã hết hạn giữ chỗ."
 
@@ -549,8 +550,8 @@ def auto_confirm_transfer(content: str, amount: int, account: str = "",
         PaymentRecord.objects.filter(booking_ref=ma_tham_chieu, state=PaymentState.UNDERPAID).update(
             state=PaymentState.RESOLVED, resolved_at=timezone.now(), note="Đã chuyển bù đủ")
         # Phần còn phải thu của lần chuyển này sau khi trừ các khoản đã chuyển thiếu trước đó
-        muc_phai_nop = tong - (da_nhan_duoc - amount)
-        save(PaymentState.OVERPAID if amount > muc_phai_nop else PaymentState.MATCHED, muc_phai_nop)
+        so_tien_con_thieu = tong - (da_nhan_duoc - amount)
+        save(PaymentState.OVERPAID if amount > so_tien_con_thieu else PaymentState.MATCHED, so_tien_con_thieu)
         return True, f"Đã xác nhận {len(da_xac_nhan)} vé mã {ma_tham_chieu}."
 
     return _run_atomic_with_retry(_op)
@@ -809,11 +810,11 @@ def transfer_ticket(user: User, ticket_id: int, recipient: str) -> TicketTransfe
         url = reverse("registrations:my_tickets")
         nguoi_trao = user.full_name or user.username
         tieu_de = f"{nguoi_trao} muốn chuyển cho bạn 1 vé"
-        phu_trach = f"Vé sự kiện {su_kien.name}. Hãy đồng ý hoặc từ chối trước {_local(loi_moi.expires_at)}."
+        cau_mo_dau = f"Vé sự kiện {su_kien.name}. Hãy đồng ý hoặc từ chối trước {_local(loi_moi.expires_at)}."
         notify_on_commit(
-            toi_nguoi, NotificationKind.TICKET_TRANSFER, tieu_de, phu_trach, url=url,
+            toi_nguoi, NotificationKind.TICKET_TRANSFER, tieu_de, cau_mo_dau, url=url,
             email_template="notice",
-            context={"title": tieu_de, "message": phu_trach,
+            context={"title": tieu_de, "message": cau_mo_dau,
                      "details": [("Sự kiện", su_kien.name),
                                  ("Thời gian", _local(su_kien.starts_at)),
                                  ("Địa điểm", su_kien.location),
@@ -957,12 +958,12 @@ def release_expired_tickets() -> int:
 
         for (nguoi_dung, su_kien), ds_ve in theo_nguoi.items():
             tieu_de = f"Vé đã tự huỷ: {su_kien.name}"
-            phu_trach = (f"{len(ds_ve)} vé của bạn cho sự kiện {su_kien.name} đã bị huỷ "
+            cau_mo_dau = (f"{len(ds_ve)} vé của bạn cho sự kiện {su_kien.name} đã bị huỷ "
                     f"vì quá hạn thanh toán. Chỗ đã được nhường cho người khác.")
             notify_on_commit(
-                nguoi_dung, NotificationKind.TICKET_EXPIRED, tieu_de, phu_trach,
+                nguoi_dung, NotificationKind.TICKET_EXPIRED, tieu_de, cau_mo_dau,
                 url=su_kien.get_absolute_url(), email_template="notice",
-                context={"title": tieu_de, "message": phu_trach,
+                context={"title": tieu_de, "message": cau_mo_dau,
                          "details": [("Mã vé", ", ".join(t.code for t in ds_ve))],
                          "cta_url": su_kien.get_absolute_url(),
                          "cta_label": "Xem sự kiện"},
@@ -1006,8 +1007,8 @@ def join_waitlist(user: User, ticket_type_id: int) -> WaitlistEntry:
                                         status=WaitlistStatus.WAITING).exists():
             raise BookingError("Bạn đã ở trong danh sách chờ của loại vé này.")
         dang_so_huu = _active_count(user, ev)
-        dang_xep_hang = _waiting_count(user, ev)
-        if dang_so_huu + dang_xep_hang + 1 > ev.ticket_limit:
+        so_dang_xep_hang = _waiting_count(user, ev)
+        if dang_so_huu + so_dang_xep_hang + 1 > ev.ticket_limit:
             raise BookingError(
                 "Bạn đã đạt giới hạn vé cho sự kiện này (tính cả lượt chờ).")
         return WaitlistEntry.objects.create(ticket_type=tt, user=user)
@@ -1068,12 +1069,12 @@ def promote_from_waitlist(ticket_type: TicketType) -> list[WaitlistEntry]:
         muc_ghi.ticket = ve
         _resolve(muc_ghi, WaitlistStatus.PROMOTED)
         duoc_nang_len.append(muc_ghi)
-        phu_trach = (f"Đã có chỗ trống cho sự kiện {ev.name} và bạn là người tiếp "
+        cau_mo_dau = (f"Đã có chỗ trống cho sự kiện {ev.name} và bạn là người tiếp "
                 f"theo trong danh sách chờ. Hệ thống đã cấp 1 vé cho bạn.")
         if ve.status == TicketStatus.PENDING:
-            phu_trach += " Vui lòng chuyển khoản trước hạn để giữ vé."
+            cau_mo_dau += " Vui lòng chuyển khoản trước hạn để giữ vé."
         _notify_issued(u, ev, [ve], NotificationKind.WAITLIST_PROMOTED,
-                       f"Bạn đã có vé: {ev.name}", phu_trach)
+                       f"Bạn đã có vé: {ev.name}", cau_mo_dau)
     return duoc_nang_len
 
 

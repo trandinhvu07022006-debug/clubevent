@@ -90,6 +90,9 @@ class AffiliationMixin:
 
 
 def validate_demo_email(email):
+    """Chặn địa chỉ thật khi chạy bản trình diễn: chỉ nhận ten@example.invalid hoặc email đã được duyệt trước.
+    Ở chế độ email công khai thì chuyển sang bộ kiểm tra địa chỉ của phần gửi thư công khai.
+    """
     if getattr(settings, "KMG_EMAIL_MODE", "") == "public":
         from deployment.access_c.public_mail import validate_address
         return validate_address(email)
@@ -180,6 +183,7 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
         fields = ("affiliation", "full_name", "email", "phone", "otp_channel", "username", "mssv", "school")
 
     def __init__(self, *args, **kwargs):
+        """Chuẩn bị biểu mẫu: bỏ kênh SMS khi chưa có nhà cung cấp và sinh mã chống gửi trùng cho lần đăng ký này."""
         super().__init__(*args, **kwargs)
         if getattr(settings, "KMG_EMAIL_MODE", "") == "public":
             from django.core import signing
@@ -226,6 +230,9 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
         return tho
 
     def clean_email(self):
+        """Chuẩn hóa email và từ chối địa chỉ đã có người dùng.
+        Lời báo lỗi cố ý nói chung chung để không lộ ra email nào đã đăng ký.
+        """
         email = (self.cleaned_data.get("email") or "").strip().lower()
         if not email:
             return ""
@@ -256,6 +263,7 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
         return chuan_hoa or so_dien_thoai_tho
 
     def clean(self):
+        """Kiểm tra chéo: phải có email hoặc số điện thoại, kênh nhận OTP phải khớp với thông tin đã nhập, phiên biểu mẫu còn hạn."""
         du_lieu_hop_le = super().clean()
         email = du_lieu_hop_le.get("email") or ""
         so_dien_thoai = du_lieu_hop_le.get("phone") or ""
@@ -305,6 +313,9 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
         return du_lieu_hop_le
 
     def save(self, commit=True):
+        """Lưu tài khoản mới với vai Khách và trạng thái chưa xác minh.
+        Muốn thành Thành viên phải qua đợt tuyển, không tự đăng ký được.
+        """
         nguoi_dung = super().save(commit=False)
         nguoi_dung.username = self.cleaned_data["username"]
         nguoi_dung.full_name = self.cleaned_data["full_name"].strip()
@@ -409,6 +420,7 @@ class ProfileForm(AffiliationMixin, forms.ModelForm):
         }
 
     def clean_phone(self):
+        """Chuẩn hóa số điện thoại rồi kiểm tra định dạng và trùng với tài khoản khác."""
         so_dien_thoai_tho = (self.cleaned_data.get("phone") or "").strip()
         if not so_dien_thoai_tho:
             return ""
@@ -431,6 +443,7 @@ class ProfileForm(AffiliationMixin, forms.ModelForm):
         return shrink_image(anh_dai_dien, 400)
 
     def save(self, commit=True):
+        """Lưu hồ sơ; đổi số điện thoại thì phải xác minh lại số mới."""
         so_cu_chuan_hoa = (
             User.objects.filter(pk=self.instance.pk)
             .values_list("normalized_phone", flat=True)
@@ -488,6 +501,7 @@ class RoleForm(forms.ModelForm):
 
 
 class AppPasswordResetForm(PasswordResetForm):
+    """Biểu mẫu quên mật khẩu, gửi thư qua đúng chế độ email mà hệ thống đang cấu hình."""
     def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email,
                   html_email_template_name=None):
         if getattr(settings, "KMG_EMAIL_MODE", "") != "public":

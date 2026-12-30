@@ -140,6 +140,7 @@ def verify_abuse_report_snapshot(
     plaintext_snapshot: str,
     hmac_proof: str,
 ) -> bool:
+    """Kiểm tra chữ ký HMAC của nội dung bị tố cáo, để chắc rằng bằng chứng chưa bị sửa trong cơ sở dữ liệu."""
     mong_doi = sign_abuse_report_snapshot(
         message_id=message_id,
         conversation_id=conversation_id,

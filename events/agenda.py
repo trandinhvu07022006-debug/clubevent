@@ -23,6 +23,7 @@ CASTING_LENGTH = timedelta(hours=1)
 
 @dataclass
 class Entry:
+    """Một dòng trong lịch chung: sự kiện, buổi tập, lớp đào tạo hoặc lịch casting đều đưa về cùng dạng này."""
     kind: str
     title: str
     start: datetime
@@ -44,6 +45,9 @@ class Entry:
 
 
 def _events(user, start, end, only_mine, internal):
+    """Sự kiện trong khoảng ngày; ẩn sự kiện nội bộ và bản nháp với người không được xem.
+    Mục được đánh dấu là của mình khi người dùng có vé hoặc đã xác nhận tham gia.
+    """
     from operations.models import EventAttendance, RsvpStatus
 
     ds_dong_du_lieu = Event.objects.filter(starts_at__gte=start, starts_at__lt=end)
@@ -65,6 +69,7 @@ def _events(user, start, end, only_mine, internal):
 
 
 def _rehearsals(user, start, end):
+    """Buổi tập và lớp đào tạo mà người dùng có tên tham gia trong khoảng ngày."""
     from programs.models import (PracticeParticipant, PracticeResponseStatus, PracticeSessionStatus,
                                  TrainingEnrollment, TrainingEnrollmentStatus)
 
@@ -82,6 +87,7 @@ def _rehearsals(user, start, end):
 
 
 def _castings(user, start, end):
+    """Lịch casting: của chính người nộp đơn, cộng với các buổi mà người dùng phải chấm."""
     from recruitment.models import Application, ApplicationStatus
     from recruitment.services import applications_for_reviewer
 

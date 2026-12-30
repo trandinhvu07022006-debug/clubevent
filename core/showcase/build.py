@@ -121,6 +121,7 @@ class Showcase:
 
     # --- Các bước ---------------------------------------------------------------------------------
     def run(self) -> dict:
+        """Dựng dữ liệu trình diễn theo từng bước; từ chối chạy nếu cơ sở dữ liệu đã có dữ liệu."""
         if User.objects.exists() or Event.objects.exists():
             raise ShowcaseError("Cơ sở dữ liệu đã có dữ liệu. Bộ trình diễn chỉ dựng trên cơ sở dữ liệu trống.")
         # Không một email nào rời khỏi máy trong lúc dựng dữ liệu.
@@ -143,6 +144,7 @@ class Showcase:
         self.media, self.specialty, self.technical = (self.departments[c] for c in (MEDIA, SPECIALTY, TECHNICAL))
 
     def people(self):
+        """Tạo các tài khoản mẫu và cho gia nhập CLB qua đúng quy trình thật."""
         self.account("quantri", "Quản trị hệ thống", "Quản trị hệ thống, mật khẩu riêng", days=640, kma=False,
                      role=Role.ADMIN, is_staff=True, is_superuser=True)
         User.objects.filter(username="quantri").update(password=self.admin_password)
@@ -158,6 +160,7 @@ class Showcase:
             self.account(username, name, note, days=14 - index)
 
     def officers(self):
+        """Bổ nhiệm Ban Chủ nhiệm, Trưởng ban, Phó ban và giao các gói quyền mẫu."""
         positions = {p.code: p for p in Position.objects.all()}
 
         def appoint(actor, username, code, department=None, **extra):
@@ -203,6 +206,7 @@ class Showcase:
                 department=legacy_department_for(row.department) if row.department else None)
 
     def member_changes(self):
+        """Tạo các trường hợp thay đổi thành viên: xin chuyển Ban, bảo lưu và rời CLB."""
         with at(self.ago(48)):
             request = transfers.request_transfer(
                 self.u("chuyenban"), self.technical, reason="Muốn học vận hành âm thanh để phục vụ đêm nhạc.")
@@ -224,6 +228,7 @@ class Showcase:
             organization.mark_member_left_club(self.u("chunhiem"), self.u("cuuthanhvien"), reason="Đã tốt nghiệp")
 
     def skills(self):
+        """Khai và xác minh kỹ năng mẫu."""
         rows = [
             ("nc.chuyenmon", "GUITAR_ACOUSTIC", SkillProficiency.ADVANCED, "tb.chuyenmon", self.specialty),
             ("thanhvien", "GUITAR_ACOUSTIC", SkillProficiency.INTERMEDIATE, "tb.chuyenmon", self.specialty),
@@ -243,6 +248,7 @@ class Showcase:
                     organization.verify_user_skill(self.u(reviewer), skill, department, True, "Đã xem thực hành")
 
     def documents(self):
+        """Đưa lên các tài liệu mẫu ở nhiều mức độ mật và cấp quyền xem."""
         def upload(actor, title, level, lines, *, days, department=None):
             with at(self.ago(days)):
                 document, _version = programs.create_confidential_document(
@@ -327,6 +333,7 @@ class Showcase:
         return ref
 
     def past_show(self):
+        """Dựng một đêm nhạc đã kết thúc, có vé, check-in và phản hồi của khách."""
         start = self.ago(5, 19, 30)
         event, profile, (standard, front) = self._public_show(
             data.PAST_SHOW, start, opened=26, budget=3_500_000, capacity=90,
@@ -360,6 +367,7 @@ class Showcase:
         self.show.save(update_fields=["payment_hold_minutes"])
 
     def main_tickets(self):
+        """Bán vé cho đêm nhạc sắp tới với đủ tình huống: chờ thanh toán, chuyển vé, hủy và hoàn tiền."""
         standard, front, invited = self.show_tickets
         buyers = [("khach02", standard, 2), ("khach03", standard, 1), ("khach04", front, 2), ("khach05", standard, 3),
                   ("khach06", standard, 2), ("khach07", front, 1), ("khach08", standard, 4), ("tv02", standard, 2),
@@ -400,6 +408,7 @@ class Showcase:
         self.show.save(update_fields=["payment_hold_minutes"])
 
     def other_events(self):
+        """Dựng thêm sự kiện khác: lớp học, họp CLB, sự kiện bị hủy và danh sách chờ."""
         # Workshop công khai đã hết chỗ, có danh sách chờ
         with at(self.ago(6)):
             workshop = operations.create_club_event(
@@ -472,6 +481,7 @@ class Showcase:
 
     # --- Công việc, luyện tập ---------------------------------------------------------------------
     def work(self):
+        """Tạo công việc ở đủ trạng thái: mới giao, đang làm, xin gia hạn, chờ nghiệm thu, đã xong."""
         show = self.show
 
         def assign(actor, department, title, people, *, created, due, done=None, **extra):
@@ -544,6 +554,7 @@ class Showcase:
         progress(recap, "tv06", 35, days=1)
 
     def practice(self):
+        """Tạo buổi tập và khóa đào tạo, có xác nhận tham gia và điểm danh."""
         def session(title, starts, *, days, people, note, hours=2, event=None, actor="tb.chuyenmon"):
             with at(self.ago(days)):
                 return programs.create_practice_session(
@@ -594,6 +605,7 @@ class Showcase:
 
     # --- Tuyển thành viên -------------------------------------------------------------------------
     def recruitment_round(self):
+        """Tạo đợt tuyển với đơn ở nhiều bước và phiếu chấm casting."""
         with at(self.ago(11)):
             round_ = RecruitmentRound.objects.create(
                 name=f"Tuyển thành viên tháng {timezone.localtime(self.now):%m/%Y}", opens_at=self.ago(10),
@@ -642,6 +654,7 @@ class Showcase:
 
     # --- Tài chính, đề xuất -----------------------------------------------------------------------
     def finance_ledger(self):
+        """Tạo sổ quỹ mẫu: kỳ thu, khoản nộp, miễn nộp, tài trợ, khoản chi và phiếu chờ duyệt."""
         category = {row.code: row for row in FundCategory.objects.all()}
 
         def entry(kind, code, title, amount, *, days, actor="thuquy", department=None, event=None, outcome=True, reason=""):
@@ -691,6 +704,7 @@ class Showcase:
         entry("EXPENSE", "CHI-TAP-LUYEN", "Thuê phòng tập buổi tổng duyệt", 350_000, days=0.8, department=self.specialty, outcome=None)
 
     def proposals(self):
+        """Tạo đề xuất mẫu ở các trạng thái khác nhau."""
         def propose(actor, department, title, summary, *, days, scope=ProposalScope.DEPARTMENT, budget=0, kind="OTHER"):
             with at(self.ago(days)):
                 return programs.create_proposal(actor=self.u(actor), department=department, title=title, summary=summary, scope=scope,
@@ -709,6 +723,7 @@ class Showcase:
 
     # --- Cộng đồng, đánh giá, tri thức ------------------------------------------------------------
     def community(self):
+        """Tạo bài đăng, bình luận, thông báo, tin nhắn và danh sách nhạc mẫu."""
         with at(self.ago(9)):
             operations.broadcast_announcement(
                 actor=self.u("chunhiem"), title=f"Lịch chuẩn bị {data.SHOW}", is_pinned=True,
@@ -760,6 +775,7 @@ class Showcase:
                 reason="Hai buổi đó trùng lịch học bù. Em đã nhắn trong nhóm chat nhưng quên gửi đơn xin vắng.")
 
     def evaluation_cycle(self):
+        """Tạo kỳ đánh giá, phiếu đánh giá và vinh danh mẫu."""
         today = timezone.localdate(self.now)
         with at(self.ago(12)):
             cycle = evaluations.create_cycle(
@@ -793,6 +809,7 @@ class Showcase:
         call_command("seed_music_coach", apply=True, verbosity=0)
 
     def summary(self) -> dict:
+        """Tóm tắt số liệu đã dựng để in ra sau khi chạy."""
         from operations.models import ClubTask
         from organization.models import ClubMembership, ClubMembershipStatus
 

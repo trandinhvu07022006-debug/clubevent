@@ -58,6 +58,7 @@ from .services import (
 
 @club_member_required
 def evaluation_hub(request):
+    """Trang đánh giá: kỳ hiện tại, phiếu theo Ban, vinh danh; mở hoặc khóa kỳ tùy quyền."""
     nguoi_thuc_hien = request.user
     la_co_van = _is_pure_advisor(nguoi_thuc_hien)
     dot_hien_tai = get_current_cycle()
@@ -159,6 +160,7 @@ def evaluation_hub(request):
 
 @club_member_required
 def evaluation_detail(request, pk: int):
+    """Trang một phiếu đánh giá: lưu nháp, chốt và để thành viên phản hồi."""
     nguoi_thuc_hien = request.user
     ev = get_object_or_404(
         MemberEvaluation.objects.select_related(

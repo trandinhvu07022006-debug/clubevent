@@ -51,6 +51,7 @@ def recruit_home(request):
 
 @login_required
 def apply(request):
+    """Trang nộp đơn ứng tuyển; gửi trùng chỉ tính một lần."""
     vong_moi = RecruitmentRound.current()
     ly_do = eligibility(request.user, vong_moi)
     if ly_do:
@@ -104,6 +105,7 @@ def _reviewer_or_403(user):
 
 @staff_required
 def review_list(request):
+    """Danh sách đơn cho người xét, lọc theo đợt tuyển và trạng thái, kèm số lượng từng loại."""
     _reviewer_or_403(request.user)
     ds_vong_xet = RecruitmentRound.objects.all()
     ma_vong = request.GET.get("dot", "")
@@ -210,6 +212,7 @@ def supplement(request, pk):
 
 @recruitment_manager_required
 def round_form(request, pk=None):
+    """Trang tạo hoặc sửa đợt tuyển."""
     vong_moi = get_object_or_404(RecruitmentRound, pk=pk) if pk else None
     form = RoundForm(request.POST or None, instance=vong_moi)
     if request.method == "POST" and not once.consume(request):

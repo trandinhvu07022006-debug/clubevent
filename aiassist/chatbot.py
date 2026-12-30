@@ -351,6 +351,7 @@ _OTHER_PERSON = re.compile(
 
 
 def _clarification(question, history, user=None, recent_events=None):
+    """Trả lời hoặc hỏi lại khi câu hỏi quá ngắn, chỉ nói "cái này" hay "sự kiện đó", hoặc hỏi thông tin riêng của người khác."""
     from .account_help import account_help
     guide = account_help(question)
     if guide:
@@ -998,6 +999,7 @@ def _event_detail(event):
 
 
 def _upcoming_events(user, question=""):
+    """Danh sách sự kiện đang mở đăng ký, kèm giờ, nơi tổ chức và giá."""
     query = understand(question)
     events = _open_events(user).prefetch_related("ticket_types")
     if period := query.period:
@@ -1028,6 +1030,7 @@ def _upcoming_events(user, question=""):
 
 
 def _seats_left(user, question="", *, first_only=False):
+    """Số vé còn lại của sự kiện được hỏi hoặc của các sự kiện đang mở."""
     query = understand(question)
     events = _open_events(user).prefetch_related("ticket_types").order_by("starts_at", "pk")
     if query.period:
@@ -1056,6 +1059,7 @@ def _seats_left(user, question="", *, first_only=False):
 
 
 def _my_tickets(user):
+    """Vé của chính người hỏi, có nhắc hạn thanh toán gần nhất."""
     from registrations.models import Ticket, TicketStatus
 
     tickets = (Ticket.objects
@@ -1138,6 +1142,7 @@ def _greeting(user):
 
 
 def _club_departments(user, question=""):
+    """Giới thiệu các Ban hoặc một Ban được nhắc tên."""
     from organization.models import Department as OrgDepartment
     from organizing.models import Department as LegacyDepartment
 
@@ -1165,6 +1170,7 @@ def _club_departments(user, question=""):
 
 
 def _recruitment_info(user):
+    """Đợt tuyển đang mở hoặc sắp mở và các Ban nhận đơn."""
     from recruitment.models import RecruitmentRound
 
     current_round = RecruitmentRound.current()

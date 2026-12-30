@@ -126,6 +126,7 @@ def design_system_showcase(request):
 
 
 def nhip_showcase(request):
+    """Trang trưng bày bộ biểu tượng NHỊP để kiểm tra giao diện."""
     if not settings.DEBUG or not getattr(request.user, "is_server_admin", False):
         raise Http404
     bieu_tuong_giai_doan = {

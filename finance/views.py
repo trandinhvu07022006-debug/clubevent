@@ -53,6 +53,7 @@ def _int_or_none(value):
 
 @club_member_required
 def finance_hub(request):
+    """Trang chính của Tài chính: số dư, phiếu gần đây, kỳ thu quỹ, và nơi lập phiếu hoặc ghi nhận đóng quỹ."""
     nguoi_thuc_hien = request.user
     bootstrap_finance_categories()
     la_co_van = _is_pure_advisor(nguoi_thuc_hien)
@@ -167,6 +168,7 @@ def finance_hub(request):
 
 @club_member_required
 def transaction_detail(request, pk: int):
+    """Trang chi tiết phiếu quỹ: duyệt, từ chối hoặc lập bút toán điều chỉnh tùy quyền của người xem."""
     nguoi_thuc_hien = request.user
     tx = get_object_or_404(
         FinancialTransaction.objects.select_related(
@@ -239,6 +241,7 @@ def transaction_detail(request, pk: int):
 
 @club_member_required
 def transaction_receipt(request, pk: int):
+    """Trả tệp chứng từ sau khi kiểm tra quyền; đặt no-store để trình duyệt không lưu lại bản sao."""
     tx = get_object_or_404(FinancialTransaction, pk=pk)
     if not can_view_transaction(request.user, tx):
         raise PermissionDenied("Bạn không có quyền xem chứng từ này.")

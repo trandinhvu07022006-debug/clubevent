@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class Field:
+    """Khai báo một tham số của công cụ: kiểu, giới hạn và có bắt buộc hay không."""
     kind: str = "string"
     max_length: int = 256
     minimum: int = 0
@@ -117,6 +118,7 @@ class ToolRegistry:
         ]
 
     def execute(self, actor: Actor, call: ToolCall) -> ToolResult:
+        """Chạy một công cụ sau khi kiểm tra tên, quyền, tham số; kết quả quá dài hoặc lỗi đều trả về mã lỗi, không ném lỗi ra ngoài."""
         if not isinstance(call, ToolCall) or not isinstance(call.name, str):
             return ToolResult("", False, error="invalid_arguments")
         tool = self._tools.get(call.name)

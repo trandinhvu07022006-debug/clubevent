@@ -32,7 +32,7 @@
 ## 6. Quy chuẩn kỹ thuật & an toàn bổ sung (hợp nhất từ `AGENTS_PROPOSED.md`)
 - **Kiến trúc & phạm vi:** Duy trì Django modular monolith, MySQL, SOLID/DRY/KISS và tương thích ngược. Không đổi app label, schema bảng hoặc URL contract khi chưa có phân tích và kế hoạch migration được duyệt.
 - **Ranh giới tin cậy AI:** Mọi thông tin quyền (`user_id`, `club_id`, `permissions`) lấy từ backend đã xác thực; đầu ra của model là dữ liệu không đáng tin cậy. Tool ghi dữ liệu chỉ được mở khi có kiểm tra quyền theo đối tượng, xác nhận người dùng, validation, idempotency và audit log.
-- **Môi trường kiểm thử & ngôn ngữ:** Chỉ kiểm thử trên `config.settings_test`, DB/cache cách ly và provider mock; không tạo dữ liệu demo trên DB thật; báo cáo đầy đủ kết quả thực (gồm fail/skip/blocker). Mã nguồn và định danh dùng tiếng Anh; tài liệu, báo cáo dùng tiếng Việt. Không coi kế hoạch hoặc mục tiêu là kết quả đã đạt.
+- **Môi trường kiểm thử & ngôn ngữ:** Chỉ kiểm thử trên `config.settings_test`, DB/cache cách ly và provider mock; không tạo dữ liệu demo trên DB thật; báo cáo đầy đủ kết quả thực (gồm fail/skip/blocker). Tên hàm, lớp, tham số, cột dữ liệu và URL dùng tiếng Anh; biến cục bộ trong các module nghiệp vụ dùng tiếng Việt không dấu; mô tả hàm, chú thích, tài liệu và báo cáo dùng tiếng Việt. Xem `docs/QUY_UOC_DAT_TEN.md`. Không coi kế hoạch hoặc mục tiêu là kết quả đã đạt.
 
 ## 7. Chọn release và môi trường vận hành
 

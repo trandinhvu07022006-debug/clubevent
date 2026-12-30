@@ -27,6 +27,9 @@ def _number(value):
 
 
 def _summary(actor, rooms):
+    """Tóm tắt từng hội thoại cho danh sách bên trái: tên, thành viên, câu xem trước đã giải mã và số tin chưa đọc.
+    Tin không giải mã được chỉ hiện lời báo, không làm hỏng cả danh sách.
+    """
     ds_ban_tro_chuyen = {}
     for dong_du_lieu in ConversationMember.objects.filter(
         conversation_id__in=rooms, left_at=None
@@ -64,6 +67,9 @@ def _summary(actor, rooms):
 
 
 def _page(actor, room, state, now):
+    """Lấy một trang tin cho một cửa sổ chat: tin mới hơn, tin cũ hơn và các tin vừa bị sửa hoặc thu hồi.
+    Mỗi lần chỉ trả tối đa một trang; phần còn lại được đánh dấu để lần hỏi sau lấy tiếp.
+    """
     sau = _number(state.get("after"))
     truoc = _number(state.get("before"))
     goc = ChatMessage.objects.filter(conversation_id=room.conversation_id)
@@ -118,6 +124,9 @@ def _page(actor, room, state, now):
 @api_login_required
 @_api_guard
 def sync(request):
+    """Một lần hỏi duy nhất cập nhật cả danh sách hội thoại lẫn tối đa ba cửa sổ chat đang mở.
+    Đánh dấu đã đọc trước rồi mới đếm tin chưa đọc; phòng không còn quyền thì trả ROOM_CLOSED cho riêng phòng đó.
+    """
     nguoi_thuc_hien = request.user
     if not _is_active_club_actor(nguoi_thuc_hien):
         raise PermissionDenied("Bạn không có quyền xem tin nhắn.")

@@ -34,6 +34,7 @@ class Fretboard:
     Không đo được lực chạm hay chiều sâu. Tọa độ tính theo ảnh gốc đã chuẩn hóa.
     """
     def __init__(self, corners):
+        """Dựng lưới cần đàn từ bốn điểm mốc; từ chối khi bốn điểm quá nhỏ, cắt chéo hoặc không lồi."""
         if not isinstance(corners, (list, tuple)) or len(corners) != 4:
             raise ValueError('Four calibration points required')
         p = [point(v) for v in corners]

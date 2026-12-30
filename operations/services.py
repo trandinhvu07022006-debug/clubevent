@@ -247,6 +247,7 @@ def _validate_assignee_eligible_for_task(
     department: Department,
     event: Event | None = None,
 ) -> None:
+    """Chỉ giao việc được cho thành viên đang sinh hoạt trong Ban, hoặc trong Ban cùng tham gia sự kiện đó."""
     cm = user.club_membership_record
     if not cm or cm.status != ClubMembershipStatus.ACTIVE:
         raise GovernanceError(

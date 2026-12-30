@@ -88,13 +88,13 @@ def canonical_email(email: str) -> str:
     email = (email or "").strip().lower()
     if "@" not in email:
         return email
-    gio_dia_phuong, ten_mien = email.rsplit("@", 1)
+    ten_hop_thu, ten_mien = email.rsplit("@", 1)
     if ten_mien in GMAIL_DOMAINS or ten_mien == "kma.edu.vn":
-        gio_dia_phuong = gio_dia_phuong.split("+", 1)[0]
+        ten_hop_thu = ten_hop_thu.split("+", 1)[0]
     if ten_mien in GMAIL_DOMAINS:
-        gio_dia_phuong = gio_dia_phuong.replace(".", "")
+        ten_hop_thu = ten_hop_thu.replace(".", "")
         ten_mien = "gmail.com"
-    return f"{gio_dia_phuong}@{ten_mien}"
+    return f"{ten_hop_thu}@{ten_mien}"
 
 
 class AccountStatus(models.TextChoices):
@@ -178,6 +178,10 @@ class User(AbstractUser):
         return normalize_phone_number(self.phone)
 
     def save(self, *args, **kwargs):
+        """Giữ các cột suy ra luôn khớp với dữ liệu gốc trước khi ghi.
+        Gồm email và số điện thoại đã chuẩn hóa (để chống trùng), MSSV rỗng thành NULL, và cặp is_locked với account_status.
+        Có xử lý riêng cho update_fields để không bỏ sót cột nào.
+        """
         truong_cap_nhat = kwargs.get("update_fields")
         if truong_cap_nhat is not None:
             tap_cap_nhat = set(truong_cap_nhat)

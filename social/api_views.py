@@ -82,6 +82,9 @@ from .services import (
 
 
 def _api_guard(view_func):
+    """Bọc API mạng xã hội: đổi lỗi thành JSON có mã lỗi.
+    Trang đang mở của tài khoản cũ mà trình duyệt đã đăng nhập tài khoản khác thì bị từ chối, để không thao tác nhầm người.
+    """
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
         if request.headers.get("X-KMG-Actor", str(request.user.pk)) != str(request.user.pk):
@@ -102,6 +105,7 @@ def _api_guard(view_func):
 
 
 def _post_to_json(serialized: dict) -> dict:
+    """Đổi bài đăng đã xử lý theo người xem sang JSON, kèm cây bình luận."""
     def _cmt_to_json(c: dict) -> dict:
         return {
             "id": c["id"],
@@ -158,6 +162,7 @@ def _post_to_json(serialized: dict) -> dict:
 
 
 def _playlist_to_json(pl: MusicPlaylist) -> dict:
+    """Đổi danh sách nhạc sang JSON, gồm các bài bên trong."""
     return {
         "id": pl.id,
         "owner_id": pl.owner_id,
@@ -188,6 +193,7 @@ def _playlist_to_json(pl: MusicPlaylist) -> dict:
 @api_login_required
 @_api_guard
 def api_social_posts(request):
+    """API bảng tin: GET lấy bài người dùng được xem, POST đăng bài mới."""
     if request.method == "GET":
         pham_vi = (request.GET.get("scope") or "ALL").strip().upper()
         duong_dan_ban = (request.GET.get("dept") or "").strip()
@@ -261,6 +267,7 @@ def api_social_post_react(request, pk: int):
 @api_login_required
 @_api_guard
 def api_social_post_comments(request, pk: int):
+    """API thêm bình luận hoặc trả lời một bình luận."""
     bai_dang = get_object_or_404(SocialPost, pk=pk)
     du_lieu = _parse_json_body(request)
     ma_cap_cha = du_lieu.get("parent_id")
@@ -300,6 +307,7 @@ def api_social_post_report(request, pk: int):
 @api_login_required
 @_api_guard
 def api_social_post_moderate(request, pk: int):
+    """API kiểm duyệt bài đăng."""
     bai_dang = get_object_or_404(SocialPost, pk=pk)
     du_lieu = _parse_json_body(request)
     ma_bao_cao = du_lieu.get("report_id")
@@ -329,6 +337,7 @@ def api_social_post_moderate(request, pk: int):
 @api_login_required
 @_api_guard
 def api_social_moderation_queue(request):
+    """API hàng chờ các bài bị báo cáo trong phạm vi người này được kiểm duyệt."""
     ds_bao_cao = get_moderation_queue(request.user)
     return api_ok(
         [
@@ -352,6 +361,7 @@ def api_social_moderation_queue(request):
 @api_login_required
 @_api_guard
 def api_social_attachment_download(request, pk: int):
+    """API tải tệp đính kèm của bài đăng; quyền xem bài được kiểm tra lại ở mỗi lần tải."""
     diem_danh = get_object_or_404(SocialPostAttachment.objects.select_related("post"), pk=pk)
     if not can_view_post(request.user, diem_danh.post):
         raise PermissionDenied("Bạn không có quyền tải tệp đính kèm này.")
@@ -375,6 +385,7 @@ def api_social_attachment_download(request, pk: int):
 @api_login_required
 @_api_guard
 def api_conversations(request):
+    """API hội thoại: GET liệt kê, POST mở phòng chung, phòng Ban, nhóm riêng hoặc nhắn trực tiếp."""
     if request.method == "GET":
         ds_muc = list_conversations_for_user(request.user)
         return api_ok(
@@ -437,6 +448,9 @@ def api_conversations(request):
 @never_cache
 @_api_guard
 def api_conversation_messages(request, pk: int):
+    """API tin nhắn: GET lấy tin đã giải mã, POST gửi tin.
+    Mã client_nonce giúp gửi lại khi mạng chập chờn mà không bị trùng tin.
+    """
     hoi_thoai = get_object_or_404(Conversation, pk=pk)
     if request.method == "GET":
         sau_tho = (request.GET.get("after_id") or "").strip()
@@ -546,6 +560,7 @@ def api_message_report(request, pk: int):
 @api_login_required
 @_api_guard
 def api_abuse_reports(request):
+    """API danh sách tố cáo tin nhắn cho người có quyền xử lý."""
     ds_muc = list_abuse_reports_for_reviewer(request.user)
     return api_ok(
         [
@@ -586,6 +601,7 @@ def api_abuse_report_review(request, pk: int):
 @api_login_required
 @_api_guard
 def api_chat_attachment_download(request, pk: int):
+    """API tải tệp trong tin nhắn; chỉ người đang ở trong hội thoại tải được."""
     diem_danh = get_object_or_404(ChatAttachment.objects.select_related("message__conversation"), pk=pk)
     if not can_access_conversation(request.user, diem_danh.message.conversation):
         raise PermissionDenied("Bạn không có quyền tải tệp đính kèm tin nhắn này.")
@@ -609,6 +625,7 @@ def api_chat_attachment_download(request, pk: int):
 @api_login_required
 @_api_guard
 def api_playlists(request):
+    """API danh sách nhạc: của mình và của CLB, kèm tạo mới."""
     if request.method == "GET":
         if not _is_active_club_actor(request.user):
             raise PermissionDenied("Chỉ thành viên CLB mới có quyền xem playlist.")
@@ -640,6 +657,7 @@ def api_playlists(request):
 @api_login_required
 @_api_guard
 def api_playlist_detail(request, pk: int):
+    """API xem hoặc sửa một danh sách nhạc."""
     pl = get_object_or_404(MusicPlaylist.objects.select_related("owner").prefetch_related("items"), pk=pk)
     if request.method == "GET":
         if not can_view_playlist(request.user, pl):
@@ -661,6 +679,7 @@ def api_playlist_detail(request, pk: int):
 @api_login_required
 @_api_guard
 def api_playlist_add_item(request, pk: int):
+    """API thêm bài vào danh sách nhạc từ đường dẫn YouTube, Spotify hoặc SoundCloud."""
     pl = get_object_or_404(MusicPlaylist, pk=pk)
     du_lieu = _parse_json_body(request)
     thoi_luong_tho = du_lieu.get("duration_seconds")
@@ -707,6 +726,7 @@ def api_music_recipients_search(request):
 @api_login_required
 @_api_guard
 def api_music_shares(request):
+    """API tặng nhạc: xem quà đã nhận, đã gửi và gửi quà mới."""
     if request.method == "GET":
         if not _is_active_club_actor(request.user):
             raise PermissionDenied("Bạn không có quyền truy cập hộp quà nhạc.")

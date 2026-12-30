@@ -137,14 +137,14 @@ def semester_overview(events=None) -> list[dict]:
     events = list((Event.objects.all() if events is None else events).exclude(status=EventStatus.DRAFT).order_by("starts_at"))
     ds_id = [e.pk for e in events]
 
-    da_nop = [TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN]
+    ve_da_xac_nhan = [TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN]
     thong_ke_ve = {r["event_id"]: r for r in (
         Ticket.objects.filter(event_id__in=ds_id).values("event_id").annotate(
             sold=Count("id", filter=~Q(status=TicketStatus.CANCELLED)),
             checked_in=Count("id", filter=Q(status=TicketStatus.CHECKED_IN)),
             pending=Count("id", filter=Q(status=TicketStatus.PENDING)),
             cancelled=Count("id", filter=Q(status=TicketStatus.CANCELLED)),
-            revenue=Sum("price", filter=Q(status__in=da_nop), default=0),
+            revenue=Sum("price", filter=Q(status__in=ve_da_xac_nhan), default=0),
         ).order_by())}
     thong_ke_diem_sao = {r["event_id"]: r for r in (
         Feedback.objects.filter(event_id__in=ds_id).values("event_id").annotate(
@@ -207,7 +207,7 @@ def digest_feedback(event) -> dict | None:
         return sorted(ds_dong, key=lambda line: -line[0])
 
     duoc_khen, bi_phe_binh = told(lambda rating: rating >= 4), told(lambda rating: rating <= 3)
-    loi_khuyen = {ten: buoc for ten, _, buoc in THEMES}
+    loi_khuyen = {ten: loi_goi_y for ten, _, loi_goi_y in THEMES}
     ds_buoc = [loi_khuyen[ten] for _, ten, _ in bi_phe_binh if ten in loi_khuyen]
     return {
         "positive": "\n".join(dong for *_, dong in duoc_khen), "negative": "\n".join(dong for *_, dong in bi_phe_binh),

@@ -90,6 +90,7 @@ class AssignForm(TaskForm):
                    "event": forms.Select(attrs={"class": "form-select"})}
 
     def __init__(self, *args, actor=None, **kwargs):
+        """Chỉ hiện sự kiện còn đang tổ chức; Trưởng ban chỉ thấy Ban mình phụ trách và người trong Ban đó."""
         super().__init__(*args, **kwargs)
         self.actor = actor
         # Chỉ sự kiện còn đang tổ chức; sự kiện đã xong/huỷ thì không giao thêm
@@ -465,6 +466,7 @@ def department_detail(request, slug):
 
 @department_manager_required
 def department_create(request):
+    """Tạo Ban mới; bấm gửi hai lần chỉ tạo một Ban."""
     form = DepartmentForm(request.POST or None)
     if request.method == "POST" and not once.consume(request):
         messages.info(request, "Yêu cầu này đã được gửi rồi - bỏ qua lần bấm trùng.")
@@ -483,6 +485,7 @@ def department_create(request):
 
 @department_manager_required
 def department_update(request, slug):
+    """Sửa thông tin Ban và cho thấy các việc còn mở phải xử lý trước khi ngừng hoặc hợp nhất Ban."""
     ban = get_object_or_404(Department.objects.select_related("canonical"), slug=slug)
     hien_tai = canonical_department_for(ban)
     form = DepartmentForm(request.POST or None, initial={
@@ -521,11 +524,11 @@ def _change_structure(request, slug, action, success):
 @require_POST
 @department_manager_required
 def department_merge(request, slug):
-    doi_tuong_nhan = get_object_or_404(OfficialDepartment, pk=request.POST.get("target") or 0)
+    ban_dich = get_object_or_404(OfficialDepartment, pk=request.POST.get("target") or 0)
     return _change_structure(
         request, slug,
-        lambda d: structure.merge_department(request.user, d, doi_tuong_nhan, reason=request.POST.get("reason", "")),
-        lambda d: f"Đã hợp nhất {d.name} vào {doi_tuong_nhan.name}. Chức vụ ở Ban cũ đã kết thúc, "
+        lambda d: structure.merge_department(request.user, d, ban_dich, reason=request.POST.get("reason", "")),
+        lambda d: f"Đã hợp nhất {d.name} vào {ban_dich.name}. Chức vụ ở Ban cũ đã kết thúc, "
                   "hãy bổ nhiệm lại nếu cần.")
 
 
@@ -690,6 +693,7 @@ def budget(request, event_id):
 
 @event_duty_required(EventDuty.MANAGER, "event_id")
 def expense_create(request, event_id):
+    """Ghi khoản chi của sự kiện; chỉ người được giao quản lý sự kiện đó mới vào được."""
     su_kien = get_object_or_404(Event, pk=event_id)
     form = ExpenseForm(request.POST or None, request.FILES or None,
                        initial={"paid_by": request.user})

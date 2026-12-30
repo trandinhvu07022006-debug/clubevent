@@ -21,6 +21,10 @@ class LockedUserMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        """Chặn ở mọi yêu cầu theo thứ tự: tài khoản bị khóa, phiên đã bị thu hồi từ xa, thành viên đang bị đình chỉ.
+        Nhờ kiểm tra lại mỗi lần, việc khóa có hiệu lực ngay cả với người đang đăng nhập.
+        Trang web được chuyển hướng, còn API nhận JSON kèm mã lỗi.
+        """
         nguoi_dung = getattr(request, "user", None)
         if nguoi_dung is not None and nguoi_dung.is_authenticated:
             la_api = request.path.startswith("/api/v1/")

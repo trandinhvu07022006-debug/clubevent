@@ -39,6 +39,7 @@ def _functions(user, words, access):
 
 
 def _events(user, words, access):
+    """Tìm sự kiện theo từ khóa, bỏ sự kiện nội bộ với người không được xem."""
     from django.utils import timezone
 
     from events.models import Event, EventStatus, EventVisibility, can_view_internal_events

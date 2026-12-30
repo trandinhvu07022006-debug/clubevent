@@ -124,7 +124,7 @@ def my_tickets(request):
     ds_loi_moi = (TicketTransfer.objects.filter(status=TransferStatus.PENDING,
                                             expires_at__gt=timezone.now())
               .select_related("ticket__event", "ticket__ticket_type", "from_user", "to_user"))
-    di_ra = {o.ticket_id: o for o in ds_loi_moi.filter(from_user=request.user)}
+    di_ra = {loi_moi_gui.ticket_id: loi_moi_gui for loi_moi_gui in ds_loi_moi.filter(from_user=request.user)}
 
     dang_hoat_dong, lich_su = [], []
     for ve in ds_ve:
@@ -326,10 +326,10 @@ def payment_confirm_booking(request, ref):
     ds_su_kien = _payment_events(request.user)
     tu_khoa = request.POST.get("q", "")
     muon_json = request.headers.get("Accept") == "application/json"
-    dang_xep_hang = (Ticket.objects.filter(booking_ref=ref.upper(), status=TicketStatus.PENDING)
+    ve_cho_thu_tien = (Ticket.objects.filter(booking_ref=ref.upper(), status=TicketStatus.PENDING)
                .select_related("event").first())
-    if dang_xep_hang:
-        require_duty(request.user, dang_xep_hang.event, EventDuty.PAYMENT)
+    if ve_cho_thu_tien:
+        require_duty(request.user, ve_cho_thu_tien.event, EventDuty.PAYMENT)
     try:
         ds_ve = confirm_booking(request.user, ref,
                                   accept_late=request.POST.get("accept_late") == "1")
@@ -477,9 +477,9 @@ def sepay_webhook(request):
 def payment_confirm(request, pk):
     """F4.4 - Xác nhận một vé đã thanh toán."""
     _payment_events(request.user)
-    dang_xep_hang = Ticket.objects.select_related("event").filter(pk=pk).first()
-    if dang_xep_hang:
-        require_duty(request.user, dang_xep_hang.event, EventDuty.PAYMENT)
+    ve_cho_thu_tien = Ticket.objects.select_related("event").filter(pk=pk).first()
+    if ve_cho_thu_tien:
+        require_duty(request.user, ve_cho_thu_tien.event, EventDuty.PAYMENT)
     try:
         ve = confirm_payment(request.user, pk)
         messages.success(request, f"Đã xác nhận thanh toán vé {ve.code}.")
