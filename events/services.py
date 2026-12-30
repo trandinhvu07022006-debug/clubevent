@@ -349,7 +349,7 @@ def budget_summary(event: Event) -> dict:
     from organizing.models import ExpenseCategory
     from registrations.models import RefundStatus
 
-    ds_ve = event.tickets.aggregate(
+    tien_ve = event.tickets.aggregate(
         paid=Sum("price", filter=Q(status__in=[TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN]),
                  default=0),
         kept=Sum("price", filter=Q(status=TicketStatus.CANCELLED,
@@ -379,14 +379,14 @@ def budget_summary(event: Event) -> dict:
         theo_hang_muc.append({"label": "Phiếu chi sổ quỹ", "total": tong_so_cai["spent"],
                               "count": so_cai.exclude(pk__in=so_cai.filter(bo_qua | ghi_cong).values("pk")).count()})
         theo_hang_muc.sort(key=lambda r: -r["total"])
-    thu_tu_ve = ds_ve["paid"] + ds_ve["kept"]
+    thu_tu_ve = tien_ve["paid"] + tien_ve["kept"]
     khoan_thu = thu_tu_ve + tong_so_cai["income"]
     da_chi = sum(r["total"] for r in theo_hang_muc)
     return {
         "income": khoan_thu,
         "ticket_income": thu_tu_ve,
         "other_income": tong_so_cai["income"],
-        "pending_income": ds_ve["pending"],
+        "pending_income": tien_ve["pending"],
         "refund_pending": hoan_tien_cho,
         "spent": da_chi,
         "balance": khoan_thu - da_chi,

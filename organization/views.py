@@ -345,7 +345,7 @@ def department_detail(request, slug: str):
     truy_van_viec_ban = ClubTask.objects.filter(department=ban)
     tong_viec = truy_van_viec_ban.count()
     viec_da_duyet = truy_van_viec_ban.filter(workflow_status=TaskWorkflowStatus.APPROVED).count()
-    ds_viec_dang_mo = truy_van_viec_ban.exclude(workflow_status__in=trang_thai_da_chot).count()
+    so_viec_dang_mo = truy_van_viec_ban.exclude(workflow_status__in=trang_thai_da_chot).count()
     viec_qua_han = (
         truy_van_viec_ban.exclude(workflow_status__in=trang_thai_da_chot)
         .filter(deadline__lt=bay_gio)
@@ -355,7 +355,7 @@ def department_detail(request, slug: str):
     thong_ke_viec_ban = {
         "total": tong_viec,
         "approved": viec_da_duyet,
-        "open": ds_viec_dang_mo,
+        "open": so_viec_dang_mo,
         "overdue": viec_qua_han,
         "reassignment": viec_can_giao_lai,
         "completion_rate": round((viec_da_duyet / tong_viec) * 100) if tong_viec else 0,

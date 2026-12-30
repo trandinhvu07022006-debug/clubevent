@@ -1050,7 +1050,7 @@ def promote_from_waitlist(ticket_type: TicketType) -> list[WaitlistEntry]:
     ev = ticket_type.event
     if not ev.is_registerable:
         return []                                   # hết hạn đăng ký: không cấp nữa
-    duoc_nang_len = []
+    ds_duoc_cap_ve = []
     while ticket_type.remaining > 0:
         muc_ghi = (WaitlistEntry.objects.select_for_update()
                    .filter(ticket_type=ticket_type, status=WaitlistStatus.WAITING)
@@ -1068,14 +1068,14 @@ def promote_from_waitlist(ticket_type: TicketType) -> list[WaitlistEntry]:
                               settings.WAITLIST_HOLD_MINUTES)
         muc_ghi.ticket = ve
         _resolve(muc_ghi, WaitlistStatus.PROMOTED)
-        duoc_nang_len.append(muc_ghi)
+        ds_duoc_cap_ve.append(muc_ghi)
         cau_mo_dau = (f"Đã có chỗ trống cho sự kiện {ev.name} và bạn là người tiếp "
                       f"theo trong danh sách chờ. Hệ thống đã cấp 1 vé cho bạn.")
         if ve.status == TicketStatus.PENDING:
             cau_mo_dau += " Vui lòng chuyển khoản trước hạn để giữ vé."
         _notify_issued(u, ev, [ve], NotificationKind.WAITLIST_PROMOTED,
                        f"Bạn đã có vé: {ev.name}", cau_mo_dau)
-    return duoc_nang_len
+    return ds_duoc_cap_ve
 
 
 @transaction.atomic

@@ -358,12 +358,12 @@ def my_tasks(request):
         ds_muc = my_work(nguoi_dung)
 
     # Việc của các Ban mình thuộc về mà CHƯA AI NHẬN - hiện riêng để nhận nhanh
-    co_the_nhan = []
+    viec_co_the_nhan = []
     if khung_xem == "mine" and (nguoi_dung.is_staff_btc or nguoi_dung.has_active_club_access):
         ban_cua_toi = Department.objects.filter(Q(members=nguoi_dung) | Q(lead=nguoi_dung)).distinct()
-        co_the_nhan = list(legacy_tasks().filter(department__in=ban_cua_toi, assignee__isnull=True)
-                           .exclude(status=TaskStatus.DONE).select_related("event", "department", "created_by")
-                           .order_by(_PRIORITY_RANK, "deadline"))
+        viec_co_the_nhan = list(legacy_tasks().filter(department__in=ban_cua_toi, assignee__isnull=True)
+                                .exclude(status=TaskStatus.DONE).select_related("event", "department", "created_by")
+                                .order_by(_PRIORITY_RANK, "deadline"))
 
     trang_thai = request.GET.get("status", "")
     cac_so_luong = {"all": len(ds_muc), **{s.lower(): sum(1 for i in ds_muc if i.state == s) for s in TaskStatus.values}}
@@ -376,7 +376,7 @@ def my_tasks(request):
         "items": trang_hien_tai, "page_obj": trang_hien_tai, "querystring": chuoi_truy_van, "tasks": [i.obj for i in trang_hien_tai],
         "overdue_count": sum(1 for i in ds_muc if i.is_overdue), "current_status": trang_thai, "view": khung_xem,
         "tabs": ds_the, "title": next(t["label"] for t in ds_the if t["key"] == khung_xem), "empty": EMPTY_WORK[khung_xem],
-        "counts": cac_so_luong, "claimable": co_the_nhan, "can_assign": _can_assign(nguoi_dung),
+        "counts": cac_so_luong, "claimable": viec_co_the_nhan, "can_assign": _can_assign(nguoi_dung),
     })
 
 
