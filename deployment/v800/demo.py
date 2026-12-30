@@ -522,16 +522,18 @@ def restore(args):
 
 def rollback(_=None):
     """Quay về bản trình diễn an toàn đang chạy độc lập, V8 dừng lại nhưng giữ nguyên dữ liệu."""
-    stop()
+    # Cloudflare chặn tên trình khách mặc định của Python (mã 1010).
+    request = urllib.request.Request(SAFE_DEMO, headers={"User-Agent": "KMG-check", "Accept": "text/html"})
     try:
-        with urllib.request.urlopen(SAFE_DEMO, timeout=12) as response:
+        with urllib.request.urlopen(request, timeout=12) as response:
             alive = response.status == 200
     except OSError:
         alive = False
-    say("Bản trình diễn an toàn V7.3.6 đang hoạt động." if alive else
-        "[LỖI] Bản trình diễn an toàn không phản hồi. Kiểm tra Internet và Tunnel; có thể chạy START_KMG_DEMO để dùng lại V8.")
-    if not alive:
-        raise Stop(1)
+    if not alive:  # chưa có chỗ để quay về thì không tắt bản đang chạy
+        raise Stop("[LỖI] Bản trình diễn an toàn không phản hồi nên V8 vẫn được giữ chạy. "
+                   "Kiểm tra Internet, chạy START_KMG_LINK_CU rồi thử lại.")
+    stop()
+    say("Bản trình diễn an toàn V7.3.6 đang hoạt động.")
     os.startfile(SAFE_DEMO)
 
 

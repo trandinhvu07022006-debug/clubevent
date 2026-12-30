@@ -24,7 +24,7 @@ Lệnh khởi động tự chạy migration và gom tệp tĩnh.
 
 | Tình huống | Cách làm |
 |---|---|
-| V8 lỗi khi đang trình bày | `ROLLBACK_KMG_DEMO.bat`: dừng V8, mở V7.3.6.9 trên đường công khai. Dữ liệu V8 giữ nguyên |
+| V8 lỗi khi đang trình bày | `ROLLBACK_KMG_DEMO.bat`: dừng V8, mở V7.3.6 trên đường công khai. Dữ liệu V8 giữ nguyên. Nếu bản cũ không trả lời thì V8 vẫn chạy |
 | Mã mới lỗi, dữ liệu còn tốt | Dừng, `git switch --detach <SHA trước>`, khởi động lại |
 | Mã mới lỗi và đã đổi cấu trúc bảng | Dừng, chuyển về SHA trước, rồi `RESTORE_KMG_DEMO.bat` với bản sao lưu lúc trước cập nhật |
 

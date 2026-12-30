@@ -117,6 +117,21 @@ class DemoGuardTests(TestCase):
         backup.assert_not_called()
         self.assertEqual(rt.read(), GOOD)
 
+    def test_rollback_stops_v8_only_when_the_old_version_answers(self):
+        with patch("deployment.v800.demo.stop") as stop, patch("os.startfile", create=True) as browser, \
+                patch("urllib.request.urlopen", side_effect=OSError) as call:
+            with self.assertRaises(demo.Stop):
+                demo.rollback()
+            stop.assert_not_called()
+            browser.assert_not_called()
+            # Cloudflare từ chối trình khách không tự xưng tên, kể cả khi trang vẫn sống.
+            self.assertEqual(call.call_args.args[0].get_header("User-agent"), "KMG-check")
+            call.side_effect = None
+            call.return_value.__enter__.return_value.status = 200
+            demo.rollback()
+            stop.assert_called_once()
+            browser.assert_called_once_with(demo.SAFE_DEMO)
+
 
 class OnlineGuardTests(TestCase):
     """Phần chỉ có ở bản mở ra Internet."""

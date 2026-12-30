@@ -41,6 +41,7 @@ Danh sách này chỉ gồm những lỗi lộ ra khi dùng thử thật, sau kh
 | Phó chủ nhiệm mảng Sự kiện mở được phiếu nộp quỹ của thành viên khi phiếu gắn với Ban | Ma trận quyền |
 | Mỗi lần kiểm thử để lại vài chục thư mục tạm trên máy | Rà ổ C |
 | Câu SQL theo dõi quỹ báo lỗi trên MySQL khi phiếu có bút toán điều chỉnh giảm | Bộ kiểm thử trên MySQL |
+| Lệnh quay về bản cũ luôn báo bản cũ không phản hồi vì Cloudflare chặn cách gọi mặc định của Python, và đã tắt V8 trước khi kiểm tra | Diễn tập quay lui |
 
 ## Tiếp tục từ đâu
 
