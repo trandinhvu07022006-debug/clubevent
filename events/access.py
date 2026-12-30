@@ -79,7 +79,7 @@ def events_for_duty(user, duty: str):
     if user.is_lead:
         pham_vi |= Q(created_by=user)
     ban_dang_dan_dau = [a.department_id for a in PermissionEngine.get_active_appointments(user)
-              if a.position.code == PositionCode.DEPT_HEAD]
+                        if a.position.code == PositionCode.DEPT_HEAD]
     if ban_dang_dan_dau:
         pham_vi |= Q(pk__in=Event.objects.filter(
             Q(club_profile__lead_department__in=ban_dang_dan_dau)

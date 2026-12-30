@@ -154,7 +154,7 @@ def review_application(actor, app: Application, new_status: str,
         ten_ban = ", ".join(d.name for d in dang_gia_nhap) or ten_ban
         tieu_de = f"Chúc mừng! Bạn đã là thành viên {ten_ban}"
         tin_nhan = (f"Đơn ứng tuyển đợt \"{app.round.name}\" đã được nhận. "
-                   f"Chào mừng bạn đến với {ten_ban}!")
+                    f"Chào mừng bạn đến với {ten_ban}!")
     elif new_status == ApplicationStatus.INTERVIEW:
         khi_nao = timezone.localtime(app.interview_at).strftime("%H:%M %d/%m/%Y")
         tieu_de = f"Lịch casting / phỏng vấn {ten_ban}"
@@ -168,7 +168,7 @@ def review_application(actor, app: Application, new_status: str,
     else:
         tieu_de = "Kết quả ứng tuyển"
         tin_nhan = (f"Cảm ơn bạn đã ứng tuyển {ten_ban}. Đợt này bạn chưa phù hợp, "
-                   f"hẹn gặp lại ở đợt tuyển sau nhé!")
+                    f"hẹn gặp lại ở đợt tuyển sau nhé!")
     if app.review_note:
         tin_nhan = f"{tin_nhan} Lời nhắn: {app.review_note}"
 
@@ -177,10 +177,10 @@ def review_application(actor, app: Application, new_status: str,
                    f"{ten_ban}. Đặc cách: {special_reason.strip()}"[:255] if special_reason.strip() else ten_ban)
     url = reverse("recruitment:my_application")
     chi_tiet = [("Đợt tuyển", app.round.name), ("Ban", ten_ban),
-               ("Trạng thái", app.get_status_display())]
+                ("Trạng thái", app.get_status_display())]
     if new_status == ApplicationStatus.INTERVIEW:
         chi_tiet.append(("Lịch", timezone.localtime(app.interview_at)
-                        .strftime("%H:%M %d/%m/%Y")))
+                         .strftime("%H:%M %d/%m/%Y")))
     notify_on_commit(nguoi_dung, NotificationKind.APPLICATION, tieu_de, tin_nhan, url=url,
                      email_template="notice",
                      context={"title": tieu_de, "message": tin_nhan, "details": chi_tiet,

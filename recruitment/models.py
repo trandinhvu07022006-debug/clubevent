@@ -154,7 +154,7 @@ class Application(models.Model):
 
     def next_statuses(self):
         ds_buoc = [(s, "Đổi lịch casting" if s == self.status else ApplicationStatus(s).label)
-                 for s in REVIEW_TRANSITIONS.get(self.status, [])]
+                   for s in REVIEW_TRANSITIONS.get(self.status, [])]
         if ds_buoc and self.second_department_id:
             ds_buoc.append((SECOND_CHOICE, f"Chuyển sang nguyện vọng 2: {self.second_department.name}"))
         return ds_buoc

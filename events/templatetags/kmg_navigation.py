@@ -25,9 +25,9 @@ def kmg_navigation(context, user, club_access):
     if user.is_locked:
         return {}
     quyen_truy_cap = access_for(user, club_access=club_access, assigns=bool(context.get("can_assign")),
-                        reviews=bool(context.get("can_review_applications")),
-                        payments=bool(context.get("handles_payments")),
-                        preloaded=context.get("actor_permission_inputs"), studio=context.get("can_open_studio"))
+                                reviews=bool(context.get("can_review_applications")),
+                                payments=bool(context.get("handles_payments")),
+                                preloaded=context.get("actor_permission_inputs"), studio=context.get("can_open_studio"))
     ket_qua_khop = getattr(context.get("request"), "resolver_match", None)
     ten_view = ket_qua_khop.view_name if ket_qua_khop else ""
     return {

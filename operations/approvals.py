@@ -73,8 +73,8 @@ def _applications(r):
             reverse("recruitment:review_detail", args=[a.pk]), a.created_at))
     elif ds_phong_ban := r.where("dept.member.manage", "dept.skill.verify"):
         ds_dong_du_lieu = (Application.objects.filter(status=ApplicationStatus.INTERVIEW, department__canonical__in=ds_phong_ban)
-                .exclude(user=r.user).exclude(scores__judge=r.user, scores__department=F("department"))
-                .select_related("user", "department").order_by("interview_at"))
+                           .exclude(user=r.user).exclude(scores__judge=r.user, scores__department=F("department"))
+                           .select_related("user", "department").order_by("interview_at"))
         yield _queue("casting", "Casting cần chấm", reverse("operations:approvals"), ds_dong_du_lieu, lambda a: Row(
             a.user.public_name, a.department.name, reverse("recruitment:review_detail", args=[a.pk]), a.created_at))
     ds_gia_nhap = MembershipApplication.objects.select_related("user", "primary_department").order_by("created_at")
@@ -207,7 +207,7 @@ def _money(r):
         yield Queue("payments", "Đơn vé chờ xác nhận thanh toán", url, len(ve_cho_thu_tien),
                     [Row(ten, f"{n} đơn", url) for ten, n in list(ds_ten.items())[:MAX_ROWS]])
     ds_hoan_tien = [f for f in refunds_for(r.user).exclude(status__in=(RefundStatus.DONE, RefundStatus.REJECTED))[:200]
-               if refund_actions(r.user, f)]
+                    if refund_actions(r.user, f)]
     if ds_hoan_tien:
         url = reverse("registrations:refund_list")
         yield _queue("refunds", "Hoàn tiền vé", url, ds_hoan_tien, lambda f: Row(
@@ -257,7 +257,7 @@ def _people(r):
 
         def skill_row(item):
             trang_nha = next((m.department_id for m in item.user.department_memberships.all()
-                         if m.status == "ACTIVE" and m.department_id in ds_duong_dan_ngan), ds_phong_ban[0].pk)
+                              if m.status == "ACTIVE" and m.department_id in ds_duong_dan_ngan), ds_phong_ban[0].pk)
             return Row(item.user.public_name, f"{item.skill.name}, {item.get_proficiency_display()}",
                        reverse("organization:department_detail", args=[ds_duong_dan_ngan[trang_nha]]) + "?tab=specialty")
 

@@ -610,7 +610,7 @@ def _appointments(row, seen, actor):
 
     def apply():
         ket_qua = appoint_officer(actor=actor, target_user=nguoi_dung, position=chuc_vu, department=ban,
-                                 term_label=nhiem_ky, title_note=tieu_de, ends_at=luc_het)
+                                  term_label=nhiem_ky, title_note=tieu_de, ends_at=luc_het)
         ket_qua.refresh_from_db()
         if not _matches(ket_qua, mong_doi) or ket_qua.appointed_by_id != actor.pk:
             raise RowError("CONTENT_MISMATCH")

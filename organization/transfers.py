@@ -53,7 +53,7 @@ def can_act(user, request, *, _preloaded=None) -> bool:
     if PermissionEngine.authorize(user, APPROVE, target_user=request.member, _preloaded=_preloaded):
         return True
     phong_ban = {TransferStatus.SUBMITTED: request.from_department,
-                  TransferStatus.RELEASED: request.to_department}.get(request.status)
+                 TransferStatus.RELEASED: request.to_department}.get(request.status)
     return phong_ban is not None and PermissionEngine.authorize(
         user, MANAGE, department=phong_ban, _preloaded=_preloaded)
 

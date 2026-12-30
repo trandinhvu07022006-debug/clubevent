@@ -155,7 +155,7 @@ def resend_wait_seconds(user: User) -> int:
         return 0
     bo_sung = max(0, len(da_cap) - settings.OTP_FREE_SENDS_PER_HOUR + 1)
     thoi_gian_cho = min(settings.OTP_RESEND_COOLDOWN_SECONDS * 2 ** min(bo_sung, 10),
-                   max(settings.OTP_RESEND_COOLDOWN_MAX_SECONDS, settings.OTP_RESEND_COOLDOWN_SECONDS))
+                        max(settings.OTP_RESEND_COOLDOWN_MAX_SECONDS, settings.OTP_RESEND_COOLDOWN_SECONDS))
     return max(0, math.ceil(thoi_gian_cho - (timezone.now() - max(da_cap)).total_seconds()))
 
 

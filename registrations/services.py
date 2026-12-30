@@ -169,11 +169,11 @@ def _notify_issued(user, event, tickets, kind, title, lead):
         ngan_hang = payment_info(dau_tien.booking_ref, tong)
         if ngan_hang:
             chi_tiet += [("Ngân hàng", ngan_hang["bank_name"]),
-                        ("Số tài khoản", ngan_hang["account"]),
-                        ("Chủ tài khoản", ngan_hang["account_name"])]
+                         ("Số tài khoản", ngan_hang["account"]),
+                         ("Chủ tài khoản", ngan_hang["account_name"])]
         ghi_chu = ("Ghi đúng nội dung chuyển khoản. Chuyển xong, bấm \"Tôi đã chuyển khoản\" "
-                "trong mục Vé của tôi để giữ chỗ trong lúc BTC đối chiếu; quá hạn mà "
-                "chưa báo thì vé tự huỷ.")
+                   "trong mục Vé của tôi để giữ chỗ trong lúc BTC đối chiếu; quá hạn mà "
+                   "chưa báo thì vé tự huỷ.")
     notify_on_commit(
         user, kind, title, lead, url=dia_chi_ve_cua_toi, email_template="notice",
         context={"title": title, "message": lead, "details": chi_tiet,
@@ -186,7 +186,7 @@ def _notify_confirmed(user, event, tickets):
     """Báo cho người mua rằng vé đã có hiệu lực; chỉ gửi sau khi giao dịch cơ sở dữ liệu thành công."""
     tieu_de = f"Vé đã được xác nhận: {event.name}"
     cau_mo_dau = (f"BTC đã xác nhận thanh toán {len(tickets)} vé của bạn. "
-            f"Vé đã có hiệu lực, hãy mang mã QR tới cửa để check-in.")
+                  f"Vé đã có hiệu lực, hãy mang mã QR tới cửa để check-in.")
     dia_chi_ve_cua_toi = reverse("registrations:my_tickets")
     notify_on_commit(
         user, NotificationKind.TICKET_CONFIRMED, tieu_de, cau_mo_dau,
@@ -362,7 +362,7 @@ def claim_payment(user: User, booking_ref: str) -> list[Ticket]:
     def _op():
         _lock_users(user.pk)
         ds_ve = list(Ticket.objects.select_for_update().select_related("event")
-                       .filter(user=user, booking_ref=booking_ref, status=TicketStatus.PENDING))
+                     .filter(user=user, booking_ref=booking_ref, status=TicketStatus.PENDING))
         if not ds_ve:
             raise BookingError("Không có vé nào đang chờ thanh toán với mã giao dịch này.")
         if ds_ve[0].payment_claimed_at:
@@ -510,7 +510,7 @@ def auto_confirm_transfer(content: str, amount: int, account: str = "",
             if da_gap:
                 return False, "Giao dịch này đã được ghi nhận trước đó."
         ds_ve = list(Ticket.objects.select_for_update().select_related("event", "user")
-                       .filter(pk__in=[r["pk"] for r in ds_dong_du_lieu]).order_by("pk"))
+                     .filter(pk__in=[r["pk"] for r in ds_dong_du_lieu]).order_by("pk"))
         dang_cho = [t for t in ds_ve if t.status == TicketStatus.PENDING]
 
         def save(state, expected=0):
@@ -572,11 +572,11 @@ def pending_bookings(keyword: str = "", events=None) -> list[dict]:
     if keyword:
         ma_tham_chieu = keyword.upper().removeprefix("KMG").strip()
         ds_ma_tham_chieu = (Ticket.objects.filter(status=TicketStatus.PENDING)
-                .filter(Q(booking_ref=ma_tham_chieu)
-                        | Q(code__icontains=keyword)
-                        | Q(user__full_name__icontains=keyword)
-                        | Q(user__mssv__icontains=keyword))
-                .values_list("booking_ref", flat=True))
+                            .filter(Q(booking_ref=ma_tham_chieu)
+                                    | Q(code__icontains=keyword)
+                                    | Q(user__full_name__icontains=keyword)
+                                    | Q(user__mssv__icontains=keyword))
+                            .values_list("booking_ref", flat=True))
         qs = qs.filter(booking_ref__in=list(ds_ma_tham_chieu))
 
     ds_nhom = {}
@@ -632,9 +632,9 @@ def check_in(staff: User, code: str, event: Event | None = None,
 
     try:
         ve = (Ticket.objects
-                  .select_for_update()
-                  .select_related("event", "ticket_type", "user")
-                  .get(code=code))
+              .select_for_update()
+              .select_related("event", "ticket_type", "user")
+              .get(code=code))
     except Ticket.DoesNotExist:
         # F4.10 - mã cũ của vé đã chuyển nhượng: báo rõ để BTC biết đây có
         # thể là vé mua lại qua ảnh QR
@@ -682,7 +682,7 @@ def reject_id_check(staff: User, code: str, event: Event) -> tuple[str, str]:
     chủ vé thật vẫn vào được nếu tới sau với đúng giấy tờ.
     """
     ve = (Ticket.objects.select_related("user")
-              .filter(code=(code or "").strip().upper(), event=event).first())
+          .filter(code=(code or "").strip().upper(), event=event).first())
     if ve is None:
         return CHECKIN_INVALID, "Không tìm thấy vé."
     AuditLog.write(staff, "Từ chối check-in", ve.code,
@@ -697,16 +697,16 @@ def checkin_progress_data(event: Event) -> dict:
     Một truy vấn aggregate nhóm theo loại vé + 10 lượt check-in gần nhất.
     """
     ds_dong_du_lieu = (event.tickets.exclude(status=TicketStatus.CANCELLED)
-            .values("ticket_type__name")
-            .annotate(total=Count("id"),
-                      done=Count("id", filter=Q(status=TicketStatus.CHECKED_IN)))
-            .order_by("ticket_type__name"))
+                       .values("ticket_type__name")
+                       .annotate(total=Count("id"),
+                                 done=Count("id", filter=Q(status=TicketStatus.CHECKED_IN)))
+                       .order_by("ticket_type__name"))
     theo_loai = [{"name": r["ticket_type__name"], "done": r["done"],
-                "total": r["total"]} for r in ds_dong_du_lieu]
+                  "total": r["total"]} for r in ds_dong_du_lieu]
     tong = sum(r["total"] for r in theo_loai)
     da_xong = sum(r["done"] for r in theo_loai)
     gan_day = (event.tickets.filter(status=TicketStatus.CHECKED_IN)
-              .select_related("user").order_by("-checked_in_at")[:10])
+               .select_related("user").order_by("-checked_in_at")[:10])
     return {
         "total": tong,
         "done": da_xong,
@@ -776,7 +776,7 @@ def _own_ticket_for_update(user, ticket_id, *others):
     _lock_users(user.pk, *others)
     _lock_ticket_types(thong_tin_kem["ticket_type_id"])
     ve = (Ticket.objects.select_for_update().select_related("event", "ticket_type", "user")
-              .filter(pk=ticket_id, user=user).first())
+          .filter(pk=ticket_id, user=user).first())
     if ve is None:
         raise BookingError("Không tìm thấy vé của bạn.")
     return ve
@@ -959,7 +959,7 @@ def release_expired_tickets() -> int:
         for (nguoi_dung, su_kien), ds_ve in theo_nguoi.items():
             tieu_de = f"Vé đã tự huỷ: {su_kien.name}"
             cau_mo_dau = (f"{len(ds_ve)} vé của bạn cho sự kiện {su_kien.name} đã bị huỷ "
-                    f"vì quá hạn thanh toán. Chỗ đã được nhường cho người khác.")
+                          f"vì quá hạn thanh toán. Chỗ đã được nhường cho người khác.")
             notify_on_commit(
                 nguoi_dung, NotificationKind.TICKET_EXPIRED, tieu_de, cau_mo_dau,
                 url=su_kien.get_absolute_url(), email_template="notice",
@@ -1053,8 +1053,8 @@ def promote_from_waitlist(ticket_type: TicketType) -> list[WaitlistEntry]:
     duoc_nang_len = []
     while ticket_type.remaining > 0:
         muc_ghi = (WaitlistEntry.objects.select_for_update()
-                 .filter(ticket_type=ticket_type, status=WaitlistStatus.WAITING)
-                 .select_related("user").order_by("created_at", "id").first())
+                   .filter(ticket_type=ticket_type, status=WaitlistStatus.WAITING)
+                   .select_related("user").order_by("created_at", "id").first())
         if muc_ghi is None:
             break
         u = muc_ghi.user
@@ -1065,12 +1065,12 @@ def promote_from_waitlist(ticket_type: TicketType) -> list[WaitlistEntry]:
             _resolve(muc_ghi, WaitlistStatus.SKIPPED, "Đã đủ số vé tối đa")
             continue
         [ve] = _issue_tickets(u, ticket_type, 1, _new_booking_ref(),
-                                  settings.WAITLIST_HOLD_MINUTES)
+                              settings.WAITLIST_HOLD_MINUTES)
         muc_ghi.ticket = ve
         _resolve(muc_ghi, WaitlistStatus.PROMOTED)
         duoc_nang_len.append(muc_ghi)
         cau_mo_dau = (f"Đã có chỗ trống cho sự kiện {ev.name} và bạn là người tiếp "
-                f"theo trong danh sách chờ. Hệ thống đã cấp 1 vé cho bạn.")
+                      f"theo trong danh sách chờ. Hệ thống đã cấp 1 vé cho bạn.")
         if ve.status == TicketStatus.PENDING:
             cau_mo_dau += " Vui lòng chuyển khoản trước hạn để giữ vé."
         _notify_issued(u, ev, [ve], NotificationKind.WAITLIST_PROMOTED,
@@ -1086,12 +1086,12 @@ def expire_waitlists() -> int:
     """
     bay_gio = timezone.now()
     cac_muc_ghi = list(WaitlistEntry.objects.select_for_update()
-                   .select_related("user", "ticket_type__event")
-                   .filter(status=WaitlistStatus.WAITING)
-                   .filter(Q(ticket_type__event__status__in=[
+                       .select_related("user", "ticket_type__event")
+                       .filter(status=WaitlistStatus.WAITING)
+                       .filter(Q(ticket_type__event__status__in=[
                                EventStatus.DONE, EventStatus.CANCELLED,
                                EventStatus.CLOSED])
-                           | Q(ticket_type__event__register_deadline__lt=bay_gio)))
+                               | Q(ticket_type__event__register_deadline__lt=bay_gio)))
     da_bao = set()
     for e in cac_muc_ghi:
         e.status = WaitlistStatus.EXPIRED

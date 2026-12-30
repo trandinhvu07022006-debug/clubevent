@@ -56,7 +56,7 @@ def save_ticket_type(actor, pk: int, *, name: str, price: int, quota: int) -> in
     from registrations.services import promote_from_waitlist
 
     loai_ve = (TicketType.objects.select_for_update(of=("self",))
-                   .select_related("event").get(pk=pk))
+               .select_related("event").get(pk=pk))
     if quota < loai_ve.sold:
         raise EventError(f"Đã có {loai_ve.sold} vé được giữ, số lượng không được nhỏ hơn.")
     cu = f"{loai_ve.price}đ x {loai_ve.quota}"
@@ -120,7 +120,7 @@ def cancel_event(user: User, event: Event):
         price__gt=0, status__in=[TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN],
     ).values_list("user_id", flat=True))
     nguoi_dang_xep_hang = WaitlistEntry.objects.filter(ticket_type__event=event,
-                                           status=WaitlistStatus.WAITING)
+                                                       status=WaitlistStatus.WAITING)
     ma_nguoi_xep_hang = set(nguoi_dang_xep_hang.values_list("user_id", flat=True))
 
     # 2. Khoá loại vé trước rồi mới đổi trạng thái, để không ai đặt chen vào lúc đang huỷ
@@ -203,12 +203,12 @@ def send_event_reminders() -> int:
             tieu_de = f"Nhắc lịch: {ev.name}"
             khi_nao = timezone.localtime(ev.starts_at).strftime("%H:%M %d/%m/%Y")
             tin_nhan = (f"Sự kiện {ev.name} sẽ diễn ra lúc {khi_nao} tại {ev.location}. "
-                       f"Nhớ mang mã QR vé để check-in nhé!")
+                        f"Nhớ mang mã QR vé để check-in nhé!")
             url = reverse("registrations:my_tickets")
             boi_canh = {"title": tieu_de, "message": tin_nhan,
-                   "details": [("Sự kiện", ev.name), ("Thời gian", khi_nao),
-                               ("Địa điểm", ev.location)],
-                   "cta_url": url, "cta_label": "Mở vé của tôi"}
+                        "details": [("Sự kiện", ev.name), ("Thời gian", khi_nao),
+                                    ("Địa điểm", ev.location)],
+                        "cta_url": url, "cta_label": "Mở vé của tôi"}
             transaction.on_commit(
                 lambda users=ds_nguoi_dung, title=tieu_de, message=tin_nhan, url=url, ctx=boi_canh:
                 notify_many(users, NotificationKind.EVENT_REMINDER, title, message,
@@ -319,8 +319,8 @@ def verify_certificate(code: str, token: str) -> Ticket | None:
     if not verify_cert_token(code, token):
         return None
     ve = (Ticket.objects.select_related("user", "event")
-              .filter(code=code, status=TicketStatus.CHECKED_IN,
-                      event__status=EventStatus.DONE).first())
+          .filter(code=code, status=TicketStatus.CHECKED_IN,
+                  event__status=EventStatus.DONE).first())
     return ve
 
 
@@ -365,19 +365,19 @@ def budget_summary(event: Event) -> dict:
     ghi_cong = Q(tx_type=TransactionType.INCOME) | Q(
         tx_type=TransactionType.ADJUSTMENT, adjustment_direction=AdjustmentDirection.CREDIT)
     bo_qua = (Q(category__code="THU-VE-CLB") | Q(adjusted_from__category__code="THU-VE-CLB")
-            | Q(legacy_expense__isnull=False))
+              | Q(legacy_expense__isnull=False))
     tong_so_cai = so_cai.exclude(pk__in=so_cai.filter(bo_qua).values("pk")).aggregate(
         income=Sum("amount", filter=ghi_cong, default=0),
         spent=Sum("amount", filter=~ghi_cong, default=0))
 
     ds_dong_du_lieu = (event.expenses.values("category")
-            .annotate(total=Sum("amount"), count=Count("id")).order_by("-total"))
+                       .annotate(total=Sum("amount"), count=Count("id")).order_by("-total"))
     ds_nhan = dict(ExpenseCategory.choices)
     theo_hang_muc = [{"label": ds_nhan.get(r["category"], r["category"]),
-                    "total": r["total"], "count": r["count"]} for r in ds_dong_du_lieu]
+                      "total": r["total"], "count": r["count"]} for r in ds_dong_du_lieu]
     if tong_so_cai["spent"]:
         theo_hang_muc.append({"label": "Phiếu chi sổ quỹ", "total": tong_so_cai["spent"],
-                            "count": so_cai.exclude(pk__in=so_cai.filter(bo_qua | ghi_cong).values("pk")).count()})
+                              "count": so_cai.exclude(pk__in=so_cai.filter(bo_qua | ghi_cong).values("pk")).count()})
         theo_hang_muc.sort(key=lambda r: -r["total"])
     thu_tu_ve = ds_ve["paid"] + ds_ve["kept"]
     khoan_thu = thu_tu_ve + tong_so_cai["income"]

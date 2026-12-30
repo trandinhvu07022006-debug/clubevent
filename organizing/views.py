@@ -353,7 +353,7 @@ def my_tasks(request):
     elif khung_xem == "archive":
         da_xong = {i.url: i for i in my_work(nguoi_dung, include_done=True) + assigned_work(nguoi_dung) if i.is_done}
         ds_muc = sorted(da_xong.values(), key=lambda i: i.obj.updated_at if i.is_club_task else i.obj.done_at or i.obj.created_at,
-                       reverse=True)
+                        reverse=True)
     else:
         ds_muc = my_work(nguoi_dung)
 
@@ -362,8 +362,8 @@ def my_tasks(request):
     if khung_xem == "mine" and (nguoi_dung.is_staff_btc or nguoi_dung.has_active_club_access):
         ban_cua_toi = Department.objects.filter(Q(members=nguoi_dung) | Q(lead=nguoi_dung)).distinct()
         co_the_nhan = list(legacy_tasks().filter(department__in=ban_cua_toi, assignee__isnull=True)
-                         .exclude(status=TaskStatus.DONE).select_related("event", "department", "created_by")
-                         .order_by(_PRIORITY_RANK, "deadline"))
+                           .exclude(status=TaskStatus.DONE).select_related("event", "department", "created_by")
+                           .order_by(_PRIORITY_RANK, "deadline"))
 
     trang_thai = request.GET.get("status", "")
     cac_so_luong = {"all": len(ds_muc), **{s.lower(): sum(1 for i in ds_muc if i.state == s) for s in TaskStatus.values}}
@@ -438,11 +438,11 @@ def department_detail(request, slug):
     thong_ke = departments_with_stats(Department.objects.filter(pk=ban.pk))[0]
 
     moi_nguoi = sorted(department_people(ban),
-                    key=lambda u: (u.pk != ban.lead_id, u.full_name or u.username))
+                       key=lambda u: (u.pk != ban.lead_id, u.full_name or u.username))
     # Số việc đang mở của từng người trong Ban - để Trưởng ban chia việc đều tay
     khoi_luong = dict(Task.objects.filter(department=ban, assignee__in=moi_nguoi)
-                .exclude(status=TaskStatus.DONE)
-                .values_list("assignee").annotate(n=Count("id")))
+                      .exclude(status=TaskStatus.DONE)
+                      .values_list("assignee").annotate(n=Count("id")))
     khoi_luong_clb = dict(club_tasks().exclude(workflow_status__in=CLOSED).filter(
         department=ban.canonical_id, assignees__is_active=True).values_list("assignees__user").annotate(n=Count("id")))
     for u in moi_nguoi:
@@ -629,8 +629,8 @@ def ai_suggest(request, event_id):
             if i < len(ds_ma_ban) and ds_ma_ban[i].isdigit():
                 id_ban = int(ds_ma_ban[i])
             muc_uu_tien = (ds_uu_tien[i] if i < len(ds_uu_tien)
-                        and ds_uu_tien[i] in TaskPriority.values
-                        else TaskPriority.NORMAL)
+                           and ds_uu_tien[i] in TaskPriority.values
+                           else TaskPriority.NORMAL)
 
             Task.objects.create(
                 event=su_kien,

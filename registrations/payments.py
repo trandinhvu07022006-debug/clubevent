@@ -73,7 +73,7 @@ def payments_for(user):
 
 def _payment_for_update(staff, payment_id) -> PaymentRecord:
     ban_ghi = (PaymentRecord.objects.select_for_update().select_related("event", "user")
-              .filter(pk=payment_id).first())
+               .filter(pk=payment_id).first())
     duoc_phep = ban_ghi is not None and (
         can_do(staff, ban_ghi.event, EventDuty.PAYMENT) if ban_ghi.event_id
         else has_club_wide_duty(staff, EventDuty.PAYMENT)
@@ -141,7 +141,7 @@ def reissue_late_payment(staff, payment_id: int) -> list[Ticket]:
         if ban_ghi.state != PaymentState.LATE or not ds_dong_du_lieu:
             raise PaymentError("Chỉ cấp lại vé cho khoản tiền tới muộn.")
         ds_ve = list(Ticket.objects.select_for_update().select_related("event", "user")
-                       .filter(pk__in=[r["pk"] for r in ds_dong_du_lieu], status=TicketStatus.CANCELLED))
+                     .filter(pk__in=[r["pk"] for r in ds_dong_du_lieu], status=TicketStatus.CANCELLED))
         su_kien = ds_ve[0].event
         if su_kien.status == EventStatus.CANCELLED or su_kien.is_past:
             raise PaymentError("Sự kiện đã huỷ hoặc đã diễn ra. Hãy tạo yêu cầu hoàn tiền.")
@@ -205,7 +205,7 @@ def refund_actions(user, refund: RefundRequest) -> set[str]:
         return set()
     if refund.status == RefundStatus.REQUESTED:
         duoc_phep = (can_do(user, refund.event, EventDuty.PAYMENT) if refund.event_id
-                   else has_club_wide_duty(user, EventDuty.PAYMENT))
+                     else has_club_wide_duty(user, EventDuty.PAYMENT))
         return {"check", "reject"} if duoc_phep else set()
     if refund.status == RefundStatus.CHECKED:
         ok = can_approve_refunds(user) and refund.checked_by_id != user.pk
@@ -224,7 +224,7 @@ def advance_refund(actor, refund_id: int, action: str, *, note: str = "",
     Hệ thống chỉ ghi nhận, không tự chuyển tiền.
     """
     hoan_tien = (RefundRequest.objects.select_for_update(of=("self",))
-              .select_related("user", "event").filter(pk=refund_id).first())
+                 .select_related("user", "event").filter(pk=refund_id).first())
     if hoan_tien is None:
         raise PaymentError("Không tìm thấy yêu cầu hoàn tiền.")
     if action not in refund_actions(actor, hoan_tien):

@@ -68,8 +68,8 @@ def event_list(request):
         ds_su_kien = Event.nearest_first(ds_su_kien, bay_gio)
     if tu_khoa:
         ds_su_kien = ds_su_kien.filter(Q(name__icontains=tu_khoa)
-                               | Q(location__icontains=tu_khoa)
-                               | Q(description__icontains=tu_khoa))
+                                       | Q(location__icontains=tu_khoa)
+                                       | Q(description__icontains=tu_khoa))
 
     trang_hien_tai, chuoi_truy_van = paginate(request, ds_su_kien, per_page=9)
     return render(request, "events/list.html", {
@@ -396,8 +396,8 @@ def event_calendar(request):
     ds_tuan = []
     for tuan in pycalendar.Calendar(firstweekday=0).monthdayscalendar(nam, thang):
         ds_tuan.append([{"day": d, "entries": theo_ngay.get(d, []),
-                       "is_today": (nam, thang, d) == (hom_nay.year, hom_nay.month, hom_nay.day)}
-                      for d in tuan])
+                         "is_today": (nam, thang, d) == (hom_nay.year, hom_nay.month, hom_nay.day)}
+                        for d in tuan])
 
     nam_truoc, thang_truoc = (nam - 1, 12) if thang == 1 else (nam, thang - 1)
     nam_sau, thang_sau = (nam + 1, 1) if thang == 12 else (nam, thang + 1)
@@ -421,7 +421,7 @@ def certificate(request, pk):
         raise Http404
     token = cert_token(ve)
     dia_chi_xac_thuc = settings.SITE_URL + reverse("events:cert_verify",
-                                             args=[ve.code, token])
+                                                   args=[ve.code, token])
     return render(request, "events/certificate.html", {
         "event": su_kien,
         "ticket": ve,

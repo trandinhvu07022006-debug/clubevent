@@ -44,7 +44,7 @@ def _bucket_for_name(raw):
     # Thử đúng phép so khớp mà bước xác thực dùng (theo collation của DB) trước,
     # sau đó mới tới email / SĐT
     nguoi_dung = (User.objects.filter(username=ten).first()
-            or find_user_by_login_identifier(ten))
+                  or find_user_by_login_identifier(ten))
     return _bucket_for_user(nguoi_dung) if nguoi_dung else f"name:{ten.casefold()}"
 
 

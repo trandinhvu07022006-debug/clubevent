@@ -92,7 +92,7 @@ def dashboard(request):
         khong_gian = "org" if nguoi_dung.is_staff_btc else "me"
 
     boi_canh = {"space": khong_gian, "has_duties": ds_nhiem_vu, "today": timezone.localdate(),
-           "actor_permission_inputs": da_nap_san, "position_label": position_label(nguoi_dung, da_nap_san["appointments"])}
+                "actor_permission_inputs": da_nap_san, "position_label": position_label(nguoi_dung, da_nap_san["appointments"])}
     if khong_gian == "org":
         boi_canh.update(org_space(nguoi_dung, da_nap_san))
     else:
@@ -106,8 +106,8 @@ def search_view(request):
     tu_tim = request.GET.get("q", "").strip()[:80]
     ds_huy_hieu = user_badges(request)
     quyen_truy_cap = access_for(request.user, club_access=request.user.has_active_club_access,
-                        assigns=ds_huy_hieu.get("can_assign", False),
-                        reviews=ds_huy_hieu.get("can_review_applications", False), payments=ds_huy_hieu.get("handles_payments", False))
+                                assigns=ds_huy_hieu.get("can_assign", False),
+                                reviews=ds_huy_hieu.get("can_review_applications", False), payments=ds_huy_hieu.get("handles_payments", False))
     return render(request, "pages/search.html", {"q": tu_tim, "groups": search(request.user, tu_tim, quyen_truy_cap)})
 
 

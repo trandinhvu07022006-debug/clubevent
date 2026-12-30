@@ -46,7 +46,7 @@ def save_task(actor, task: Task, old_assignee_id=None, old_department_id=None,
     if ma_moi and ma_moi != old_assignee_id and ma_moi != actor.pk:
         tieu_de = f"Việc mới: {task.title}"
         tin_nhan = (f"{ten_nguoi_thuc_hien} giao cho bạn công việc "
-                   f"\"{task.title}\"{khan_cap} {pham_vi}. Deadline: {han_chot}.")
+                    f"\"{task.title}\"{khan_cap} {pham_vi}. Deadline: {han_chot}.")
         notify_on_commit(
             task.assignee, NotificationKind.TASK_ASSIGNED, tieu_de, tin_nhan,
             url=url, email_template="notice",
@@ -65,8 +65,8 @@ def save_task(actor, task: Task, old_assignee_id=None, old_department_id=None,
         ds_nguoi_dung = [u for u in department_people(ban) if u.pk != actor.pk]
         tieu_de = f"Việc mới cho {ban.name}: {task.title}"
         tin_nhan = (f"{ten_nguoi_thuc_hien} giao cho {ban.name} công việc \"{task.title}\""
-                   f"{khan_cap} {pham_vi}. Chưa có ai nhận - vào trang Ban để nhận việc. "
-                   f"Deadline: {han_chot}.")
+                    f"{khan_cap} {pham_vi}. Chưa có ai nhận - vào trang Ban để nhận việc. "
+                    f"Deadline: {han_chot}.")
         dia_chi_trang_ban = ban.get_absolute_url()
         transaction.on_commit(lambda: notify_many(
             ds_nguoi_dung, NotificationKind.TASK_ASSIGNED, tieu_de, tin_nhan, url=dia_chi_trang_ban))
@@ -136,16 +136,16 @@ def send_task_reminders() -> int:
     """
     bay_gio = timezone.now()
     goc = (Task.objects.exclude(status=TaskStatus.DONE)
-            .filter(deadline__isnull=False)
-            .filter(Q(event__isnull=True)
-                    | ~Q(event__status__in=["CANCELLED", "DONE"])))
+           .filter(deadline__isnull=False)
+           .filter(Q(event__isnull=True)
+                   | ~Q(event__status__in=["CANCELLED", "DONE"])))
     ma_den_han = list(goc.filter(deadline__gt=bay_gio,
-                               deadline__lte=bay_gio + timezone.timedelta(hours=24),
-                               due_reminded_at__isnull=True)
-                   .values_list("pk", flat=True))
+                                 deadline__lte=bay_gio + timezone.timedelta(hours=24),
+                                 due_reminded_at__isnull=True)
+                      .values_list("pk", flat=True))
     ma_qua_han = list(goc.filter(deadline__lte=bay_gio,
-                                   overdue_reminded_at__isnull=True)
-                       .values_list("pk", flat=True))
+                                 overdue_reminded_at__isnull=True)
+                      .values_list("pk", flat=True))
 
     da_gui = 0
     for pk in ma_den_han:
@@ -192,15 +192,15 @@ def _remind_one(pk, overdue: bool, now) -> int:
         if overdue:
             tieu_de = f"Quá hạn: {viec.title}"
             tin_nhan = (f"Công việc \"{viec.title}\" ({viec.scope_label}) đã quá hạn "
-                       f"lúc {han_chot} mà chưa xong. Cập nhật tiến độ hoặc báo người giao.")
+                        f"lúc {han_chot} mà chưa xong. Cập nhật tiến độ hoặc báo người giao.")
         else:
             tieu_de = f"Sắp đến hạn: {viec.title}"
             tin_nhan = (f"Công việc \"{viec.title}\" ({viec.scope_label}) đến hạn lúc "
-                       f"{han_chot}. Đừng quên hoàn thành nhé!")
+                        f"{han_chot}. Đừng quên hoàn thành nhé!")
         boi_canh = {"title": tieu_de, "message": tin_nhan,
-               "details": [("Công việc", viec.title), ("Thuộc", viec.scope_label),
-                           ("Deadline", han_chot)],
-               "cta_url": url, "cta_label": "Mở công việc"}
+                    "details": [("Công việc", viec.title), ("Thuộc", viec.scope_label),
+                                ("Deadline", han_chot)],
+                    "cta_url": url, "cta_label": "Mở công việc"}
         transaction.on_commit(lambda: notify_many(
             ds_nguoi_dung, NotificationKind.TASK_DUE, tieu_de, tin_nhan, url=url,
             email_template="notice", context=boi_canh))
@@ -256,7 +256,7 @@ def event_report_stats(event) -> dict:
     cong_viec = event_progress([event.pk])[event.pk]
     diem_sao = event.feedbacks.aggregate(avg=Avg("rating"), n=Count("id"))
     dung_dau = ", ".join(f"{c['label']}: {c['total']:,}đ".replace(",", ".")
-                    for c in tien["by_category"][:4])
+                         for c in tien["by_category"][:4])
     return {
         "total_registered": da_dang_ky,
         "checked_in_count": da_vao_cua,

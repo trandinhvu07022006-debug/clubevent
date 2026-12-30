@@ -75,7 +75,7 @@ def apply(request):
 @login_required
 def my_application(request):
     cac_don = list(Application.objects.filter(user=request.user)
-                .select_related("round", "department", "second_department", "reviewer"))
+                   .select_related("round", "department", "second_department", "reviewer"))
     for don in cac_don:
         if don.status == ApplicationStatus.NEED_INFO:
             don.supplement_form = SupplementForm(instance=don)
@@ -167,7 +167,7 @@ def review_detail(request, pk):
                                       f"Ứng viên đã được thông báo.")
             return redirect("recruitment:review_list")
     nguoi_khac = (Application.objects.filter(user=don.user).exclude(pk=don.pk)
-              .select_related("round", "department"))
+                  .select_related("round", "department"))
 
     sang_loc_ai = None
     co_dung_ai = False

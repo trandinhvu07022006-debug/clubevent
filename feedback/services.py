@@ -88,8 +88,8 @@ def event_statistics(event: Event) -> dict:
 
     # Số vé theo từng loại
     theo_loai = (dang_hoat_dong.values("ticket_type__name")
-               .annotate(count=Count("id"))
-               .order_by("ticket_type__name"))
+                 .annotate(count=Count("id"))
+                 .order_by("ticket_type__name"))
 
     fb = Feedback.objects.filter(event=event).aggregate(
         avg=Avg("rating"), n=Count("id"))
@@ -97,8 +97,8 @@ def event_statistics(event: Event) -> dict:
     # Phân bố số sao 1..5, dùng cho biểu đồ. Đếm bằng 1 query rồi đổ vào list
     # 5 phần tử, thay vì chạy 5 query riêng.
     cac_so_luong = dict(Feedback.objects.filter(event=event)
-                  .values_list("rating")
-                  .annotate(n=Count("id")))
+                        .values_list("rating")
+                        .annotate(n=Count("id")))
     phan_bo_diem_sao = [cac_so_luong.get(ngoi_sao, 0) for ngoi_sao in range(1, 6)]
 
     cong_viec = event_progress([event.pk])[event.pk]

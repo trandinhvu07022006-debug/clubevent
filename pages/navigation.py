@@ -140,7 +140,7 @@ def sections(access: Access, view_name: str = "") -> list[Section]:
     ket_qua = []
     for khoa, nhan, bieu_tuong, ds_dong_du_lieu in ds_nhom:
         ds_lien_ket = [Link(van_ban_thuan, tuyen, ds_tu_khoa, current=tuyen == view_name)
-                 for duoc_hien, van_ban_thuan, tuyen, ds_tu_khoa in ds_dong_du_lieu if duoc_hien]
+                       for duoc_hien, van_ban_thuan, tuyen, ds_tu_khoa in ds_dong_du_lieu if duoc_hien]
         if ds_lien_ket:
             ket_qua.append(Section(khoa, nhan, bieu_tuong, ds_lien_ket, any(lien_ket.current for lien_ket in ds_lien_ket)))
     return ket_qua
@@ -148,7 +148,7 @@ def sections(access: Access, view_name: str = "") -> list[Section]:
 
 def reviews_anything(access: Access) -> bool:
     ma_chuc_vu_clb = ("club.member.approve", "club.member.transfer_dept", "club.event.approve", "club.dept.supervise_ops",
-                  "club.finance.approve_transaction", "club.member.suspend_temporary", "club.evaluation.finalize")
+                      "club.finance.approve_transaction", "club.member.suspend_temporary", "club.evaluation.finalize")
     return (access.user.is_staff_btc or any(access.can(ma) for ma in ma_chuc_vu_clb)
             or access.in_department("dept.task.approve", "dept.member.manage", "dept.skill.verify",
                                     "dept.proposal.submit_to_bcn", "dept.event.manage_internal",

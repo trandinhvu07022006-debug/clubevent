@@ -56,7 +56,7 @@ def user_badges(request):
         du_lieu["handles_payments"] = cache.get(khoa)
         if du_lieu["handles_payments"] is None:
             du_lieu["handles_payments"] = (has_club_wide_duty(nguoi_dung, EventDuty.PAYMENT)
-                                        or events_for_duty(nguoi_dung, EventDuty.PAYMENT).exists())
+                                           or events_for_duty(nguoi_dung, EventDuty.PAYMENT).exists())
             cache.set(khoa, du_lieu["handles_payments"], 60)
 
     # Chỉ tính badge cho Ban tổ chức vì các mục này dành riêng cho BTC

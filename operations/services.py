@@ -2104,7 +2104,7 @@ def run_proactive_operations_cycle(now=None) -> dict:
     from programs.services import dispatch_training_and_practice_reminders
 
     thong_ke_chuong_trinh = best_effort("nhắc lịch đào tạo và lịch tập", dispatch_training_and_practice_reminders,
-                             ref_now=moc_hien_tai) or {}
+                                        ref_now=moc_hien_tai) or {}
     nhac_hoc_da_gui = thong_ke_chuong_trinh.get("training_reminders_sent", 0)
     nhac_tap_da_gui = thong_ke_chuong_trinh.get("practice_reminders_sent", 0)
 

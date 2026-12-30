@@ -439,7 +439,7 @@ def recognitions_for(actor: User, limit: int = 20) -> list[MemberRecognition]:
     ds_dong_du_lieu = MemberRecognition.objects.select_related("recipient", "department", "proposed_by").order_by("-created_at")
     da_nap_san = PermissionEngine.preload_actor_permissions(actor)
     dang_cho_duyet = [r for r in ds_dong_du_lieu.filter(status=RecognitionStatus.PROPOSED)
-               if r.proposed_by_id == actor.pk or can_verify_recognition(actor, r, _preloaded=da_nap_san)]
+                      if r.proposed_by_id == actor.pk or can_verify_recognition(actor, r, _preloaded=da_nap_san)]
     for r in dang_cho_duyet:
         r.can_verify = can_verify_recognition(actor, r, _preloaded=da_nap_san)
         r.is_mine = r.proposed_by_id == actor.pk

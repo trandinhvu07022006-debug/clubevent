@@ -153,8 +153,8 @@ def member_space(user):
     bay_gio = timezone.now()
     cong_viec_dang_mo = my_work(user)
     sap_dien_ra = [e for e in agenda(user, bay_gio, bay_gio + timezone.timedelta(days=7), only_mine=True,
-                                    work=cong_viec_dang_mo, internal=True)
-              if e.mine or e.kind in ("casting", "duty")]
+                                         work=cong_viec_dang_mo, internal=True)
+                   if e.mine or e.kind in ("casting", "duty")]
     return {
         "my_tasks": cong_viec_dang_mo[:5],
         "task_counts_me": work_counts(cong_viec_dang_mo),
@@ -177,7 +177,7 @@ def personal_space(user, *, club_access=None):
     if club_access is None:
         club_access = user.has_active_club_access
     dang_cho = (Ticket.objects.filter(user=user, status=TicketStatus.PENDING)
-               .select_related("event").order_by("created_at"))
+                .select_related("event").order_by("created_at"))
     tham_chieu_cho = {}
     for t in dang_cho:
         g = tham_chieu_cho.setdefault(t.booking_ref or t.code, {
@@ -203,17 +203,17 @@ def personal_space(user, *, club_access=None):
     if not noi_bo:
         truy_van_goi_y = truy_van_goi_y.filter(visibility=EventVisibility.PUBLIC)
     ds_goi_y = list(truy_van_goi_y.prefetch_related("ticket_types")
-                       .order_by("starts_at")[:3])
+                    .order_by("starts_at")[:3])
 
     thong_ke = user_stats(user)
     ds_buoc, buoc_da_xong = onboarding_steps(user, bool(thong_ke["ever"]))
     # Khách: tình trạng đơn ứng tuyển / đợt tuyển. Thành viên: Ban của mình.
     thanh_vien = user.is_club_member
     don_moi_nhat = None if thanh_vien else (Application.objects.filter(user=user)
-                                      .select_related("round", "department").first())
+                                            .select_related("round", "department").first())
     cac_phong_ban_cua_toi = (list(Department.objects.filter(Q(members=user) | Q(lead=user))
-                           .distinct().select_related("lead"))
-                      if user.is_club_member else [])
+                                  .distinct().select_related("lead"))
+                             if user.is_club_member else [])
     return {
         **(member_space(user) if club_access else {}),
         "latest_app": don_moi_nhat,
@@ -241,7 +241,7 @@ def _today_start():
 def my_event_duties(user):
     """Sự kiện sắp tới mà người này được phân công, kèm lối vào đúng màn hình cần dùng."""
     ds_tuyen = {EventDuty.CHECKIN: ("Mở check-in", "registrations:checkin"),
-              EventDuty.MANAGER: ("Quản lý", "events:detail")}
+                EventDuty.MANAGER: ("Quản lý", "events:detail")}
     ds_dong_du_lieu = {}
     for nhiem_vu in (user.event_duties.select_related("event").exclude(
             event__status__in=[EventStatus.CANCELLED, EventStatus.DONE]).order_by("event__starts_at")[:12]):
@@ -263,8 +263,8 @@ def org_space(user, preloaded=None):
     hang_cho_duyet = queues(user, preloaded=preloaded)
     truy_van_ban_cua_toi = Department.objects.filter(Q(members=user) | Q(lead=user)).distinct()
     co_the_nhan = (Task.objects.filter(dang_mo, department__in=truy_van_ban_cua_toi,
-                                     assignee__isnull=True)
-                 .exclude(status=TaskStatus.DONE).count())
+                                       assignee__isnull=True)
+                   .exclude(status=TaskStatus.DONE).count())
     du_lieu = {
         "my_tasks": muc_mo_cua_toi[:5],
         "task_counts": work_counts(muc_mo_cua_toi),
@@ -294,14 +294,14 @@ def org_space(user, preloaded=None):
         du_lieu["all_departments"] = departments_with_stats()
         du_lieu["can_create_events"] = can_create_events(user)
         du_lieu["assigned_open"] = (Task.objects.filter(dang_mo, created_by=user)
-                                 .exclude(status=TaskStatus.DONE).count())
+                                    .exclude(status=TaskStatus.DONE).count())
 
     if user.is_admin_role:
         mot_tuan_truoc = bay_gio - timezone.timedelta(days=7)
         du_lieu["role_counts"] = dict(User.objects.values_list("role")
-                                   .annotate(n=Count("id")))
+                                      .annotate(n=Count("id")))
         du_lieu["role_rows"] = [(nhan, du_lieu["role_counts"].get(gia_tri, 0))
-                             for gia_tri, nhan in Role.choices]
+                                for gia_tri, nhan in Role.choices]
         du_lieu["new_users_week"] = User.objects.filter(created_at__gte=mot_tuan_truoc).count()
         du_lieu["locked_users"] = User.objects.filter(is_locked=True).count()
         du_lieu["recent_logs"] = list(AuditLog.objects.select_related("user")[:6])

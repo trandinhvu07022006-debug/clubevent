@@ -117,13 +117,13 @@ def my_tickets(request):
     """
     the = request.GET.get("tab", "active")
     ds_ve = list(Ticket.objects
-                   .filter(user=request.user)
-                   .select_related("event", "ticket_type", "refund")
-                   .order_by("event__starts_at", "created_at"))
+                 .filter(user=request.user)
+                 .select_related("event", "ticket_type", "refund")
+                 .order_by("event__starts_at", "created_at"))
     # Lời mời chuyển vé còn hạn: gửi cho mình, và mình đang gửi đi
     ds_loi_moi = (TicketTransfer.objects.filter(status=TransferStatus.PENDING,
-                                            expires_at__gt=timezone.now())
-              .select_related("ticket__event", "ticket__ticket_type", "from_user", "to_user"))
+                                                expires_at__gt=timezone.now())
+                  .select_related("ticket__event", "ticket__ticket_type", "from_user", "to_user"))
     di_ra = {loi_moi_gui.ticket_id: loi_moi_gui for loi_moi_gui in ds_loi_moi.filter(from_user=request.user)}
 
     dang_hoat_dong, lich_su = [], []
@@ -140,11 +140,11 @@ def my_tickets(request):
     duoc_hien = dang_hoat_dong if the == "active" else lich_su
     for ve in duoc_hien:
         ve.qr = (qr_data_uri(ve.code)
-                     if ve.is_active and ve.status != TicketStatus.PENDING
-                     else None)
+                 if ve.is_active and ve.status != TicketStatus.PENDING
+                 else None)
         ve.offer = di_ra.get(ve.pk)
         ve.can_transfer = (ve.status == TicketStatus.CONFIRMED
-                               and ve.offer is None and not transfer_block_reason(ve))
+                           and ve.offer is None and not transfer_block_reason(ve))
 
     # F4.7 - nhóm vé chờ thanh toán theo mã giao dịch
     ds_thanh_toan = {}
@@ -163,8 +163,8 @@ def my_tickets(request):
         p["bank"] = payment_info(p["ref"], p["total"])
 
     ds_xep_hang = (WaitlistEntry.objects
-                .filter(user=request.user, status=WaitlistStatus.WAITING)
-                .select_related("ticket_type__event"))
+                   .filter(user=request.user, status=WaitlistStatus.WAITING)
+                   .select_related("ticket_type__event"))
     return render(request, "registrations/my_tickets.html", {
         "tab": the,
         "tickets": duoc_hien,
@@ -327,12 +327,12 @@ def payment_confirm_booking(request, ref):
     tu_khoa = request.POST.get("q", "")
     muon_json = request.headers.get("Accept") == "application/json"
     ve_cho_thu_tien = (Ticket.objects.filter(booking_ref=ref.upper(), status=TicketStatus.PENDING)
-               .select_related("event").first())
+                       .select_related("event").first())
     if ve_cho_thu_tien:
         require_duty(request.user, ve_cho_thu_tien.event, EventDuty.PAYMENT)
     try:
         ds_ve = confirm_booking(request.user, ref,
-                                  accept_late=request.POST.get("accept_late") == "1")
+                                accept_late=request.POST.get("accept_late") == "1")
     except BookingError as exc:
         if muon_json:
             return JsonResponse({"error": str(exc)}, status=400)
@@ -466,9 +466,9 @@ def sepay_webhook(request):
     if du_lieu.get("transferType") != "in":
         return JsonResponse({"success": True, "message": "Bỏ qua tiền ra."})
     ok, tin_nhan = auto_confirm_transfer(du_lieu.get("content", ""), so_tien,
-                                        str(du_lieu.get("accountNumber") or ""),
-                                        external_id=str(du_lieu.get("id") or ""),
-                                        paid_at=_bank_time(du_lieu.get("transactionDate")))
+                                         str(du_lieu.get("accountNumber") or ""),
+                                         external_id=str(du_lieu.get("id") or ""),
+                                         paid_at=_bank_time(du_lieu.get("transactionDate")))
     return JsonResponse({"success": True, "confirmed": ok, "message": tin_nhan})
 
 

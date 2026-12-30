@@ -30,16 +30,16 @@ def crc16_ccitt(data: str) -> str:
 def vietqr_payload(bin_code, account, amount, content):
     """Ghép nội dung mã VietQR theo chuẩn EMVCo: ngân hàng, số tài khoản, số tiền, nội dung chuyển khoản và mã kiểm CRC16."""
     ben_nhan_tien = (tlv("00", "A000000727")
-                + tlv("01", tlv("00", bin_code) + tlv("01", account))
-                + tlv("02", "QRIBFTTA"))                  # chuyển tới SỐ TÀI KHOẢN
+                     + tlv("01", tlv("00", bin_code) + tlv("01", account))
+                     + tlv("02", "QRIBFTTA"))                  # chuyển tới SỐ TÀI KHOẢN
     du_lieu_gui = (tlv("00", "01")                             # phiên bản định dạng
-               + tlv("01", "12")                           # 12 = QR động (có số tiền)
-               + tlv("38", ben_nhan_tien)
-               + tlv("53", "704")                          # Mã tiền tệ của đồng Việt Nam
-               + tlv("54", str(int(amount)))
-               + tlv("58", "VN")
-               + tlv("62", tlv("08", content))             # nội dung chuyển khoản
-               + "6304")                                   # CRC: tag+độ dài, chưa có giá trị
+                   + tlv("01", "12")                           # 12 = QR động (có số tiền)
+                   + tlv("38", ben_nhan_tien)
+                   + tlv("53", "704")                          # Mã tiền tệ của đồng Việt Nam
+                   + tlv("54", str(int(amount)))
+                   + tlv("58", "VN")
+                   + tlv("62", tlv("08", content))             # nội dung chuyển khoản
+                   + "6304")                                   # CRC: tag+độ dài, chưa có giá trị
     return du_lieu_gui + crc16_ccitt(du_lieu_gui)
 
 
