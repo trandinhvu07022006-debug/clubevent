@@ -39,6 +39,18 @@ class DemoGuardTests(TestCase):
             with self.assertRaises(RuntimeError):
                 rt.active()
 
+    def test_member_names_never_reach_the_public_copy(self):
+        roster = self.home / "danh-sach.csv"
+        roster.write_text("x", encoding="utf-8")
+        with patch.multiple(demo, NAMES=self.home / "ten.csv", CLUB_ROSTER=roster):
+            self.assertEqual(demo.showcase_names(), {"names_file": str(self.home / "ten.csv"), "roster": str(roster)})
+            with patch.object(rt, "ONLINE", True):
+                self.assertEqual(demo.showcase_names(), {"real_names": True})
+            with patch.object(rt, "REHEARSAL", True):
+                self.assertEqual(demo.showcase_names(), {})
+            roster.unlink()
+            self.assertEqual(demo.showcase_names(), {"real_names": True})
+
     def test_children_get_no_paid_service_and_no_bank_link(self):
         env = rt.environment(GOOD)
         self.assertEqual((env["AI_PROVIDER"], env["AI_API_KEY"], env["AI_ALLOW_EXTERNAL_PROVIDERS"]), ("mock", "", "0"))

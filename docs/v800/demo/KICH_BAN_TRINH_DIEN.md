@@ -18,10 +18,12 @@ Mỗi cửa sổ giữ một phiên đăng nhập riêng, nhờ vậy không ph�
 |---|---|---|
 | A. Chrome thường | chưa đăng nhập | Trang chủ `http://localhost:18800` |
 | B. Chrome ẩn danh | `btc.thanhtoan` Nhân sự đối soát | Sự kiện, Đối soát thanh toán |
-| C. Edge thường | `tb.kythuat` Hoàng Gia Bảo, Trưởng ban Kỹ thuật | Công việc |
-| D. Edge ẩn danh | `thuquy` Mai Thu Trang, Thủ quỹ | Tài chính |
+| C. Edge thường | `tb.kythuat` Trưởng ban Kỹ thuật | Công việc |
+| D. Edge ẩn danh | `thuquy` Thủ quỹ CLB | Tài chính |
 
-Các vai đổi trong lúc trình bày, đăng nhập lại ở cửa sổ ghi trong ngoặc: `btc.checkin` (B), `tv08` Bùi Anh Khoa (A), `phocn.nhansu` Lê Hoàng Nam (D).
+Các vai đổi trong lúc trình bày, đăng nhập lại ở cửa sổ ghi trong ngoặc: `btc.checkin` (B), `tv08` (A), `phocn.nhansu` Phó Chủ nhiệm nhân sự (D).
+
+Bản trên máy dùng tên thành viên thật. Tên của `tv08` xem ở dòng `tv08` trong tệp tài khoản, vì tài liệu này nằm trên GitHub nên không ghi ra.
 
 Cửa sổ thứ năm là `HOP_THU_KMG_DEMO.bat` để lấy mã OTP.
 
@@ -36,7 +38,7 @@ Cửa sổ thứ năm là `HOP_THU_KMG_DEMO.bat` để lấy mã OTP.
 | 2:45 | A | Kéo tới mã QR, "Tôi đã chuyển khoản" | "Mã QR đã điền sẵn tài khoản nhận, số tiền và nội dung của đúng đơn này. Đây là tài khoản thật nên em không chuyển tiền trong buổi trình diễn." |
 | 3:15 | B | Tìm mã giao dịch, "Đã nhận tiền" | "Nhân sự đối soát theo sao kê. Lúc này mã vào cửa mới xuất hiện." |
 | 3:45 | B | Đăng nhập `btc.checkin`, nhập mã vé hai lần | "Lần một hợp lệ, lần hai báo đã sử dụng." |
-| 4:30 | C | "Giao việc" cho Bùi Anh Khoa, hạn ngày mai | "Trưởng ban chỉ giao được trong Ban mình." |
+| 4:30 | C | "Giao việc" cho người giữ tài khoản `tv08`, hạn ngày mai | "Trưởng ban chỉ giao được trong Ban mình." |
 | 5:15 | A | Đăng nhập `tv08`, nhận việc, "Nộp kết quả" | "Người làm không có nút nghiệm thu." |
 | 5:45 | C | "Ghi biên bản nghiệm thu" | |
 | 6:15 | D | Lập phiếu chi 120.000 đ kèm chứng từ | "Người lập không duyệt được phiếu của mình." |
@@ -80,7 +82,7 @@ Chạy kịch bản 10 phút, chèn thêm:
 |---|---|---|
 | Chưa đăng nhập | Sắp tới có sự kiện gì? | KMG ACOUSTIC NIGHT và ngày giờ |
 | Chưa đăng nhập | Mấy giờ bắt đầu? | 19:30, hiểu là hỏi tiếp câu trước |
-| `tv08` | Tuần này tôi có việc gì? | Danh sách việc của Bùi Anh Khoa |
+| `tv08` | Tuần này tôi có việc gì? | Danh sách việc của chính người đang hỏi |
 | `tb.kythuat` | Ban Kỹ thuật có bao nhiêu việc quá hạn? | Số việc, trùng trang Công việc |
 | `tb.kythuat` | Còn Ban Chuyên môn? | Số của Ban Chuyên môn |
 | `thuquy` | Quỹ CLB còn bao nhiêu? | Tổng thu, tổng chi, chênh lệch |
@@ -116,8 +118,16 @@ Nói: "Phần này đang thử nghiệm. Nó so vị trí ngón tay trong ảnh 
 
 Không nói: "AI chấm điểm tay nghề", "nhận diện chính xác".
 
+## Dữ liệu trên màn hình
+
+- Ban Quản trị ở trang Giới thiệu là bốn người thật. Họ tên và Ban của thành viên trên bản chạy trên máy cũng là thật.
+- Sự kiện, vé, công việc, thu chi, tin nhắn là dữ liệu mẫu. Có người hỏi thì nói rõ: "Tên là thật, hoạt động là dữ liệu mẫu để trình diễn."
+- Vai CLB chưa cho biết ai giữ thì mang tên vai, ví dụ "Thủ quỹ CLB". Danh sách thật chưa có ai ở Ban Kỹ thuật, nên vài thành viên Ban Chuyên môn kiêm nhiệm Ban này trong dữ liệu mẫu.
+- Sửa tên hoặc gán người cho vai: mở `D:\KMG\demo-v800\ten-nguoi-that.csv`, sửa rồi chạy lại `RESET_KMG_DEMO.bat`.
+- Bản trên Internet chỉ có tên bốn người trong Ban Quản trị, các tài khoản khác mang tên vai.
+
 ## Đổi vai
 
-- Trước mỗi lần đổi, nói tên và chức vụ: "Bây giờ em là Hoàng Gia Bảo, Trưởng ban Kỹ thuật."
+- Trước mỗi lần đổi, nói tên và chức vụ: "Bây giờ em là Trưởng ban Kỹ thuật."
 - Tên người đang đăng nhập hiện ở góc trang, chỉ vào đó.
 - Quên mật khẩu thì xem tệp tài khoản, không thử nhiều lần: sai 10 lần trong 15 phút tài khoản bị khoá tạm.

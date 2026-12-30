@@ -33,6 +33,9 @@ SCHEDULER_ARGS = ["-B", "-m", "deployment.scheduler"]
 TITLE = "Hồ sơ CLB" if rt.CLUB else "Bản trình diễn V8"
 ACCOUNTS = HOME / ("TAI_KHOAN_QUAN_TRI.txt" if rt.CLUB else "TAI_KHOAN_TRINH_DIEN.txt")
 ROSTER = HOME / "danh-sach-thanh-vien.csv"
+# Tên thật cho bản trình diễn trên máy. Lập lần đầu từ danh sách của hồ sơ CLB, sau đó chủ dự án sửa trực tiếp tệp này.
+NAMES = HOME / "ten-nguoi-that.csv"
+CLUB_ROSTER = rt.BASE / rt.PROFILES["CLUB"][0] / "danh-sach-thanh-vien.csv"
 
 
 class Stop(SystemExit):
@@ -209,6 +212,15 @@ def manage(data, *args, admin=False):
     return result.stdout
 
 
+def showcase_names() -> dict:
+    """Tên người trong bản trình diễn: diễn tập dùng tên hư cấu, bản Internet không bao giờ nhận danh sách thành viên."""
+    if rt.REHEARSAL:
+        return {}
+    if rt.ONLINE or not (NAMES.exists() or CLUB_ROSTER.exists()):
+        return {"real_names": True}
+    return {"names_file": str(NAMES), "roster": str(CLUB_ROSTER)}
+
+
 def build_showcase() -> dict:
     data = new_generation()
     say("Tạo bảng dữ liệu...")
@@ -217,8 +229,8 @@ def build_showcase() -> dict:
     # Lệnh dựng dữ liệu bị khóa trong cấu hình chạy thật; chỉ mở trong tiến trình con này, trên schema vừa tạo.
     code = ("import django;django.setup();from django.conf import settings;settings.ALLOW_DEMO_SEED=True;"
             "from django.core.management import call_command;import sys;"
-            "call_command('seed_showcase',accounts_file=sys.argv[1])")
-    result = subprocess.run([sys.executable, "-B", "-c", code, str(ACCOUNTS)], cwd=ROOT,
+            "import json;call_command('seed_showcase',accounts_file=sys.argv[1],**json.loads(sys.argv[2]))")
+    result = subprocess.run([sys.executable, "-B", "-c", code, str(ACCOUNTS), json.dumps(showcase_names())], cwd=ROOT,
                             env=django_env(data), capture_output=True, text=True, encoding="utf-8")
     if result.returncode:
         (HOME / "logs/setup.log").write_text(result.stdout + result.stderr, encoding="utf-8")

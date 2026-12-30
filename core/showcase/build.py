@@ -39,6 +39,7 @@ from organization.models import (
     Skill,
     SkillProficiency,
 )
+from organization.departments import vn_slug
 from organization.sync import legacy_department_for
 from pages.models import ClubOfficer
 from programs import services as programs
@@ -80,13 +81,32 @@ def default_show_start(now=None):
 class Showcase:
     """`run()` dựng toàn bộ. Chỉ chạy trên cơ sở dữ liệu chưa có tài khoản nào."""
 
-    def __init__(self, *, password: str, admin_password: str, show_start=None):
+    def __init__(self, *, password: str, admin_password: str, show_start=None, cast=None):
         self.now = timezone.now().replace(microsecond=0)
         self.show_start = show_start or default_show_start(self.now)
         if self.show_start <= self.now + timedelta(hours=2):
             raise ShowcaseError("Giờ diễn phải cách hiện tại ít nhất 2 giờ để còn đặt vé và check-in.")
         self.password, self.admin_password = make_password(password), make_password(admin_password)
         self.accounts: list[tuple[str, str, str]] = []
+        self.cast = cast
+        samples = {row[0]: row[1] for row in (*data.MEMBERS, data.ADVISOR, *data.GUESTS, *data.CANDIDATES)}
+        self.names = {username: cast.name(username) if cast else name for username, name in samples.items()}
+        self.program = [tuple(self.recast(text, samples) for text in row) for row in data.PROGRAM]
+
+    def recast(self, text, samples):
+        """Thay tên hư cấu trong một câu bằng tên đang dùng cho vai đó."""
+        for username, name in samples.items():
+            text = text.replace(name, self.names[username])
+        return text
+
+    def unit(self, name) -> Department | None:
+        """Ban theo tên trong danh sách CLB; để trống hoặc "Vô Gia Cư" là chưa có Ban."""
+        if vn_slug(name) in {"", "vo-gia-cu", "chua-co-ban", "ban-chu-nhiem"}:
+            return None
+        found = next((d for d in self.departments.values() if vn_slug(d.name) == vn_slug(name)), None)
+        if found is None:
+            raise ShowcaseError(f'Tệp tên: không có Ban nào tên "{name}".')
+        return found
 
     # --- Tiện ích ---------------------------------------------------------------------------------
     def ago(self, days, hour=None, minute=0):
@@ -130,7 +150,7 @@ class Showcase:
                 self.catalog, self.people, self.officers, self.member_changes, self.skills, self.documents,
                 self.past_show, self.main_show, self.other_events, self.work, self.practice, self.main_tickets,
                 self.recruitment_round, self.finance_ledger, self.proposals, self.community, self.conduct,
-                self.evaluation_cycle, self.knowledge,
+                self.evaluation_cycle, self.knowledge, self.other_members,
             ):
                 step()
         return self.summary()
@@ -148,16 +168,32 @@ class Showcase:
         self.account("quantri", "Quản trị hệ thống", "Quản trị hệ thống, mật khẩu riêng", days=640, kma=False,
                      role=Role.ADMIN, is_staff=True, is_superuser=True)
         User.objects.filter(username="quantri").update(password=self.admin_password)
-        for username, name, note, departments, days in data.MEMBERS:
-            user = self.account(username, name, note, days=days + 5)
+        for username, _, note, codes, days in data.MEMBERS:
+            user = self.account(username, self.names[username], note, days=days + 5)
+            units = [self.departments[c] for c in codes]
+            main = self.unit(self.cast.units.get(username, "")) if self.cast else None
+            if main:  # Ban thật là Ban chính, các Ban mà kịch bản cần thành Ban kiêm nhiệm.
+                units = [main, *(d for d in units if d != main)]
             with at(self.ago(days)):
+                organization.activate_membership(self.u("quantri"), user, units, note="Hồ sơ trình diễn")
+        self.account(data.ADVISOR[0], self.names[data.ADVISOR[0]], data.ADVISOR[2], days=500, kma=False)
+        for index, (username, _, note) in enumerate(data.GUESTS):
+            self.account(username, self.names[username], note, days=60 - index, kma=note.startswith("Sinh viên"))
+        for index, (username, _, note) in enumerate(data.CANDIDATES):
+            self.account(username, self.names[username], note, days=14 - index)
+
+    def other_members(self):
+        """Thành viên thật không có vai trong kịch bản. Thêm sau kỳ thu quỹ để không ai bị ghi là chưa nộp."""
+        for name, unit in self.cast.extra if self.cast else ():
+            base = vn_slug(name).replace("-", ".") or "thanh.vien"
+            username, number = base, 2
+            while User.objects.filter(username=username).exists():
+                username, number = f"{base}.{number}", number + 1
+            department = self.unit(unit)
+            user = self.account(username, name, department.name if department else "Chưa có Ban", days=100)
+            with at(self.ago(95)):
                 organization.activate_membership(
-                    self.u("quantri"), user, [self.departments[c] for c in departments], note="Hồ sơ trình diễn")
-        self.account(*data.ADVISOR, days=500, kma=False)
-        for index, (username, name, note) in enumerate(data.GUESTS):
-            self.account(username, name, note, days=60 - index, kma=note.startswith("Sinh viên"))
-        for index, (username, name, note) in enumerate(data.CANDIDATES):
-            self.account(username, name, note, days=14 - index)
+                    self.u("quantri"), user, [department] if department else [], note="Danh sách CLB")
 
     def officers(self):
         """Bổ nhiệm Ban Chủ nhiệm, Trưởng ban, Phó ban và giao các gói quyền mẫu."""
@@ -201,9 +237,14 @@ class Showcase:
             label = titles[row.position.code]
             if row.department:
                 label = f"{label} {row.department.name[0].lower()}{row.department.name[1:]}"
-            ClubOfficer.objects.create(
-                name=row.user.full_name, position=label, user=row.user, order=order, term=row.term_label,
-                department=legacy_department_for(row.department) if row.department else None)
+            # Người đã có sẵn trong bảng (nạp từ migration) thì gắn vào tài khoản, không tạo dòng thứ hai.
+            officer = ClubOfficer.objects.filter(name=row.user.full_name, user=None).first() or ClubOfficer(name=row.user.full_name)
+            officer.position, officer.user, officer.order, officer.term = label, row.user, order, row.term_label
+            officer.department = legacy_department_for(row.department) if row.department else None
+            # Vai chưa có người thật giữ thì không đưa lên trang công khai.
+            officer.is_current = not self.cast or row.user.username in self.cast.names
+            officer.save()
+        ClubOfficer.objects.filter(user=None).update(is_current=False)
 
     def member_changes(self):
         """Tạo các trường hợp thay đổi thành viên: xin chuyển Ban, bảo lưu và rời CLB."""
@@ -264,7 +305,7 @@ class Showcase:
             ], days=100)
         self.script_document = upload(
             "tb.truyenthong", f"Kịch bản chương trình {data.SHOW}", DocumentClassification.DEPT_INTERNAL,
-            [f"{hour}  {item}  ({owner})" for hour, item, owner in data.PROGRAM], days=12, department=self.media)
+            [f"{hour}  {item}  ({owner})" for hour, item, owner in self.program], days=12, department=self.media)
         upload("tb.kythuat", "Sơ đồ âm thanh hội trường", DocumentClassification.DEPT_INTERNAL, [
             "Bốn micro, hai DI box, một mixer 12 kênh.", "Loa chính hai bên, loa kiểm tra đặt trước ca sĩ.",
         ], days=11, department=self.technical)
@@ -521,7 +562,7 @@ class Showcase:
         script = assign("tb.truyenthong", self.media, "Viết lời dẫn cho MC", ["daban"], created=6,
                         due=self.show_start - timedelta(hours=4), category_tag="Kịch bản")
         submit(script, "daban", "Lời dẫn cho bảy tiết mục và phần cảm ơn khách mời.", days=0.6,
-               attachment=docx("loi-dan.docx", "Lời dẫn MC", [f"{h}  {i}" for h, i, _ in data.PROGRAM]))
+               attachment=docx("loi-dan.docx", "Lời dẫn MC", [f"{h}  {i}" for h, i, _ in self.program]))
         rig = assign("tb.kythuat", self.technical, "Kiểm tra mixer, micro và dây tín hiệu", ["nc.kythuat", "tv08"],
                      created=5, due=self.show_start - timedelta(hours=3), priority=TaskPriority.URGENT, category_tag="Âm thanh")
         submit(rig, "nc.kythuat", "Đã thử bốn micro, hai DI box. Đã thay một dây jack.", days=0.4)
@@ -746,9 +787,9 @@ class Showcase:
         with at(self.ago(1.2)):
             room = social.ensure_club_conversation(self.u("chunhiem"))
             social.send_chat_message(self.u("tb.kythuat"), room, plaintext="Tối mai kho mở từ 16:00 để chuyển thiết bị.")
-            social.send_chat_message(self.u("tv08"), room, plaintext="Em và Hiếu nhận phần loa ạ.")
+            social.send_chat_message(self.u("tv08"), room, plaintext=f"Em và {self.names['tv09'].split()[-1]} nhận phần loa ạ.")
             direct = social.get_or_create_direct_conversation(self.u("tb.chuyenmon"), self.u("thanhvien"))
-            social.send_chat_message(self.u("tb.chuyenmon"), direct, plaintext="Em thu lại bè hai giúp anh trước buổi tổng duyệt nhé.")
+            social.send_chat_message(self.u("tb.chuyenmon"), direct, plaintext="Em thu lại bè hai trước buổi tổng duyệt nhé.")
 
         from aiassist.models import MusicLearningProfile, MusicPracticeLog
 
@@ -802,7 +843,8 @@ class Showcase:
                 self.u("tb.kythuat"), recipient=self.u("tv08"), title="Hậu cần bền bỉ", department=self.technical, cycle=cycle,
                 citation="Có mặt ở mọi buổi chuyển thiết bị.")
         with at(self.ago(1)):
-            evaluations.verify_recognition(self.u("chunhiem"), star, approve=True, is_public=True)
+            # Lời khen này là dữ liệu mẫu, nên trang công khai của bản dùng tên thật không trưng ra.
+            evaluations.verify_recognition(self.u("chunhiem"), star, approve=True, is_public=not self.cast)
 
     def knowledge(self):
         call_command("seed_ai_knowledge", verbosity=0)

@@ -25,6 +25,7 @@ from organization.models import (
 from organization.services import (
     GovernanceError, _generate_next_member_code, bootstrap_organization_catalog, record_lifecycle_event,
 )
+from organization.sync import mirror_department, mirror_membership
 
 NAME, UNITS = "Họ và tên", ("Ban", "Ban / Bộ phận")
 EXECUTIVE = "ban-chu-nhiem"
@@ -106,6 +107,11 @@ class Command(BaseCommand):
             period = dues.open_period(admin, name=options["period"], standard_amount=options["amount"], starts_on=options["starts_on"])
         # Danh sách không ghi ai là Chủ nhiệm, ai là Phó, nên chỉ xếp nhóm trong kỳ quỹ và không cấp quyền cho ai.
         FundDue.objects.filter(period=period, member__in=executives).update(is_executive=True)
+        # Trang giới thiệu, tuyển thành viên và công việc còn đọc bảng Ban cũ. Chép cả người nạp từ những lần trước.
+        for department in units.values():
+            mirror_department(department)
+        for row in DepartmentMembership.objects.select_related("user", "department"):
+            mirror_membership(row.user, row.department)
         AuditLog.write(admin, "Nạp danh sách thành viên", period.name, f"{len(rows)} dòng, thêm {created} người")
         return created, period
 

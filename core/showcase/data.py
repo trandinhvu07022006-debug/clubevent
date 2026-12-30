@@ -1,4 +1,8 @@
-"""Nhân vật và nội dung của bộ trình diễn. Toàn bộ là hư cấu."""
+"""Nhân vật và nội dung của bộ trình diễn.
+
+Tên người trong MEMBERS, GUESTS, CANDIDATES là hư cấu, chỉ dùng khi kiểm thử tự động. Bản trình diễn thay chúng
+bằng LEADERS, ROLE_NAMES và tệp tên riêng, xem `cast.py`.
+"""
 
 MEDIA, SPECIALTY, TECHNICAL = "MEDIA_EVENT", "SPECIALTY", "TECHNICAL"
 SHOW = "KMG ACOUSTIC NIGHT"
@@ -66,6 +70,21 @@ CANDIDATES = [
     ("ungvien07", "Tăng Quốc Bảo", "Ứng viên vừa được nhận vào CLB"),
     ("ungvien08", "Vương Hồng Nhung", "Ứng viên đã chuyển sang nguyện vọng 2"),
 ]
+
+# Ban Quản trị nhiệm kỳ 2026 - 2027, đã công khai trên trang Giới thiệu (pages/migrations/0002).
+LEADERS = {
+    "chunhiem": "Trần Nhật Hoàng", "phocn.sukien": "Trần Đình Vũ",
+    "tb.chuyenmon": "Lưu Nhật Linh", "tb.truyenthong": "Phan Tiến Đạt",
+}
+# Vai cần cho kịch bản nhưng CLB chưa cho biết ai đang giữ.
+ROLE_NAMES = {
+    "phocn.nhansu": "Phó Chủ nhiệm nhân sự", "tb.kythuat": "Trưởng ban Kỹ thuật", "covan": "Cố vấn CLB",
+    "pb.truyenthong": "Phó ban Truyền thông", "pb.chuyenmon": "Phó ban Chuyên môn", "pb.kythuat": "Phó ban Kỹ thuật",
+    "nc.truyenthong": "Nòng cốt Truyền thông", "nc.chuyenmon": "Nòng cốt Chuyên môn", "nc.kythuat": "Nòng cốt Kỹ thuật",
+    "thuquy": "Thủ quỹ CLB", "btc.checkin": "Nhân sự soát vé", "btc.thanhtoan": "Nhân sự đối soát",
+    "thanhvien": "Thành viên chính thức", "daban": "Thành viên ba Ban", "chuyenban": "Thành viên đã chuyển Ban", "choduyetban": "Thành viên xin chuyển Ban",
+    "baoluu": "Thành viên bảo lưu", "cuuthanhvien": "Cựu thành viên", "tv07": "Thành viên Truyền thông",
+}
 
 PROGRAM = [
     ("19:30", "Đón khách và check-in", "Ban Truyền thông sự kiện"),
