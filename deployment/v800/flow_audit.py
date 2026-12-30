@@ -342,7 +342,7 @@ class Flow:
             page = self.open(self.page("quantri-online", login=False), "/taikhoan/dangnhap/")
             page.fill("input[name=username]", "quantri")
             page.fill("input[name=password]", self.admin_password)
-            self.submit(page, page.locator("form:has(input[name=password]) button[type=submit]"))
+            self.submit(page, page.locator("form:has(input[name=password]) button.btn-primary"))
             self.sees(page, "chỉ dùng được trên máy trình diễn")
             self.open(self.page(), "/admin/", 404)
             return [f"{len(checks)} đường dẫn ngoài quyền đều bị từ chối.", "Tài khoản quản trị hệ thống không vào được từ Internet."]

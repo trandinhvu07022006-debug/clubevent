@@ -29,6 +29,8 @@ if ONLINE:
 
     # Tiền tố __Host- buộc trình duyệt chỉ gửi cookie qua HTTPS tới đúng tên miền này.
     SESSION_COOKIE_NAME, CSRF_COOKIE_NAME = "__Host-kmgv8_session", "__Host-kmgv8_csrf"
+    # Worker chỉ chuyển hai cookie trên, nên thông báo sau thao tác phải nằm trong phiên thay vì cookie riêng.
+    MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"
     MIDDLEWARE = [*MIDDLEWARE, "deployment.v800.online_policy.OnlinePolicy"]  # noqa: F405
     if not _mail:
         TEMPLATES = templates_with_notice(TEMPLATES, BASE_DIR / "templates")  # noqa: F405
