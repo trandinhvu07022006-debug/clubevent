@@ -4,7 +4,7 @@ Dành cho người vận hành bản V8 trình diễn. Bản dùng thật có qu
 
 ## Sao lưu
 
-Mở `trinh-dien\BACKUP_KMG_DEMO.bat`. Kết quả gồm hai tệp trong `%LOCALAPPDATA%\KMG\demo-v800\backups`:
+Mở `trinh-dien\BACKUP_KMG_DEMO.bat`. Kết quả gồm hai tệp trong `D:\KMG\demo-v800\backups`:
 
 - `<ngày-giờ>.zip`: toàn bộ cơ sở dữ liệu và tệp đính kèm.
 - `<ngày-giờ>.json`: mã SHA-256 của tệp zip và số dòng từng bảng.

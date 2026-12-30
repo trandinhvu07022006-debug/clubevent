@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -160,6 +161,7 @@ def rehearse(old: Path, label: str, seeds: list) -> dict:
     finally:
         with demo.database() as connection, connection.cursor() as cursor:
             cursor.execute(f"DROP DATABASE IF EXISTS `{schema}`")
+        shutil.rmtree(folder, ignore_errors=True)
     facts = report["nghiep vu"]
     report["dat"] = not any((report["bang mat"], report["dong mat"], report["sau"]["mo coi"], facts["trang loi may chu"],
                              facts["email trung"], facts["tu cach CLB trung"], facts["ho so Ban dang hoat dong trung"],

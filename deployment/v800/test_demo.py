@@ -1,6 +1,7 @@
 """Các chốt an toàn của bộ vận hành bản trình diễn: không đụng máy chủ, tiến trình hay dữ liệu khác."""
 import hashlib
 import json
+import os
 import tempfile
 import zipfile
 from argparse import Namespace
@@ -9,7 +10,7 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
-from deployment.v800 import demo, runtime as rt
+from deployment.v800 import demo, online, runtime as rt
 
 GOOD = {"marker": rt.MARKER, "schema": "kmg_v800_0123456789ab", "storage": "data-0123456789ab", "password": "x"}
 
@@ -189,3 +190,19 @@ class ClubGuardTests(TestCase):
         with patch("deployment.v800.demo.start_services") as services, self.assertRaisesRegex(SystemExit, "chỉ được nạp vào hồ sơ CLB"):
             demo.roster()
         services.assert_not_called()
+
+
+class StorageTests(TestCase):
+    """Chủ dự án yêu cầu mọi thứ của dự án nằm ở ổ chứa mã nguồn, không ghi gì vào hồ sơ người dùng ở ổ C."""
+
+    def test_data_tools_and_temporary_files_stay_on_the_drive_of_the_code(self):
+        if os.name == "nt":
+            self.assertEqual(rt.BASE, Path(rt.ROOT.anchor) / "KMG")
+        for place in (rt.HOME, demo.REDIS_EXE, demo.HAND_MODEL, online.CLOUDFLARED, online.TUNNEL_HOME):
+            self.assertIn(rt.BASE, place.parents)
+        launchers = list((rt.ROOT / "trinh-dien").glob("*.bat"))
+        code = [file for file in (rt.ROOT / "deployment/v800").rglob("*.py") if not file.name.startswith("test_")]
+        self.assertTrue(launchers and code)
+        for file, word in [(file, "%LOCALAPPDATA%") for file in launchers] + [(file, "LOCALAPPDATA") for file in code]:
+            self.assertNotIn(word, file.read_text(encoding="utf-8"), file.name)
+        self.assertIn(r'set "TEMP=%KMG_DATA%\tmp"', (rt.ROOT / "trinh-dien/_python.bat").read_text(encoding="utf-8"))

@@ -23,8 +23,8 @@ from . import runtime as rt
 HOME, ROOT = rt.HOME, rt.ROOT
 MYSQL_BIN = Path(os.environ.get("ProgramFiles", "")) / "MySQL/MySQL Server 8.4/bin"
 # Mô hình tìm bàn tay của MediaPipe, có sẵn trên máy. Thiếu tệp này thì Music Coach dùng cách tự chỉ đầu ngón.
-HAND_MODEL = HOME.parent / "production-windows/hand_landmarker.task"
-REDIS_EXE = HOME.parent / "production-windows/redis/redis-server.exe"
+HAND_MODEL = rt.BASE / "tools/hand_landmarker.task"
+REDIS_EXE = rt.BASE / "tools/redis/redis-server.exe"
 CHROME = Path(os.environ.get("ProgramFiles", "")) / "Google/Chrome/Application/chrome.exe"
 SAFE_DEMO = "https://kmg.vudz.workers.dev/"
 HIDDEN = getattr(subprocess, "CREATE_NO_WINDOW", 0)

@@ -3,11 +3,19 @@
 Mặc định dùng SQLite tạm. CI dùng KMG_TEST_DB_ENGINE=mysql và các biến
 KMG_TEST_DB_* trỏ tới MySQL dành riêng cho kiểm thử.
 """
+import atexit
+import logging
 import os
 import tempfile
 from pathlib import Path
 
+# Trên máy của CLB, tệp tạm khi kiểm thử cũng nằm ở ổ chứa mã nguồn (D:\KMG\tmp), không rơi vào ổ C.
+_drive_tmp = Path(Path(__file__).resolve().anchor, "KMG", "tmp")
+if os.name == "nt" and _drive_tmp.is_dir():
+    tempfile.tempdir = os.environ["TEMP"] = os.environ["TMP"] = str(_drive_tmp)
 _test_storage = tempfile.TemporaryDirectory(prefix="kmg-tests-", ignore_cleanup_errors=True)
+# Chạy trước bước tự xóa ở trên: Windows không cho xóa thư mục khi tệp nhật ký còn mở.
+atexit.register(logging.shutdown)
 _test_root = Path(_test_storage.name)
 
 # Đặt trước khi import settings để không đọc cấu hình hoặc tạo thư mục thật.

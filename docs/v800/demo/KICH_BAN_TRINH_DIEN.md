@@ -6,7 +6,7 @@ Mọi thao tác dưới đây đã chạy qua trên bản V8 bằng trình duy�
 
 1. Mở `trinh-dien\RESET_KMG_DEMO.bat`, gõ `RESET DEMO`. Ngày giờ đêm nhạc được dựng theo hôm nay.
 2. Mở `trinh-dien\CHECK_KMG_HEALTH.bat`. Cả chín mục phải ĐẠT.
-3. Mở `%LOCALAPPDATA%\KMG\demo-v800\TAI_KHOAN_TRINH_DIEN.txt` trên máy, không chiếu lên màn hình. Mật khẩu nằm ở đây, không ghi trong tài liệu này.
+3. Mở `D:\KMG\demo-v800\TAI_KHOAN_TRINH_DIEN.txt` trên máy, không chiếu lên màn hình. Mật khẩu nằm ở đây, không ghi trong tài liệu này.
 4. Chuẩn bị một tệp PDF nhỏ làm chứng từ.
 5. Tắt thông báo Windows, cắm sạc, đặt trình duyệt ở mức phóng 110%.
 

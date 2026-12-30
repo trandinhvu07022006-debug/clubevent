@@ -42,7 +42,7 @@ trinh-dien\START_KMG_ONLINE.bat
 trinh-dien\CHECK_KMG_ONLINE.bat
 ```
 
-Nếu đổi `deployment/v800/edge/worker.mjs`: chạy `node --test deployment/v800/edge/test_worker.mjs`, chép tệp sang `%LOCALAPPDATA%\KMG\demo-v800-online\edge` rồi `wrangler deploy` trong thư mục đó.
+Nếu đổi `deployment/v800/edge/worker.mjs`: chạy `node --test deployment/v800/edge/test_worker.mjs`, chép tệp sang `D:\KMG\demo-v800-online\edge` rồi `wrangler deploy` trong thư mục đó.
 
 Gỡ V8 khỏi Internet: `STOP_KMG_ONLINE.bat`. Trang báo "Tạm mất kết nối", bản localhost và địa chỉ cũ không bị ảnh hưởng.
 

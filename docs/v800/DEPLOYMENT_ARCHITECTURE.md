@@ -21,7 +21,7 @@ Bản V8 có thêm hai hồ sơ cùng mã nguồn, mỗi hồ sơ có thư mục
 
 ## Bản V8 trình diễn
 
-- Thư mục riêng: `%LOCALAPPDATA%\KMG\demo-v800`, chỉ tài khoản Windows hiện tại và hệ thống đọc được.
+- Thư mục riêng: `D:\KMG\demo-v800`, chỉ tài khoản Windows hiện tại và hệ thống đọc được.
 - Tiến trình: Waitress (12 luồng, tối đa 450 kết nối), MySQL, Redis, bộ chạy định kỳ. Tất cả chỉ nghe ở `127.0.0.1`.
 - Tài khoản MySQL của trang web chỉ có quyền đọc, thêm, sửa, xoá dòng; tạo bảng dùng tài khoản khác.
 - Thư gửi đi lưu thành tệp, xem bằng `HOP_THU_KMG_DEMO.bat`. Muốn gửi thật, chủ dự án tự tạo `mail.json` trong thư mục riêng.
@@ -44,7 +44,7 @@ Bản V8 trên Internet siết thêm so với bản localhost:
 - Chưa gửi thư thật. Trang đăng ký và quên mật khẩu nói rõ điều đó. Người trình bày đọc mã bằng `HOP_THU_KMG_ONLINE.bat`.
 - Máy tìm kiếm được yêu cầu không lập chỉ mục.
 
-Cấu hình đẩy Worker nằm ngoài Git, ở `%LOCALAPPDATA%\KMG\demo-v800-online\edge`.
+Cấu hình đẩy Worker nằm ngoài Git, ở `D:\KMG\demo-v800-online\edge`.
 
 ## Phần cứng và chi phí
 

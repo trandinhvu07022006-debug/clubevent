@@ -5,6 +5,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+# Dữ liệu chạy nằm cùng ổ đĩa với mã nguồn (máy của CLB là D:\KMG), không nằm trong hồ sơ người dùng ở ổ C.
+BASE = Path(ROOT.anchor) / "KMG" if os.name == "nt" else Path.home() / ".local/share/KMG"
 # Mỗi hồ sơ có thư mục, cổng, MySQL và Redis riêng: (thư mục, web, MySQL, Redis, đuôi tên tệp .bat).
 PROFILES = {
     "": ("demo-v800", 18800, 18980, 18970, "DEMO"),
@@ -24,7 +26,7 @@ REHEARSAL, ONLINE, CLUB = (PROFILE == name for name in ("REHEARSAL", "ONLINE", "
 MARKER = "KMG_V800_CLUB" if CLUB else "KMG_V800_DEMO"
 HOST = "kmg-v8.vudz.workers.dev"
 _folder, WEB, MYSQL, REDIS, TOOLS = PROFILES[PROFILE]
-HOME = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local/share") / "KMG" / _folder
+HOME = BASE / _folder
 URL = f"http://localhost:{WEB}/"
 SCHEMA = re.compile(r"kmg_v800_[0-9a-f]{12}")
 STORAGE = re.compile(r"data-[0-9a-f]{12}")

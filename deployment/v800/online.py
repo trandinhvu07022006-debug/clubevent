@@ -11,8 +11,8 @@ from . import demo, runtime as rt
 
 SITE = f"https://{rt.HOST}/"
 # Tunnel dùng chung với bản trình diễn cũ. Khởi động đúng dòng lệnh cũ để công cụ của bản đó vẫn nhận ra.
-CLOUDFLARED = rt.HOME.parent / "cloudflared-2026.12.2.exe"
-TUNNEL_HOME = rt.HOME.parent / "presentation-v7351"
+CLOUDFLARED = rt.BASE / "cloudflared-2026.12.2.exe"
+TUNNEL_HOME = rt.BASE / "presentation-v7351"
 METRICS = 19852
 
 
