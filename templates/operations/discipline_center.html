@@ -90,7 +90,7 @@
           {% csrf_token %}
           <input type="hidden" name="action" value="resolve_case">
           <input type="hidden" name="case_id" value="{{ c.id }}">
-          <div class="col-md-5"><select name="new_status" class="form-select form-select-sm">{% for code, label in resolution_choices %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></div>
+          <div class="col-md-5"><select name="new_status" aria-label="Kết luận" class="form-select form-select-sm">{% for code, label in resolution_choices %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></div>
           <div class="col-md-5"><input type="text" name="resolution_note" class="form-control form-control-sm" placeholder="Kết luận minh bạch (bắt buộc)" required></div>
           <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">{% nhip_icon "save" "sm" %} Lưu</button></div>
         </form>
@@ -121,7 +121,7 @@
             {% csrf_token %}
             <input type="hidden" name="action" value="adjudicate_appeal">
             <input type="hidden" name="appeal_id" value="{{ ap.id }}">
-            <div class="col-md-5"><select name="decision_status" class="form-select form-select-sm">{% for code, label in appeal_decision_choices %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></div>
+            <div class="col-md-5"><select name="decision_status" aria-label="Quyết định về đơn giải trình" class="form-select form-select-sm">{% for code, label in appeal_decision_choices %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></div>
             <div class="col-md-5"><input type="text" name="decision_note" class="form-control form-control-sm" placeholder="Căn cứ giải quyết (bắt buộc)" required></div>
             <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">{% nhip_icon "check" "sm" %} Phán quyết</button></div>
           </form>

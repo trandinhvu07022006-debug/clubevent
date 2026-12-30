@@ -241,6 +241,7 @@ class DepartmentWorkTests(UnifiedBase):
     def test_member_does_not_see_how_colleagues_were_rated(self):
         self.client.force_login(self.member)
         self.assertNotContains(self.client.get(reverse("evaluations:analytics")), "Phân bổ nhận định")
+        self.assertEqual(self.client.get(reverse("evaluations:analytics"), {"ai": 1}).status_code, 200)
         head = User.objects.create_user("tb", password="x", role=Role.GUEST)
         approve_club_member(self.admin, head, [self.dept])
         appoint_officer(self.admin, head, Position.objects.get(code=PositionCode.DEPT_HEAD), department=self.dept)

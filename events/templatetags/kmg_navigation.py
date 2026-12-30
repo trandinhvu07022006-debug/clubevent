@@ -10,12 +10,12 @@ from pages import navigation
 register = template.Library()
 
 
-def access_for(user, *, club_access, assigns, payments, preloaded=None, studio=None):
+def access_for(user, *, club_access, assigns, payments, reviews=False, preloaded=None, studio=None):
     """Quyền dùng cho menu, nút Tạo nhanh và trang tìm kiếm."""
     preloaded = preloaded or PermissionEngine.preload_actor_permissions(user)
     if studio is None:
         studio = club_access and _has_studio_access(user, _preloaded=preloaded)
-    return navigation.Access(user, club_access=club_access, assigns=assigns, payments=payments, studio=studio,
+    return navigation.Access(user, club_access=club_access, assigns=assigns, reviews=reviews, payments=payments, studio=studio,
                              research=studio and music_research_enabled(), preloaded=preloaded)
 
 
@@ -24,6 +24,7 @@ def kmg_navigation(context, user, club_access):
     if user.is_locked:
         return {}
     access = access_for(user, club_access=club_access, assigns=bool(context.get("can_assign")),
+                        reviews=bool(context.get("can_review_applications")),
                         payments=bool(context.get("handles_payments")),
                         preloaded=context.get("actor_permission_inputs"), studio=context.get("can_open_studio"))
     match = getattr(context.get("request"), "resolver_match", None)

@@ -1,0 +1,138 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 6
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3B4A6B
+  HeaderBackgroundColor #E4E9F7
+  ArrowColor #3B4A6B
+}
+hide circle
+
+title Sơ đồ lớp · Tổ chức và quyền
+class User {
+  password : Char
+  last_login : DateTime
+  is_superuser : Boolean
+  username : Char
+  first_name : Char
+  last_name : Char
+  email : Email
+  is_staff : Boolean
+  is_active : Boolean
+  --
+  bump_authz_version()
+  public_name
+  is_email_verified
+  is_phone_verified
+  is_otp_verified
+  is_kma_student
+  is_club_member
+  effective_position_codes
+  refresh_from_db()
+  needs_email_verification
+}
+class ClubMembership {
+  member_code : Char
+  status : Char
+  standing : Char
+  joined_at : Date
+  left_at : Date
+  suspended_until : DateTime
+  suspended_reason : Char
+  is_featured : Boolean
+  featured_title : Char
+  --
+  state_label
+  on_leave
+}
+class Department {
+  code : Char
+  name : Char
+  slug : Slug
+  short_description : Char
+  description : Text
+  icon : Char
+  is_demo : Boolean
+  is_active : Boolean
+  custom_categories : JSON
+}
+class DepartmentMembership {
+  status : Char
+  joined_at : Date
+  left_at : Date
+  note : Char
+  created_at : DateTime
+  updated_at : DateTime
+}
+class Position {
+  code : Char
+  name : Char
+  scope_type : Char
+  is_officer : Boolean
+  is_singleton : Boolean
+  is_read_only : Boolean
+  rank_order : PositiveSmallInteger
+}
+class Appointment {
+  scope_type : Char
+  title_note : Char
+  term_label : Char
+  started_at : DateTime
+  ends_at : DateTime
+  ended_at : DateTime
+  ended_reason : Char
+  is_active : Boolean
+  singleton_active_key : Char
+  --
+  is_currently_effective
+}
+class PermissionGrant {
+  bundle_code : Char
+  scope_type : Char
+  reason : Char
+  starts_at : DateTime
+  expires_at : DateTime
+  is_active : Boolean
+  revoked_at : DateTime
+  created_at : DateTime
+  --
+  is_currently_effective
+}
+class DepartmentTransferRequest {
+  keep_old : Boolean
+  reason : Char
+  status : Char
+  released_at : DateTime
+  released_note : Char
+  accepted_at : DateTime
+  accepted_note : Char
+  decided_at : DateTime
+  decided_note : Char
+  --
+  is_open
+}
+ClubMembership "0..1" -- "1" User : user
+ClubMembership "*" --> "0..1" Department : primary_department
+ClubMembership "*" --> "0..1" User : approved_by
+DepartmentMembership "*" --> "1" User : user
+DepartmentMembership "*" --> "1" Department : department
+Appointment "*" --> "1" User : user
+Appointment "*" --> "1" Position : position
+Appointment "*" --> "0..1" Department : department
+Appointment "*" --> "0..1" User : appointed_by
+Appointment "*" --> "0..1" User : revoked_by
+PermissionGrant "*" --> "1" User : grantee
+PermissionGrant "*" --> "1" Appointment : bound_appointment
+PermissionGrant "*" --> "0..1" Department : department
+PermissionGrant "*" --> "0..1" User : granted_by
+PermissionGrant "*" --> "0..1" User : revoked_by
+DepartmentTransferRequest "*" --> "1" User : member
+DepartmentTransferRequest "*" --> "1" Department : from_department
+DepartmentTransferRequest "*" --> "1" Department : to_department
+DepartmentTransferRequest "*" --> "0..1" User : released_by
+DepartmentTransferRequest "*" --> "0..1" User : accepted_by
+DepartmentTransferRequest "*" --> "0..1" User : decided_by
+@enduml

@@ -1,0 +1,19 @@
+@startuml
+!include _style.puml
+title Trạng thái · Tư cách thành viên (organization.ClubMembership)
+state "Khách" as GUEST
+state "Thành viên chính thức" as ACTIVE
+state "Bảo lưu" as LEAVE
+state "Đình chỉ" as DISC
+state "Đã rời CLB" as LEFT
+state "Cựu thành viên" as ALUMNI
+[*] --> GUEST : có tài khoản, chưa có hồ sơ thành viên
+GUEST --> ACTIVE : đơn được nhận hoặc Ban Chủ nhiệm nhận trực tiếp
+ACTIVE --> LEAVE : có ngày dự kiến quay lại
+ACTIVE --> DISC : Chủ nhiệm hoặc Phó chủ nhiệm nhân sự quyết định
+LEAVE --> ACTIVE : khôi phục
+DISC --> ACTIVE : khôi phục hoặc khiếu nại được chấp nhận
+ACTIVE --> LEFT
+ACTIVE --> ALUMNI
+note bottom : Bảo lưu và đình chỉ cùng lưu là SUSPENDED,\nphân biệt bằng cột standing.\nVé, giao dịch và lịch sử giữ nguyên.
+@enduml

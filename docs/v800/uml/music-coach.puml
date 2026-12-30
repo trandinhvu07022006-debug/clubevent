@@ -1,0 +1,22 @@
+@startuml
+!include _style.puml
+title Hoạt động · Music Coach với một ảnh
+start
+:Người dùng chọn hợp âm và ảnh hoặc camera;
+:Trình duyệt thu nhỏ ảnh, đổi sang JPEG;
+:Người dùng đặt bốn góc cần đàn;
+if (Máy có mô hình bàn tay cục bộ?) then (có)
+  :Máy chủ dò 21 điểm bàn tay;
+else (không)
+  :Người dùng đặt đầu ngón tay bằng tay;
+endif
+:Biến đổi phối cảnh sang mặt phẳng cần đàn;
+:So từng ngón với thế bấm chuẩn;
+if (Đủ bằng chứng?) then (có)
+  :Nêu ngón khớp, ngón lệch, ngón thiếu;
+else (không)
+  :Trả lời chưa đủ căn cứ, nói cách chụp lại;
+endif
+:Xoá ảnh khỏi bộ nhớ, không lưu;
+stop
+@enduml

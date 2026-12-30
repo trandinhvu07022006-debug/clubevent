@@ -1,0 +1,23 @@
+@startuml
+!include _style.puml
+title Trạng thái · Yêu cầu chuyển Ban (organization.DepartmentTransferRequest)
+state "Chờ Ban cũ bàn giao" as SUBMITTED
+state "Chờ Ban mới tiếp nhận" as RELEASED
+state "Chờ Ban Chủ nhiệm duyệt" as ACCEPTED
+state "Đã chuyển Ban" as APPROVED
+state "Không được duyệt" as REJECTED
+state "Đã rút" as WITHDRAWN
+[*] --> SUBMITTED : thành viên gửi, ghi lý do
+SUBMITTED --> RELEASED : Trưởng ban cũ
+RELEASED --> ACCEPTED : Trưởng ban mới
+ACCEPTED --> APPROVED : Phó chủ nhiệm nhân sự hoặc Chủ nhiệm
+SUBMITTED --> REJECTED
+RELEASED --> REJECTED
+ACCEPTED --> REJECTED
+SUBMITTED --> WITHDRAWN
+RELEASED --> WITHDRAWN
+ACCEPTED --> WITHDRAWN
+APPROVED --> [*]
+REJECTED --> [*]
+WITHDRAWN --> [*]
+@enduml

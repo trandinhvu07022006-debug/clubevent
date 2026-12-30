@@ -1,0 +1,45 @@
+@startuml
+!include _style.puml
+title Hoạt động · Từ đặt vé tới vào cổng
+|Người mua|
+start
+:Chọn loại vé và số lượng;
+|KMG WEB|
+:Khoá dòng tài khoản và loại vé;
+if (Còn chỗ và chưa quá 4 vé?) then (không)
+  |Người mua|
+  :Vào danh sách chờ;
+  stop
+else (có)
+endif
+|KMG WEB|
+if (Vé miễn phí?) then (có)
+  :Vé Đã xác nhận, cấp mã QR;
+else (không)
+  :Giữ chỗ 15 phút, hiện QR chuyển khoản;
+  |Người mua|
+  :Chuyển khoản đúng nội dung;
+  :Bấm "Tôi đã chuyển khoản";
+  |KMG WEB|
+  :Giữ chỗ thêm 24 giờ để đối soát;
+  |Nhân sự thanh toán|
+  :Ghi khoản chuyển hoặc xác nhận đã nhận tiền;
+  if (Đúng số tiền, đúng mã, còn hạn?) then (có)
+    |KMG WEB|
+    :Vé Đã xác nhận, cấp mã QR;
+  else (không)
+    :Khoản tiền vào mục Khoản cần xử lý;
+    |Nhân sự thanh toán|
+    :Đóng kèm ghi chú, cấp lại vé hoặc lập yêu cầu hoàn tiền;
+    stop
+  endif
+endif
+|Nhân sự check-in|
+:Quét QR hoặc nhập mã;
+if (Sự kiện vé ghi danh?) then (có)
+  :Đối chiếu giấy tờ;
+endif
+|KMG WEB|
+:Vé chuyển Đã check-in, lần quét sau báo Đã sử dụng;
+stop
+@enduml

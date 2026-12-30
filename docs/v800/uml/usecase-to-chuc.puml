@@ -1,0 +1,41 @@
+@startuml
+!include _style.puml
+left to right direction
+title UC03 · Tổ chức và phân quyền
+actor "Quản trị kỹ thuật" as S
+actor "Chủ nhiệm" as C
+actor "Phó chủ nhiệm nhân sự" as H
+actor "Trưởng ban" as D
+actor "Thành viên" as M
+rectangle "Tổ chức" {
+  usecase "Xác lập Chủ nhiệm, Cố vấn" as B1
+  usecase "Bổ nhiệm Phó chủ nhiệm, Trưởng ban" as B2
+  usecase "Bổ nhiệm Phó ban, nòng cốt" as B3
+  usecase "Gia hạn, kết thúc nhiệm kỳ" as B4
+  usecase "Cấp và thu hồi gói quyền" as B5
+  usecase "Lập, đổi tên, hợp nhất, đóng Ban" as B6
+  usecase "Phân Ban, điều chuyển" as B7
+  usecase "Xin chuyển Ban" as B8
+  usecase "Bàn giao, tiếp nhận, duyệt chuyển Ban" as B9
+  usecase "Bảo lưu, đình chỉ, khôi phục" as B10
+  usecase "Ghi lịch sử và nhật ký" as B11
+}
+S --> B1
+C --> B2
+C --> B5
+C --> B6
+C --> B4
+C --> B10
+H --> B7
+H --> B9
+H --> B10
+D --> B3
+D --> B5
+D --> B9
+M --> B8
+B2 ..> B11 : <<include>>
+B3 ..> B11 : <<include>>
+B5 ..> B11 : <<include>>
+B10 ..> B11 : <<include>>
+B9 ..> B8 : <<extend>>
+@enduml

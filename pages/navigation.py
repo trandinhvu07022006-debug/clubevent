@@ -38,8 +38,8 @@ class Section:
 class Access:
     """Các câu hỏi về quyền mà menu cần, dùng chung dữ liệu quyền đã nạp trong request."""
 
-    def __init__(self, user, *, club_access, assigns=False, payments=False, studio=False, research=False, preloaded=None):
-        self.user, self.club, self.assigns, self.payments = user, club_access, assigns, payments
+    def __init__(self, user, *, club_access, assigns=False, reviews=False, payments=False, studio=False, research=False, preloaded=None):
+        self.user, self.club, self.assigns, self.reviews, self.payments = user, club_access, assigns, reviews, payments
         self.studio, self.research = studio, research
         self.preloaded = preloaded or PermissionEngine.preload_actor_permissions(user)
         self.actor = PermissionEngine.summarize_actor_context(user, _preloaded=self.preloaded)
@@ -119,7 +119,7 @@ def sections(access: Access, view_name: str = "") -> list[Section]:
         ("governance", "Điều hành", "shield", [
             ((club or btc) and not access.only_advises and reviews_anything(access), "Chờ duyệt", "operations:approvals",
              "phê duyệt, nghiệm thu, gia hạn, chuyển Ban, đơn ứng tuyển"),
-            (btc and access.assigns, "Đơn ứng tuyển", "recruitment:review_list", "duyệt đơn, casting, chấm điểm"),
+            (btc and access.reviews, "Đơn ứng tuyển", "recruitment:review_list", "duyệt đơn, casting, chấm điểm"),
             (club and access.actor["can_access_club_governance"], "Quản trị tổ chức", "organization:governance_center",
              "bổ nhiệm, nhiệm kỳ, ủy quyền"),
             (club and access.can("club.overview.supervise"), "Giám sát CLB", "organization:advisor_overview", "cố vấn"),

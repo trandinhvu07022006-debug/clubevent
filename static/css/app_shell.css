@@ -263,6 +263,7 @@ body.is-app {
 .app-menu-nav .app-menu-group { margin-top: var(--kmg-space-4); padding-top: var(--kmg-space-4); }
 .app-menu-nav .app-shortcuts { padding: 0 var(--kmg-space-4) var(--kmg-space-8) var(--kmg-space-16); }
 .app-menu-nav .app-shortcuts a { min-height: 44px; overflow-wrap: anywhere; }
+.app-menu-nav .app-shortcuts small { flex: none; overflow-wrap: normal; white-space: nowrap; }
 .app-menu-nav .kmg-icon { flex: none; }
 #appSidebar { --bs-offcanvas-bg: var(--app-surface); background-color: var(--app-surface) !important; }
 #appSidebar .offcanvas-body { display: block; padding: var(--kmg-space-12); }

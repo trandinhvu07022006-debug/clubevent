@@ -1,0 +1,118 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 6
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3B4A6B
+  HeaderBackgroundColor #E4E9F7
+  ArrowColor #3B4A6B
+}
+hide circle
+
+title Sơ đồ lớp · Sự kiện và vé
+class Event {
+  name : Char
+  description : Text
+  location : Char
+  category : Char
+  starts_at : DateTime
+  ends_at : DateTime
+  register_deadline : DateTime
+  capacity : PositiveInteger
+  budget : PositiveInteger
+  --
+  ticket_limit
+  hold_minutes
+  can_change_to()
+  status_block_reason()
+  next_statuses()
+  is_registerable
+  category_icon
+  effective_ends_at
+  is_happening
+  is_past
+}
+class TicketType {
+  name : Char
+  price : PositiveInteger
+  quota : PositiveInteger
+  sold : PositiveInteger
+  --
+  is_free
+  remaining
+  is_sold_out
+}
+class EventStaff {
+  duty : Char
+  created_at : DateTime
+}
+class Ticket {
+  code : Char
+  status : Char
+  booking_ref : Char
+  price : PositiveInteger
+  created_at : DateTime
+  hold_until : DateTime
+  payment_claimed_at : DateTime
+  confirmed_at : DateTime
+  checked_in_at : DateTime
+  --
+  is_active
+  payment_deadline
+  is_payment_expired
+  can_cancel
+}
+class WaitlistEntry {
+  status : Char
+  note : Char
+  created_at : DateTime
+  resolved_at : DateTime
+  --
+  position
+}
+class TicketTransfer {
+  status : Char
+  expires_at : DateTime
+  responded_at : DateTime
+  old_code : Char
+  created_at : DateTime
+  --
+  is_open
+}
+class PaymentRecord {
+  booking_ref : Char
+  external_id : Char
+  amount : PositiveInteger
+  expected : PositiveInteger
+  content : Char
+  state : Char
+  note : Char
+  received_at : DateTime
+  resolved_at : DateTime
+  --
+  needs_action
+}
+class RefundRequest {
+  amount : PositiveInteger
+  reason : Char
+  status : Char
+  transfer_reference : Char
+  note : Char
+  created_at : DateTime
+  updated_at : DateTime
+  executed_at : DateTime
+}
+TicketType "*" --> "1" Event : event
+EventStaff "*" --> "1" Event : event
+Ticket "*" --> "1" Event : event
+Ticket "*" --> "1" TicketType : ticket_type
+WaitlistEntry "*" --> "1" TicketType : ticket_type
+WaitlistEntry "0..1" -- "0..1" Ticket : ticket
+TicketTransfer "*" --> "1" Ticket : ticket
+PaymentRecord "*" --> "0..1" Event : event
+RefundRequest "0..1" -- "0..1" Ticket : ticket
+RefundRequest "0..1" -- "0..1" PaymentRecord : payment
+RefundRequest "*" --> "0..1" Event : event
+@enduml

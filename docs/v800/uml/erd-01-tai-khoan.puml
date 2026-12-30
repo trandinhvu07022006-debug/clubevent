@@ -1,0 +1,118 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 6
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3B4A6B
+  HeaderBackgroundColor #E4E9F7
+  ArrowColor #3B4A6B
+}
+hide circle
+
+title ERD · Tài khoản và phiên đăng nhập
+entity "auth_permission" as auth_permission #EEEEEE
+entity "auth_group" as auth_group #EEEEEE
+entity "accounts_user" as accounts_user {
+  * id : BigAuto <<PK>>
+  --
+  * password : Char(128)
+    last_login : DateTime
+  * is_superuser : Boolean
+  * username : Char(150) <<UQ>>
+  * first_name : Char(150)
+  * last_name : Char(150)
+  * email : Email(254)
+  .. còn 20 cột ..
+}
+entity "accounts_userprofile" as accounts_userprofile {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK, UQ>>
+  * stage_name : Char(80)
+  * bio : Text(1000)
+  * faculty : Char(120)
+  * cohort : Char(40)
+    date_of_birth : Date
+  * social_url : URL(200)
+  * privacy_show_phone : Boolean
+  .. còn 3 cột ..
+}
+entity "accounts_usersession" as accounts_usersession {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK>>
+  * session_key : Char(64) <<IX>>
+  * device_label : Char(160)
+  * ip_address : Char(64)
+  * user_agent : Char(255)
+  * created_at : DateTime
+  * last_seen_at : DateTime
+    revoked_at : DateTime
+  .. còn 1 cột ..
+}
+entity "accounts_emailverificationtoken" as accounts_emailverificationtoken {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK>>
+  * email : Email(254)
+  * token_hash : Char(64) <<UQ>>
+  * expires_at : DateTime
+    used_at : DateTime
+  * created_at : DateTime
+}
+entity "accounts_emailotp" as accounts_emailotp {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK>>
+  * code_hash : Char(64)
+  * attempts : PositiveSmallInteger
+  * created_at : DateTime <<IX>>
+    used_at : DateTime
+}
+entity "accounts_otpverificationchallenge" as accounts_otpverificationchallenge {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK>>
+  * channel : Char(10) <<IX>>
+  * destination : Char(254)
+  * code_hash : Char(64)
+  * attempts : PositiveSmallInteger
+  * max_attempts : PositiveSmallInteger
+  * expires_at : DateTime
+    used_at : DateTime
+  .. còn 2 cột ..
+}
+entity "accounts_accountstatushistory" as accounts_accountstatushistory {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK>>
+    changed_by_id : → accounts_user <<FK>>
+  * old_status : Char(16)
+  * new_status : Char(16)
+  * reason : Char(255)
+  * created_at : DateTime
+}
+entity "accounts_auditlog" as accounts_auditlog {
+  * id : BigAuto <<PK>>
+  --
+    user_id : → accounts_user <<FK>>
+  * action : Char(80) <<IX>>
+  * target : Char(200)
+  * note : Char(255)
+  * ip_address : Char(64)
+  * metadata : JSON
+  * created_at : DateTime <<IX>>
+}
+accounts_user }o--o{ auth_group : groups
+accounts_user }o--o{ auth_permission : user_permissions
+accounts_userprofile |o--|| accounts_user : user
+accounts_usersession }o--|| accounts_user : user
+accounts_emailverificationtoken }o--|| accounts_user : user
+accounts_emailotp }o--|| accounts_user : user
+accounts_otpverificationchallenge }o--|| accounts_user : user
+accounts_accountstatushistory }o--|| accounts_user : user
+accounts_accountstatushistory }o--o| accounts_user : changed_by
+accounts_auditlog }o--o| accounts_user : user
+@enduml

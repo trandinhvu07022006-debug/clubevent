@@ -1,0 +1,21 @@
+@startuml
+!include _style.puml
+title Tuần tự · Kiểm tra quyền cho một thao tác trong Ban
+actor "Phó ban" as U
+participant "View" as V
+participant "PermissionEngine" as P
+database "MySQL" as D
+U -> V : Giao việc trong Ban
+V -> P : authorize(user, dept.task.assign, department)
+P -> D : Tài khoản bị khoá? Tư cách thành viên?
+P -> D : Nhiệm kỳ đang hiệu lực ở Ban này?
+P -> D : Gói quyền còn hạn, gắn đúng nhiệm kỳ?
+alt Đủ điều kiện
+  P --> V : cho phép
+  V -> D : Tạo việc, ghi nhật ký
+  V --> U : Đã giao việc
+else Hết nhiệm kỳ, khác Ban, chưa được cấp gói
+  P --> V : từ chối
+  V --> U : Trang 403, nêu lý do bằng tiếng Việt
+end
+@enduml

@@ -21,7 +21,7 @@ from . import runtime as rt
 ROLES = ("khach-vang-lai", "quantri", "chunhiem", "phocn.sukien", "covan", "tb.chuyenmon", "pb.kythuat", "nc.truyenthong",
          "thuquy", "btc.checkin", "btc.thanhtoan", "thanhvien", "baoluu", "cuuthanhvien", "khach", "ungvien")
 SIZES = ((360, 740), (768, 1024), (1366, 768))
-SKIP = re.compile(r"logout|dang-xuat|dangxuat|/static/|/media/|^/admin|\.ics|export|xuat|csv|/qr|tai-xuong|download|/tep")
+SKIP = re.compile(r"logout|dang-xuat|dangxuat|/static/|/media/|^/admin|\.ics|export|xuat|csv|/qr|tai-xuong|download|markdown|/tep")
 
 INSPECT = """() => {
   const out = [], vw = innerWidth, seen = new Set();

@@ -102,16 +102,17 @@ class Area(Flow):
         return self.current
 
     def open(self, page, path, status=200):
-        before, self.current = self.current, page
-        super().open(page, path, status)
-        if status != 200 and before:
-            self.current = before           # Ảnh của tính năng là trang dùng được, không phải trang từ chối vừa kiểm tra.
+        self.current = super().open(page, path, status)
         for word in RAW.findall(page.locator("body").inner_text()):
             self.raw.setdefault(word, urlsplit(page.url).path)
         return page
 
     def go(self, user, path, status=200):
-        return self.open(self.page(user), path, status)
+        before = self.current
+        page = self.open(self.page(user), path, status)
+        if status != 200 and before:
+            self.current = before           # Ảnh của tính năng là trang dùng được, không phải trang từ chối vừa kiểm tra.
+        return page
 
     def form(self, scope, action="", *, near=""):
         """Biểu mẫu có `action` này; `near` chọn biểu mẫu chứa đoạn chữ cho trước."""
@@ -213,7 +214,7 @@ class Area(Flow):
 
     def denied(self, user, *paths):
         for path in paths:
-            page = self.open(self.page(user), path, 403)
+            page = self.go(user, path, 403)
             self.sees(page, "Không có quyền truy cập")
 
     # --- Chạy -------------------------------------------------------------------------------------

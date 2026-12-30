@@ -106,7 +106,8 @@ def search_view(request):
     query = request.GET.get("q", "").strip()[:80]
     badges = user_badges(request)
     access = access_for(request.user, club_access=request.user.has_active_club_access,
-                        assigns=badges.get("can_assign", False), payments=badges.get("handles_payments", False))
+                        assigns=badges.get("can_assign", False),
+                        reviews=badges.get("can_review_applications", False), payments=badges.get("handles_payments", False))
     return render(request, "pages/search.html", {"q": query, "groups": search(request.user, query, access)})
 
 

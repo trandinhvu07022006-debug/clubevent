@@ -330,7 +330,7 @@ def analytics_dashboard(request):
                     "members": dd.get("active_members_count", 0),
                     "tasks": dd.get("tasks", {}),
                     "events": dd.get("events", {}),
-                    "evaluations_confirmed": dd.get("evaluations", {}).get("confirmed", 0),
+                    **({"evaluations_confirmed": dd["evaluations"]["confirmed"]} if dd.get("evaluations") else {}),
                 }
                 scope_label = ctx["selected_dept"].name if ctx.get("selected_dept") else "Ban chuyên môn"
             insight, used_ai, _ = analyze_club_operations(metrics, scope_label=scope_label)

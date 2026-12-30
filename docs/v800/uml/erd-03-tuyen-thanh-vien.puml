@@ -1,0 +1,67 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 6
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3B4A6B
+  HeaderBackgroundColor #E4E9F7
+  ArrowColor #3B4A6B
+}
+hide circle
+
+title ERD · Tuyển thành viên
+entity "organizing_department" as organizing_department #EEEEEE
+entity "accounts_user" as accounts_user #EEEEEE
+entity "recruitment_recruitmentround" as recruitment_recruitmentround {
+  * id : BigAuto <<PK>>
+  --
+    created_by_id : → accounts_user <<FK>>
+  * name : Char(120)
+  * description : Text
+  * opens_at : DateTime
+  * closes_at : DateTime
+  * created_at : DateTime
+}
+entity "recruitment_application" as recruitment_application {
+  * id : BigAuto <<PK>>
+  --
+  * round_id : → recruitment_recruitmentround <<FK>>
+  * user_id : → accounts_user <<FK>>
+    department_id : → organizing_department <<FK>>
+    second_department_id : → organizing_department <<FK>>
+    reviewer_id : → accounts_user <<FK>>
+  * strengths : Char(200)
+  * level : Char(6)
+  * portfolio_url : URL(200)
+  * motivation : Text(1000)
+  * status : Char(10) <<IX>>
+  * casting_absences : PositiveSmallInteger
+    interview_at : DateTime
+  .. còn 3 cột ..
+}
+entity "recruitment_castingscore" as recruitment_castingscore {
+  * id : BigAuto <<PK>>
+  --
+  * application_id : → recruitment_application <<FK>>
+    department_id : → organizing_department <<FK>>
+  * judge_id : → accounts_user <<FK>>
+  * rubric : JSON
+  * marks : JSON
+  * total : Decimal(4,1)
+  * comment : Char(500)
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+recruitment_recruitmentround }o--o| accounts_user : created_by
+recruitment_recruitmentround }o--o{ organizing_department : departments
+recruitment_application }o--|| recruitment_recruitmentround : round
+recruitment_application }o--|| accounts_user : user
+recruitment_application }o--o| organizing_department : department
+recruitment_application }o--o| organizing_department : second_department
+recruitment_application }o--o| accounts_user : reviewer
+recruitment_castingscore }o--|| recruitment_application : application
+recruitment_castingscore }o--o| organizing_department : department
+recruitment_castingscore }o--|| accounts_user : judge
+@enduml

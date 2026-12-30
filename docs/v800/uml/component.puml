@@ -1,0 +1,51 @@
+@startuml
+!include _style.puml
+title Thành phần · KMG WEB V8 (một ứng dụng Django, chia module)
+package "Giao diện" {
+  [Template và static] as UI
+  [API /api/v1] as API
+}
+package "Nghiệp vụ" {
+  [accounts] as AC
+  [organization] as OR
+  [recruitment] as RE
+  [events] as EV
+  [registrations] as RG
+  [operations] as OP
+  [organizing] as OZ
+  [finance] as FI
+  [programs] as PR
+  [evaluations] as EL
+  [social] as SO
+  [notifications] as NO
+}
+package "Hỗ trợ" {
+  [aiassist] as AI
+  [music_coach] as MC
+  [core: bảo mật, kho tệp riêng] as CO
+}
+database "MySQL 8.4" as DB
+database "Redis" as RD
+folder "Private Vault" as PV
+UI --> OP
+UI --> EV
+API --> OR
+RE --> OR : nhận thành viên
+EV --> OP : hồ sơ duyệt sự kiện
+RG --> EV
+OP --> OR : hỏi quyền
+FI --> OR : hỏi quyền
+OZ --> OP : danh sách việc gộp
+OZ --> OR : Ban chính thức
+PR --> CO : lưu tệp
+SO --> CO : mã hoá tin nhắn
+AI --> OP : đọc qua cùng dịch vụ
+AI --> FI
+AI --> RG
+MC --> AI
+OP --> NO
+AC --> RD : giới hạn lượt
+OR --> DB
+RG --> DB
+CO --> PV
+@enduml

@@ -1,0 +1,33 @@
+@startuml
+!include _style.puml
+title Hoạt động · Tuyển thành viên
+|Ứng viên|
+start
+:Tạo tài khoản, xác minh email;
+:Nộp đơn, chọn một hoặc hai Ban;
+|Trưởng ban hoặc Phó chủ nhiệm nhân sự|
+:Xem hồ sơ;
+if (Hồ sơ đủ?) then (chưa)
+  :Yêu cầu bổ sung;
+  |Ứng viên|
+  :Bổ sung hồ sơ;
+  |Trưởng ban hoặc Phó chủ nhiệm nhân sự|
+endif
+if (Cần casting?) then (có)
+  :Hẹn lịch casting;
+  :Từng người chấm điểm;
+else (đặc cách)
+  :Ghi lý do nhận không qua casting;
+endif
+if (Nhận?) then (nhận)
+  |KMG WEB|
+  :Mở tư cách thành viên, gán Ban,
+thêm vào kênh chat của Ban;
+else (chưa)
+  |Trưởng ban hoặc Phó chủ nhiệm nhân sự|
+  :Chuyển Dự bị hoặc Chưa phù hợp, ghi lời nhắn;
+endif
+|KMG WEB|
+:Báo kết quả cho ứng viên;
+stop
+@enduml

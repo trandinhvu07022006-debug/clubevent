@@ -1,0 +1,29 @@
+@startuml
+!include _style.puml
+title Trạng thái · Đơn ứng tuyển (recruitment.Application)
+state "Chờ duyệt" as PENDING
+state "Cần bổ sung" as NEED_INFO
+state "Hẹn casting" as INTERVIEW
+state "Dự bị" as RESERVE
+state "Đã nhận" as ACCEPTED
+state "Chưa phù hợp" as REJECTED
+state "Đã rút" as WITHDRAWN
+[*] --> PENDING
+PENDING --> NEED_INFO
+NEED_INFO --> PENDING : ứng viên bổ sung
+PENDING --> INTERVIEW
+NEED_INFO --> INTERVIEW
+INTERVIEW --> INTERVIEW : đổi lịch
+INTERVIEW --> RESERVE
+INTERVIEW --> ACCEPTED : có phiếu chấm hoặc lý do đặc cách
+PENDING --> ACCEPTED
+RESERVE --> ACCEPTED
+PENDING --> REJECTED
+NEED_INFO --> REJECTED
+INTERVIEW --> REJECTED
+RESERVE --> REJECTED
+PENDING --> WITHDRAWN : ứng viên rút khi đơn còn mở
+ACCEPTED --> [*]
+REJECTED --> [*]
+WITHDRAWN --> [*]
+@enduml

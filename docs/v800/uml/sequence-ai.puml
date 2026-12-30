@@ -1,0 +1,28 @@
+@startuml
+!include _style.puml
+title Tuần tự · Một câu hỏi tới KMG AI
+actor "Người hỏi" as U
+participant "Khung chat" as W
+participant "Bộ lọc an toàn" as F
+participant "Hiểu câu hỏi" as Q
+participant "Dịch vụ nghiệp vụ" as B
+participant "Kho tri thức" as K
+database "MySQL" as D
+U -> W : "Tuần này em có việc gì?"
+W -> F : Che thông tin riêng, bắt câu dò mật khẩu, giả vai
+alt Câu vi phạm
+  F --> U : Từ chối, nêu lý do
+else Hợp lệ
+  F -> Q : Tách thời gian, Ban, sự kiện, chủ đề
+  alt Có chủ đề số liệu
+    Q -> B : Gọi đúng dịch vụ mà trang web dùng
+    B -> D : Truy vấn trong phạm vi quyền người hỏi
+    B --> W : Số liệu và liên kết tới trang gốc
+  else Câu hỏi quy định, hướng dẫn
+    Q -> K : Tìm mục đã duyệt
+    K --> W : Câu trả lời kèm nguồn
+  end
+  W --> U : Trả lời từng phần (SSE)
+end
+note over W,D : Mặc định không gọi dịch vụ AI bên ngoài.
+@enduml

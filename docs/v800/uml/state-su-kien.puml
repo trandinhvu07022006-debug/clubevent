@@ -1,0 +1,20 @@
+@startuml
+!include _style.puml
+title Trạng thái · Sự kiện (events.Event)
+state "Bản nháp" as DRAFT
+state "Mở đăng ký" as OPEN
+state "Đóng đăng ký" as CLOSED
+state "Đã diễn ra" as DONE
+state "Đã huỷ" as CANCELLED
+[*] --> DRAFT
+DRAFT --> OPEN : có loại vé, còn hạn,\nBan Chủ nhiệm đã duyệt nếu do Ban lập
+OPEN --> CLOSED : người phụ trách, hoặc tự động khi hết hạn đăng ký
+CLOSED --> OPEN : còn hạn
+OPEN --> DONE
+CLOSED --> DONE : tự động sau giờ kết thúc
+DRAFT --> CANCELLED
+OPEN --> CANCELLED : vé đã trả tiền chuyển sang hoàn tiền
+CLOSED --> CANCELLED
+DONE --> [*]
+CANCELLED --> [*]
+@enduml

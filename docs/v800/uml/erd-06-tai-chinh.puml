@@ -1,0 +1,75 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 6
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3B4A6B
+  HeaderBackgroundColor #E4E9F7
+  ArrowColor #3B4A6B
+}
+hide circle
+
+title ERD · Tài chính
+entity "organizing_expense" as organizing_expense #EEEEEE
+entity "organization_department" as organization_department #EEEEEE
+entity "operations_clubeventprofile" as operations_clubeventprofile #EEEEEE
+entity "accounts_user" as accounts_user #EEEEEE
+entity "finance_fundcategory" as finance_fundcategory {
+  * id : BigAuto <<PK>>
+  --
+  * code : Char(32) <<UQ>>
+  * name : Char(120)
+  * tx_type : Char(16)
+  * description : Char(255)
+  * is_active : Boolean
+  * display_order : PositiveSmallInteger
+  * created_at : DateTime
+}
+entity "finance_financialtransaction" as finance_financialtransaction {
+  * id : BigAuto <<PK>>
+  --
+  * category_id : → finance_fundcategory <<FK>>
+    department_id : → organization_department <<FK>>
+    club_event_id : → operations_clubeventprofile <<FK>>
+    legacy_expense_id : → organizing_expense <<FK, UQ>>
+    adjusted_from_id : → finance_financialtransaction <<FK>>
+  * created_by_id : → accounts_user <<FK>>
+    approved_by_id : → accounts_user <<FK>>
+  * tx_code : Char(32) <<UQ>>
+  * tx_type : Char(16)
+  * status : Char(20)
+  * title : Char(200)
+  * description : Text
+  * amount : PositiveBigInteger
+  * adjustment_direction : Char(10)
+  .. còn 9 cột ..
+}
+entity "finance_membercontribution" as finance_membercontribution {
+  * id : BigAuto <<PK>>
+  --
+  * member_id : → accounts_user <<FK>>
+    department_id : → organization_department <<FK>>
+    ledger_transaction_id : → finance_financialtransaction <<FK, UQ>>
+  * recorded_by_id : → accounts_user <<FK>>
+  * period_label : Char(60)
+  * title : Char(200)
+  * amount : PositiveBigInteger
+  * status : Char(16)
+    paid_on : Date
+  * note : Char(255)
+  * created_at : DateTime
+}
+finance_financialtransaction }o--|| finance_fundcategory : category
+finance_financialtransaction }o--o| organization_department : department
+finance_financialtransaction }o--o| operations_clubeventprofile : club_event
+finance_financialtransaction |o--o| organizing_expense : legacy_expense
+finance_financialtransaction }o--o| finance_financialtransaction : adjusted_from
+finance_financialtransaction }o--|| accounts_user : created_by
+finance_financialtransaction }o--o| accounts_user : approved_by
+finance_membercontribution }o--|| accounts_user : member
+finance_membercontribution }o--o| organization_department : department
+finance_membercontribution |o--o| finance_financialtransaction : ledger_transaction
+finance_membercontribution }o--|| accounts_user : recorded_by
+@enduml

@@ -1,0 +1,79 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 6
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3B4A6B
+  HeaderBackgroundColor #E4E9F7
+  ArrowColor #3B4A6B
+}
+hide circle
+
+title ERD · KMG AI
+entity "accounts_user" as accounts_user #EEEEEE
+entity "aiassist_clubknowledge" as aiassist_clubknowledge {
+  * id : BigAuto <<PK>>
+  --
+    owner_id : → accounts_user <<FK>>
+    knowledge_id : Char(64) <<UQ, IX>>
+  * title : Char(160)
+  * category : Char(16)
+  * visibility : Char(16) <<IX>>
+  * approval_status : Char(16) <<IX>>
+  * keywords : Char(255)
+  * content : Text
+  .. còn 9 cột ..
+}
+entity "aiassist_aipromptprofile" as aiassist_aipromptprofile {
+  * id : BigAuto <<PK>>
+  --
+  * task_key : Char(32) <<UQ>>
+  * brand_voice : Text
+  * extra_instructions : Text
+  * few_shot_examples : JSON
+  * is_active : Boolean
+  * updated_at : DateTime
+}
+entity "aiassist_aiinteractionlog" as aiassist_aiinteractionlog {
+  * id : BigAuto <<PK>>
+  --
+  * question : Char(500)
+  * intent : Char(64)
+  * source : Char(16)
+  * answer_preview : Text
+  * feedback : Char(8)
+  * feedback_note : Char(255)
+  * classification : Char(16) <<IX>>
+  .. còn 4 cột ..
+}
+entity "aiassist_musiclearningprofile" as aiassist_musiclearningprofile {
+  * id : BigAuto <<PK>>
+  --
+  * user_id : → accounts_user <<FK, UQ>>
+  * personalization_enabled : Boolean
+  * instrument : Char(64)
+  * level : Char(16)
+  * goal : Char(200)
+  * favorite_genres : Char(160)
+  * daily_minutes : PositiveSmallInteger
+  * current_challenges : Text
+  .. còn 3 cột ..
+}
+entity "aiassist_musicpracticelog" as aiassist_musicpracticelog {
+  * id : BigAuto <<PK>>
+  --
+  * profile_id : → aiassist_musiclearningprofile <<FK>>
+  * practiced_at : Date
+  * duration_minutes : PositiveSmallInteger
+  * focus_topic : Char(160)
+  * completed_exercise : Boolean
+  * self_rating : PositiveSmallInteger
+  * notes : Char(255)
+  * created_at : DateTime
+}
+aiassist_clubknowledge }o--o| accounts_user : owner
+aiassist_musiclearningprofile |o--|| accounts_user : user
+aiassist_musicpracticelog }o--|| aiassist_musiclearningprofile : profile
+@enduml

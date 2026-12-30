@@ -87,7 +87,7 @@ def user_badges(request):
             ).count(),
             # Trưởng ban (không phải Trưởng BTC) cũng giao việc + duyệt đơn Ban mình
             'can_assign': coordinates or is_dept_lead,
-            'can_review': recruits or is_dept_lead,
+            'can_review_applications': recruits or is_dept_lead,
             'pending_applications_count': apps.count() if (recruits or is_dept_lead) else 0,
         }
         cache.set(cache_key, badges, 60)

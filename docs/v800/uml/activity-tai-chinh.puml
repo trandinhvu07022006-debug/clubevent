@@ -1,0 +1,24 @@
+@startuml
+!include _style.puml
+title Hoạt động · Phiếu thu chi hai người
+|Người lập|
+start
+:Lập phiếu, đính kèm chứng từ;
+|KMG WEB|
+:Phiếu Chờ duyệt, chưa tính vào quỹ;
+|Người duyệt|
+note right : Không trùng người lập
+if (Hợp lệ?) then (duyệt)
+  |KMG WEB|
+  :Ghi sổ, số dư thay đổi, phiếu khoá lại;
+  if (Phát hiện sai sau khi ghi sổ?) then (có)
+    |Người lập|
+    :Lập bút toán điều chỉnh gắn với phiếu gốc;
+    |Người duyệt|
+    :Duyệt bút toán điều chỉnh;
+  endif
+else (từ chối)
+  :Ghi lý do;
+endif
+stop
+@enduml
