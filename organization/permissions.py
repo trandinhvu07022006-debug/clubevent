@@ -1,7 +1,7 @@
 """
 Động cơ Phân quyền Đa chiều (Canonical Multi-Dimensional Permission Engine — `D04 v1.1`).
 
-Thực thi chính xác Ma trận Phân quyền Chuẩn `docs/business-analysis/PERMISSION_MATRIX.md`:
+Thực thi chính xác Ma trận Phân quyền Chuẩn, bản xuất ra ở `docs/v800/PERMISSION_MATRIX.xlsx`:
 1. `RBAC + DBAC + ABAC + Delegation + Resource ACL`.
 2. Phân rã 3 tầng cho Phó ban (Baseline / 4 Gói ủy quyền / Hard Ceiling).
 3. Phân rã 3 tầng cho Phó chủ nhiệm (Baseline / 4 Mảng phụ trách / Hard Ceiling).
