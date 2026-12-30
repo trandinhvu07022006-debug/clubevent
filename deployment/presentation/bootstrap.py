@@ -1,4 +1,4 @@
-"""Fail closed before attaching the first demo connector to a remote Tunnel."""
+"""Kiểm tra trước khi gắn đầu nối trình diễn đầu tiên vào Tunnel; không chắc chắn thì dừng."""
 import base64
 import json
 import os

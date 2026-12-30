@@ -22,7 +22,7 @@ class Command(BaseCommand):
             nonlocal created,existing
             obj,new=model.objects.using(db).get_or_create(**keys,defaults=defaults)
             created+=int(new);existing+=int(not new)
-            # Preserve expert review; reject conflicting structural data, never silently rewrite it.
+            # Giữ kết quả chuyên gia đã duyệt; dữ liệu cấu trúc mâu thuẫn thì từ chối, không âm thầm ghi đè.
             for k,v in defaults.items():
                 if k in ('status','notes','guidance','instructions','license_note','name','title','definition','enabled'):continue
                 if getattr(obj,k)!=v:

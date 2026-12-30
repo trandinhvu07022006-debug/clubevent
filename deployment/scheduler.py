@@ -10,7 +10,7 @@ import time
 
 
 def write_status(path, *, ok, results, now=None):
-    """Only command names and exit codes are persisted; never command output."""
+    """Chỉ lưu tên lệnh và mã thoát, không bao giờ lưu nội dung lệnh in ra."""
     payload = {"ok": ok, "finished_at": time.time() if now is None else now, "results": results}
     path = Path(path)
     temporary = path.with_suffix(".tmp")

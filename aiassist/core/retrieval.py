@@ -1,4 +1,4 @@
-"""Small in-memory BM25 reference implementation; no embeddings or external calls."""
+"""Bộ tìm kiếm BM25 nhỏ chạy trong bộ nhớ; không dùng vector và không gọi ra ngoài."""
 from collections import Counter
 from dataclasses import dataclass
 import math
@@ -47,7 +47,7 @@ def search(
     q = set(tokens(query[:4000]))
     if not q:
         return []
-    # Filter before ranking so unauthorized documents cannot influence scores.
+    # Lọc quyền trước khi xếp hạng, để tài liệu không được xem không ảnh hưởng tới điểm.
     docs = [
         d
         for d in documents

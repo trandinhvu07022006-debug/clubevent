@@ -159,7 +159,7 @@ INSTALLED_APPS = [
     "notifications",  # M7 - Nền tảng thông báo chung
     "pages",          # Trang giới thiệu công khai + Tổng quan theo vai trò
     "recruitment",    # Tuyển thành viên theo đợt (Khách -> Thành viên)
-    # KMG Enterprise Club Management Platform (Phase 1 -> Phase 5 & Deployment)
+    # Nền tảng quản lý CLB KMG (giai đoạn 1 đến 5 và phần triển khai)
     "core",
     "organization",
     "operations",
@@ -294,7 +294,7 @@ else:
         }
     }
 
-# --- Email ---
+# --- Thư điện tử ---
 # Dev/demo: in email ra terminal, KHÔNG cần mạng. Deploy: đổi sang SMTP qua .env.
 EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 EMAIL_HOST = env("EMAIL_HOST", "")
@@ -479,7 +479,7 @@ MAX_TRANSFERS_PER_TICKET = 1         # mỗi vé chỉ chuyển 1 lần, chặn 
 # --- Tích hợp AI ---
 # Mặc định chỉ dùng luật, dữ liệu CLB và Kho tri thức nên không phát sinh phí. "local" gọi mô hình
 # chạy trên máy (Ollama, vLLM). Nhà cung cấp bên ngoài chỉ bật khi chủ hệ thống đồng ý rõ ràng.
-AI_PROVIDER = env("AI_PROVIDER", "mock")     # mock | local | ollama | gemini | openai
+AI_PROVIDER = env("AI_PROVIDER", "mock")     # Giá trị nhận được: mock | local | ollama | gemini | openai
 AI_ALLOW_EXTERNAL_PROVIDERS = env_bool("AI_ALLOW_EXTERNAL_PROVIDERS", False)
 AI_API_KEY = env("AI_API_KEY", "")           # để trong .env, không commit
 AI_MODEL = env("AI_MODEL", "gemini-3.6-flash")
@@ -510,7 +510,7 @@ AI_MAX_PROMPT_CHARS = int(env("AI_MAX_PROMPT_CHARS", "32000"))
 if len(sys.argv) > 1 and sys.argv[1] == "test":
     AI_API_KEY = ""
 
-# --- Logging ---
+# --- Nhật ký ---
 # AuditLog chỉ ghi hành động nghiệp vụ vào DB. Phần logging ở đây ghi lỗi
 # kỹ thuật (500, timeout, exception) vào file để debug khi deploy.
 _log_dir = Path(env("LOG_ROOT", str(BASE_DIR / "logs")))
@@ -586,7 +586,7 @@ if not DEBUG:
         SESSION_COOKIE_SECURE = False
         CSRF_COOKIE_SECURE = False
 
-# KMG Music Coach: local pilot, disabled unless explicitly enabled.
+# KMG Music Coach: bản thử chạy trên máy, tắt trừ khi được bật rõ ràng.
 MUSIC_COACH_ENABLED = env_bool("MUSIC_COACH_ENABLED", False)
 MUSIC_COACH_MODEL_PATH = os.getenv("MUSIC_COACH_MODEL_PATH", "")
 MUSIC_COACH_RESEARCH_ENABLED = env_bool("MUSIC_COACH_RESEARCH_ENABLED", False) and KMG_ENV not in ("prod", "production")

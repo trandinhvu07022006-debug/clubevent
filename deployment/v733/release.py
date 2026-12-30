@@ -1,4 +1,4 @@
-"""Run only the pinned production checkout on the Windows installation."""
+"""Chỉ chạy đúng mã chính thức đã ghim trên máy Windows."""
 import argparse
 from datetime import datetime
 import hashlib
@@ -111,7 +111,7 @@ def verify_static():
 
 
 def check_chat_schema(connection, applied):
-    """A MySQL DDL interruption must not trigger an automatic retry."""
+    """Lệnh đổi lược đồ MySQL bị ngắt giữa chừng thì không được tự chạy lại."""
     with connection.cursor() as q:
         q.execute("SELECT column_name, is_nullable FROM information_schema.columns "
                   "WHERE table_schema=DATABASE() AND table_name='social_chatmessage' "
@@ -213,7 +213,7 @@ def main():
             headers = [(key, value) for key, value in headers if key.lower() not in replaced]
             return start_response(status, [*headers, *protected.items()], exc_info)
         return web(environ, protected_start)
-    # The edge has sole responsibility for HTTPS on a public-host deployment.
+    # Khi chạy ở tên miền công khai, chỉ lớp biên phụ trách HTTPS.
     serve(application, host="127.0.0.1", port=m["port"], threads=12,
           url_scheme=urlsplit(m["url"]).scheme, clear_untrusted_proxy_headers=True)
 

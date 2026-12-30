@@ -1,4 +1,4 @@
-"""Exercise five local MySQL roles in a new QA schema. Requires the v732 instance guard."""
+"""Thử năm vai trò MySQL trong một lược đồ kiểm thử mới. Cần chốt an toàn của bản v732."""
 import json
 import secrets
 
@@ -11,7 +11,7 @@ def run():
     admin, _ = isolated()
     nonce = secrets.token_hex(6)
     schema = "v734_acl_" + nonce
-    # Keep wildcard characters in the database name literal in GRANT patterns.
+    # Giữ nguyên ký tự đại diện có trong tên cơ sở dữ liệu khi viết mẫu GRANT.
     grant_schema = schema.replace("_", r"\_")
     grants = {
         "runtime": "SELECT, INSERT, UPDATE, DELETE",

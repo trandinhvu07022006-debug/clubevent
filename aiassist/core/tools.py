@@ -61,11 +61,11 @@ class ReadTool:
 
 
 class ToolRegistry:
-    """Only trusted, audited read-only handlers may be registered.
+    """Chỉ được đăng ký công cụ chỉ đọc, tin cậy và đã rà soát.
 
-    Every handler MUST independently scope ORM queries to actor and club and
-    return only fields allowed to leave the server. This class cannot enforce
-    read-only DB behavior or redact arbitrary handler output.
+    Mỗi công cụ phải tự giới hạn truy vấn theo người hỏi và CLB, và chỉ trả về
+    các trường được phép rời máy chủ. Lớp này không tự ép được tính chỉ đọc của
+    cơ sở dữ liệu và không tự che dữ liệu mà công cụ trả về.
     """
 
     def __init__(self, max_output_chars: int = 8000):

@@ -1,4 +1,4 @@
-﻿"""Serve the original Django application on the isolated GREEN loopback origin."""
+﻿"""Chạy ứng dụng Django gốc tại địa chỉ GREEN chỉ trong máy."""
 import logging
 import os
 import re

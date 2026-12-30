@@ -1,4 +1,4 @@
-"""Permission-aware navigation for the authenticated shell."""
+"""Thanh điều hướng theo quyền của người đã đăng nhập."""
 
 from django import template
 
@@ -40,7 +40,7 @@ def kmg_navigation(context, user, club_access):
 
 @register.simple_tag
 def kmg_shell_layout(route):
-    """Choose a presentation layout without changing route authorization."""
+    """Chọn khung trình bày, không thay đổi quyền vào trang."""
     if route is None:
         return "reading"
     namespace, ten = route.namespace, route.url_name or ""

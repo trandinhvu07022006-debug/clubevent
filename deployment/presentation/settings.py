@@ -1,4 +1,4 @@
-"""Presentation-only settings. The launcher supplies all credentials."""
+"""Cấu hình chỉ dùng khi trình diễn. Tệp khởi động cung cấp mọi thông tin đăng nhập."""
 import os
 import re
 from pathlib import Path
@@ -19,5 +19,5 @@ CSRF_COOKIE_NAME = "kmgpresent_csrf"
 CACHES["default"]["KEY_PREFIX"] = os.environ["DB_NAME"]  # noqa: F405
 MIDDLEWARE.insert(1,"deployment.presentation.views.scope")  # noqa: F405
 
-# The presentation inbox is read-only. Its header link opens the normal inbox page.
+# Hộp thư của bản trình diễn chỉ đọc; liên kết trên đầu trang mở hộp thư thường.
 TEMPLATES[0]["DIRS"] = [Path(__file__).parent / "templates", *TEMPLATES[0]["DIRS"]]  # noqa: F405

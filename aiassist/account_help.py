@@ -1,4 +1,4 @@
-"""Public registration and ticket instructions. No user records or OTP values."""
+"""Hướng dẫn đăng ký và lấy vé cho công chúng. Không chứa dữ liệu người dùng hay mã OTP."""
 import re
 
 from django.conf import settings

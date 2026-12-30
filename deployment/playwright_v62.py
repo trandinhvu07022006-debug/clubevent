@@ -100,7 +100,7 @@ def check_nhip(page, base_url, *, touch=False):
         find("#experienceMotion").uncheck()
         assert find("[data-preview-cue]").count() == 18
         for cue in find("[data-preview-cue]").all():
-            page.wait_for_timeout(410)  # Let the previous voice finish.
+            page.wait_for_timeout(410)  # Chờ tiếng trước dứt.
             prior = js("tones")
             cue.click()
             wait("v=>tones>v", arg=prior)
@@ -113,7 +113,7 @@ def check_nhip(page, base_url, *, touch=False):
 
 
 def check_music_profile(page, base_url):
-    """Only for an isolated test account. Re-save the form once and simulate a failed read."""
+    """Chỉ dùng tài khoản thử riêng. Lưu lại biểu mẫu một lần và giả lập một lần đọc lỗi."""
     url = base_url.rstrip("/") + "/troly/"
     page.goto(url)
     form = page.locator("#musicProfileForm")

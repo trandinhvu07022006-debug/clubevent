@@ -1,4 +1,4 @@
-"""Optional local MediaPipe adapter. No automatic downloads, no external API."""
+"""Bộ tìm bàn tay MediaPipe chạy trên máy, có thể không cài. Không tự tải và không gọi dịch vụ ngoài."""
 import io
 from importlib.util import find_spec
 from pathlib import Path

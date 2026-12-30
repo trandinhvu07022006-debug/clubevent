@@ -1,4 +1,4 @@
-"""Pinned Waitress build for the isolated synthetic QA profile only."""
+"""Chạy Waitress đã ghim phiên bản, chỉ cho hồ sơ kiểm thử dữ liệu mẫu."""
 import argparse
 import hashlib
 import json
@@ -76,7 +76,7 @@ def request_id(value):
 
 
 def access_log(web, sha, logger):
-    """Record response headers only. Paths, bodies, exceptions and actor data stay out."""
+    """Chỉ ghi thông tin đầu trả lời. Đường dẫn, nội dung, lỗi và người dùng đều không ghi."""
     def handle(environ, start_response):
         identifier = request_id(environ.get("HTTP_X_REQUEST_ID"))
         started = monotonic()

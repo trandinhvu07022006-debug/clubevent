@@ -1,6 +1,4 @@
-"""
-REST API `/api/v1/evaluations/...`, `/api/v1/recognitions/...`, `/api/v1/analytics/...`.
-"""
+"""REST API `/api/v1/evaluations/...`, `/api/v1/recognitions/...`, `/api/v1/analytics/...`: đánh giá, vinh danh và phân tích."""
 from __future__ import annotations
 
 from functools import wraps

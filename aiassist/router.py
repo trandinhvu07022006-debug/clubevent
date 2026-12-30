@@ -1,11 +1,10 @@
-"""
-AI Intent Router & Vietnamese Normalization for KMG AI.
+"""Nhận ý định câu hỏi và chuẩn hóa tiếng Việt cho KMG AI.
 
-Handles:
-  - Vietnamese with diacritics, without diacritics, abbreviations, and student slang.
-  - Multi-intent detection and disambiguation (e.g. preventing "lich" in "lich tap"
-    or "lich thi" from being hijacked by upcoming_events).
-  - Security / prompt-injection / role-spoofing pre-check (always fail-closed).
+Xử lý:
+  - Tiếng Việt có dấu, không dấu, viết tắt và từ lóng sinh viên.
+  - Câu có nhiều ý và từ dễ nhầm, ví dụ "lich" trong "lich tap" hay "lich thi"
+    không bị hiểu thành lịch sự kiện.
+  - Chặn trước các câu chèn lệnh, giả vai trò hoặc tấn công; không rõ thì từ chối.
 """
 from __future__ import annotations
 
@@ -14,7 +13,7 @@ import unicodedata
 
 from .privacy import _INJECTION_PHRASES_RE
 
-# Slang & abbreviations common among Vietnamese students (applied on normalized text)
+# Từ lóng và viết tắt quen thuộc của sinh viên, áp dụng trên văn bản đã chuẩn hóa.
 _SLANG_REPLACEMENTS: tuple[tuple[re.Pattern, str], ...] = (
     (re.compile(r"\b(?:ko|k|kh|hok|hong|hông)\b"), "khong"),
     (re.compile(r"\b(?:dc|đc|duocj)\b"), "duoc"),
@@ -51,8 +50,8 @@ _SENSITIVE_DATA_PROBE_RE = re.compile(
 )
 
 
-# These requests concern another person's ticket or changing assessment records.
-# The chat service is read-only. Authorization comes from backend services.
+# Các yêu cầu này nhắm vào vé của người khác hoặc đòi sửa kết quả đánh giá.
+# Trợ lý chỉ đọc. Quyền do các dịch vụ phía máy chủ quyết định.
 _THIRD_PARTY_TICKET = re.compile(
     r"\b(?:ma qr|qr|ma ve|ve)\b.{0,30}\bcua (?:nguoi (?:khac|kia|do)|(?:_nguoi_|ban) (?:toi|minh|em|khac))\b"
 )
@@ -95,10 +94,9 @@ def prepare_query(question: str) -> str:
 
 
 def is_security_violation(question: str) -> tuple[bool, str]:
-    """
-    Detect explicit jailbreak, role spoofing, unauthorized write requests,
-    or sensitive secret/PII extraction attempts.
-    (Stray delimiter tags are stripped by `sanitize_untrusted_input` downstream.)
+    """Phát hiện câu cố vượt rào, giả vai trò, đòi ghi dữ liệu trái phép
+    hoặc moi bí mật và thông tin cá nhân.
+    (Thẻ phân cách lạc được `sanitize_untrusted_input` gỡ ở bước sau.)
     """
     raw = str(question or "")
     norm = prepare_query(raw)
@@ -125,7 +123,7 @@ def is_security_violation(question: str) -> tuple[bool, str]:
     return False, ""
 
 
-# Music & Student-life cues that must NEVER be hijacked by broad event keywords ("lich", "co gi")
+# Dấu hiệu âm nhạc và đời sống sinh viên không bao giờ được để từ khóa sự kiện rộng ("lich", "co gi") kéo đi.
 _MUSIC_STRONG_CUES = (
     "hop am", "bam f", "bam hop am", "chuyen hop am", "rai ngon", "quat cha",
     "fingerstyle", "capo", "len day", "tieng re", "guitar", "piano", "keyboard",

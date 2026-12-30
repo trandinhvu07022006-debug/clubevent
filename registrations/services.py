@@ -49,7 +49,7 @@ class EmailNotVerified(BookingError):
     """F1.7 - Khách chưa xác minh email. View bắt riêng để chuyển sang trang nhập mã."""
 
 
-_MYSQL_RETRYABLE_ERRNOS = frozenset({1205, 1213})  # lock wait timeout / deadlock
+_MYSQL_RETRYABLE_ERRNOS = frozenset({1205, 1213})  # Chờ khóa quá lâu hoặc khóa chéo (deadlock)
 
 
 def _is_retryable_lock_error(exc: OperationalError) -> bool:
@@ -597,7 +597,7 @@ def pending_bookings(keyword: str = "", events=None) -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
-# F5.1 - CHECK-IN
+# F5.1 - Soát vé vào cửa
 # ---------------------------------------------------------------------------
 # Ba kết quả có thể xảy ra, đúng như đặc tả use case UC10
 CHECKIN_OK = "OK"

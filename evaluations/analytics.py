@@ -252,7 +252,7 @@ def build_executive_analytics(actor: User) -> dict[str, Any]:
 
     tom_tat_quy = compute_club_fund_summary()
 
-    # Vinh danh
+    # Phần vinh danh
     ghi_nhan_cap_clb = list(
         MemberRecognition.objects.select_related("recipient", "department", "cycle")
         .filter(status=RecognitionStatus.VERIFIED)

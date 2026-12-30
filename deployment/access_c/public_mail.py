@@ -1,4 +1,4 @@
-"""Transactional account mail only. Durable, serialized rolling windows across Waitress threads."""
+"""Chỉ gửi thư giao dịch của tài khoản. Hạn mức theo khung thời gian được lưu bền và dùng chung cho các luồng Waitress."""
 import re
 import sqlite3
 import time

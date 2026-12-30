@@ -497,7 +497,7 @@ class AppPasswordResetForm(PasswordResetForm):
         try:
             send_account(context["user"], reset=context["token"])
         except Exception:
-            # Identical recovery response for unknown, limited and unavailable accounts.
+            # Trả lời giống nhau cho tài khoản không có, bị giới hạn hay không dùng được, để không lộ tài khoản nào tồn tại.
             import logging
             logging.getLogger(__name__).warning("Account recovery mail unavailable")
 

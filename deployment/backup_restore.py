@@ -1,4 +1,4 @@
-"""Create a quiesced MySQL/Media/Vault backup or restore into a fresh Compose project."""
+"""Sao lưu MySQL, media và kho riêng khi hệ thống đã dừng ghi, hoặc khôi phục vào một dự án Compose mới."""
 
 import argparse
 from contextlib import contextmanager
@@ -137,7 +137,7 @@ def failed(directory, operation, phase, error, **evidence):
     try:
         status(directory, operation, "FAILED", phase, error_type=type(error).__name__, **evidence)
     except OSError:
-        # An IN_PROGRESS marker remains in a full or disconnected filesystem.
+        # Dấu IN_PROGRESS vẫn nằm lại nếu ổ đĩa đầy hoặc bị ngắt.
         print("Unable to record failure on recovery storage; treat this attempt as incomplete.", file=sys.stderr)
 
 
@@ -367,7 +367,7 @@ def project_operation(project):
                 fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             raise ValueError("Another recovery operation owns this Compose project") from None
-        # Closing the file releases the lock even after an interruption.
+        # Đóng tệp là nhả khóa, kể cả khi bị ngắt giữa chừng.
         yield
 
 
@@ -551,7 +551,7 @@ def main():
         else:
             restore(compose, args.input, state_dir=args.state_dir)
     except (Exception, KeyboardInterrupt) as error:
-        # Subprocess errors can contain environment or database values.
+        # Lỗi của tiến trình con có thể chứa biến môi trường hoặc giá trị trong cơ sở dữ liệu.
         print(f"{args.action} failed: {type(error).__name__}. Check the recovery receipt and choose a fresh target.", file=sys.stderr)
         return 1
     return 0

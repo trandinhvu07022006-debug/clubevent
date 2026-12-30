@@ -1,4 +1,4 @@
-"""Opt-in acceptance transport, limited to account workflows and approved recipients."""
+"""Gửi thư khi nghiệm thu, phải bật riêng; chỉ cho luồng tài khoản và người nhận đã duyệt."""
 import ipaddress
 import socket
 import sqlite3
@@ -35,7 +35,7 @@ def acceptance_network_guard(base_guard):
 
 
 def reserve_message(ledger):
-    # Commit before network I/O. An ambiguous provider timeout consumes one slot.
+    # Ghi nhận trước khi gọi mạng. Lần hết giờ không rõ kết quả vẫn tính một lượt.
     with closing(sqlite3.connect(ledger, timeout=5)) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
         conn.execute("CREATE TABLE IF NOT EXISTS attempts (id INTEGER PRIMARY KEY, created TEXT DEFAULT CURRENT_TIMESTAMP)")

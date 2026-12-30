@@ -1,4 +1,4 @@
-"""Exercise synthetic registry metadata on an isolated database and roll it back."""
+"""Thử danh mục dữ liệu tổng hợp trên cơ sở dữ liệu tách riêng rồi hoàn tác."""
 
 import tempfile
 from pathlib import Path
@@ -40,7 +40,7 @@ def _require_fixture_database():
 
 
 def verify_registry(metadata):
-    """Fixture-only round trip. Sample rows stay in the independent manifest."""
+    """Ghi rồi đọc lại, chỉ với dữ liệu thử. Các dòng mẫu vẫn nằm trong danh sách độc lập."""
     _require_fixture_database()
     if (metadata["source_type"] != "synthetic" or metadata["human_subject"] is not False
             or metadata["expert_reviewed"] is not False or metadata["eligible_for_real_world_benchmark"] is not False):

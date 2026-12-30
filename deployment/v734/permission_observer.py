@@ -1,4 +1,4 @@
-"""Observe the actual test response and SQL operations without retaining SQL or answers."""
+"""Theo dõi câu trả lời và thao tác SQL thật khi kiểm thử, không lưu câu SQL hay nội dung trả lời."""
 import re
 
 

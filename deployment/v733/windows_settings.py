@@ -1,4 +1,4 @@
-"""Settings for the owner-selected Windows production release."""
+"""Cấu hình cho bản chính thức trên Windows do chủ hệ thống chọn."""
 import os
 from pathlib import Path
 from config.settings import *  # noqa: F401,F403

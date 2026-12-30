@@ -1,4 +1,4 @@
-"""Run only the explicitly selected local QA revision on loopback."""
+"""Chỉ chạy đúng bản kiểm thử được chọn, trong máy."""
 import argparse
 import json
 import os

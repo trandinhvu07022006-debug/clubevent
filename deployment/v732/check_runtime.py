@@ -1,4 +1,4 @@
-"""Run before serving QA or managing an isolated clone."""
+"""Chạy trước khi mở bản kiểm thử hoặc quản lý bản sao tách riêng."""
 import json
 import os
 from pathlib import Path

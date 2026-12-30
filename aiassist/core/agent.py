@@ -1,4 +1,4 @@
-"""Bounded orchestration with a provider-neutral prototype protocol."""
+"""Vòng lặp điều phối có giới hạn bước, dùng giao thức chung cho mọi nhà cung cấp."""
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 import json
@@ -83,8 +83,8 @@ class Agent:
                     return AgentResponse(reply.text[:12000], "ok", calls)
                 if len(reply.calls) > self.max_calls - calls:
                     break
-                # Adapters must convert these internal messages into the provider's
-                # native call/result protocol (including call IDs when needed).
+                # Lớp chuyển đổi phải đổi các tin nội bộ này sang giao thức gọi hàm
+                # riêng của nhà cung cấp, kể cả mã lần gọi khi cần.
                 encoded_calls = json.dumps(
                     [asdict(c) for c in reply.calls],
                     ensure_ascii=False,

@@ -206,7 +206,7 @@ class Event(models.Model):
 
     @classmethod
     def in_period(cls, events, period, now):
-        """Half-open event interval. Cancelled shows and drafts have no live interval."""
+        """Khoảng thời gian tính cả đầu, không tính cuối. Sự kiện đã hủy và bản nháp không có thời gian diễn ra."""
         dang_hoat_dong = models.Q(status__in=[EventStatus.OPEN, EventStatus.CLOSED])
         if period == "upcoming":
             return events.filter(dang_hoat_dong, starts_at__gt=now).order_by("starts_at")

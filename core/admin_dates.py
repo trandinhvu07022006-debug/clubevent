@@ -1,4 +1,4 @@
-"""Date navigation for databases with and without MySQL timezone tables."""
+"""Duyệt theo ngày, chạy được cả khi MySQL không có bảng múi giờ."""
 from django.conf import settings
 from django.contrib import admin
 from django.db import connections, router
@@ -18,7 +18,7 @@ class DateNavigationAdmin(admin.ModelAdmin):
     def get_changelist_instance(self, request):
         ds_thay_doi = super().get_changelist_instance(request)
         if self._use_range_filter():
-            # MySQL cannot truncate timestamps to named local zones on this host.
-            # DateFieldListFilter computes timezone-aware range bounds in Python.
+            # MySQL trên máy này không cắt được mốc thời gian theo tên múi giờ.
+            # DateFieldListFilter tự tính khoảng ngày có múi giờ bằng Python.
             ds_thay_doi.date_hierarchy = None
         return ds_thay_doi

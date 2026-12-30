@@ -1,1 +1,1 @@
-"""KMG Music Coach: independent experimental CV module."""
+"""KMG Music Coach: phần nhận diện hình ảnh thử nghiệm, tách riêng."""

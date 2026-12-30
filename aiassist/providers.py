@@ -1,6 +1,4 @@
-"""
-Multi-provider AI Gateway: Circuit Breaker, Daily Char Budget, OpenAI/Local LLM adapter & SSE streaming.
-"""
+"""Cổng AI nhiều nhà cung cấp: ngắt mạch khi lỗi, hạn mức ký tự theo ngày, gọi OpenAI hoặc mô hình trên máy, trả lời theo dòng SSE."""
 from __future__ import annotations
 
 import json
@@ -24,15 +22,15 @@ SUPPORTED_PROVIDERS = frozenset({"gemini", "openai", "local", "ollama", "mock"})
 
 
 class CircuitOpenError(Exception):
-    """Raised when provider circuit breaker is open during cooldown."""
+    """Báo khi nhà cung cấp đang bị ngắt mạch và chờ hồi phục."""
 
 
 class BudgetExceededError(Exception):
-    """Raised when prompt cap or daily AI character budget is exceeded."""
+    """Báo khi câu hỏi quá dài hoặc đã hết hạn mức ký tự AI trong ngày."""
 
 
 class CircuitBreaker:
-    """Thread- & cache-backed circuit breaker per AI provider."""
+    """Bộ ngắt mạch cho từng nhà cung cấp, lưu trạng thái trong bộ nhớ và cache."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -92,7 +90,7 @@ class CircuitBreaker:
 
 
 class DailyBudgetTracker:
-    """Tracks per-day character usage across all AI calls to protect student quotas."""
+    """Đếm số ký tự đã dùng mỗi ngày của mọi lần gọi AI để giữ hạn mức."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -180,7 +178,7 @@ def call_openai_compatible(
     timeout: int | None = None,
     urlopen_fn: Callable | None = None,
 ) -> str:
-    """Call OpenAI or an OpenAI-compatible Local LLM endpoint (Ollama/vLLM/LM Studio)."""
+    """Gọi OpenAI hoặc mô hình trên máy có cùng giao thức (Ollama, vLLM, LM Studio)."""
     payload: dict = {
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
@@ -225,7 +223,7 @@ def stream_gemini_tokens(
     *,
     urlopen_fn: Callable | None = None,
 ) -> Iterator[str]:
-    """Yield text deltas directly from Gemini streamGenerateContent SSE endpoint."""
+    """Trả dần từng đoạn chữ từ điểm gọi streamGenerateContent của Gemini."""
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
         f"{model}:streamGenerateContent?alt=sse"
@@ -263,7 +261,7 @@ def stream_openai_tokens(
     api_key: str = "",
     urlopen_fn: Callable | None = None,
 ) -> Iterator[str]:
-    """Yield text deltas from OpenAI or Local/Ollama OpenAI-compatible SSE stream."""
+    """Trả dần từng đoạn chữ từ OpenAI hoặc mô hình trên máy có cùng giao thức."""
     url = f"{base_url.rstrip('/')}/chat/completions"
     headers = {"Content-Type": "application/json"}
     if api_key:
@@ -294,7 +292,7 @@ def stream_provider_tokens(
     classification: str | DataClassification = DataClassification.INTERNAL,
     urlopen_fn: Callable | None = None,
 ) -> Iterator[str]:
-    """Stream text deltas through Egress Policy, circuit breaker and budget tracker."""
+    """Trả dần câu trả lời sau khi qua chính sách dữ liệu, bộ ngắt mạch và hạn mức."""
     active_provider = (provider or settings.AI_PROVIDER or "mock").strip().lower()
     if active_provider == "mock":
         raise CircuitOpenError("Mock provider does not stream external tokens.")

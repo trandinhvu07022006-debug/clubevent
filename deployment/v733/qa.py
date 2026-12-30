@@ -1,4 +1,4 @@
-"""Pinned MySQL QA process for the V7.3.3 branch."""
+"""Tiến trình kiểm thử MySQL đã ghim phiên bản cho nhánh V7.3.3."""
 from deployment.v732.staging_mysql import main
 
 if __name__ == "__main__":

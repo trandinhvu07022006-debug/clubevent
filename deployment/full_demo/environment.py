@@ -1,4 +1,4 @@
-"""Private Windows environment for GREEN. The demo MySQL instance also hosts BLUE."""
+"""Môi trường Windows riêng cho bản GREEN. MySQL trình diễn cũng chứa bản BLUE."""
 import json
 import os
 from pathlib import Path

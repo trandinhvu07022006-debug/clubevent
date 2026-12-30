@@ -1,4 +1,4 @@
-"""Restore a Windows EFS snapshot into a fresh V7.3.2 schema only."""
+"""Khôi phục bản chụp EFS của Windows, chỉ vào một lược đồ V7.3.2 mới."""
 import json
 import os
 from pathlib import Path

@@ -1,4 +1,4 @@
-﻿"""Generate the Worker path matcher from the original resolver and demo restrictions."""
+﻿"""Tạo bộ lọc đường dẫn cho Worker từ bảng đường dẫn gốc và các giới hạn của bản trình diễn."""
 import os
 from pathlib import Path
 import json

@@ -1,4 +1,4 @@
-"""Extract one measurement for every licensed sample from measure_cv.py output."""
+"""Lấy một số đo cho mỗi mẫu có giấy phép từ kết quả của measure_cv.py."""
 import argparse
 import csv
 import hashlib

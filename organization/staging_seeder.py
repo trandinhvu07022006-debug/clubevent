@@ -245,7 +245,7 @@ def generate_staging_dataset(
     nguoi_dung_khach = list(User.objects.filter(username__startswith=f"{ns}_g_").order_by("id"))
     moi_nguoi_thuc_hien = nguoi_dung_thanh_vien or list(User.objects.order_by("id")[:5])
 
-    # 2. ClubMembership & DepartmentMembership
+    # 2. Tư cách thành viên CLB và thành viên Ban
     ma_tu_cach_da_co = set(ClubMembership.objects.filter(user__in=nguoi_dung_thanh_vien).values_list("user_id", flat=True))
     ds_tu_cach_mau = []
     ds_tu_cach_ban_mau = []

@@ -182,7 +182,7 @@ def _playlist_to_json(pl: MusicPlaylist) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# 1. INTERNAL SOCIAL API (`/api/v1/social/...`)
+# 1. API mạng nội bộ (`/api/v1/social/...`)
 # ---------------------------------------------------------------------------
 @require_http_methods(["GET", "POST"])
 @api_login_required
@@ -369,7 +369,7 @@ def api_social_attachment_download(request, pk: int):
 
 
 # ---------------------------------------------------------------------------
-# 2. ENCRYPTED MESSAGING API (`/api/v1/messages/...`)
+# 2. API nhắn tin mã hóa (`/api/v1/messages/...`)
 # ---------------------------------------------------------------------------
 @require_http_methods(["GET", "POST"])
 @api_login_required
@@ -603,7 +603,7 @@ def api_chat_attachment_download(request, pk: int):
 
 
 # ---------------------------------------------------------------------------
-# 3. MUSIC PLAYLIST & GIFTING API (`/api/v1/music/...`)
+# 3. API playlist và tặng nhạc (`/api/v1/music/...`)
 # ---------------------------------------------------------------------------
 @require_http_methods(["GET", "POST"])
 @api_login_required

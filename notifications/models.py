@@ -20,17 +20,17 @@ class NotificationKind(models.TextChoices):
     DISCIPLINE_ALERT = "DISCIPLINE", "Cảnh báo tư cách / kỷ luật"
     APPEAL_UPDATE = "APPEAL", "Cập nhật khiếu nại"
     GOVERNANCE = "GOVERNANCE", "Quyết định tổ chức"
-    # Phase 3 — Department Management, Training, Practice, Proposals & Vault
+    # Giai đoạn 3: quản lý Ban, đào tạo, buổi tập, đề xuất và kho tài liệu
     TRAINING_REMINDER = "TRAINING", "Nhắc lịch đào tạo"
     PRACTICE_REMINDER = "PRACTICE", "Nhắc lịch tập luyện"
     PROPOSAL_UPDATE = "PROPOSAL", "Cập nhật đề xuất"
     DOCUMENT_SECURITY = "DOC_SEC", "Cảnh báo bảo mật tài liệu"
-    # Phase 4 — Internal Social, Messaging & Music Playlist
+    # Giai đoạn 4: mạng nội bộ, nhắn tin và playlist
     SOCIAL_INTERACTION = "SOCIAL", "Tương tác mạng xã hội"
     CHAT_MESSAGE = "CHAT", "Tin nhắn nội bộ mới"
     MUSIC_SHARE = "MUSIC_SHARE", "Được tặng bài hát"
     ABUSE_REPORT = "ABUSE", "Báo cáo vi phạm nội dung"
-    # Phase 5 — Immutable Finance, 7-Criteria Evaluation & Recognition
+    # Giai đoạn 5: sổ quỹ không sửa được, đánh giá 7 tiêu chí và vinh danh
     FINANCE_TX = "FINANCE", "Cập nhật Quỹ & Tài chính CLB"
     EVALUATION = "EVAL", "Đánh giá định kỳ & Phản hồi"
     RECOGNITION = "RECOG", "Vinh danh thành viên KMG"

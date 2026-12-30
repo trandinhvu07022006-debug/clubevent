@@ -160,7 +160,7 @@ def resend_wait_seconds(user: User) -> int:
 
 
 def _failure_budget_spent(user, additional=0):
-    # Keep every failed attempt for at least the full window after verification.
+    # Giữ mọi lần nhập sai ít nhất hết khung thời gian, kể cả sau khi đã xác minh.
     ds_dong_du_lieu = _recent_otp_rows(user, settings.OTP_FAILURE_WINDOW_SECONDS + settings.OTP_TTL_SECONDS)
     return additional + sum(qs.aggregate(n=Sum("attempts"))["n"] or 0 for qs in ds_dong_du_lieu) >= settings.OTP_FAILURE_LIMIT
 
@@ -178,7 +178,7 @@ def _check_issue_limits(user):
 
 
 def _fresh_code(user):
-    # During their validity period different challenges must not share a numeric code.
+    # Trong thời gian còn hiệu lực, hai thử thách khác nhau không được trùng mã số.
     email_gan_day, nhieu_muc_gan_day = _recent_otp_rows(user, settings.OTP_TTL_SECONDS)
     ma_bam_email = set(email_gan_day.values_list("code_hash", flat=True))
     ds_dich_den = list(nhieu_muc_gan_day.values_list("channel", "destination", "code_hash"))

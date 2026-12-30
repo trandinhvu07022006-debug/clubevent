@@ -1,4 +1,4 @@
-"""Operator commands for the dedicated Windows presentation instance."""
+"""Lệnh vận hành cho bản trình diễn riêng trên Windows."""
 import argparse
 import base64
 import datetime
@@ -248,7 +248,7 @@ def start():
         ready(spawn([sys.executable,"-B","-m","deployment.presentation.present","web"],"origin",ROOT),19851)
     if not open_port(18451):
         ready(spawn(["node",ROOT/"deployment/presentation/tls.cjs"],"tls"),18451)
-    # Pinned certificate and a release-specific application response detect occupied ports.
+    # Chứng thư đã ghim và câu trả lời riêng của bản phát hành cho biết cổng có bị chương trình khác chiếm không.
     import ssl, urllib.request
     ctx=ssl.create_default_context(cafile=str(HOME/"localhost.crt"))
     with urllib.request.urlopen("https://localhost:18451/demo/status/",context=ctx,timeout=8) as response:

@@ -797,7 +797,7 @@ def audit_log(request):
 @require_POST
 @login_required
 def correct_pending_email(request):
-    """Correct the mailbox of a pending guest after confirming their password."""
+    """Sửa địa chỉ email của khách chưa xác minh, sau khi hỏi lại mật khẩu."""
     from django import forms
     from django.db import IntegrityError, transaction
     from .models import AccountStatus, EmailOTP, EmailVerificationToken, Role, User, canonical_email

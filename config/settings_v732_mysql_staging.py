@@ -1,4 +1,4 @@
-"""Loopback profiles on the dedicated V7.3.2 instance. Never inherit production .env."""
+"""Cấu hình thử trên bản MySQL riêng của V7.3.2, chỉ trong máy. Không bao giờ đọc .env của bản chính thức."""
 import json
 import os
 import re

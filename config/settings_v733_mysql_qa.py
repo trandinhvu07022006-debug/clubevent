@@ -1,4 +1,4 @@
-"""Loopback-only V7.3.3 QA using the verified synthetic MySQL schema."""
+"""Cấu hình kiểm thử V7.3.3 chỉ trong máy, dùng lược đồ MySQL dữ liệu mẫu đã xác minh."""
 from django.core.exceptions import ImproperlyConfigured
 
 from .settings_v732_mysql_staging import *  # noqa: F401,F403

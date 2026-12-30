@@ -1,4 +1,4 @@
-"""Inspect the production geometry and an experimental, measured-fret variant."""
+"""Xem phần hình học đang dùng và một biến thể thử nghiệm đo phím đàn."""
 
 from math import hypot, isfinite
 from time import perf_counter_ns
@@ -8,7 +8,7 @@ from ..geometry import Fretboard
 
 
 class MeasuredFretboard(Fretboard):
-    """Rectify with the four corners and optionally measure the interior fret wires."""
+    """Nắn phẳng bằng bốn góc, có thể đo thêm các phím đàn bên trong."""
 
     def __init__(self, corners, wire_ends=None):
         super().__init__(corners)
@@ -94,7 +94,7 @@ def describe_hands(hands):
 
 
 def project_fingertips(corners, fingertips, method="A", wire_ends=None, *, timings=None):
-    """Run geometry independently with detector or manually supplied fingertips."""
+    """Chạy riêng phần hình học với đầu ngón do bộ nhận diện hoặc người dùng đưa vào."""
     if method not in ("A", "B", "C"):
         raise ValueError("Unknown geometry method.")
     if not isinstance(fingertips, dict) or set(fingertips) - {str(i) for i in FINGERS}:
@@ -146,7 +146,7 @@ def detector_tips(hands):
 
 
 def compare(chord, cells, upstream_reason=None):
-    """Use the baseline voicing comparison for all research variants."""
+    """Dùng cùng một cách so thế bấm cho mọi biến thể nghiên cứu."""
     if not isinstance(chord, str) or chord not in CHORDS:
         raise ValueError("Unsupported chord.")
     if not isinstance(cells, list) or len(cells) > len(FINGERS):

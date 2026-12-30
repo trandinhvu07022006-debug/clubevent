@@ -526,7 +526,7 @@ class ChatMessage(models.Model):
         blank=True,
         related_name="replies",
     )
-    # Legacy rows and clients need neither field.
+    # Dòng dữ liệu cũ và máy khách cũ không cần trường nào trong hai trường này.
     client_nonce = models.UUIDField(null=True, blank=True, editable=False)
     edited_at = models.DateTimeField(null=True, blank=True, editable=False)
     ciphertext = models.BinaryField("Bản mã AES-256-GCM")

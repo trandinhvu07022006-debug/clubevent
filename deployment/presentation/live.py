@@ -1,4 +1,4 @@
-"""Release checks and demo-only connector control."""
+"""Kiểm tra trước phát hành và điều khiển đầu nối của riêng bản trình diễn."""
 import argparse
 import json
 import os
@@ -19,7 +19,7 @@ URL = "https://"+HOST+"/demo/"
 def connector():
     if not open_port(19852):
         return None
-    # Windows process metadata and SID, never the token value.
+    # Chỉ đọc thông tin tiến trình và SID của Windows, không đọc giá trị token.
     ps = """$l=@(Get-NetTCPConnection -State Listen -LocalPort 19852)
 if($l.Count -ne 1 -or $l[0].LocalAddress -ne '127.0.0.1'){exit 1}
 $p=Get-CimInstance Win32_Process -Filter ("ProcessId="+$l[0].OwningProcess)

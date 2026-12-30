@@ -1,8 +1,7 @@
-"""
-Authorized, read-only Django ORM queries for KMG AI (Phase 7).
+"""Các truy vấn chỉ đọc, có kiểm tra quyền, phục vụ KMG AI.
 
-All authorization checks use `organization.permissions.PermissionEngine` on the
-authenticated server-side `user`. Never trust self-declared roles in user text.
+Mọi quyền kiểm bằng `organization.permissions.PermissionEngine` trên tài khoản đã đăng nhập.
+Không tin vai trò mà người dùng tự khai trong câu hỏi.
 """
 from __future__ import annotations
 
@@ -60,7 +59,7 @@ def query_my_practice(user) -> dict:
             "links": [{"label": "Mở Không gian Đào tạo & Tập luyện", "url": reverse("programs:training_practice_hub")}],
         }
 
-    # If user is a club member, show general upcoming club practice sessions
+    # Thành viên CLB thì xem thêm lịch tập chung sắp tới.
     if PermissionEngine.authorize(user, "club.event.view_internal"):
         sessions = list(
             PracticeSession.objects.filter(starts_at__gte=now)

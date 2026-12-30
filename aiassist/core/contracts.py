@@ -4,14 +4,14 @@ from typing import Any, Mapping, Protocol, Sequence
 
 @dataclass(frozen=True)
 class Actor:
-    """Construct ONLY from authenticated server-side identity and permissions."""
+    """Người hỏi. Chỉ được dựng từ danh tính và quyền đã xác thực phía máy chủ."""
 
     user_id: str
     club_id: str
     permissions: frozenset[str]
 
     def is_valid(self) -> bool:
-        """Reject malformed identities; authentication is still the adapter's duty."""
+        """Loại danh tính sai dạng. Việc xác thực vẫn do lớp chuyển đổi chịu trách nhiệm."""
         return (
             type(self.user_id) is str
             and bool(self.user_id.strip())
@@ -54,5 +54,5 @@ class ModelProvider(Protocol):
         messages: Sequence[Message],
         tools: Sequence[Mapping[str, Any]],
     ) -> ModelReply:
-        """Adapter owns transport, timeout, retries, quota and provider-specific schemas."""
+        """Lớp chuyển đổi tự lo kết nối, thời gian chờ, thử lại, hạn mức và khuôn dạng riêng của nhà cung cấp."""
         ...

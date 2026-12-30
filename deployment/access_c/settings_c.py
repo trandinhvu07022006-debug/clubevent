@@ -1,4 +1,4 @@
-"""Django demo on a single canonical HTTPS hostname."""
+"""Cấu hình bản trình diễn trên một tên miền HTTPS duy nhất."""
 from runtime_c import HOST, HOME, PROFILE, env as runtime_env
 from deployment.full_demo.settings import *
 from pathlib import Path
@@ -56,10 +56,10 @@ if saved_mail or (KMG_EMAIL_MODE == "restricted" and os.environ.get("KMG_GMAIL_A
     EMAIL_TIMEOUT = 8
     EMAIL_BACKEND = "deployment.access_c.gmail.GmailAcceptanceBackend"
     DEFAULT_FROM_EMAIL = SERVER_EMAIL = EMAIL_HOST_USER
-    # One durable counter across QA and online, and across application restarts.
+    # Một bộ đếm bền dùng chung cho bản thử và bản công khai, giữ nguyên qua các lần khởi động lại.
     KMG_MAIL_LEDGER = HOME.parent / "full-demo-kmg-c" / "checkpoint-v7365" / "gmail-attempts.sqlite3"
     KMG_MAIL_LEDGER.parent.mkdir(parents=True, exist_ok=True)
-# A verified receiver is provisioned by the owner separately for each profile.
+# Chủ hệ thống tự khai báo tài khoản nhận tiền đã xác minh cho từng hồ sơ.
 import json
 import re
 BANK_BIN = BANK_ACCOUNT = BANK_ACCOUNT_NAME = BANK_NAME = ""
@@ -73,7 +73,7 @@ if recipient_path.exists():
         raise RuntimeError("Invalid verified payment recipient")
     BANK_BIN, BANK_ACCOUNT = receiver["bin"], receiver["account"]
     BANK_ACCOUNT_NAME, BANK_NAME = receiver["name"], receiver["bank"]
-# Make the distinction between a verified destination and a completed payment visible.
+# Phân biệt rõ tài khoản nhận đã xác minh với khoản tiền đã nhận được.
 ticket_template = "registrations/my_tickets.html"
 ticket_source = (BASE_DIR / "templates" / ticket_template).read_text("utf8")
 templates = {ticket_template: ticket_source.replace(

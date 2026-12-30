@@ -1,4 +1,4 @@
-"""Read-only readiness check; no migration, inference, approval or user-data writes."""
+"""Kiểm tra sẵn sàng, chỉ đọc; không chạy migration, nhận diện, duyệt hay ghi dữ liệu người dùng."""
 from django.core.management.base import BaseCommand, CommandError
 from django.conf import settings
 from django.db import DatabaseError, connections

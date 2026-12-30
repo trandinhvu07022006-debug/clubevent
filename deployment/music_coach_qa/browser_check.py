@@ -1,4 +1,4 @@
-"""Exercise the real Music Coach UI on an isolated Django server and Chrome."""
+"""Dùng thử giao diện Music Coach thật trên máy chủ Django riêng và Chrome."""
 
 import argparse
 import json

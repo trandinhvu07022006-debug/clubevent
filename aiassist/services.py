@@ -432,11 +432,11 @@ def _clean_tasks(tasks, days_left: int, valid_departments: dict[str, int] | None
         # Kẹp days_before vào khoảng hợp lý
         days_before = max(0, min(days_before, max(days_left, 0)))
 
-        # Priority
+        # Mức ưu tiên
         p = str(item.get("priority", "NORMAL")).strip().upper()
         priority = p if p in VALID_PRIORITIES else "NORMAL"
 
-        # Department matching
+        # Dò tên Ban trong câu
         dept_id = None
         dept_name = ""
         raw_dept = str(item.get("department", "")).strip()
@@ -1145,7 +1145,7 @@ def retrieve_knowledge_with_sources(
     for item in items:
         lex = _knowledge_score(query_norm, tokens, item)
         if query_norm == prepare_query(item.title):
-            # Exact titles outrank keyword-heavy neighbours, after permission filtering.
+            # Sau khi lọc quyền, tiêu đề khớp đúng xếp trên các mục chỉ trùng nhiều từ khóa.
             lex += 100
         if lex >= RETRIEVAL_MIN_SCORE:
             hybrid = lex + bm25_scores.get(item.pk, 0.0) * 1.5

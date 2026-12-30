@@ -1,4 +1,4 @@
-"""Loopback Waitress for the synthetic MySQL QA profile on Windows."""
+"""Chạy Waitress trong máy cho hồ sơ kiểm thử MySQL dữ liệu mẫu trên Windows."""
 import argparse
 import hashlib
 import json

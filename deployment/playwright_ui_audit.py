@@ -1,6 +1,6 @@
-"""Playwright end-to-end UI, responsive, theme, contrast, Web Vitals, and asset audit.
+"""Kiểm giao diện bằng Playwright: luồng dùng, cỡ màn hình, sáng tối, tương phản, Web Vitals và tài nguyên.
 
-Run inside CI (or an approved isolated staging environment):
+Chạy trong CI hoặc môi trường thử tách riêng:
     python deployment/playwright_ui_audit.py --base-url http://127.0.0.1:18080 --out-dir /tmp/pw-report
 """
 from __future__ import annotations
@@ -248,7 +248,7 @@ def _inspect_page(
 def _run_functional_flows(browser: Browser, base_url: str, password: str) -> list[str]:
     notes: list[str] = []
 
-    # 1. UT-01 & UT-14: Guest AI Chat, keyboard Tab navigation, & clean 404
+    # 1. UT-01 và UT-14: khách hỏi trợ lý, đi bằng phím Tab, trang 404 gọn
     ctx = browser.new_context()
     page = ctx.new_page()
     page.goto(f"{base_url}/", wait_until="networkidle")
@@ -272,7 +272,7 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     notes.append("Guest 404 page cleanly rendered without Traceback.")
     ctx.close()
 
-    # 2. UT-02 & UT-04 & UT-13: Applicant + Member theme toggle + mobile sidebar drawer
+    # 2. UT-02, UT-04 và UT-13: ứng viên và thành viên đổi giao diện sáng tối, ngăn điều hướng trên điện thoại
     ctx_app = browser.new_context()
     page_app = ctx_app.new_page()
     _login_user(page_app, base_url, "ungvien_guest", password)
@@ -311,7 +311,7 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     assert show_link.is_visible()
     collapse.click()
     assert collapse.get_attribute("aria-expanded") == "false"
-    # Wait for the 200 ms rail transition before measuring its settled width.
+    # Chờ thanh bên chuyển động xong 200 ms rồi mới đo chiều rộng.
     page_mob.wait_for_function("Math.round(document.querySelector('#appSidebar').getBoundingClientRect().width) === 76")
     assert round(page_mob.locator("#appSidebar").bounding_box()["width"]) == 76
     assert menu.get_by_role("link", name="Lịch", exact=True).is_visible()
@@ -359,7 +359,7 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
         page_mob.goto(overview_url, wait_until="networkidle")
         if section and not page_mob.locator(f'[data-menu-section="{section}"]').evaluate("(group) => group.open"):
             page_mob.locator(f'[data-menu-section="{section}"] > summary').click()
-        # The menu saves its position with history.replaceState, so wait for the document itself.
+        # Menu lưu vị trí bằng history.replaceState nên phải chờ chính tài liệu.
         with page_mob.expect_response(lambda r: r.request.is_navigation_request()) as navigation:
             menu.locator(f'a[href="{path}"]').click()
         assert navigation.value.status == 200, f"Menu destination failed: {path}"
@@ -394,7 +394,7 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     notes.append("Chairman opened governance through the mobile menu.")
     ctx_chair.close()
 
-    # 3. UT-08: Delegated Deputy Head access check
+    # 3. UT-08: quyền của Phó Ban được ủy quyền
     ctx_dep = browser.new_context()
     page_dep = ctx_dep.new_page()
     _login_user(page_dep, base_url, "phoban_cm_uyquyen", password)
@@ -403,7 +403,7 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     notes.append("Delegated Deputy Head opened /workspace/ cleanly.")
     ctx_dep.close()
 
-    # 4. UT-10: Advisor read-only redirect & UI isolation check
+    # 4. UT-10: Cố vấn chỉ đọc và giao diện tách riêng
     ctx_adv = browser.new_context()
     page_adv = ctx_adv.new_page()
     _login_user(page_adv, base_url, "covan", password)
@@ -416,8 +416,8 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     notes.append("Advisor redirected to /workspace/giam-sat/ and finance hub strictly read-only.")
     ctx_adv.close()
 
-    # Verify genuine synthesis in Chromium. An analyser reads the samples
-    # connected to the native audio destination without replacing Web Audio.
+    # Xác nhận Chromium thật sự phát ra âm thanh. Bộ phân tích đọc mẫu
+    # nối vào đầu ra âm thanh gốc, không thay thế Web Audio.
     ctx_sound = browser.new_context()
     ctx_sound.add_init_script("""
       (() => {
@@ -466,7 +466,7 @@ def _run_functional_flows(browser: Browser, base_url: str, password: str) -> lis
     assert sorted(rendered_cues) == sorted(expected_cues), rendered_cues
     page_sound.wait_for_function("kmgAudioProof.peaks.length > 0")
     for sample in preview_buttons.all():
-        # Let the previous cue finish before checking the next cue's samples.
+        # Chờ âm trước dứt rồi mới kiểm mẫu của âm sau.
         page_sound.wait_for_timeout(380)
         page_sound.evaluate("kmgAudioProof.peaks.length = 0")
         sample.click()

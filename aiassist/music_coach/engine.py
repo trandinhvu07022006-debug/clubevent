@@ -1,15 +1,15 @@
-"""Conservative baseline: compare visible fingertip candidates to open chord shapes."""
+"""So đầu ngón tay nhìn thấy với các thế bấm hợp âm mở, theo hướng thận trọng."""
 from .geometry import Fretboard
 
 VERSION = '0.1.0'
-# Low E (string 6) to high e (string 1); -1 = do not sound, 0 = open.
+# Từ dây Mi trầm (dây 6) tới Mi cao (dây 1); -1 là không gảy, 0 là dây buông.
 CHORDS = {
     'C': (-1,3,2,0,1,0), 'D': (-1,-1,0,2,3,2),
     'E': (0,2,2,1,0,0), 'G': (3,2,0,0,0,3),
     'A': (-1,0,2,2,2,0), 'Am': (-1,0,2,2,1,0),
     'Dm': (-1,-1,0,2,3,1), 'Em': (0,2,2,0,0,0),
 }
-# Alternate open G voicing. No barre or other positions in this pilot.
+# Thế bấm Sol mở khác. Bản thử này không có chặn dây hay thế bấm khác.
 ALTERNATIVES = {'G': [(3,2,0,0,3,3)]}
 FINGERS = {8:'trỏ', 12:'giữa', 16:'áp út', 20:'út'}
 
@@ -45,7 +45,7 @@ def assess(chord, corners, hands=(), tips=None):
         return response
     shapes=[CHORDS[chord], *ALTERNATIVES.get(chord,[])]
     required=[{(6-i,f) for i,f in enumerate(shape) if f>0} for shape in shapes]
-    # Prefer closest supported voicing. Do not infer finger identity requirements.
+    # Chọn thế bấm gần nhất đang hỗ trợ, không suy ra phải dùng ngón nào.
     target=min(required,key=lambda cells:len(cells-observed)+len(observed-cells))
     missing=target-observed; extra=observed-target
     response['missing']=[{'string':s,'fret':f} for s,f in sorted(missing,reverse=True)]

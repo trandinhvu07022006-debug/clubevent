@@ -1,4 +1,4 @@
-"""Join the local UT Austin pilot to the correct COCO release without guessing identities."""
+"""Ghép bộ thử UT Austin trên máy với đúng bản COCO, không đoán danh tính."""
 
 import argparse
 import json

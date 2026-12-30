@@ -302,7 +302,7 @@ def _active_document_acl_entries(entries):
 
 
 class _WorkspaceDocumentAccess:
-    """Permission snapshot owned by a single Workspace document scan."""
+    """Ảnh chụp quyền dùng riêng cho một lượt quét tài liệu của không gian làm việc."""
 
     def __init__(self, actor: User):
         self.actor = actor
@@ -543,7 +543,7 @@ def _iter_accessible_document_ids(actor: User) -> Iterator[int]:
 
 
 def count_accessible_documents(actor: User) -> int:
-    """Count non-archived documents using the same VIEW policy as the vault listing."""
+    """Đếm tài liệu chưa lưu trữ theo đúng chính sách quyền XEM của trang kho tài liệu."""
     return sum(1 for _ in _iter_accessible_document_ids(actor))
 
 

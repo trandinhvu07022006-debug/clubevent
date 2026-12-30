@@ -1,1 +1,1 @@
-"""Windows release readiness and loopback rehearsal tools."""
+"""Công cụ kiểm tra sẵn sàng phát hành và diễn tập trong máy trên Windows."""

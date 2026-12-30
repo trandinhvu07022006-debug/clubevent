@@ -1,4 +1,4 @@
-﻿"""Rotate only the freshly restored synthetic chat fixtures into the GREEN key domain."""
+﻿"""Chỉ đổi khóa cho hội thoại mẫu vừa khôi phục sang bộ khóa của GREEN."""
 def rotate_fixture_keys():
     from django.test import override_settings
     from django.db import transaction

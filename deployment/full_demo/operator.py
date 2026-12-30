@@ -1,4 +1,4 @@
-"""Operator controls for the dedicated demo only."""
+"""Lệnh vận hành chỉ dành cho bản trình diễn riêng."""
 import hashlib
 import json
 import os

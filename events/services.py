@@ -139,7 +139,7 @@ def cancel_event(user: User, event: Event):
     event.ticket_types.update(sold=0)
     # 5. Huỷ mọi lượt chờ còn hiệu lực
     dang_xep_hang.update(status=WaitlistStatus.CANCELLED, resolved_at=timezone.now())
-    # 6. AuditLog
+    # 6. Nhật ký thao tác
     AuditLog.write(user, "Huỷ sự kiện", event.name,
                    f"{len(ma_nguoi_bi_anh_huong)} người giữ vé, "
                    f"{len(ma_nguoi_hoan_tien)} người chờ hoàn tiền")

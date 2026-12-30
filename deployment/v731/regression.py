@@ -1,4 +1,4 @@
-"""Browser checks against an in-process, synthetic staging site only."""
+"""Kiểm bằng trình duyệt trên trang thử dữ liệu mẫu chạy cùng tiến trình."""
 import os
 import re
 from pathlib import Path

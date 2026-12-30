@@ -1,4 +1,4 @@
-"""Private storage, review and export for datasets managed through AI Studio."""
+"""Lưu riêng, duyệt và xuất các bộ dữ liệu quản lý trong AI Studio."""
 
 import json
 import random
@@ -259,7 +259,7 @@ def transition(dataset, pk, actor, version, action):
 
 
 def grouped_splits(subject_sessions, seed):
-    """Treat participants connected by shared recording sessions as one unit."""
+    """Những người có chung buổi ghi được coi là một nhóm khi chia tập."""
     participants = {key: key for key in subject_sessions}
 
     def root(key):
@@ -329,7 +329,7 @@ def export(dataset):
                 raise ValueError("Manifest test chứa mẫu từng hiển thị đề xuất mô hình.")
             row["annotation"] = {key: value for key, value in row["annotation"].items()
                                  if key in LABEL_FIELDS + ("session_id", "conditions", "label_source", "label_version", "review")}
-            # Retain the review proof and drop the account-linked pseudonym from exports.
+            # Giữ bằng chứng đã duyệt, bỏ mã ẩn danh gắn với tài khoản khỏi tệp xuất.
             row["annotation"]["review"] = {**row["annotation"]["review"], "reviewer_id": "independent-review"}
             row["schema_version"] = 1
             verified_media(Path(settings.PRIVATE_VAULT_ROOT), row)

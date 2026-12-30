@@ -1,4 +1,4 @@
-"""Fail when a scheduler cycle fails, stalls or never completed."""
+"""Báo lỗi khi một vòng tác vụ định kỳ hỏng, bị treo hoặc chưa từng chạy xong."""
 import json
 import os
 from pathlib import Path

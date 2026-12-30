@@ -1,4 +1,4 @@
-"""Get the demo sender password from a private Windows console, never from command arguments."""
+"""Lấy mật khẩu gửi thư của bản trình diễn từ cửa sổ Windows riêng, không qua tham số dòng lệnh."""
 import getpass
 import sys
 import warnings
@@ -18,7 +18,7 @@ def app_password(env):
     return value
 
 def stored_mail(folder):
-    """Only use the owner's current, SMTP-validated DPAPI credential."""
+    """Chỉ dùng thông tin đăng nhập DPAPI hiện tại của chủ máy, đã thử với SMTP."""
     import hashlib
     credential = folder / "gmail-credential.xml"
     marker = folder / "gmail-approved.sha256"
@@ -31,7 +31,7 @@ def stored_mail(folder):
 
 
 def read_credential(content):
-    """Read only the demo PSCredential exported by the current Windows user."""
+    """Chỉ đọc PSCredential của bản trình diễn do người dùng Windows hiện tại xuất ra."""
     import ctypes as ct
     import xml.etree.ElementTree as ET
 

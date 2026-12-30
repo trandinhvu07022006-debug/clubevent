@@ -1,1 +1,1 @@
-"""Management package for organization."""
+"""Gói lệnh quản trị của phân hệ organization."""

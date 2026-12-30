@@ -1,4 +1,4 @@
-"""Provision a new GREEN schema from a verified private BLUE synthetic snapshot."""
+"""Dựng lược đồ GREEN mới từ bản chụp dữ liệu mẫu BLUE đã xác minh."""
 import argparse
 import hashlib
 import json

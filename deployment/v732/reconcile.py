@@ -1,4 +1,4 @@
-"""Read-only, in-memory comparison. Never emit row values or private digests."""
+"""So sánh chỉ đọc trong bộ nhớ. Không in giá trị dòng hay mã băm riêng."""
 import hashlib
 import json
 import re

@@ -1,4 +1,4 @@
-"""Capture the installed Windows runtime into a new, owner-protected EFS directory."""
+"""Sao lưu bản đang chạy trên Windows vào thư mục EFS mới, chỉ chủ máy đọc được."""
 import argparse
 import hashlib
 import json

@@ -1,4 +1,4 @@
-"""Read-only synthetic fixtures and completed reports for the research dashboard."""
+"""Dữ liệu tổng hợp chỉ đọc và báo cáo đã xong cho bảng nghiên cứu."""
 
 import re
 from pathlib import Path

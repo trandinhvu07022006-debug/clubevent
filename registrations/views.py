@@ -493,9 +493,7 @@ CSS_CLASS = {CHECKIN_OK: "success", CHECKIN_USED: "warning", CHECKIN_VERIFY: "in
 
 @event_duty_required(EventDuty.CHECKIN, "event_id")
 def checkin(request, event_id):
-    """
-    F5.1 + F5.2 - Trang check-in.
-    """
+    """Trang soát vé vào cửa (F5.1 và F5.2)."""
     su_kien = get_object_or_404(Event, pk=event_id)
     ket_qua = ve = None
     ghi_chu = ""
@@ -604,7 +602,7 @@ def participant_csv(request, event_id):
     phan_hoi["Content-Disposition"] = (
         f'attachment; filename="nguoi-tham-gia-{su_kien.pk}.csv"')
     
-    phan_hoi.write('\ufeff')  # BOM for Excel
+    phan_hoi.write('\ufeff')  # Dấu BOM để Excel đọc đúng tiếng Việt
 
     bo_ghi = csv.writer(phan_hoi)
     bo_ghi.writerow(["Mã vé", "Mã giao dịch", "Họ tên", "MSSV", "Đối tượng", "Trường / đơn vị", "Email",

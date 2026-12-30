@@ -1,4 +1,4 @@
-"""Reproduce the locked exploratory baseline and score independently reviewed labels."""
+"""Chạy lại bản thăm dò đã khóa và chấm bằng nhãn do người khác duyệt."""
 
 import argparse
 import io
@@ -45,7 +45,7 @@ def latency(values):
 
 
 def open_frame(path):
-    # Match the legacy exploratory run, EXIF orientation, 960px and JPEG quality 90.
+    # Giữ đúng lần chạy thăm dò cũ: xoay theo EXIF, 960 px, JPEG chất lượng 90.
     with Image.open(path) as source:
         if source.width * source.height > 24_000_000:
             raise ValueError("Source image exceeds 24 megapixels.")

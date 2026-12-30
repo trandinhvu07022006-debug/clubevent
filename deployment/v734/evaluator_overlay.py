@@ -1,4 +1,4 @@
-"""V7.3.4 report-only route taxonomy. It does not grade content or change the gate."""
+"""Bảng phân loại tuyến của V7.3.4, chỉ để báo cáo. Không chấm nội dung và không đổi cổng nghiệm thu."""
 
 
 def observed_route(row):

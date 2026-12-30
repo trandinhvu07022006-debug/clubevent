@@ -1,4 +1,4 @@
-"""Read-only QA monitoring. Never posts notifications or includes response bodies."""
+"""Theo dõi bản kiểm thử, chỉ đọc. Không gửi thông báo và không lưu nội dung trả về."""
 import argparse
 from datetime import datetime, timezone
 import http.client

@@ -1,4 +1,4 @@
-"""Page through synthetic chat histories on the verified QA database."""
+"""Lật từng trang lịch sử trò chuyện mẫu trên cơ sở dữ liệu kiểm thử đã xác minh."""
 import os
 
 import django

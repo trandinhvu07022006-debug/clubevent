@@ -1,4 +1,4 @@
-"""Replay scoped API contracts on synthetic MySQL inside one rolled-back transaction."""
+"""Gọi lại các API theo phạm vi trên MySQL dữ liệu mẫu, trong một giao dịch rồi hoàn tác."""
 
 import csv
 import io
@@ -53,14 +53,14 @@ def invoke(cl, name, *args, verb="get", payload=None):
 
 
 def signup_secret():
-    # UUID hex in both email and password can trip Django's similarity validator.
-    # Use an independent alphabet for this transient, synthetic credential.
+    # Chuỗi hex UUID nằm ở cả email lẫn mật khẩu có thể bị bộ kiểm tra tương đồng của Django từ chối,
+    # nên mật khẩu thử dùng bảng chữ cái khác và chỉ tồn tại tạm thời.
     import secrets
     return "".join(secrets.choice("GHIJKLMNOPQRSTUVWXYZghijklmnopqrstuvwxyz!@#%-_") for _ in range(32))
 
 
 def validation_result(response):
-    """Never log form values, request bodies or raw validation messages."""
+    """Không ghi giá trị biểu mẫu, nội dung yêu cầu hay lỗi kiểm tra thô vào nhật ký."""
     import uuid
     try:
         err = response.json().get("error", {})
@@ -564,7 +564,7 @@ def exercise():
         )
         record = FinancialTransaction.objects.get(pk=tx["id"])
         assert record.amount == 20000 and record.status == "PENDING_APPROVAL"
-        # The state machine is tested with distinct maker and checker identities.
+        # Kiểm luồng trạng thái với người lập và người duyệt là hai người khác nhau.
         admin = Client()
         admin.force_login(get_user_model().objects.get(username="admin"))
         data(

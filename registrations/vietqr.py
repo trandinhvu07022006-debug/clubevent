@@ -34,7 +34,7 @@ def vietqr_payload(bin_code, account, amount, content):
     du_lieu_gui = (tlv("00", "01")                             # phiên bản định dạng
                + tlv("01", "12")                           # 12 = QR động (có số tiền)
                + tlv("38", ben_nhan_tien)
-               + tlv("53", "704")                          # VND
+               + tlv("53", "704")                          # Mã tiền tệ của đồng Việt Nam
                + tlv("54", str(int(amount)))
                + tlv("58", "VN")
                + tlv("62", tlv("08", content))             # nội dung chuyển khoản

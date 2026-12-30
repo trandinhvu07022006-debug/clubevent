@@ -1,4 +1,4 @@
-"""Django adapters bridging Clubevent ORM/auth/LLM gateway with aiassist.core."""
+"""Cầu nối giữa dữ liệu, đăng nhập và cổng AI của Django với phần lõi aiassist.core."""
 from __future__ import annotations
 
 import json
@@ -26,9 +26,8 @@ from .services import RETRIEVAL_STOPWORDS, _ask_ai, available_knowledge
 
 
 def build_server_actor(user) -> Actor:
-    """
-    Construct an Actor strictly from authenticated server-side PermissionEngine state.
-    Never accept user_id, club_id, or permissions from client payloads or raw User.role.
+    """Dựng người hỏi từ quyền thật phía máy chủ (PermissionEngine).
+    Không bao giờ nhận mã người dùng, mã CLB hay quyền do trình khách gửi lên.
     """
     if not user or not getattr(user, "is_authenticated", False) or getattr(user, "is_locked", False):
         return Actor(
@@ -49,7 +48,7 @@ def build_server_actor(user) -> Actor:
 
 
 def _tool_list_public_events(actor: Actor, args: Mapping[str, Any]) -> list[dict]:
-    """Read-only, PII-free summary of PUBLIC non-draft events."""
+    """Tóm tắt chỉ đọc các sự kiện công khai đã mở, không có dữ liệu cá nhân."""
     now = timezone.now()
     qs = (
         Event.objects.filter(visibility=EventVisibility.PUBLIC)
@@ -90,7 +89,7 @@ _KB_PERMISSION_MAP = {
 
 
 def _kb_documents() -> list[tuple[ClubKnowledge, Document]]:
-    """Build normalized BM25 documents for active, approved ClubKnowledge with classification permissions."""
+    """Dựng tài liệu tìm kiếm BM25 từ kho tri thức CLB đang dùng và đã duyệt, kèm mức quyền."""
     docs: list[tuple[ClubKnowledge, Document]] = []
     for item in available_knowledge(_KB_PERMISSION_MAP).order_by("priority", "-updated_at"):
         norm_text = prepare_query(f"{item.title} {item.keywords} {item.content}")
@@ -108,9 +107,8 @@ def _kb_documents() -> list[tuple[ClubKnowledge, Document]]:
 
 
 def retrieve_knowledge_bm25(query: str, actor: Actor | None = None, limit: int = 4) -> list[dict]:
-    """
-    Hybrid BM25 retrieval over ClubKnowledge using Foundation's permission-first search.
-    Returns empty list when no meaningful non-stopword query tokens match.
+    """Tìm trong kho tri thức CLB bằng BM25, lọc quyền trước rồi mới xếp hạng.
+    Trả về danh sách rỗng khi không có từ khóa nào có nghĩa khớp.
     """
     safe_actor = actor if (isinstance(actor, Actor) and actor.is_valid()) else build_server_actor(None)
     norm_query = prepare_query(query)
@@ -176,7 +174,7 @@ def _tool_get_club_overview(actor: Actor, args: Mapping[str, Any]) -> dict:
 
 
 def build_public_tool_registry() -> ToolRegistry:
-    """Register strictly read-only, PII-free public tools."""
+    """Đăng ký các công cụ công khai: chỉ đọc và không có dữ liệu cá nhân."""
     registry = ToolRegistry(max_output_chars=8000)
     registry.register(ReadTool(
         name="list_public_events",
@@ -209,7 +207,7 @@ def build_public_tool_registry() -> ToolRegistry:
 
 
 class DjangoGatewayProvider(ModelProvider):
-    """Adapter wrapping Clubevent's _ask_ai gateway for Foundation's Agent loop."""
+    """Bọc cổng _ask_ai của hệ thống để vòng lặp Agent của phần lõi dùng được."""
 
     def __init__(self, model: str | None = None):
         self.model = model or settings.AI_ASSISTANT_MODEL or settings.AI_MODEL
@@ -270,9 +268,8 @@ class DjangoGatewayProvider(ModelProvider):
 
 
 def ask_with_foundation(question: str, user=None) -> dict | None:
-    """
-    Run Foundation 0.2.1 bounded Agent with server-side Actor and read-only public tools.
-    Returns None on unavailable/empty/error so caller can fall back cleanly.
+    """Chạy Agent có giới hạn bước, với người hỏi do máy chủ xác định và công cụ công khai chỉ đọc.
+    Trả về None khi không dùng được, rỗng hoặc lỗi để nơi gọi chuyển sang cách khác.
     """
     actor = build_server_actor(user)
     clean_question = sanitize_untrusted_input(redact((question or "").strip(), known_names(user)))[:500]

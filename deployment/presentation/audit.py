@@ -1,4 +1,4 @@
-"""Live browser smoke. Never prints account passwords, cookies, or response bodies."""
+"""Thử nhanh bằng trình duyệt trên bản đang chạy. Không in mật khẩu, cookie hay nội dung trả về."""
 import time
 import json
 import os
@@ -21,7 +21,7 @@ def main():
         for role in ROLES:
             mobile=role in ("thanhvien_daban","ungvien_guest")
             context=browser.new_context(viewport={"width":390 if mobile else 1366,"height":844 if mobile else 900})
-            # No request to payment providers, AI providers, trackers or public CDNs.
+            # Không gọi tới dịch vụ thanh toán, AI, theo dõi hay CDN công cộng.
             context.route("**/*",lambda r: r.continue_() if urlsplit(r.request.url).hostname=="localhost" else r.abort())
             page=context.new_page()
             page.goto(BASE+"/taikhoan/dangnhap/?next=/demo/")

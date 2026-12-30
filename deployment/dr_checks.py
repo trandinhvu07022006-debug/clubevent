@@ -1,4 +1,4 @@
-"""Read-only database and storage evidence for a KMG recovery package."""
+"""Thu bằng chứng chỉ đọc về cơ sở dữ liệu và tệp cho gói khôi phục KMG."""
 
 from collections import defaultdict
 from contextlib import closing
@@ -232,6 +232,6 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as error:
-        # Drivers can include statements or row contents in errors.
+        # Trình điều khiển có thể đưa câu lệnh hoặc nội dung dòng vào thông báo lỗi.
         print(f"Recovery check failed: {type(error).__name__}", file=sys.stderr)
         raise SystemExit(1) from None

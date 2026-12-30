@@ -103,7 +103,7 @@ def run_unified_business_rehearsal(*, dry_run: bool = True) -> ConsolidationRepo
     )
 
     with transaction.atomic():
-        # 1. organizing.Department -> organization.Department
+        # 1. Chuyển organizing.Department sang organization.Department
         bang_tra_ban: dict[int, OrgDepartment] = {}
         for ban_cu in LegacyDepartment.objects.prefetch_related("members").select_related("lead").order_by("id"):
             dang_chuan = OrgDepartment.objects.filter(slug=ban_cu.slug).first()
@@ -155,7 +155,7 @@ def run_unified_business_rehearsal(*, dry_run: bool = True) -> ConsolidationRepo
         # Ban dự phòng cho các Task chung không gắn Department
         ban_du_phong = OrgDepartment.objects.filter(is_active=True).order_by("display_order", "id").first()
 
-        # 2. organizing.Task -> operations.ClubTask
+        # 2. Chuyển organizing.Task sang operations.ClubTask
         for viec_cu in LegacyTask.objects.select_related("department", "event", "assignee", "created_by").order_by("id"):
             dau_hieu = f"legacy_task:{viec_cu.id}"
             if ClubTask.objects.filter(category_tag=dau_hieu).exists():
@@ -195,7 +195,7 @@ def run_unified_business_rehearsal(*, dry_run: bool = True) -> ConsolidationRepo
                 )
             bao_cao_tong_hop.created["ClubTask"] += 1
 
-        # 3. recruitment.Application -> organization.MembershipApplication
+        # 3. Chuyển recruitment.Application sang organization.MembershipApplication
         for don_cu in LegacyApplication.objects.select_related("user", "department", "reviewer").order_by("id"):
             ban_dich = bang_tra_ban.get(don_cu.department_id) if don_cu.department_id else ban_du_phong
             if ban_dich is None:

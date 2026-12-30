@@ -1,11 +1,10 @@
-"""
-Music Knowledge System, Personalized Music Tutor & Student Companion for KMG AI.
+"""Kiến thức âm nhạc, kế hoạch học cá nhân và bạn đồng hành sinh viên của KMG AI.
 
-Safety invariants:
-  - Never encourage vocal practice when experiencing throat pain or hoarseness; never diagnose.
-  - Never instruct dangerous electrical/high-voltage equipment repair.
-  - Never copy copyrighted song lyrics or paid textbooks.
-  - Progress metrics are computed strictly from real logs/skills/enrollments (never fabricated).
+Quy tắc an toàn:
+  - Không khuyên luyện thanh khi đau họng hoặc khàn tiếng; không chẩn đoán bệnh.
+  - Không hướng dẫn sửa thiết bị điện nguy hiểm.
+  - Không chép lời bài hát có bản quyền hay giáo trình trả phí.
+  - Tiến độ chỉ tính từ nhật ký, kỹ năng và lớp học thật, không bịa số.
 """
 from __future__ import annotations
 
@@ -15,7 +14,7 @@ from typing import Any
 from .router import prepare_query
 
 
-# Structured topic guides (concise, practical, student-friendly, safety-checked)
+# Hướng dẫn theo chủ đề: ngắn, thực hành được, hợp với sinh viên và đã rà an toàn.
 _MUSIC_TOPICS: list[dict[str, Any]] = [
     {
         "keys": ("bam f", "hop am chan", "barre", "f truong"),
@@ -341,15 +340,14 @@ def _glossary_answer(norm: str) -> dict | None:
 
 
 def answer_music_or_companion(question: str, user=None) -> dict | None:
-    """
-    Answer music knowledge, personalized tutor plan, or student companion queries.
-    Returns None if no topic matches so caller can fall through to Hybrid RAG / LLM.
+    """Trả lời câu hỏi về âm nhạc, kế hoạch học hoặc đời sống sinh viên.
+    Trả về None khi không khớp chủ đề nào để nơi gọi chuyển sang tìm trong kho tri thức.
     """
     norm = prepare_query(question)
     if not norm:
         return None
 
-    # A standalone preposition or part of a longer word must not imply an instrument.
+    # Một giới từ đứng riêng hoặc một phần của từ dài không được hiểu là tên nhạc cụ.
     words = f" {norm} "
     if re.search(r"\btrống\b", question.casefold()) and not re.search(r"\b(?:chỗ|phòng|còn) trống\b", question.casefold()):
         words += "danh trong "
@@ -364,12 +362,12 @@ def answer_music_or_companion(question: str, user=None) -> dict | None:
             return {"intent": "music_tutor", "source": "rules", "text": topic["answer"],
                     "links": [], "meta": {"classification": "PUBLIC"}}
 
-    # 1. Personalized 7-day / 30-day learning plan request
+    # 1. Hỏi kế hoạch học 7 ngày hoặc 30 ngày của riêng mình
     if any(k in norm for k in ("lo trinh 7 ngay", "lo trinh 30 ngay", "lo trinh hoc", "ke hoach luyen tap", "goi y bai tap")):
         days = 30 if "30" in norm else 7
         return build_adaptive_plan_response(question, user=user, days=days)
 
-    # 2. Personal practice progress summary
+    # 2. Tóm tắt tiến độ luyện tập cá nhân
     if any(k in norm for k in ("tien do hoc nhac", "nhat ky luyen tap", "ho so hoc nhac")):
         return get_music_progress_response(user)
 
@@ -377,7 +375,7 @@ def answer_music_or_companion(question: str, user=None) -> dict | None:
     if specific:
         return specific
 
-    # 3. Student companion (check before general music so emotional/study-life issues get empathy)
+    # 3. Bạn đồng hành: xét trước phần âm nhạc để câu về cảm xúc, học tập được đáp lại đúng cách
     for cues, reply in _STUDENT_COMPANION_CASES:
         if any(c in norm for c in cues):
             return {
@@ -388,7 +386,7 @@ def answer_music_or_companion(question: str, user=None) -> dict | None:
                 "meta": {"classification": "PUBLIC"},
             }
 
-    # Prefer specific techniques over the instrument name when both occur.
+    # Khi câu có cả hai, ưu tiên kỹ thuật cụ thể hơn tên nhạc cụ.
     for cues, title, advice in _PRACTICE_GUIDES:
         if any(f" {cue} " in words for cue in cues):
             return {
@@ -400,7 +398,7 @@ def answer_music_or_companion(question: str, user=None) -> dict | None:
                 "meta": {"classification": "PUBLIC"},
             }
 
-    # 4. Structured music knowledge topics
+    # 4. Các chủ đề kiến thức âm nhạc có sẵn
     for topic in _MUSIC_TOPICS:
         if any(f" {k} " in words for k in topic["keys"]):
             return {
@@ -420,9 +418,8 @@ def answer_music_or_companion(question: str, user=None) -> dict | None:
 
 
 def build_adaptive_plan_response(question: str, user=None, days: int = 7) -> dict:
-    """
-    Build a realistic 7-day or 30-day music practice plan tailored to user's
-    MusicLearningProfile (if logged in & personalization_enabled) or parsed from question.
+    """Lập kế hoạch luyện 7 ngày hoặc 30 ngày theo hồ sơ học nhạc của người dùng
+    (khi đã đăng nhập và cho phép cá nhân hóa), hoặc theo nội dung câu hỏi.
     """
     norm = prepare_query(question)
     instrument = "Guitar"
@@ -491,7 +488,7 @@ def build_adaptive_plan_response(question: str, user=None, days: int = 7) -> dic
 
 
 def get_music_progress_response(user) -> dict:
-    """Report real practice logs, enrollments, and verified skills (never fabricate progress %)."""
+    """Báo nhật ký tập, lớp đã ghi danh và kỹ năng đã xác nhận; không bịa phần trăm tiến độ."""
     if not user or not getattr(user, "is_authenticated", False):
         return {
             "intent": "music_tutor",

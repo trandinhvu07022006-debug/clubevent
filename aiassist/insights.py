@@ -827,7 +827,7 @@ TOPICS = (
     ("my_tasks", "submission", rf"(?:bai|san pham|file|tep) .{{0,15}}(?:{ME} )?.{{0,12}}(?:nop|gui) .{{0,35}}(?:duyet|nghiem thu|ket qua)|"
      rf"(?:duyet|nghiem thu) (?:bai|san pham) .{{0,12}}{ME}|{ME} nop bai .{{0,20}}duyet|"
      rf"bai .{{0,12}}cua {ME} .{{0,25}}(?:duyet|sua lai|nghiem thu)|ket qua duyet .{{0,12}}{ME}|bai {ME} (?:dang|da) .{{0,15}}duyet", my_submissions),
-    # Ban
+    # Phần Ban
     ("department_ops", "review_queue", rf"(?:bai nop|bai|{TASK}|gia han) .{{0,25}}(?:cho|chua|can) .{{0,12}}(?:duyet|nghiem thu|xu ly)|"
      rf"{ME} can (?:nghiem thu|duyet)|xin gia han ma", review_queue),
     ("department_ops", "workload", rf"{PERSON} .{{0,30}}(?:nhieu|it) .{{0,12}}{TASK}|{PERSON} .{{0,20}}(?:ranh|qua tai|ganh)|"

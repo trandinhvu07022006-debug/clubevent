@@ -133,7 +133,7 @@ def _serialize_proposal(p: DepartmentProposal) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# 1. DOCUMENTS & ACL API
+# 1. API tài liệu và quyền xem
 # ---------------------------------------------------------------------------
 @require_http_methods(["GET", "POST"])
 @api_login_required
@@ -328,7 +328,7 @@ def api_document_break_glass(request, pk: int):
 
 
 # ---------------------------------------------------------------------------
-# 2. PROPOSALS API
+# 2. API đề xuất
 # ---------------------------------------------------------------------------
 @require_http_methods(["GET", "POST"])
 @api_login_required
@@ -410,7 +410,7 @@ def api_proposal_convert(request, pk: int):
 
 
 # ---------------------------------------------------------------------------
-# 3. TRAINING & PRACTICE SESSIONS API
+# 3. API đào tạo và buổi tập
 # ---------------------------------------------------------------------------
 @require_http_methods(["GET", "POST"])
 @api_login_before_csrf

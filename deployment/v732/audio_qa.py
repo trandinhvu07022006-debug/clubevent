@@ -1,4 +1,4 @@
-"""Exercise Music Coach on localhost using only Chromium's generated media."""
+"""Dùng thử Music Coach trong máy, chỉ với âm thanh do Chromium tạo ra."""
 import argparse
 from pathlib import Path
 import os

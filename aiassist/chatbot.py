@@ -263,7 +263,7 @@ _PERSONAL_OBJECTS = (
 
 
 def _personal_intent(text):
-    # Explicit ownership scopes lookup to the authenticated viewer's existing handler.
+    # Hỏi về "của tôi" thì chỉ tra trong dữ liệu của người đang đăng nhập.
     assignments = (
         ("my_training", r"(?:da )?(?:ghi danh|dang ky) (?:khoa hoc|lop dao tao)"),
         ("my_tickets", r"con (?:bao nhieu|may) ve (?:dang |con )?(?:co )?hieu luc"),
@@ -290,7 +290,7 @@ def _public_help(text):
         return "Hãy tải lại lịch và mở chi tiết sự kiện để xem tên hiện tại. Khi đối chiếu vé, hãy kiểm tra cả ngày và địa điểm."
     if re.search(r"\b(?:noi quy sinh hoat|clb sinh hoat tai dau)\b", text):
         return "Bạn có thể xem thông tin chung ở mục Giới thiệu của KMG. Địa điểm thay đổi theo từng buổi, hãy kiểm tra Lịch hoặc hỏi ban tổ chức để xác nhận nội quy."
-    # Only fixed public instructions. Never infer a transaction or membership state.
+    # Chỉ đưa hướng dẫn công khai cố định, không suy đoán giao dịch hay tư cách thành viên.
     if re.search(r"\b(?:quet ma thanh toan|noi dung chuyen khoan|chuyen khoan .*noi dung|thanh toan ve kieu gi)\b", text):
         return "Hãy dùng đúng số tiền và nội dung trên mã QR của từng vé. Quét mã chưa xác nhận thanh toán. Mở Vé của tôi để xem trạng thái sau khi ban tổ chức đối soát."
     if re.search(r"\b(?:xac minh email .*thanh vien|khach .*thanh vien chinh thuc|guest .*workspace|chua la thanh vien .*phan ban)\b", text):
@@ -301,7 +301,7 @@ def _public_help(text):
 
 
 def _navigation_help(text, user):
-    """Provide directions only. The destination performs its own authorization."""
+    """Chỉ đường tới trang cần tìm. Trang đích tự kiểm tra quyền."""
     guides = (
         (r"\b(?:dong gop cua (?:chinh )?(?:toi|minh|em)|khoan dong gop cua ban than|ghi chung tu)\b",
          "finance_summary", "finance:hub", "Tài chính",
@@ -337,7 +337,7 @@ def _event_followup(text, history, recent_events, user):
             prior = detect_intent(previous.get("content", ""))
             recent_events = prior and prior["code"] in {"upcoming_events", "seats_left"}
     if recent_events:
-        # Re-read current inventory and permissions. No names or counts from prior output.
+        # Đọc lại số chỗ và quyền hiện tại, không lấy tên hay con số từ câu trả lời trước.
         result = _seats_left(user, first_only="dau tien" in text)
         return {**result, "intent": "seats_left", "source": "rules",
                 "meta": {"classification": "PRIVATE_PII"}}
@@ -469,7 +469,7 @@ def detect_intent(question):
         return None
     text = re.sub(r"\blich su\b(?! kien)", " ", text)
 
-    # Short, self-scoped Vietnamese requests. Keep generic questions out of personal handlers.
+    # Câu ngắn hỏi về chính mình. Câu hỏi chung không đi vào nhánh cá nhân.
     for code, pattern in (
         ("my_recruitment_status", r"(?:don|ho so)(?: ung tuyen| casting)? (?:cua )?(?:e|em|minh|toi) (?:sao|the nao|den dau)(?: r| roi)?(?: a)?"),
         ("my_practice", r"(?:toi nay|ngay mai|hom nay|chieu nay) (?:em |minh |toi )?tap (?:o dau|luc nao|may gio)(?: vay| a)?"),
@@ -493,7 +493,7 @@ def detect_intent(question):
         return next(item for item in INTENTS if item["code"] == "upcoming_events")
     if "tong thu" in text and "tong chi" in text:
         return next(item for item in INTENTS if item["code"] == "finance_summary")
-    # Prioritize specific phrases over generic event words.
+    # Ưu tiên cụm từ cụ thể hơn các từ chung về sự kiện.
     for code, pattern in (
         ("cancel_ticket", r"(?:huy|tra lai) ve"),
         ("how_to_checkin", r"(?:huong dan|quy trinh|cach) check in"),
@@ -510,7 +510,7 @@ def detect_intent(question):
     if personal and not re.search(r"\b(?:huy|tra lai|chuyen ve|chuyen nhuong|cach|huong dan)\b", text):
         return personal
 
-    # A completed transfer is a personal status query, never a second payment instruction.
+    # Đã chuyển tiền là hỏi trạng thái của mình, không phải hướng dẫn thanh toán lần nữa.
     if (re.search(r"\b(?:chuyen khoan|chuyen tien|thanh toan|tra tien|bank|dong tien|tien em chuyen)\b", text)
             and re.search(r"\b(?:da|roi|xong|hom qua|pending|chua nhan|chua xac nhan|chua thay|doi soat)\b", text)
             and not re.search(r"\b(?:bao nhieu|ai|may) .{0,12}chua\b", text)):
@@ -519,7 +519,7 @@ def detect_intent(question):
     if ("tong duyet" in text and re.search(r"\b(?:can|nen|cach|lam sao)\b", text)
             and not re.search(r"\b(?:lich|khi nao|may gio|cua toi|o dau)\b", text)):
         return None
-    # A request about an instrument's role is not a personal assignment.
+    # Hỏi vai trò của nhạc cụ không phải là hỏi việc được giao.
     if re.search(r"\b(?:bass|guitar|drum|nhac cu|piano|trong jazz)\b", text) and re.search(
             r"\b(?:vai tro|nhiem vu|chuc nang|trong band)\b", text) and not re.search(
             r"\b(?:cua toi|duoc giao|deadline|phan cong)\b", text):
@@ -530,7 +530,7 @@ def detect_intent(question):
     if re.search(r"\b(?:tu ti|nhut nhat|ngai|khong biet hat|khong biet choi|ap luc|mat tu tin)\b", text):
         return None
 
-    # Disambiguation: music/student cues should not be hijacked by broad event keywords
+    # Phân biệt nghĩa: câu về âm nhạc hay đời sống sinh viên không bị từ khóa sự kiện kéo đi.
     has_music_or_student = any(
         _has_phrase(text, cue) for cue in (_MUSIC_STRONG_CUES + _STUDENT_COMPANION_CUES)
     )
@@ -609,7 +609,7 @@ def _unanswered(question, user, history, *, music_only=False):
     if history:
         return fallback
     query = re.sub(r"\s+(?:a|nhe|nha|voi)$", "", prepare_query(question))
-    # Strip only complete request frames. Keep negation, ownership and extra topics.
+    # Chỉ bỏ phần khung câu hỏi hoàn chỉnh; giữ ý phủ định, chủ sở hữu và chủ đề kèm theo.
     query = re.sub(r"^(?:(?:(?:ban|_nguoi_) )?(?:giai thich|gioi thieu)(?: giup (?:toi|em|minh))?|(?:toi|em|minh) muon tim hieu) (?:ve )?", "", query)
     query = re.sub(r"^(?:xin hoi|(?:toi|em|minh) (?:muon biet|muon hoi)(?: ve)?|cho (?:toi|em|minh) hoi(?: ve)?) ", "", query)
     if len(query.split()) < 2:
@@ -625,7 +625,7 @@ def _unanswered(question, user, history, *, music_only=False):
         return fallback
 
     if music_only:
-        # Imported music can also be classified as general, student life or technology. Keep the allowlist narrow.
+        # Bài nhạc nhập vào có thể bị xếp thành chủ đề chung, đời sống hoặc công nghệ, nên danh sách cho phép phải hẹp.
         candidates = [row for row in candidates if row.category == KnowledgeCategory.MUSIC
                       or (row.knowledge_id or "").startswith("MUSIC-")]
 
@@ -676,7 +676,7 @@ def _knowledge_reply(item):
 
 
 def _approved_guide(question, intent, user, history):
-    """Prefer a uniquely matched approved FAQ to generic public instructions."""
+    """Ưu tiên câu hỏi thường gặp đã duyệt nếu khớp duy nhất, trước các hướng dẫn chung."""
     if intent and intent["code"] in {"how_to_register", "how_to_checkin", "recruitment_info"} and not intent["login_required"]:
         result = _unanswered(question, user, history)
         if result["intent"] == "knowledge":
@@ -773,7 +773,7 @@ def _plan(question, user, history, recent_events, previous=""):
             _knowledge_answer(question, user) or account_faq(question))
         if found:
             return {**found, "weak": True}
-        # Only override generic coaching for an exact approved public music match.
+        # Chỉ thay lời khuyên chung khi khớp đúng một bài nhạc công khai đã duyệt.
         music_or_comp = answer_music_or_companion(question, user=user)
         direct = _unanswered(question, user, history, music_only=True) if music_or_comp else None
         if direct and direct["intent"] == "knowledge":

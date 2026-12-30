@@ -1,1 +1,1 @@
-"""Offline research tools for the guitar image pipeline."""
+"""Công cụ nghiên cứu ngoại tuyến cho phần xử lý ảnh guitar."""

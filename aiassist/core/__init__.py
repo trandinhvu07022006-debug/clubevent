@@ -1,1 +1,1 @@
-"""Provider-independent, read-only AI foundation integrated from KMG AI Foundation 0.2.1."""
+"""Phần lõi AI chỉ đọc, không phụ thuộc nhà cung cấp, lấy từ KMG AI Foundation 0.2.1."""

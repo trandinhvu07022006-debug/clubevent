@@ -1,4 +1,4 @@
-﻿"""Extra demo publication boundaries. Django decorators and object checks stay in force."""
+﻿"""Ranh giới bổ sung khi công khai bản trình diễn. Kiểm tra quyền của Django vẫn giữ nguyên."""
 import re
 from contextvars import ContextVar
 from django.http import HttpResponse,JsonResponse

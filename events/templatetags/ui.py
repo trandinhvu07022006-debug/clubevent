@@ -19,7 +19,7 @@ register = template.Library()
 _ICON_SIZES = {"sm", "md", "lg", "xl"}
 
 
-# Business-rule references identify internal checks in logs and API responses.
+# Mã quy tắc nghiệp vụ dùng để tra trong nhật ký và câu trả lời API.
 _RULE_REFERENCE = re.compile(
     r" \(`?(?:INV|SEC|CM|CF|INT|PA|BE|ERR|MIG|DB)-[0-9]{2}`?\)"
 )
@@ -27,7 +27,7 @@ _RULE_REFERENCE = re.compile(
 
 @register.filter
 def user_notice(value):
-    """Format a system notice for display while preserving the business reason."""
+    """Viết lại thông báo hệ thống cho dễ đọc mà giữ nguyên lý do nghiệp vụ."""
     return _RULE_REFERENCE.sub("", str(value)).replace("Hard Read-Only", "chỉ đọc")
 
 
@@ -67,7 +67,7 @@ def nhip_icon(name: str, size: str = "md", css_class: str = "", label: str = "")
 
 @register.simple_tag
 def kmg_icon(name: str, size: str = "md", css_class: str = "", label: str = ""):
-    """Resolve legacy template names and category identifiers from the database."""
+    """Tìm biểu tượng theo tên cũ trong template và mã loại trong cơ sở dữ liệu."""
     khoa = str(name or "").removeprefix("bi-")
     khoa = NHIP_ALIASES.get(khoa, khoa)
     if khoa not in NHIP_ICONS:
@@ -78,7 +78,7 @@ def kmg_icon(name: str, size: str = "md", css_class: str = "", label: str = ""):
 
 @register.simple_tag
 def nhip_background(name, theme):
-    """Use the same drawings in admin controls implemented as CSS backgrounds."""
+    """Dùng cùng hình vẽ cho các nút của trang quản trị, dưới dạng nền CSS."""
     bieu_tuong = NHIP_ICONS[name]
     mau = bieu_tuong.dark if theme == "dark" else bieu_tuong.accent
     mau_to = f"url(#nh-ink-{mau[1:]}) {mau}" if theme == "dark" else mau

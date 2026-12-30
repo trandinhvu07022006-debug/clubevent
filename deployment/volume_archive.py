@@ -1,4 +1,4 @@
-"""Stream public/private storage archives without following links or restoring owners."""
+"""Nén và giải nén kho công khai, kho riêng; không đi theo liên kết và không khôi phục chủ sở hữu."""
 import argparse
 import hashlib
 import json
@@ -16,7 +16,7 @@ WINDOWS_DEVICE = re.compile(r"(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-
 
 
 def safe_path(path):
-    """Reject links and reparse points in the entire path, including Windows junctions."""
+    """Từ chối liên kết và điểm chuyển hướng trên toàn đường dẫn, kể cả junction của Windows."""
     path = Path(path).absolute()
     if ".." in path.parts:
         raise ValueError("Unsafe parent traversal in storage path")
@@ -75,7 +75,7 @@ def storage_inventory(root):
 
 
 def validate_archive(path):
-    """Check all members before any extraction writes to a volume."""
+    """Kiểm mọi mục trong gói trước khi ghi bất cứ tệp nào ra kho."""
     seen = set()
     files = []
     file_paths = set()

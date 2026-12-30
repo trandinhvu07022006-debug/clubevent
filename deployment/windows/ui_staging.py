@@ -1,4 +1,4 @@
-"""Local-only synthetic QA server, with temporary storage and mock integrations."""
+"""Máy chủ thử trong máy với dữ liệu mẫu, nơi lưu tạm và dịch vụ giả lập."""
 import os
 from pathlib import Path
 import sys

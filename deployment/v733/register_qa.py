@@ -1,4 +1,4 @@
-"""Exercise synthetic signup and OTP under a unique QA cache namespace."""
+"""Thử đăng ký và OTP bằng dữ liệu mẫu, trong vùng cache riêng của bài kiểm."""
 import json
 import re
 import uuid

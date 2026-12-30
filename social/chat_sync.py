@@ -1,4 +1,4 @@
-"""Private, bounded updates for the inbox, popover and open windows."""
+"""Cập nhật tin nhắn riêng tư, có giới hạn, cho hộp thư, khung nổi và cửa sổ đang mở."""
 from datetime import timedelta
 
 from cryptography.exceptions import InvalidTag
@@ -82,12 +82,12 @@ def _page(actor, room, state, now):
         except ValueError:
             ngay_thang = None
         if ngay_thang and timezone.is_aware(ngay_thang) and ngay_thang.year > 1970:
-            # Overlap a poll to tolerate mutations in flight when the previous read started.
+            # Lấy chồng lên lần hỏi trước để không sót thay đổi đang ghi dở lúc đó.
             cac_thay_doi = ChatMessage.objects.filter(
                 conversation_id=room.conversation_id, id__lte=sau,
                 edited_at__gte=ngay_thang - timedelta(seconds=3),
             ).order_by("edited_at", "id")
-            # Continue a burst of edits without losing updates outside a page.
+            # Chuỗi sửa liên tiếp được lấy tiếp mà không mất thay đổi nằm ngoài trang.
             tiep_tuc_tu = _number(state.get("resume"))
             if tiep_tuc_tu:
                 cac_thay_doi = cac_thay_doi.filter(Q(edited_at__gt=ngay_thang) | Q(edited_at=ngay_thang, pk__gt=tiep_tuc_tu))
@@ -101,7 +101,7 @@ def _page(actor, room, state, now):
     trang = {"items": ds_muc, "history": cu_hon, "more": con_nua, "resume": cursor, "since": now.isoformat()}
     ma_tra_loi = _number(state.get("reply"))
     if ma_tra_loi:
-        # A draft may point outside this page. Never advance the history cursor for it.
+        # Bản nháp có thể trỏ ra ngoài trang này, nên không bao giờ dùng nó để đẩy mốc lịch sử.
         ds_khop = [muc for muc in ds_muc if muc["id"] == ma_tra_loi]
         if not ds_khop:
             ds_khop = list_decrypted_messages(
@@ -138,7 +138,7 @@ def sync(request):
             dang_hoat_dong.filter(conversation_id=khoa).filter(
                 Q(last_read_message_id=None) | Q(last_read_message_id__lt=da_gap)
             ).update(last_read_message_id=da_gap, last_read_at=bay_gio)
-    # Bound the unread scan to the unread tail of each indexed conversation.
+    # Chỉ quét phần đuôi chưa đọc của từng hội thoại đã đánh chỉ mục.
     messages = ChatMessage.objects.filter(conversation_id=OuterRef("conversation_id"))
     chua_gap = messages.filter(pk__gt=Coalesce(
         OuterRef("last_read_message_id"), 0, output_field=BigIntegerField()
@@ -159,7 +159,7 @@ def sync(request):
                 raise PermissionDenied
             ket_qua["windows"][khoa] = _page(nguoi_thuc_hien, ds_phong[khoa], tinh_trang, bay_gio)
         except PermissionDenied:
-            # Membership can also change between the summary query and decryption.
+            # Tư cách tham gia cũng có thể đổi giữa lúc đọc tóm tắt và lúc giải mã.
             ds_phong.pop(khoa, None)
             ket_qua["counts"].pop(khoa, None)
             ket_qua["windows"][khoa] = {"code": "ROOM_CLOSED"}

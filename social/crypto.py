@@ -72,7 +72,7 @@ def unwrap_dek(wrapped_token: str) -> bytes:
     if not wrapped_token or not wrapped_token.startswith(_DEK_TOKEN_PREFIX):
         raise ValueError("Định dạng khóa hội thoại được bọc không hợp lệ.")
     du_lieu_gui = base64.urlsafe_b64decode(wrapped_token[len(_DEK_TOKEN_PREFIX):].encode("ascii"))
-    if len(du_lieu_gui) < 28:  # 12 byte nonce + >=16 byte GCM tag
+    if len(du_lieu_gui) < 28:  # Số dùng một lần 12 byte cộng thẻ xác thực GCM từ 16 byte
         raise ValueError("Payload khóa hội thoại bị hỏng.")
     so_dung_mot_lan, da_boc = du_lieu_gui[:12], du_lieu_gui[12:]
     kek = _derive_master_kek()

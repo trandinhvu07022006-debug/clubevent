@@ -1,4 +1,4 @@
-"""Reproduce the frozen 411-case evaluation with a temporary SQLite database."""
+"""Chạy lại bài đánh giá 411 câu đã khóa, với SQLite tạm."""
 import argparse
 import csv
 from collections import Counter

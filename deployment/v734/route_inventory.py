@@ -1,4 +1,4 @@
-"""Resolve the handover inventory and exercise framework admin admission with a synthetic guest."""
+"""Đối chiếu danh sách đường dẫn bàn giao và thử cửa vào trang quản trị bằng khách mẫu."""
 import argparse
 import csv
 from pathlib import Path

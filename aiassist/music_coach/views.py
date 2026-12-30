@@ -1,4 +1,4 @@
-"""Opt-in authenticated endpoints; one frame, no DB, no external AI service."""
+"""Các điểm gọi cần đăng nhập và tự chọn bật; mỗi lần một ảnh, không lưu cơ sở dữ liệu, không gọi AI ngoài."""
 import base64
 import binascii
 import json

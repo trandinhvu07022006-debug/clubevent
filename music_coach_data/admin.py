@@ -2,7 +2,7 @@ from django.contrib import admin
 from . import models as m
 
 class CatalogReadOnly(admin.ModelAdmin):
-    # Review edits should use a validated management workflow, not direct ad-hoc changes.
+    # Sửa kết quả duyệt phải đi qua quy trình có kiểm tra, không sửa trực tiếp tại đây.
     def has_add_permission(self,request): return False
     def has_change_permission(self,request,obj=None): return False
     def has_delete_permission(self,request,obj=None): return False
@@ -30,4 +30,4 @@ class ModelVersionAdmin(CatalogReadOnly):
 
 for cls in (m.Instrument,m.FingerPosition,m.ErrorType,m.Exercise,m.MetricDefinition):
     admin.site.register(cls,CatalogReadOnly)
-# Deliberately do not expose user histories, consent references, samples or media in admin.
+# Cố ý không hiện lịch sử người dùng, mã đồng ý, mẫu hay tệp trong trang quản trị.

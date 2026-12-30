@@ -1,4 +1,4 @@
-"""Run the v0.2.1 bundle tests against the integrated checkout."""
+"""Chạy bộ kiểm thử của gói v0.2.1 trên mã đã tích hợp."""
 
 import argparse
 import hashlib
@@ -46,7 +46,7 @@ def main():
                 bundle.extract(entry, directory)
 
         bundle_root = Path(directory) / BUNDLE_ROOT
-        # The installer reads its own overlay. Core/catalog imports resolve to the checkout.
+        # Trình cài đặt đọc phần phủ của nó; các import lõi và danh mục trỏ về mã đang dùng.
         sys.path[:0] = [str(CHECKOUT), str(bundle_root)]
         loader = unittest.TestLoader()
         bundled = loader.discover(str(bundle_root / 'tests'))

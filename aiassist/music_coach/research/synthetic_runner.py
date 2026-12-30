@@ -1,4 +1,4 @@
-"""One-command synthetic software evaluation using the existing CV and WAV engines."""
+"""Chạy bài đánh giá trên dữ liệu tổng hợp bằng một lệnh, dùng bộ xử lý ảnh và WAV sẵn có."""
 
 import argparse
 import json

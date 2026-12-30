@@ -44,7 +44,7 @@ from .models import (
 # 1. DANH MỤC MÃ QUYỀN CHUẨN TOÀN HỆ THỐNG (PERMISSIONS CATALOG)
 # ---------------------------------------------------------------------------
 PERMISSIONS_CATALOG: list[tuple[str, str, str, str, bool]] = [
-    # (code, name, module, scope_type, is_mutation)
+    # Thứ tự: mã quyền, tên, phân hệ, loại phạm vi, có thay đổi dữ liệu hay không
     # --- Cấp Ban (Department Scope) ---
     ("dept.page.view", "Xem trang thông tin chung của Ban", "department", ScopeType.DEPARTMENT, False),
     ("dept.roster.view", "Xem danh sách nhân sự Ban", "department", ScopeType.DEPARTMENT, False),
@@ -803,7 +803,7 @@ class PermissionEngine:
 
     @classmethod
     def preload_actor_permissions(cls, user) -> dict:
-        """Load the same effective permissions once for several checks in one request."""
+        """Nạp một lần toàn bộ quyền đang hiệu lực để dùng cho nhiều lần kiểm trong cùng yêu cầu."""
         da_dang_nhap = getattr(user, "is_authenticated", False) and user.pk
         ds_tu_cach_o_ban = cls.get_active_memberships(user) if da_dang_nhap else []
         return {
@@ -962,12 +962,12 @@ def api_login_required(view_func):
 
 
 def api_login_before_csrf(view_func):
-    """Return a JSON 401 first, then enforce CSRF for authenticated requests."""
+    """Chưa đăng nhập thì trả JSON 401 trước, sau đó mới kiểm CSRF cho người đã đăng nhập."""
     return csrf_exempt(api_login_required(csrf_protect(view_func)))
 
 
 def require_club_api_access(user):
-    """Gate internal APIs while retaining valid appointments and server administration."""
+    """Chặn API nội bộ với người ngoài, vẫn giữ quyền của người đang giữ chức và quản trị máy chủ."""
     if not user.has_active_club_access or (
         not user.is_server_admin and user.club_status == ClubMembershipStatus.PENDING
     ):
@@ -975,7 +975,7 @@ def require_club_api_access(user):
 
 
 def api_club_access_required(view_func):
-    """Check club access inside the API's JSON error handler."""
+    """Kiểm quyền vào CLB bên trong bộ xử lý lỗi JSON của API."""
 
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):

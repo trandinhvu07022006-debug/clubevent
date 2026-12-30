@@ -1,4 +1,4 @@
-"""Research export gate: metadata only, no copying media or participant identities."""
+"""Cổng xuất dữ liệu nghiên cứu: chỉ thông tin mô tả, không chép tệp hay danh tính người tham gia."""
 from pathlib import PurePosixPath
 import re
 from .models import DatasetSample
@@ -14,8 +14,8 @@ def safe_media_ref(value):
     return value
 
 def reviewed_manifest(dataset,split):
-    """Trusted offline research job only. Dataset must have independently reviewed rights.
-    Verify media checksum and annotation validity in the downstream loader before training.
+    """Chỉ cho tác vụ nghiên cứu ngoại tuyến tin cậy. Quyền dùng bộ dữ liệu phải được duyệt độc lập.
+    Bước nạp dữ liệu phía sau phải kiểm mã băm của tệp và nhãn trước khi huấn luyện.
     """
     if isinstance(dataset.research_config, dict) and dataset.research_config.get("source_type") == "synthetic":
         raise ValueError("Synthetic fixture cannot enter independent research export.")

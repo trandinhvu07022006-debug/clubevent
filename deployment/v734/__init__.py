@@ -1,1 +1,1 @@
-"""V7.3.4 isolated release acceptance tools."""
+"""Công cụ nghiệm thu tách riêng của V7.3.4."""

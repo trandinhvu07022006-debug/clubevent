@@ -1,4 +1,4 @@
-"""Isolated demo only. Select the dedicated runtime before importing Django."""
+"""Chỉ dành cho bản trình diễn tách riêng. Chọn môi trường riêng trước khi nạp Django."""
 import os,sys,subprocess,json,hashlib,re
 from pathlib import Path
 from deployment.full_demo import environment as env

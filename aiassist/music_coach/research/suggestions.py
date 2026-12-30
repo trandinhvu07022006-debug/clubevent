@@ -1,4 +1,4 @@
-"""Generate draft-only guitar annotation suggestions without Django."""
+"""Tạo gợi ý nhãn guitar ở dạng nháp, không cần Django."""
 
 import argparse
 import json
@@ -43,7 +43,7 @@ def _strip_region(nut, towards, roi):
             return None, "nut_far_from_roi_end"
         vector = (second[0] - first[0], second[1] - first[1])
         far.sort(key=lambda p: p[0] * vector[0] + p[1] * vector[1])
-        # The polygon labels the wood outline. Inset is a heuristic, separate from the manual nut intersections.
+        # Đa giác bao phần gỗ. Khoảng thụt vào chỉ là ước lượng, tách khỏi các giao điểm lược đàn chấm tay.
         near_width, nut_width = _distance(*near), _distance(first, second)
         if near_width == 0 or not .45 <= nut_width / near_width <= 1.1:
             return None, "nut_width_disagrees_with_roi"

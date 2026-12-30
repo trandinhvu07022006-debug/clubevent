@@ -41,7 +41,7 @@ class WorkItem:
     obj: object
     is_club_task: bool
     title: str
-    state: str  # TODO, DOING, DONE
+    state: str  # Các trạng thái cần làm, đang làm, đã xong (TODO, DOING, DONE)
     status_label: str
     deadline: datetime | None
     priority: str

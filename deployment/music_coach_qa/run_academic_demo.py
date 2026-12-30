@@ -1,4 +1,4 @@
-"""Start the academic demo on loopback with a temporary SQLite database."""
+"""Mở bản trình diễn học thuật trong máy với SQLite tạm."""
 
 import argparse
 import os

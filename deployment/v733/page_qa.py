@@ -1,4 +1,4 @@
-"""Extra browser-facing contracts on synthetic MySQL. Never send mail outside locmem."""
+"""Kiểm thêm hành vi phía trình duyệt trên MySQL dữ liệu mẫu. Không gửi thư ra ngoài bộ nhớ."""
 import json
 import os
 from pathlib import Path

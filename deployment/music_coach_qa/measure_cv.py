@@ -1,4 +1,4 @@
-"""Run the licensed photo manifest through real MediaPipe and the loopback API."""
+"""Chạy bộ ảnh có giấy phép qua MediaPipe thật và API trong máy."""
 
 import argparse
 import base64
@@ -123,7 +123,7 @@ def measure(args, samples):
                     Fretboard(sample['corners'])
                     body = json.dumps({'chord': sample['target'], 'corners': sample['corners'],
                                        'image': base64.b64encode(encoded).decode('ascii')}).encode()
-                    # Keep this timing run off the throttling path. The Django suite checks 6+1 separately.
+                    # Lần đo này không đi qua phần giới hạn tần suất; bộ kiểm thử Django kiểm riêng mức 6+1.
                     cache.clear()
                     connection = HTTPConnection('127.0.0.1', server.server_port, timeout=15)
                     try:

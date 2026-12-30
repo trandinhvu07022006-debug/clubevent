@@ -216,7 +216,7 @@ def parse_music_track_url(raw_url: str) -> tuple[str, str, str]:
     may_chu = (da_phan_tich.hostname or "").lower()
     duong_dan = da_phan_tich.path or ""
 
-    # 1. YouTube / YouTube Music
+    # 1. YouTube và YouTube Music
     if may_chu in (
         "youtube.com",
         "www.youtube.com",
@@ -847,7 +847,7 @@ def moderate_social_post(
         post.moderation_status = SocialModerationStatus.PUBLISHED
         post.save(update_fields=["moderation_status", "updated_at"])
         trang_thai_bao_cao = SocialReportStatus.RESOLVED_KEPT
-    else:  # DISMISS
+    else:  # DISMISS: bỏ qua báo cáo
         trang_thai_bao_cao = SocialReportStatus.DISMISSED
 
     if report is not None and report.post_id != post.id:
@@ -1194,7 +1194,7 @@ def send_chat_message(
     _assert_not_advisor(actor, "Cố vấn chỉ có quyền xem, không thể gửi tin nhắn.")
 
     if client_nonce:
-        # Serialize concurrent retries before storing attachments or notifying peers.
+        # Xếp hàng các lần gửi lại cùng lúc trước khi lưu tệp đính kèm hoặc báo cho người nhận.
         if not ConversationMember.objects.select_for_update().filter(
             conversation=conversation, user=actor, left_at__isnull=True
         ).first():

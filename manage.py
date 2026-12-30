@@ -1,12 +1,12 @@
 #!/usr/bin/env python
-"""Django's command-line utility for administrative tasks."""
+"""Tiện ích dòng lệnh của Django cho việc quản trị."""
 
 import os
 import sys
 
 
 def main():
-    """Run administrative tasks."""
+    """Chạy lệnh quản trị."""
     # Luôn in UTF-8. Trên Windows, khi đầu ra bị chuyển hướng (ghi log, ">nul",
     # Task Scheduler) Python dùng bảng mã cp1252 và SẬP ngay khi in chữ tiếng
     # Việt có dấu (vd seed_demo, run_periodic).
