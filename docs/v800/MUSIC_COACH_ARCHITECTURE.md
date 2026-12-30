@@ -20,16 +20,17 @@
 |---|---|---|
 | Chọn ảnh hoặc camera | Trình duyệt | Thu nhỏ, đổi sang JPEG |
 | Đặt bốn góc cần đàn | Trình duyệt | Người dùng kéo điểm |
-| Tìm 21 điểm bàn tay | Máy chủ, `detector.py` | Cần tệp mô hình MediaPipe đặt sẵn trên máy. Không tự tải |
-| Đặt ngón bằng tay | Trình duyệt | Cách dùng khi không có mô hình |
+| Tìm 21 điểm bàn tay | Máy chủ, `detector.py` | MediaPipe chạy tại chỗ. Cần thư viện `mediapipe` và tệp mô hình đặt sẵn |
+| Tự chỉ đầu ngón | Trình duyệt | Dùng khi không có mô hình hoặc máy nhận sai. Chỉ gửi toạ độ, ảnh ở lại trên máy người dùng |
 | Quy ra dây và ngăn | `geometry.py` | Biến đổi phối cảnh bốn góc |
 | So với thế bấm | `engine.py` phiên bản 0.1.0 | Thiếu ngón thì trả lời chưa đủ căn cứ, không kết luận sai |
 
-Ảnh tối đa 1 MB và 2 triệu điểm ảnh, chỉ JPEG, xử lý trong bộ nhớ rồi bỏ. Không lưu ảnh, không gửi ra ngoài.
+Khi dùng mô hình, ảnh tối đa 1 MB và 2 triệu điểm ảnh, chỉ JPEG, xử lý trong bộ nhớ rồi bỏ. Không lưu ảnh, không gửi ra ngoài.
 
 ## Mức độ đã kiểm chứng
 
 - Phép biến đổi phối cảnh và phép so thế bấm có bài kiểm thử với toạ độ dựng sẵn.
+- Trên trình duyệt thật: hợp âm C chỉ đúng được báo khớp, sai một ngón được nêu đúng dây và ngăn; ảnh không có tay thì mô hình yêu cầu chụp lại.
 - Độ chính xác trên ảnh chụp người thật **chưa đo**. Cần bộ ảnh có đồng ý sử dụng và người chơi đàn gán nhãn; `aiassist/music_coach/research` có công cụ chuẩn bị.
 - Vì vậy khi giới thiệu chỉ nói "gợi ý tham khảo", không nêu phần trăm chính xác.
 

@@ -70,6 +70,7 @@ Luồng chính (bổ nhiệm):
 4. Chủ nhiệm giao mảng cho Phó chủ nhiệm hoặc nhiệm vụ riêng.
 
 Luồng thay thế:
+- Trưởng ban bổ nhiệm Phó ban hoặc thành viên nòng cốt, rồi giao từng gói quyền.
 - Gia hạn nhiệm kỳ, có lý do.
 - Miễn nhiệm hoặc hết hạn: thu hồi quyền và các gói đi kèm.
 - Chuyển Ban: thành viên gửi, Ban cũ bàn giao, Ban mới tiếp nhận, Ban Chủ nhiệm duyệt.
@@ -141,7 +142,7 @@ Ngoại lệ:
 
 ## UC06 Công việc
 
-- **Actor:** Thành viên CLB, Trưởng ban, Phó ban có gói công việc, Người quản lý sự kiện.
+- **Actor:** Thành viên CLB, Trưởng ban, Phó ban hoặc thành viên nòng cốt được giao gói công việc, Người quản lý sự kiện.
 - **Mục tiêu:** Việc có người làm, có hạn và có người khác nghiệm thu.
 - **Tiền điều kiện:** Người giao có quyền trong Ban; người nhận đang sinh hoạt.
 - **Hậu điều kiện:** Việc có kết quả Đạt hoặc Không đạt, ghi vào lịch sử.
@@ -306,7 +307,7 @@ Luồng thay thế:
 - Hỏi nối tiếp câu trước.
 - Hỏi quy định: trả lời từ kho tri thức kèm nguồn.
 - Music Coach: chọn hợp âm, ảnh, đặt góc cần đàn, nhận gợi ý.
-- Không có mô hình bàn tay: đặt điểm ngón bằng tay.
+- Không có mô hình bàn tay hoặc máy nhận sai: người dùng tự chỉ đầu ngón.
 
 Ngoại lệ:
 - Hỏi thông tin người khác hoặc giả vai: từ chối.

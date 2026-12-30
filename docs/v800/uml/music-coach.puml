@@ -8,7 +8,8 @@ start
 if (Máy có mô hình bàn tay cục bộ?) then (có)
   :Máy chủ dò 21 điểm bàn tay;
 else (không)
-  :Người dùng đặt đầu ngón tay bằng tay;
+  :Người dùng tự chỉ đầu ngón,
+ảnh không rời khỏi máy;
 endif
 :Biến đổi phối cảnh sang mặt phẳng cần đàn;
 :So từng ngón với thế bấm chuẩn;

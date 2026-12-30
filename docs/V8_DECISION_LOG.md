@@ -48,3 +48,7 @@ Ghi cách từng quyết định đã duyệt được đưa vào mã nguồn, v
 | — | Chốt phiếu đánh giá dùng nội dung đang hiện trên màn hình | `evaluation_detail` lưu biểu mẫu rồi mới chốt | Trước đây sửa rồi bấm Chốt thì phần vừa sửa mất mà không báo |
 | 26 | Tổng hợp phản hồi khi không có dịch vụ AI | `feedback.services.digest_feedback`: đếm theo sao và chủ đề, không nêu tên người viết | Trang không còn hiện lỗi kỹ thuật khi chưa cài khoá AI |
 | — | Máy chủ nhận 450 kết nối cùng lúc, đóng kết nối rảnh sau 20 giây | `deployment/v800/server.py` | Mặc định 100 kết nối và 120 giây làm trang đứng khi khoảng 17 trình duyệt cùng mở |
+| 12 | Thành viên nòng cốt nhận được gói Công việc và gói Đào tạo của Ban | `CORE_MEMBER_BUNDLES`; Trưởng ban bổ nhiệm và giao gói ngay tại trang Ban | Trước đây chức vụ này có tên nhưng không giao được việc hướng dẫn hay nghiệm thu |
+| 46 | Trang vé đếm ngược thời hạn thanh toán theo giờ máy chủ | `templates/registrations/my_tickets.html` | Đồng hồ máy khách có thể lệch |
+| 22, 31 | Music Coach có cách tự chỉ đầu ngón | `assess(..., tips=...)`; chỉ gửi toạ độ | Máy không cài mô hình bàn tay thì trước đây trang chỉ báo lỗi 503 |
+| 22 | Bản trình diễn bật mô hình bàn tay MediaPipe chạy trên máy | `deployment/v800/demo.py`, `trinh-dien/_python.bat` | Miễn phí, không cần mạng sau lần cài đầu; thiếu thì trang tự chuyển sang cách tự chỉ |

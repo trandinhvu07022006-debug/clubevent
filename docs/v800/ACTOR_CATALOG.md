@@ -47,13 +47,15 @@ Lưu ở `organization.Appointment`, có ngày bắt đầu và kết thúc. H�
 | Phó chủ nhiệm | Chủ nhiệm hoặc Quản trị viên | Nhiều, mỗi người một mảng |
 | Trưởng ban | Chủ nhiệm hoặc Quản trị viên | 1 mỗi Ban |
 | Phó ban | Trưởng ban của Ban đó | Nhiều |
+| Thành viên nòng cốt | Trưởng ban của Ban đó | Nhiều |
 
 ## Trách nhiệm được phân công
 
 | Loại | Phạm vi | Ví dụ |
 |---|---|---|
 | Mảng của Phó chủ nhiệm | Toàn CLB | Vận hành, Nhân sự, Sự kiện |
-| Gói của Phó ban | Một Ban | Công việc; Đào tạo và nội dung; Sơ duyệt nhân sự; Tài liệu và đề xuất |
+| Gói của Phó ban | Một Ban | Công việc; Đào tạo; Sơ duyệt nhân sự; Tài liệu và đề xuất |
+| Gói của thành viên nòng cốt | Một Ban | Chỉ Công việc và Đào tạo |
 | Nhiệm vụ cấp CLB | Toàn CLB | Xem quỹ, Lập phiếu, Duyệt phiếu, Đối soát, Xuất sổ, Tài liệu mật, AI |
 | Phân công sự kiện | Một sự kiện | Quản lý, Check-in, Đối soát |
 

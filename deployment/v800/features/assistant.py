@@ -125,11 +125,13 @@ class Features(Area):
         page = self.go("thanhvien", "/troly/music-coach/")
         page.set_input_files("#mc-file", self.photo())
         page.locator("#mc-canvas").wait_for()
-        box = page.locator("#mc-canvas").bounding_box()
         edges = [(1 - 2 ** (-n / 12)) / (1 - 2 ** (-3 / 12)) for n in range(4)]
 
         def mark(along, string):
-            page.mouse.click(box["x"] + box["width"] * (0.2 + 0.6 * along), box["y"] + box["height"] * (0.3 + 0.08 * (6 - string)))
+            canvas = page.locator("#mc-canvas")
+            canvas.scroll_into_view_if_needed()
+            box = canvas.bounding_box()
+            canvas.click(position={"x": box["width"] * (0.2 + 0.6 * along), "y": box["height"] * (0.3 + 0.08 * (6 - string))})
 
         def analyse(chord, *fingers):
             for along, string in ((0, 6), (0, 1), (1, 1), (1, 6), *(((edges[f - 1] + edges[f]) / 2, s) for s, f in fingers)):
@@ -170,14 +172,17 @@ class Features(Area):
     @feature("AI Studio: cấu hình lời văn và kiểm định")
     def studio_checks(self):
         page = self.go("quantri", "/troly/huan-luyen/")
+        page.click("#studio-tab-prompts")
         form = self.form(page, "save_profile")
-        self.reveal(form)
         self.send(self.fill(form, extra_instructions=f"Xưng hô thân thiện {self.stamp}"))
         assert f"Xưng hô thân thiện {self.stamp}" in page.content(), "Cấu hình không được lưu"
-        self.send(page.locator("form[action$='/kiem-dinh/']").first)
+        for tool in ("/kiem-dinh/", "/chay-pipeline/"):
+            form = page.locator(f"form[action$='{tool}']").first
+            self.reveal(form)
+            self.send(form)
         told = page.locator("main, .alert, .toast").all_inner_texts()
         assert any("Eval" in text or "kiểm định" in text.lower() for text in told), "Không có kết quả kiểm định"
-        return "Lưu cấu hình và chạy bộ kiểm định ngay trên trang."
+        return "Lưu cấu hình, chạy bộ kiểm định và xuất dữ liệu ngay trên trang."
 
     @feature("AI Studio: thêm, duyệt, tắt, xoá tri thức")
     def studio(self):

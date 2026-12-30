@@ -172,7 +172,7 @@ Không. Nhà cung cấp ngoài bị tắt trong cấu hình, muốn bật phải
 ## Music Coach
 
 **52. Nhận diện bàn tay bằng gì?**
-MediaPipe chạy trên máy, tìm 21 điểm bàn tay. Không có mô hình thì người dùng đặt điểm bằng tay. Bản trình diễn dùng cách thứ hai.
+MediaPipe chạy trên máy, tìm 21 điểm bàn tay. Không có mô hình hoặc máy nhận sai thì người dùng tự chỉ đầu ngón, khi đó ảnh không rời khỏi máy.
 
 **53. Độ chính xác?**
 Chưa đo trên ảnh người thật. Em mới kiểm phép biến đổi hình học và phép so thế bấm với toạ độ dựng sẵn, nên không nêu phần trăm.

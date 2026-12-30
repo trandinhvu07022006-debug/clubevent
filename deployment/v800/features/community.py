@@ -37,9 +37,9 @@ class Features(Area):
         self.current = page
         return "Bài toàn CLB có ảnh ai cũng thấy; bài của Ban chỉ Ban đó thấy; khách không vào được."
 
-    def react_to(self, page, action):
+    def react_to(self, page, action, text=""):
         """Nút cảm xúc gửi ngầm, trang không tải lại."""
-        button = self.post(page, self.text).locator("form").filter(has=page.locator(f"[value={action}]")).first.locator("button").first
+        button = self.post(page, text or self.text).locator("form").filter(has=page.locator(f"[value={action}]")).first.locator("button").first
         with page.expect_response(lambda r: r.request.method == "POST") as got:
             button.click()
         assert got.value.status in (200, 302), f"{action} trả về {got.value.status}"
@@ -92,7 +92,7 @@ class Features(Area):
         self.write("tv03", f"Tìm người giữ nhịp {self.stamp}", visibility="CLUB")
         link = self.post(self.page("tv03"), f"Tìm người giữ nhịp {self.stamp}").locator(f"a[href*='{FEED}bai/']").first.get_attribute("href")
         page = self.go("tv05", link)
-        self.send(self.form(page, "react_post"))
+        self.react_to(page, "react_post", f"Tìm người giữ nhịp {self.stamp}")
         for action, values in (("add_comment", {"content": f"Mình giữ nhịp {self.stamp}"}),
                                ("share_post", {"content": f"Ai rảnh không {self.stamp}", "visibility": "CLUB"}),
                                ("report_post", {"reason": "Thử nút báo cáo."})):

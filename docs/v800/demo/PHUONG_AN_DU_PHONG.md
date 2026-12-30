@@ -6,7 +6,7 @@
 | Thư OTP chậm | Chờ quá 30 giây khi dùng Gmail thật | Mặc định bản trình diễn không dùng Gmail: mở `HOP_THU_KMG_DEMO.bat`. Nếu đã bật gửi thật mà chậm, đăng nhập `khach` đã xác minh sẵn và đi tiếp từ bước đặt vé | "Thư đang chờ máy chủ thư. Em dùng tài khoản đã xác minh để đi tiếp." |
 | Camera không chạy ở check-in | Nút quét không hiện hoặc màn hình đen | Nhập mã vé bằng tay ở ô ngay dưới | "Tại cửa luôn có cách nhập tay." |
 | Camera không chạy ở Music Coach | Trình duyệt từ chối | Chọn tải ảnh đã chuẩn bị | |
-| Không có mô hình bàn tay trên máy | Trang báo cần đặt điểm bằng tay | Đặt điểm ngón bằng chuột | "Máy này không cài mô hình, nên em chỉ vị trí ngón." |
+| Mô hình bàn tay không chạy hoặc nhận sai | Báo cần chụp lại, hoặc ô "Tự chỉ đầu ngón" bị khoá ở trạng thái bật | Bật "Tự chỉ đầu ngón" rồi chạm vào từng ngón | "Em chỉ vị trí ngón, máy so với thế bấm chuẩn." |
 | Mô hình ngôn ngữ trên máy không chạy | | Không ảnh hưởng: mặc định KMG AI trả lời bằng luật và dữ liệu | "Trợ lý không phụ thuộc mô hình ngôn ngữ." |
 | Trang không phản hồi | | `STOP_KMG_DEMO.bat` rồi `START_KMG_DEMO.bat`, mất dưới một phút | |
 | V8 lỗi hẳn | Khởi động lại vẫn lỗi | `ROLLBACK_KMG_DEMO.bat` mở bản V7.3.6.9 trên đường công khai (cần Internet) | "Em chuyển sang bản ổn định trước đó." |

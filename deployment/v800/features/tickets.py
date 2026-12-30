@@ -97,7 +97,7 @@ class Features(Area):
         form = staff.locator("form[action$='/ghinhan/']")
         self.reveal(form)
         self.send(self.fill(form, content=f"CK VE KMG {ref}", external_id=f"THIEU-{self.stamp}", amount=20000,
-                            paid_at=datetime.now().strftime("%Y-%m-%dT%H:%M")))
+                            paid_at=datetime.now().strftime("%Y-%m-%dT%H:%M")), says="chuyển thiếu tiền", refused=True)
         self.open(page, "/ve/cua-toi/")
         assert not self.ticket(page, self.name).locator("img.qr-code-img").count(), "Chuyển thiếu mà vé vẫn được xác nhận"
         self.open(staff, "/ve/thanhtoan/")

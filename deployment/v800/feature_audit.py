@@ -88,7 +88,7 @@ class Area(Flow):
     # --- Theo dõi ---------------------------------------------------------------------------------
     def watch(self, page, user):
         super().watch(page, user)
-        page.expose_function("kmgSent", lambda url, action: self.posts.add(f"{shape(url).rstrip('?')} {action}".strip()))
+        page.expose_function("kmgSent", lambda url, action: self.posts.add(f"{shape(url).split('?')[0]} {action}".strip()))
         page.add_init_script(SENT)
         page.on("request", self._sent)
         page.on("requestfinished", self._timed)
@@ -99,7 +99,7 @@ class Area(Flow):
         body = request.post_data_buffer or b""
         action = re.search(rb'name="action"\r\n\r\n([\w-]+)|(?:^|&)action=([\w-]+)', body)
         name = (action[1] or action[2]).decode() if action else ""
-        self.posts.add(f"{shape(request.url).rstrip('?')} {name}".strip())
+        self.posts.add(f"{shape(request.url).split('?')[0]} {name}".strip())
 
     def _timed(self, request):
         if request.resource_type == "document" and request.timing["responseStart"] > 0:
@@ -279,7 +279,7 @@ def report(out, runs, forms, channel):
     errors = [error for run in runs for error in run.errors]
     sent = set().union(*(run.posts for run in runs))
     # Ba Ban dùng chung một trang nên biểu mẫu của Ban nào cũng tính là một.
-    same = lambda name: re.sub(r"(/ban/)[a-z-]+(?=/)", r"\1*", name)  # noqa: E731
+    same = lambda name: re.sub(r"(/ban/)[\w#-]+(?=/)", r"\1*", name)  # noqa: E731
     done = {same(name) for name in sent}
     untried = {name: info for name, info in forms.items() if same(name) not in done}
     times = sorted(ms for run in runs for _, ms in run.times)

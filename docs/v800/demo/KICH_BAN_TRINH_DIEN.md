@@ -93,8 +93,9 @@ Chỉ hỏi các câu trong bảng khi chấm điểm. Nếu thầy cô đặt c
 
 1. Vào Phòng luyện đàn: mở máy đếm nhịp 5 giây, chỉ sơ đồ tám hợp âm.
 2. Vào Music Coach, chọn hợp âm C, tải một ảnh chụp cần đàn đã chuẩn bị.
-3. Đặt bốn góc cần đàn, đặt điểm ngón tay.
-4. Đọc nhận xét: ngón nào khớp, thiếu hoặc khác.
+3. Chọn bốn mốc trên cần đàn theo hướng dẫn trên trang.
+4. Bật "Tự chỉ đầu ngón", chạm vào từng đầu ngón, bấm "Phân tích ảnh". Cách này cho kết quả ổn định khi trình diễn.
+5. Xoá mốc, tắt "Tự chỉ đầu ngón", phân tích lại để thấy mô hình tự tìm bàn tay. Chỉ làm bước này nếu đã thử trước với đúng ảnh đó.
 
 Nói: "Phần này đang thử nghiệm. Nó so vị trí ngón tay trong ảnh với thế bấm chuẩn. Nó không nghe được tiếng đàn và em chưa đo độ chính xác trên ảnh người thật, nên em không nêu phần trăm."
 

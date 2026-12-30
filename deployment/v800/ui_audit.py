@@ -89,7 +89,7 @@ def password(username) -> str:
 def shape(path) -> str:
     """Các trang cùng mẫu chỉ khác mã số được coi là một."""
     parts = urlsplit(path)
-    return re.sub(r"\d+|[0-9a-f]{8}-[0-9a-f-]{27}|[A-Z0-9]{6,}", "#", parts.path) + "?" + "&".join(sorted(re.findall(r"(\w+)=", parts.query)))
+    return re.sub(r"[0-9a-f]{8}-[0-9a-f-]{27}|[A-Z0-9]{6,}|\d+", "#", parts.path) + "?" + "&".join(sorted(re.findall(r"(\w+)=", parts.query)))
 
 
 def audit(role, out_dir, limit, shots):
