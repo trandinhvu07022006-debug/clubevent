@@ -27,90 +27,90 @@ def _number(value):
 
 
 def _summary(actor, rooms):
-    peers = {}
-    for row in ConversationMember.objects.filter(
+    ds_ban_tro_chuyen = {}
+    for dong_du_lieu in ConversationMember.objects.filter(
         conversation_id__in=rooms, left_at=None
     ).exclude(user=actor).select_related("user"):
-        peers.setdefault(row.conversation_id, []).append(row.user)
-    last = ChatMessage.objects.in_bulk([m.latest for m in rooms.values() if m.latest])
-    result = []
-    for key, member in rooms.items():
-        conv = member.conversation
-        others = peers.get(key, [])
-        peer = others[0] if conv.conv_type == ConversationType.DIRECT_1ON1 and others else None
-        title = peer.public_name if peer else conv.title or conv.get_conv_type_display()
-        preview = ""
-        msg = last.get(member.latest)
-        if msg and msg.is_recalled:
-            preview = "Tin nhắn đã thu hồi"
-        elif msg:
+        ds_ban_tro_chuyen.setdefault(dong_du_lieu.conversation_id, []).append(dong_du_lieu.user)
+    cuoi_cung = ChatMessage.objects.in_bulk([m.latest for m in rooms.values() if m.latest])
+    ket_qua = []
+    for khoa, thanh_vien in rooms.items():
+        hoi_thoai = thanh_vien.conversation
+        nguoi_khac = ds_ban_tro_chuyen.get(khoa, [])
+        ban_tro_chuyen = nguoi_khac[0] if hoi_thoai.conv_type == ConversationType.DIRECT_1ON1 and nguoi_khac else None
+        tieu_de = ban_tro_chuyen.public_name if ban_tro_chuyen else hoi_thoai.title or hoi_thoai.get_conv_type_display()
+        xem_truoc = ""
+        tin = cuoi_cung.get(thanh_vien.latest)
+        if tin and tin.is_recalled:
+            xem_truoc = "Tin nhắn đã thu hồi"
+        elif tin:
             try:
-                preview = decrypt_message_text(
-                    dek=unwrap_dek(conv.encrypted_dek), iv_nonce=msg.iv_nonce,
-                    ciphertext=msg.ciphertext, conversation_id=key, sender_id=msg.sender_id,
+                xem_truoc = decrypt_message_text(
+                    dek=unwrap_dek(hoi_thoai.encrypted_dek), iv_nonce=tin.iv_nonce,
+                    ciphertext=tin.ciphertext, conversation_id=khoa, sender_id=tin.sender_id,
                 )[:100] or "Tệp đính kèm"
-                if msg.sender_id == actor.pk:
-                    preview = "Bạn: " + preview
+                if tin.sender_id == actor.pk:
+                    xem_truoc = "Bạn: " + xem_truoc
             except (ValueError, InvalidTag):
-                preview = "Không đọc được tin nhắn"
-        result.append({
-            "id": key, "type": conv.conv_type, "title": title,
-            "avatar": peer.avatar.url if peer and peer.avatar else "",
-            "members": [actor.public_name, *(u.public_name for u in others)],
-            "preview": preview, "unread": member.unread, "muted": member.is_muted,
-            "time": (msg.created_at if msg else conv.created_at).isoformat(),
+                xem_truoc = "Không đọc được tin nhắn"
+        ket_qua.append({
+            "id": khoa, "type": hoi_thoai.conv_type, "title": tieu_de,
+            "avatar": ban_tro_chuyen.avatar.url if ban_tro_chuyen and ban_tro_chuyen.avatar else "",
+            "members": [actor.public_name, *(u.public_name for u in nguoi_khac)],
+            "preview": xem_truoc, "unread": thanh_vien.unread, "muted": thanh_vien.is_muted,
+            "time": (tin.created_at if tin else hoi_thoai.created_at).isoformat(),
         })
-    return result
+    return ket_qua
 
 
 def _page(actor, room, state, now):
-    after = _number(state.get("after"))
-    before = _number(state.get("before"))
-    base = ChatMessage.objects.filter(conversation_id=room.conversation_id)
-    older = bool(before or not after)
-    if before:
-        base = base.filter(id__lt=before)
-    elif after:
-        base = base.filter(id__gt=after)
-    ids = list(base.order_by("-id" if older else "id").values_list("id", flat=True)[:PAGE + 1])
-    more = len(ids) > PAGE
-    ids = ids[:PAGE]
+    sau = _number(state.get("after"))
+    truoc = _number(state.get("before"))
+    goc = ChatMessage.objects.filter(conversation_id=room.conversation_id)
+    cu_hon = bool(truoc or not sau)
+    if truoc:
+        goc = goc.filter(id__lt=truoc)
+    elif sau:
+        goc = goc.filter(id__gt=sau)
+    ds_id = list(goc.order_by("-id" if cu_hon else "id").values_list("id", flat=True)[:PAGE + 1])
+    con_nua = len(ds_id) > PAGE
+    ds_id = ds_id[:PAGE]
     cursor = None
-    if after and not before:
+    if sau and not truoc:
         try:
-            date = parse_datetime(str(state.get("since") or "")[:40])
+            ngay_thang = parse_datetime(str(state.get("since") or "")[:40])
         except ValueError:
-            date = None
-        if date and timezone.is_aware(date) and date.year > 1970:
+            ngay_thang = None
+        if ngay_thang and timezone.is_aware(ngay_thang) and ngay_thang.year > 1970:
             # Overlap a poll to tolerate mutations in flight when the previous read started.
-            changes = ChatMessage.objects.filter(
-                conversation_id=room.conversation_id, id__lte=after,
-                edited_at__gte=date - timedelta(seconds=3),
+            cac_thay_doi = ChatMessage.objects.filter(
+                conversation_id=room.conversation_id, id__lte=sau,
+                edited_at__gte=ngay_thang - timedelta(seconds=3),
             ).order_by("edited_at", "id")
             # Continue a burst of edits without losing updates outside a page.
-            resume = _number(state.get("resume"))
-            if resume:
-                changes = changes.filter(Q(edited_at__gt=date) | Q(edited_at=date, pk__gt=resume))
-            edits = list(changes.values_list("pk", "edited_at")[:151])
-            if len(edits) > 150:
-                cursor, now = edits[149]
-            ids += [pk for pk, _ in edits[:150]]
-    items = list_decrypted_messages(
-        actor, room.conversation, message_ids=ids, mark_read=False
-    ) if ids else []
-    page = {"items": items, "history": older, "more": more, "resume": cursor, "since": now.isoformat()}
-    reply_id = _number(state.get("reply"))
-    if reply_id:
+            tiep_tuc_tu = _number(state.get("resume"))
+            if tiep_tuc_tu:
+                cac_thay_doi = cac_thay_doi.filter(Q(edited_at__gt=ngay_thang) | Q(edited_at=ngay_thang, pk__gt=tiep_tuc_tu))
+            ds_chinh_sua = list(cac_thay_doi.values_list("pk", "edited_at")[:151])
+            if len(ds_chinh_sua) > 150:
+                cursor, now = ds_chinh_sua[149]
+            ds_id += [pk for pk, _ in ds_chinh_sua[:150]]
+    ds_muc = list_decrypted_messages(
+        actor, room.conversation, message_ids=ds_id, mark_read=False
+    ) if ds_id else []
+    trang = {"items": ds_muc, "history": cu_hon, "more": con_nua, "resume": cursor, "since": now.isoformat()}
+    ma_tra_loi = _number(state.get("reply"))
+    if ma_tra_loi:
         # A draft may point outside this page. Never advance the history cursor for it.
-        matches = [item for item in items if item["id"] == reply_id]
-        if not matches:
-            matches = list_decrypted_messages(
-                actor, room.conversation, message_ids=[reply_id], mark_read=False
+        ds_khop = [muc for muc in ds_muc if muc["id"] == ma_tra_loi]
+        if not ds_khop:
+            ds_khop = list_decrypted_messages(
+                actor, room.conversation, message_ids=[ma_tra_loi], mark_read=False
             )
-        page["reply"] = None
-        if matches and not matches[0]["is_recalled"]:
-            page["reply"] = {key: matches[0][key] for key in ("id", "sender_name", "text")}
-    return page
+        trang["reply"] = None
+        if ds_khop and not ds_khop[0]["is_recalled"]:
+            trang["reply"] = {khoa: ds_khop[0][khoa] for khoa in ("id", "sender_name", "text")}
+    return trang
 
 
 @require_POST
@@ -118,57 +118,57 @@ def _page(actor, room, state, now):
 @api_login_required
 @_api_guard
 def sync(request):
-    actor = request.user
-    if not _is_active_club_actor(actor):
+    nguoi_thuc_hien = request.user
+    if not _is_active_club_actor(nguoi_thuc_hien):
         raise PermissionDenied("Bạn không có quyền xem tin nhắn.")
-    data = _parse_json_body(request)
-    windows = data.get("windows", [])
-    if not isinstance(windows, list) or len(windows) > 3 or not all(isinstance(w, dict) for w in windows):
+    du_lieu = _parse_json_body(request)
+    ds_khung_thoi_gian = du_lieu.get("windows", [])
+    if not isinstance(ds_khung_thoi_gian, list) or len(ds_khung_thoi_gian) > 3 or not all(isinstance(w, dict) for w in ds_khung_thoi_gian):
         return api_error("INVALID_WINDOWS", "Danh sách không hợp lệ.", status=400)
-    now = timezone.now()
-    active = ConversationMember.objects.filter(user=actor, left_at=None)
-    opened = {w["id"]: w for w in windows if _number(w.get("id"))}
-    if len(opened) != len(windows):
+    bay_gio = timezone.now()
+    dang_hoat_dong = ConversationMember.objects.filter(user=nguoi_thuc_hien, left_at=None)
+    da_mo = {w["id"]: w for w in ds_khung_thoi_gian if _number(w.get("id"))}
+    if len(da_mo) != len(ds_khung_thoi_gian):
         return api_error("INVALID_ROOM", "Cuộc trò chuyện không hợp lệ.", status=400)
-    for key, state in opened.items():
-        seen = _number(state.get("seen"))
-        if seen and not state.get("before") and active.filter(conversation_id=key).exists() and (
-            ChatMessage.objects.filter(conversation_id=key, pk=seen).exists()
+    for khoa, tinh_trang in da_mo.items():
+        da_gap = _number(tinh_trang.get("seen"))
+        if da_gap and not tinh_trang.get("before") and dang_hoat_dong.filter(conversation_id=khoa).exists() and (
+            ChatMessage.objects.filter(conversation_id=khoa, pk=da_gap).exists()
         ):
-            active.filter(conversation_id=key).filter(
-                Q(last_read_message_id=None) | Q(last_read_message_id__lt=seen)
-            ).update(last_read_message_id=seen, last_read_at=now)
+            dang_hoat_dong.filter(conversation_id=khoa).filter(
+                Q(last_read_message_id=None) | Q(last_read_message_id__lt=da_gap)
+            ).update(last_read_message_id=da_gap, last_read_at=bay_gio)
     # Bound the unread scan to the unread tail of each indexed conversation.
     messages = ChatMessage.objects.filter(conversation_id=OuterRef("conversation_id"))
-    unseen = messages.filter(pk__gt=Coalesce(
+    chua_gap = messages.filter(pk__gt=Coalesce(
         OuterRef("last_read_message_id"), 0, output_field=BigIntegerField()
-    )).exclude(sender=actor).order_by().values("conversation_id").annotate(total=Count("pk"))
-    rows = active.annotate(
+    )).exclude(sender=nguoi_thuc_hien).order_by().values("conversation_id").annotate(total=Count("pk"))
+    ds_dong_du_lieu = dang_hoat_dong.annotate(
         latest=Subquery(messages.order_by("-pk").values("pk")[:1]),
-        unread=Coalesce(Subquery(unseen.values("total")[:1]), 0),
+        unread=Coalesce(Subquery(chua_gap.values("total")[:1]), 0),
     )
-    if not data.get("list") and not opened:
-        return api_ok({"counts": dict(rows.values_list("conversation_id", "unread"))})
-    rooms = {m.conversation_id: m for m in rows.select_related("conversation").order_by(
+    if not du_lieu.get("list") and not da_mo:
+        return api_ok({"counts": dict(ds_dong_du_lieu.values_list("conversation_id", "unread"))})
+    ds_phong = {m.conversation_id: m for m in ds_dong_du_lieu.select_related("conversation").order_by(
         "-conversation__last_message_at", "-conversation__created_at"
     )}
-    result = {"counts": {key: m.unread for key, m in rooms.items()}, "windows": {}}
-    for key, state in opened.items():
+    ket_qua = {"counts": {khoa: m.unread for khoa, m in ds_phong.items()}, "windows": {}}
+    for khoa, tinh_trang in da_mo.items():
         try:
-            if key not in rooms:
+            if khoa not in ds_phong:
                 raise PermissionDenied
-            result["windows"][key] = _page(actor, rooms[key], state, now)
+            ket_qua["windows"][khoa] = _page(nguoi_thuc_hien, ds_phong[khoa], tinh_trang, bay_gio)
         except PermissionDenied:
             # Membership can also change between the summary query and decryption.
-            rooms.pop(key, None)
-            result["counts"].pop(key, None)
-            result["windows"][key] = {"code": "ROOM_CLOSED"}
+            ds_phong.pop(khoa, None)
+            ket_qua["counts"].pop(khoa, None)
+            ket_qua["windows"][khoa] = {"code": "ROOM_CLOSED"}
         except (ValueError, InvalidTag):
-            result["windows"][key] = {
+            ket_qua["windows"][khoa] = {
                 "code": "DECRYPT_FAILED", "error": "Không giải mã được tin nhắn. Hãy báo quản trị viên."
             }
-    if opened and rooms.keys().isdisjoint(opened):
+    if da_mo and ds_phong.keys().isdisjoint(da_mo):
         return api_error("ROOM_CLOSED", "Cuộc trò chuyện không còn khả dụng.", status=403)
-    if data.get("list"):
-        result.update(rooms=_summary(actor, rooms), readonly=_is_pure_advisor(actor))
-    return api_ok(result)
+    if du_lieu.get("list"):
+        ket_qua.update(rooms=_summary(nguoi_thuc_hien, ds_phong), readonly=_is_pure_advisor(nguoi_thuc_hien))
+    return api_ok(ket_qua)

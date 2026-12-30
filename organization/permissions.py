@@ -339,19 +339,19 @@ def read_scope():
 
 def forget_permissions(user_id: int) -> None:
     """Quyền vừa đổi: bỏ phần đã đọc của người đó trong lượt xem hiện tại (nếu có)."""
-    scope = _READ_SCOPE.get()
-    for key in [k for k in scope or () if k[1] == user_id]:
-        del scope[key]
+    pham_vi = _READ_SCOPE.get()
+    for khoa in [k for k in pham_vi or () if k[1] == user_id]:
+        del pham_vi[khoa]
 
 
 def _read_once(kind: str, user, load):
-    scope = _READ_SCOPE.get()
-    if scope is None:
+    pham_vi = _READ_SCOPE.get()
+    if pham_vi is None:
         return load()
-    key = (kind, user.pk)
-    if key not in scope:
-        scope[key] = load()
-    return scope[key].copy()
+    khoa = (kind, user.pk)
+    if khoa not in pham_vi:
+        pham_vi[khoa] = load()
+    return pham_vi[khoa].copy()
 
 
 class PermissionEngine:
@@ -365,19 +365,19 @@ class PermissionEngine:
     def get_active_appointments(user) -> list[Appointment]:
         if not user or not getattr(user, "is_authenticated", False) or not user.pk:
             return []
-        now = timezone.now()
+        bay_gio = timezone.now()
         return _read_once("appointments", user, lambda: list(
             Appointment.objects.select_related("position", "department")
-            .filter(user=user, is_active=True, ended_at__isnull=True, started_at__lte=now)
-            .filter(Q(ends_at__isnull=True) | Q(ends_at__gt=now))
+            .filter(user=user, is_active=True, ended_at__isnull=True, started_at__lte=bay_gio)
+            .filter(Q(ends_at__isnull=True) | Q(ends_at__gt=bay_gio))
         ))
 
     @staticmethod
     def get_active_grants(user) -> list[PermissionGrant]:
         if not user or not getattr(user, "is_authenticated", False) or not user.pk:
             return []
-        now = timezone.now()
-        grants = (
+        bay_gio = timezone.now()
+        ds_uy_quyen = (
             PermissionGrant.objects.select_related(
                 "bound_appointment__position", "department"
             )
@@ -386,18 +386,18 @@ class PermissionEngine:
                 grantee=user,
                 is_active=True,
                 revoked_at__isnull=True,
-                starts_at__lte=now,
+                starts_at__lte=bay_gio,
                 bound_appointment__is_active=True,
-                bound_appointment__started_at__lte=now,
+                bound_appointment__started_at__lte=bay_gio,
                 bound_appointment__ended_at__isnull=True,
             )
-            .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
+            .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=bay_gio))
             .filter(
                 Q(bound_appointment__ends_at__isnull=True)
-                | Q(bound_appointment__ends_at__gt=now)
+                | Q(bound_appointment__ends_at__gt=bay_gio)
             )
         )
-        return _read_once("grants", user, lambda: list(grants))
+        return _read_once("grants", user, lambda: list(ds_uy_quyen))
 
     @staticmethod
     def get_active_department_ids(user) -> set[int]:
@@ -415,22 +415,22 @@ class PermissionEngine:
 
     @classmethod
     def _grants_permissions_for_grant(cls, grant: PermissionGrant) -> set[str]:
-        pos_code = grant.bound_appointment.position.code
-        perms = set(BUNDLE_PERMISSION_MAP.get(grant.bundle_code, frozenset()))
+        ma_chuc_vu = grant.bound_appointment.position.code
+        ds_quyen = set(BUNDLE_PERMISSION_MAP.get(grant.bundle_code, frozenset()))
         if grant.bundle_code == GrantBundleCode.CUSTOM:
-            perms |= {p.code for p in grant.custom_permissions.all()}
+            ds_quyen |= {p.code for p in grant.custom_permissions.all()}
 
         if grant.bundle_code in CLUB_DUTY_PERMISSIONS:
-            return set() if pos_code == PositionCode.ADVISOR else perms
+            return set() if ma_chuc_vu == PositionCode.ADVISOR else ds_quyen
 
         # Áp trần cứng theo chức vụ người nhận ủy quyền
-        if pos_code == PositionCode.DEPUTY_HEAD:
-            perms -= DEPUTY_HEAD_FORBIDDEN_PERMISSIONS
-        elif pos_code == PositionCode.VICE_CHAIRMAN:
-            perms -= VICE_CHAIRMAN_FORBIDDEN_PERMISSIONS
-        elif pos_code != PositionCode.CORE_MEMBER or grant.bundle_code not in CORE_MEMBER_BUNDLES:
+        if ma_chuc_vu == PositionCode.DEPUTY_HEAD:
+            ds_quyen -= DEPUTY_HEAD_FORBIDDEN_PERMISSIONS
+        elif ma_chuc_vu == PositionCode.VICE_CHAIRMAN:
+            ds_quyen -= VICE_CHAIRMAN_FORBIDDEN_PERMISSIONS
+        elif ma_chuc_vu != PositionCode.CORE_MEMBER or grant.bundle_code not in CORE_MEMBER_BUNDLES:
             return set()
-        return perms - UNIVERSAL_NEVER_GRANTED
+        return ds_quyen - UNIVERSAL_NEVER_GRANTED
 
     @classmethod
     def get_department_access_mode(
@@ -455,32 +455,32 @@ class PermissionEngine:
         if cm and cm.status == ClubMembershipStatus.SUSPENDED:
             return "DENIED"
 
-        appointments = (
+        ds_bo_nhiem = (
             _preloaded["appointments"]
             if _preloaded is not None
             else cls.get_active_appointments(user)
         )
-        pos_codes_club = {
-            a.position.code for a in appointments if a.scope_type == ScopeType.CLUB
+        ma_chuc_vu_toan_clb = {
+            a.position.code for a in ds_bo_nhiem if a.scope_type == ScopeType.CLUB
         }
-        pos_codes_this_dept = {
+        ma_chuc_vu_ban_nay = {
             a.position.code
-            for a in appointments
+            for a in ds_bo_nhiem
             if a.scope_type == ScopeType.DEPARTMENT and a.department_id == department.id
         }
 
-        if PositionCode.CHAIRMAN in pos_codes_club:
+        if PositionCode.CHAIRMAN in ma_chuc_vu_toan_clb:
             return "MANAGE"
-        if PositionCode.DEPT_HEAD in pos_codes_this_dept:
+        if PositionCode.DEPT_HEAD in ma_chuc_vu_ban_nay:
             return "MANAGE"
 
-        grants = (
+        ds_uy_quyen = (
             _preloaded["grants"]
             if _preloaded is not None
             else cls.get_active_grants(user)
         )
-        if PositionCode.VICE_CHAIRMAN in pos_codes_club:
-            for g in grants:
+        if PositionCode.VICE_CHAIRMAN in ma_chuc_vu_toan_clb:
+            for g in ds_uy_quyen:
                 if g.bound_appointment.position.code == PositionCode.VICE_CHAIRMAN and (
                     g.department_id is None or g.department_id == department.id
                 ):
@@ -489,11 +489,11 @@ class PermissionEngine:
                     ):
                         return "MANAGE"
 
-        assistants = {PositionCode.DEPUTY_HEAD, PositionCode.CORE_MEMBER} & set(pos_codes_this_dept)
-        if assistants:
-            for g in grants:
+        ds_tro_giang = {PositionCode.DEPUTY_HEAD, PositionCode.CORE_MEMBER} & set(ma_chuc_vu_ban_nay)
+        if ds_tro_giang:
+            for g in ds_uy_quyen:
                 if (
-                    g.bound_appointment.position.code in assistants
+                    g.bound_appointment.position.code in ds_tro_giang
                     and g.department_id == department.id
                     and g.bundle_code not in CLUB_DUTY_PERMISSIONS
                     and cls._grants_permissions_for_grant(g)
@@ -501,15 +501,15 @@ class PermissionEngine:
                     return "MANAGE"
             return "MEMBER"
 
-        active_dept_ids = (
+        ma_ban_dang_hoat_dong = (
             _preloaded["active_dept_ids"]
             if _preloaded is not None
             else cls.get_active_department_ids(user)
         )
-        if department.id in active_dept_ids and cm and cm.status == ClubMembershipStatus.ACTIVE:
+        if department.id in ma_ban_dang_hoat_dong and cm and cm.status == ClubMembershipStatus.ACTIVE:
             return "MEMBER"
 
-        if (cm and cm.status == ClubMembershipStatus.ACTIVE and active_dept_ids) or appointments:
+        if (cm and cm.status == ClubMembershipStatus.ACTIVE and ma_ban_dang_hoat_dong) or ds_bo_nhiem:
             return "READ_ONLY"
 
         return "DENIED"
@@ -539,12 +539,12 @@ class PermissionEngine:
         if actor.is_locked or actor.account_status == AccountStatus.LOCKED:
             return False
 
-        is_srv_admin = bool(getattr(actor, "is_server_admin", False))
+        la_quan_tri_may_chu = bool(getattr(actor, "is_server_admin", False))
 
         # Độc quyền tuyệt đối của Admin Server ("admin server là tôi"):
         # Nâng cấp / miễn nhiệm Chủ nhiệm, Phó chủ nhiệm, Trưởng ban, Cố vấn
         if permission_code in SERVER_ADMIN_EXCLUSIVE_PERMISSIONS:
-            return is_srv_admin
+            return la_quan_tri_may_chu
 
         # INV-03: Phân tách nhiệm vụ (không tự duyệt / tự bổ nhiệm / tự xác minh skill bản thân)
         if (
@@ -558,7 +558,7 @@ class PermissionEngine:
         if resource is not None and not cls.can_access_resource(actor, resource):
             return False
 
-        if is_srv_admin:
+        if la_quan_tri_may_chu:
             return permission_code in PERMISSION_META
 
         # Thành viên đang bị tạm khoá tư cách CLB không có quyền nghiệp vụ nội bộ
@@ -566,62 +566,62 @@ class PermissionEngine:
         if cm and cm.status == ClubMembershipStatus.SUSPENDED:
             return False
 
-        appointments = (
+        ds_bo_nhiem = (
             _preloaded["appointments"]
             if _preloaded is not None
             else cls.get_active_appointments(actor)
         )
-        club_positions = {
-            a.position.code for a in appointments if a.scope_type == ScopeType.CLUB
+        ds_chuc_vu_clb = {
+            a.position.code for a in ds_bo_nhiem if a.scope_type == ScopeType.CLUB
         }
-        active_dept_ids = (
+        ma_ban_dang_hoat_dong = (
             _preloaded["active_dept_ids"]
             if _preloaded is not None
             else cls.get_active_department_ids(actor)
         )
         # Chỉ mở chức năng Thành viên sau khi đã được nâng role VÀ phân vào ít nhất 1 Ban đang hoạt động
-        is_active_club_member = bool(
-            cm and cm.status == ClubMembershipStatus.ACTIVE and bool(active_dept_ids)
+        la_thanh_vien_clb_hieu_luc = bool(
+            cm and cm.status == ClubMembershipStatus.ACTIVE and bool(ma_ban_dang_hoat_dong)
         )
 
         # Nếu là Guest / Ứng viên chưa được nâng role + phân Ban và không giữ chức vụ nào -> Từ chối
-        if not is_active_club_member and not appointments:
+        if not la_thanh_vien_clb_hieu_luc and not ds_bo_nhiem:
             return False
 
         # INV-04: Cố vấn thuần tuý (không kiêm nhiệm chức điều hành và không phải TV thường đang thao tác cá nhân)
-        executive_positions = {
+        ds_chuc_vu_dieu_hanh = {
             PositionCode.CHAIRMAN,
             PositionCode.VICE_CHAIRMAN,
             PositionCode.DEPT_HEAD,
             PositionCode.DEPUTY_HEAD,
             PositionCode.CORE_MEMBER,
         }
-        has_any_exec_or_member = is_active_club_member or any(
-            a.position.code in executive_positions for a in appointments
+        co_dieu_hanh_hoac_thanh_vien = la_thanh_vien_clb_hieu_luc or any(
+            a.position.code in ds_chuc_vu_dieu_hanh for a in ds_bo_nhiem
         )
-        if PositionCode.ADVISOR in club_positions and not has_any_exec_or_member:
+        if PositionCode.ADVISOR in ds_chuc_vu_clb and not co_dieu_hanh_hoac_thanh_vien:
             return permission_code in ADVISOR_ALLOWED_READ_PERMISSIONS
 
         # 1. Chủ nhiệm CLB (`CHAIRMAN`) — có toàn quyền điều hành CLB,
         #    TRỪ các quyền độc quyền Admin Server (nâng cấp Chủ nhiệm / Phó CN / Trưởng ban), INV-03 & INV-05
-        if PositionCode.CHAIRMAN in club_positions:
+        if PositionCode.CHAIRMAN in ds_chuc_vu_clb:
             return (
                 permission_code in PERMISSION_META
                 and permission_code not in SERVER_ADMIN_EXCLUSIVE_PERMISSIONS
             )
 
-        grants = (
+        ds_uy_quyen = (
             _preloaded["grants"]
             if _preloaded is not None
             else cls.get_active_grants(actor)
         )
 
         # 2. Phó chủ nhiệm CLB (`VICE_CHAIRMAN`) — Baseline + Mảng phụ trách được Chủ nhiệm giao - Trần cứng
-        if PositionCode.VICE_CHAIRMAN in club_positions:
+        if PositionCode.VICE_CHAIRMAN in ds_chuc_vu_clb:
             if permission_code in VICE_CHAIRMAN_BASELINE_PERMISSIONS:
                 return True
             if permission_code not in VICE_CHAIRMAN_FORBIDDEN_PERMISSIONS:
-                for g in grants:
+                for g in ds_uy_quyen:
                     if g.bound_appointment.position.code == PositionCode.VICE_CHAIRMAN:
                         if department is not None and g.department_id not in (
                             None,
@@ -632,7 +632,7 @@ class PermissionEngine:
                             return True
 
         # 2b. Nhiệm vụ tài chính / tài liệu mật được giao riêng cho một chức vụ đang có hiệu lực
-        for g in grants:
+        for g in ds_uy_quyen:
             if (
                 g.bundle_code in CLUB_DUTY_PERMISSIONS
                 and permission_code in cls._grants_permissions_for_grant(g)
@@ -640,32 +640,32 @@ class PermissionEngine:
                 return True
 
         # 3. Cố vấn kiêm nhiệm (nếu vừa là Cố vấn vừa có thẻ thành viên): vẫn hưởng quyền đọc giám sát
-        if PositionCode.ADVISOR in club_positions and permission_code in ADVISOR_ALLOWED_READ_PERMISSIONS:
+        if PositionCode.ADVISOR in ds_chuc_vu_clb and permission_code in ADVISOR_ALLOWED_READ_PERMISSIONS:
             return True
 
         # 4. Các quyền cấp Ban (`ScopeType.DEPARTMENT`) bắt buộc đối chiếu đúng `department`!
-        meta = PERMISSION_META.get(permission_code)
-        if meta and meta["scope_type"] == ScopeType.DEPARTMENT:
+        thong_tin_kem = PERMISSION_META.get(permission_code)
+        if thong_tin_kem and thong_tin_kem["scope_type"] == ScopeType.DEPARTMENT:
             if department is None:
                 return False
 
-            dept_positions = {
+            chuc_vu_cap_ban = {
                 a.position.code
-                for a in appointments
+                for a in ds_bo_nhiem
                 if a.scope_type == ScopeType.DEPARTMENT and a.department_id == department.id
             }
 
             # 4a. Trưởng ban tại CHÍNH Ban này (sang Ban khác dept_positions sẽ rỗng!)
-            if PositionCode.DEPT_HEAD in dept_positions:
+            if PositionCode.DEPT_HEAD in chuc_vu_cap_ban:
                 if permission_code in DEPT_HEAD_OWN_DEPT_PERMISSIONS:
                     return True
 
             # 4b. Phó ban tại CHÍNH Ban này: Baseline + Gói ủy quyền còn hạn tại Ban này
-            if PositionCode.DEPUTY_HEAD in dept_positions:
+            if PositionCode.DEPUTY_HEAD in chuc_vu_cap_ban:
                 if permission_code in DEPUTY_HEAD_BASELINE_PERMISSIONS:
                     return True
                 if permission_code not in DEPUTY_HEAD_FORBIDDEN_PERMISSIONS:
-                    for g in grants:
+                    for g in ds_uy_quyen:
                         if (
                             g.bound_appointment.position.code == PositionCode.DEPUTY_HEAD
                             and g.department_id == department.id
@@ -674,28 +674,28 @@ class PermissionEngine:
                             return True
 
             # Thành viên nòng cốt: chỉ những gói được giao, không có quyền mặc định thêm.
-            if PositionCode.CORE_MEMBER in dept_positions and any(
+            if PositionCode.CORE_MEMBER in chuc_vu_cap_ban and any(
                 g.bound_appointment.position.code == PositionCode.CORE_MEMBER
                 and g.department_id == department.id
                 and permission_code in cls._grants_permissions_for_grant(g)
-                for g in grants
+                for g in ds_uy_quyen
             ):
                 return True
 
             # 4c. Thành viên đang ACTIVE tại Ban này (bao gồm cả Trưởng ban A đang làm TV thường ở Ban B)
-            if department.id in active_dept_ids:
+            if department.id in ma_ban_dang_hoat_dong:
                 if permission_code in MEMBER_IN_OWN_DEPT_PERMISSIONS:
                     return True
 
             # 4d. Thành viên / Cán bộ của Ban khác ghé sang Ban này -> CHỈ READ_ONLY!
-            if is_active_club_member or appointments:
+            if la_thanh_vien_clb_hieu_luc or ds_bo_nhiem:
                 if permission_code in CROSS_DEPT_READ_ONLY_PERMISSIONS:
                     return True
 
             return False
 
         # 5. Một số quyền xem cấp CLB chung cho mọi thành viên chính thức đang ACTIVE
-        if is_active_club_member and permission_code in {"club.event.view_internal"}:
+        if la_thanh_vien_clb_hieu_luc and permission_code in {"club.event.view_internal"}:
             return True
 
         return False
@@ -717,20 +717,20 @@ class PermissionEngine:
         if cm and cm.status == ClubMembershipStatus.SUSPENDED:
             return False
 
-        appointments = cls.get_active_appointments(actor)
-        club_positions = {
-            a.position.code for a in appointments if a.scope_type == ScopeType.CLUB
+        ds_bo_nhiem = cls.get_active_appointments(actor)
+        ds_chuc_vu_clb = {
+            a.position.code for a in ds_bo_nhiem if a.scope_type == ScopeType.CLUB
         }
-        active_dept_ids = cls.get_active_department_ids(actor)
-        is_active_club_member = bool(
-            cm and cm.status == ClubMembershipStatus.ACTIVE and bool(active_dept_ids)
+        ma_ban_dang_hoat_dong = cls.get_active_department_ids(actor)
+        la_thanh_vien_clb_hieu_luc = bool(
+            cm and cm.status == ClubMembershipStatus.ACTIVE and bool(ma_ban_dang_hoat_dong)
         )
 
-        if not is_active_club_member and not appointments:
+        if not la_thanh_vien_clb_hieu_luc and not ds_bo_nhiem:
             return False
 
         # Chủ nhiệm hoặc người tạo tài nguyên
-        if PositionCode.CHAIRMAN in club_positions:
+        if PositionCode.CHAIRMAN in ds_chuc_vu_clb:
             return True
         if rule.created_by_id and rule.created_by_id == actor.pk:
             return True
@@ -741,7 +741,7 @@ class PermissionEngine:
 
         # Mức 4: Tài liệu mật Ban Chủ nhiệm
         if rule.classification == ResourceClassification.EXECUTIVE_CONFIDENTIAL:
-            if PositionCode.ADVISOR in club_positions:
+            if PositionCode.ADVISOR in ds_chuc_vu_clb:
                 return True
             if cls.authorize(actor, "club.document.manage_confidential"):
                 return True
@@ -762,13 +762,13 @@ class PermissionEngine:
         if rule.classification == ResourceClassification.RESTRICTED_ACL:
             if rule.allowed_users.filter(pk=actor.pk).exists():
                 return True
-            active_pos_ids = [
+            ma_chuc_vu_hieu_luc = [
                 a.position_id
-                for a in appointments
+                for a in ds_bo_nhiem
                 if a.scope_type == ScopeType.CLUB
                 or (rule.department_id and a.department_id == rule.department_id)
             ]
-            if active_pos_ids and rule.allowed_positions.filter(pk__in=active_pos_ids).exists():
+            if ma_chuc_vu_hieu_luc and rule.allowed_positions.filter(pk__in=ma_chuc_vu_hieu_luc).exists():
                 return True
             return False
 
@@ -796,41 +796,41 @@ class PermissionEngine:
                     "Chỉ Quản trị viên được bổ nhiệm hoặc miễn nhiệm "
                     "Chủ nhiệm và Cố vấn."
                 )
-            scope_txt = f" trong phạm vi {department.name}" if department else ""
+            chu_pham_vi = f" trong phạm vi {department.name}" if department else ""
             raise PermissionDenied(
-                f"Bạn không có quyền '{permission_code}'{scope_txt}."
+                f"Bạn không có quyền '{permission_code}'{chu_pham_vi}."
             )
 
     @classmethod
     def preload_actor_permissions(cls, user) -> dict:
         """Load the same effective permissions once for several checks in one request."""
-        authenticated = getattr(user, "is_authenticated", False) and user.pk
-        dept_memberships = cls.get_active_memberships(user) if authenticated else []
+        da_dang_nhap = getattr(user, "is_authenticated", False) and user.pk
+        ds_tu_cach_o_ban = cls.get_active_memberships(user) if da_dang_nhap else []
         return {
-            "cm": user.club_membership_record if authenticated else None,
+            "cm": user.club_membership_record if da_dang_nhap else None,
             "appointments": cls.get_active_appointments(user),
             "grants": cls.get_active_grants(user),
-            "active_dept_ids": {dm.department_id for dm in dept_memberships},
-            "department_memberships": dept_memberships,
+            "active_dept_ids": {dm.department_id for dm in ds_tu_cach_o_ban},
+            "department_memberships": ds_tu_cach_o_ban,
         }
 
     @classmethod
     def departments_where(cls, user, code: str, *, _preloaded=None) -> list[Department]:
         """Các Ban đang hoạt động mà người này có quyền `code`. Người điều phối toàn CLB có mọi Ban."""
-        preloaded = _preloaded if _preloaded is not None else cls.preload_actor_permissions(user)
-        departments = Department.objects.filter(is_active=True)
-        if cls.authorize(user, "club.dept.supervise_ops", _preloaded=preloaded):
-            return list(departments)
-        return [d for d in departments if cls.authorize(user, code, department=d, _preloaded=preloaded)]
+        da_nap_san = _preloaded if _preloaded is not None else cls.preload_actor_permissions(user)
+        ds_phong_ban = Department.objects.filter(is_active=True)
+        if cls.authorize(user, "club.dept.supervise_ops", _preloaded=da_nap_san):
+            return list(ds_phong_ban)
+        return [d for d in ds_phong_ban if cls.authorize(user, code, department=d, _preloaded=da_nap_san)]
 
     @classmethod
     def summarize_actor_context(cls, user, *, _preloaded=None) -> dict:
         """Tổng hợp toàn bộ tư cách, chức vụ, ban và quyền hiệu lực để hiển thị UI & `/api/v1/auth/me/`."""
-        preloaded = _preloaded if _preloaded is not None else cls.preload_actor_permissions(user)
-        appointments = preloaded["appointments"]
-        grants = preloaded["grants"]
-        cm = preloaded["cm"]
-        dept_memberships = preloaded["department_memberships"]
+        da_nap_san = _preloaded if _preloaded is not None else cls.preload_actor_permissions(user)
+        ds_bo_nhiem = da_nap_san["appointments"]
+        ds_uy_quyen = da_nap_san["grants"]
+        cm = da_nap_san["cm"]
+        ds_tu_cach_o_ban = da_nap_san["department_memberships"]
         return {
             "club_status": cm.status if cm else "GUEST",
             "member_code": cm.member_code if cm else None,
@@ -848,7 +848,7 @@ class PermissionEngine:
                     "title_note": a.title_note,
                     "ends_at": a.ends_at.isoformat() if a.ends_at else None,
                 }
-                for a in appointments
+                for a in ds_bo_nhiem
             ],
             "departments": [
                 {
@@ -858,10 +858,10 @@ class PermissionEngine:
                     "slug": dm.department.slug,
                     "is_demo": dm.department.is_demo,
                     "access_mode": cls.get_department_access_mode(
-                        user, dm.department, _preloaded=preloaded
+                        user, dm.department, _preloaded=da_nap_san
                     ),
                 }
-                for dm in dept_memberships
+                for dm in ds_tu_cach_o_ban
             ],
             "grants": [
                 {
@@ -873,11 +873,11 @@ class PermissionEngine:
                     "expires_at": g.expires_at.isoformat() if g.expires_at else None,
                     "effective_permissions": sorted(cls._grants_permissions_for_grant(g)),
                 }
-                for g in grants
+                for g in ds_uy_quyen
             ],
             "can_access_club_governance": any(
-                cls.authorize(user, code, _preloaded=preloaded)
-                for code in (
+                cls.authorize(user, ma, _preloaded=da_nap_san)
+                for ma in (
                     "server.leadership.manage",
                     "club.member.approve",
                     "club.dept.supervise_ops",
@@ -887,8 +887,8 @@ class PermissionEngine:
                 )
             ),
             "can_access_club_finance": any(
-                cls.authorize(user, code, _preloaded=preloaded)
-                for code in (
+                cls.authorize(user, ma, _preloaded=da_nap_san)
+                for ma in (
                     "club.finance.view_summary",
                     "club.finance.create_transaction",
                     "club.finance.approve_transaction",
@@ -896,25 +896,25 @@ class PermissionEngine:
                 )
             ),
             "can_export_club_reports": cls.authorize(
-                user, "club.report.export", _preloaded=preloaded
+                user, "club.report.export", _preloaded=da_nap_san
             ),
             "can_manage_server_leadership": cls.authorize(
-                user, "server.leadership.manage", _preloaded=preloaded
+                user, "server.leadership.manage", _preloaded=da_nap_san
             ),
-            "is_advisor": any(a.position.code == PositionCode.ADVISOR for a in appointments),
-            "is_chairman": any(a.position.code == PositionCode.CHAIRMAN for a in appointments),
+            "is_advisor": any(a.position.code == PositionCode.ADVISOR for a in ds_bo_nhiem),
+            "is_chairman": any(a.position.code == PositionCode.CHAIRMAN for a in ds_bo_nhiem),
             "is_vice_chairman": any(
-                a.position.code == PositionCode.VICE_CHAIRMAN for a in appointments
+                a.position.code == PositionCode.VICE_CHAIRMAN for a in ds_bo_nhiem
             ),
         }
 
 
 def position_title(appointment) -> str:
     """Tên chức vụ kèm Ban, đọc như cách nói hằng ngày: "Trưởng ban Kỹ thuật", "Thành viên nòng cốt Ban Kỹ thuật"."""
-    name, department = appointment.position.name, appointment.department
-    if department is None or appointment.position.scope_type == ScopeType.CLUB:
-        return name
-    return f"{name} {department.name.removeprefix('Ban ') if name.endswith('ban') else department.name}"
+    ten, phong_ban = appointment.position.name, appointment.department
+    if phong_ban is None or appointment.position.scope_type == ScopeType.CLUB:
+        return ten
+    return f"{ten} {phong_ban.name.removeprefix('Ban ') if ten.endswith('ban') else phong_ban.name}"
 
 
 def position_label(user, appointments=None) -> str:

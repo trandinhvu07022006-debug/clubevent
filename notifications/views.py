@@ -17,22 +17,22 @@ from .services import get_or_create_notification_preference
 def notification_list(request):
     """Danh sách thông báo của chính mình, phân trang 20, lọc chưa đọc & cài đặt kênh nhận."""
     qs = request.user.notifications.all()
-    only_unread = request.GET.get("chua-doc") == "1"
-    if only_unread:
+    chi_chua_doc = request.GET.get("chua-doc") == "1"
+    if chi_chua_doc:
         qs = qs.filter(is_read=False)
-    page_obj, querystring = paginate(request, qs, per_page=20)
-    preference = get_or_create_notification_preference(request.user)
-    push_count = request.user.push_subscriptions.filter(is_active=True).count()
+    trang_hien_tai, chuoi_truy_van = paginate(request, qs, per_page=20)
+    lua_chon_rieng = get_or_create_notification_preference(request.user)
+    so_day_thong_bao = request.user.push_subscriptions.filter(is_active=True).count()
     return render(
         request,
         "notifications/list.html",
         {
-            "items": page_obj,
-            "page_obj": page_obj,
-            "querystring": querystring,
-            "only_unread": only_unread,
-            "preference": preference,
-            "push_count": push_count,
+            "items": trang_hien_tai,
+            "page_obj": trang_hien_tai,
+            "querystring": chuoi_truy_van,
+            "only_unread": chi_chua_doc,
+            "preference": lua_chon_rieng,
+            "push_count": so_day_thong_bao,
         },
     )
 
@@ -73,12 +73,12 @@ def notification_read_all(request):
 @login_required
 def notification_update_preferences(request):
     """Cập nhật cài đặt nhận Email thông báo quan trọng / nhắc việc / Push PWA."""
-    pref = get_or_create_notification_preference(request.user)
-    pref.email_important = request.POST.get("email_important") == "1"
-    pref.email_task_deadline = request.POST.get("email_task_deadline") == "1"
-    pref.email_event_rsvp = request.POST.get("email_event_rsvp") == "1"
-    pref.web_push_enabled = request.POST.get("web_push_enabled") == "1"
-    pref.save()
+    tuy_chon = get_or_create_notification_preference(request.user)
+    tuy_chon.email_important = request.POST.get("email_important") == "1"
+    tuy_chon.email_task_deadline = request.POST.get("email_task_deadline") == "1"
+    tuy_chon.email_event_rsvp = request.POST.get("email_event_rsvp") == "1"
+    tuy_chon.web_push_enabled = request.POST.get("web_push_enabled") == "1"
+    tuy_chon.save()
     messages.success(request, "Đã lưu cài đặt kênh nhận thông báo & nhắc việc của bạn.")
     return redirect("notifications:list")
 
@@ -86,7 +86,7 @@ def notification_update_preferences(request):
 @require_GET
 def pwa_manifest_view(request):
     """`/manifest.webmanifest` — Khai báo ứng dụng PWA cho điện thoại Android / iOS 16.4+."""
-    manifest = {
+    ban_ke = {
         "name": "KMG Club Management Platform",
         "short_name": "KMG Club",
         "description": "Nền tảng quản trị nội bộ, công việc, sự kiện và âm nhạc của CLB KMG.",
@@ -111,7 +111,7 @@ def pwa_manifest_view(request):
         ],
     }
     return JsonResponse(
-        manifest,
+        ban_ke,
         content_type="application/manifest+json; charset=utf-8",
     )
 
@@ -119,7 +119,7 @@ def pwa_manifest_view(request):
 @require_GET
 def pwa_service_worker_view(request):
     """`/sw.js` — Service Worker hỗ trợ cài đặt PWA và xử lý Web Push Notification."""
-    sw_script = """'use strict';
+    ma_service_worker = """'use strict';
 const CACHE_NAME = 'kmg-platform-shell-v1.2';
 const PRECACHE_URLS = [
   '/',
@@ -186,7 +186,7 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(clients.openWindow(targetUrl));
 });
 """
-    resp = HttpResponse(sw_script, content_type="application/javascript; charset=utf-8")
-    resp["Service-Worker-Allowed"] = "/"
-    resp["Cache-Control"] = "no-cache"
-    return resp
+    phan_hoi_ngan = HttpResponse(ma_service_worker, content_type="application/javascript; charset=utf-8")
+    phan_hoi_ngan["Service-Worker-Allowed"] = "/"
+    phan_hoi_ngan["Cache-Control"] = "no-cache"
+    return phan_hoi_ngan

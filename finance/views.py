@@ -53,59 +53,59 @@ def _int_or_none(value):
 
 @club_member_required
 def finance_hub(request):
-    actor = request.user
+    nguoi_thuc_hien = request.user
     bootstrap_finance_categories()
-    is_advisor = _is_pure_advisor(actor)
-    can_view_club = can_view_club_finance(actor)
-    can_make = PermissionEngine.authorize(actor, "club.finance.create_transaction")
-    can_approve = PermissionEngine.authorize(actor, "club.finance.approve_transaction")
-    proposable_depts = [
-        d for d in Department.objects.filter(is_active=True) if can_propose_dept_expense(actor, d)
+    la_co_van = _is_pure_advisor(nguoi_thuc_hien)
+    duoc_xem_toan_clb = can_view_club_finance(nguoi_thuc_hien)
+    duoc_lap = PermissionEngine.authorize(nguoi_thuc_hien, "club.finance.create_transaction")
+    duoc_duyet = PermissionEngine.authorize(nguoi_thuc_hien, "club.finance.approve_transaction")
+    ban_de_xuat_duoc = [
+        d for d in Department.objects.filter(is_active=True) if can_propose_dept_expense(nguoi_thuc_hien, d)
     ]
 
     if request.method == "POST":
-        if is_advisor:
+        if la_co_van:
             raise PermissionDenied("Cố vấn chỉ có quyền xem.")
-        action = request.POST.get("action", "")
+        hanh_dong = request.POST.get("action", "")
         try:
-            if action == "create_transaction":
-                category = get_object_or_404(FundCategory, pk=request.POST.get("category_id"))
-                dept_id = _int_or_none(request.POST.get("department_id"))
-                dept = Department.objects.filter(pk=dept_id, is_active=True).first() if dept_id else None
-                ev_id = _int_or_none(request.POST.get("club_event_id"))
-                club_event = ClubEventProfile.objects.filter(pk=ev_id).first() if ev_id else None
+            if hanh_dong == "create_transaction":
+                phan_loai = get_object_or_404(FundCategory, pk=request.POST.get("category_id"))
+                id_ban = _int_or_none(request.POST.get("department_id"))
+                ban = Department.objects.filter(pk=id_ban, is_active=True).first() if id_ban else None
+                id_su_kien = _int_or_none(request.POST.get("club_event_id"))
+                su_kien_clb = ClubEventProfile.objects.filter(pk=id_su_kien).first() if id_su_kien else None
                 tx = create_financial_transaction(
-                    actor,
+                    nguoi_thuc_hien,
                     tx_type=request.POST.get("tx_type", ""),
-                    category=category,
+                    category=phan_loai,
                     title=request.POST.get("title", ""),
                     amount=request.POST.get("amount", ""),
                     transaction_date=parse_date(request.POST.get("transaction_date") or ""),
-                    department=dept,
-                    club_event=club_event,
+                    department=ban,
+                    club_event=su_kien_clb,
                     description=request.POST.get("description", ""),
                     receipt_file=request.FILES.get("receipt"),
                     handled_by=User.objects.filter(pk=_int_or_none(request.POST.get("handled_by_id"))).first(),
                 )
                 messages.success(request, f"Đã lập phiếu {tx.tx_code}. Phiếu đang chờ người duyệt độc lập xác nhận.")
-            elif action == "record_contribution":
-                member = get_object_or_404(User, pk=request.POST.get("member_id"))
-                dept_id = _int_or_none(request.POST.get("department_id"))
-                dept = Department.objects.filter(pk=dept_id).first() if dept_id else None
-                contrib = dues.record_contribution(
-                    actor,
-                    member=member,
+            elif hanh_dong == "record_contribution":
+                thanh_vien = get_object_or_404(User, pk=request.POST.get("member_id"))
+                id_ban = _int_or_none(request.POST.get("department_id"))
+                ban = Department.objects.filter(pk=id_ban).first() if id_ban else None
+                khoan_dong_gop = dues.record_contribution(
+                    nguoi_thuc_hien,
+                    member=thanh_vien,
                     period_label=request.POST.get("period_label", ""),
                     title=request.POST.get("title", ""),
                     amount=request.POST.get("amount", ""),
-                    department=dept,
+                    department=ban,
                     paid_on=parse_date(request.POST.get("paid_on") or ""),
                     note=request.POST.get("note", ""),
                     receipt_file=request.FILES.get("receipt"),
                 )
                 messages.success(
                     request,
-                    f"Đã ghi nhận đóng góp của {member.public_name} (phiếu {contrib.ledger_transaction.tx_code}).",
+                    f"Đã ghi nhận đóng góp của {thanh_vien.public_name} (phiếu {khoan_dong_gop.ledger_transaction.tx_code}).",
                 )
             else:
                 messages.error(request, "Thao tác không hợp lệ.")
@@ -113,124 +113,124 @@ def finance_hub(request):
         except (GovernanceError, PermissionDenied, ValidationError) as exc:
             messages.error(request, "; ".join(getattr(exc, "messages", [str(exc)])))
 
-    my_contributions = list(
+    dong_gop_cua_toi = list(
         MemberContribution.objects.select_related("ledger_transaction", "department").filter(
-            member=actor, period__isnull=True
+            member=nguoi_thuc_hien, period__isnull=True
         )[:20]
     )
-    ctx = {
-        "is_advisor": is_advisor,
-        "can_view_club": can_view_club,
-        "can_make": can_make and not is_advisor,
-        "can_approve": can_approve and not is_advisor,
-        "can_export": can_export_ledger(actor),
-        "proposable_depts": proposable_depts,
+    boi_canh = {
+        "is_advisor": la_co_van,
+        "can_view_club": duoc_xem_toan_clb,
+        "can_make": duoc_lap and not la_co_van,
+        "can_approve": duoc_duyet and not la_co_van,
+        "can_export": can_export_ledger(nguoi_thuc_hien),
+        "proposable_depts": ban_de_xuat_duoc,
         "dept_txs": [],
         "club_events": [],
-        "my_contributions": my_contributions,
-        "my_dues": dues.dues_of(actor),
+        "my_contributions": dong_gop_cua_toi,
+        "my_dues": dues.dues_of(nguoi_thuc_hien),
         # Tiền quỹ thành viên có biểu mẫu riêng ghi rõ người nộp, nên không lập bằng phiếu thu chung.
         "categories": list(FundCategory.objects.filter(is_active=True).exclude(tx_type="ADJUSTMENT").exclude(code="THU-QUY")),
         "tx_types": [(TransactionType.INCOME, "Phiếu thu"), (TransactionType.EXPENSE, "Phiếu chi")],
     }
-    if can_view_club:
-        ctx["summary"] = compute_club_fund_summary()
-        period = dues.current_period()
-        ctx["fund_board"] = dues.board(period) if period else None
-        ctx["pending_txs"] = list(
+    if duoc_xem_toan_clb:
+        boi_canh["summary"] = compute_club_fund_summary()
+        ky = dues.current_period()
+        boi_canh["fund_board"] = dues.board(ky) if ky else None
+        boi_canh["pending_txs"] = list(
             FinancialTransaction.objects.select_related("category", "department", "created_by")
             .filter(status=TransactionStatus.PENDING_APPROVAL)
             .order_by("transaction_date", "id")[:30]
         )
-        ctx["recent_txs"] = list(
+        boi_canh["recent_txs"] = list(
             FinancialTransaction.objects.select_related(
                 "category", "department", "created_by", "approved_by", "handled_by"
             )[:40]
         )
-        if can_make and not is_advisor:
-            ctx["active_members"] = list(
+        if duoc_lap and not la_co_van:
+            boi_canh["active_members"] = list(
                 User.objects.filter(club_membership__status=ClubMembershipStatus.ACTIVE)
                 .order_by("full_name")[:300]
             )
-            ctx["departments"] = list(Department.objects.filter(is_active=True))
-    elif proposable_depts:
-        ctx["dept_txs"] = list(
+            boi_canh["departments"] = list(Department.objects.filter(is_active=True))
+    elif ban_de_xuat_duoc:
+        boi_canh["dept_txs"] = list(
             FinancialTransaction.objects.select_related("category", "department", "created_by", "handled_by")
-            .filter(department__in=proposable_depts)[:40]
+            .filter(department__in=ban_de_xuat_duoc)[:40]
         )
-        ctx["club_events"] = list(
+        boi_canh["club_events"] = list(
             ClubEventProfile.objects.select_related("event", "lead_department")
-            .filter(lead_department__in=proposable_depts)[:30]
+            .filter(lead_department__in=ban_de_xuat_duoc)[:30]
         )
-    return render(request, "finance/hub.html", ctx)
+    return render(request, "finance/hub.html", boi_canh)
 
 
 @club_member_required
 def transaction_detail(request, pk: int):
-    actor = request.user
+    nguoi_thuc_hien = request.user
     tx = get_object_or_404(
         FinancialTransaction.objects.select_related(
             "category", "department", "created_by", "handled_by", "approved_by", "adjusted_from", "legacy_expense"
         ),
         pk=pk,
     )
-    if not can_view_transaction(actor, tx):
+    if not can_view_transaction(nguoi_thuc_hien, tx):
         raise PermissionDenied("Bạn không có quyền xem phiếu tài chính này.")
-    is_advisor = _is_pure_advisor(actor)
+    la_co_van = _is_pure_advisor(nguoi_thuc_hien)
 
     if request.method == "POST":
-        if is_advisor:
+        if la_co_van:
             raise PermissionDenied("Cố vấn chỉ có quyền xem.")
-        action = request.POST.get("action", "")
+        hanh_dong = request.POST.get("action", "")
         try:
-            if action in ("approve", "reject"):
+            if hanh_dong in ("approve", "reject"):
                 review_financial_transaction(
-                    actor,
+                    nguoi_thuc_hien,
                     tx,
-                    approve=(action == "approve"),
+                    approve=(hanh_dong == "approve"),
                     rejection_reason=request.POST.get("rejection_reason", ""),
                 )
                 messages.success(
                     request,
-                    "Đã duyệt và ghi sổ." if action == "approve" else "Đã từ chối phiếu.",
+                    "Đã duyệt và ghi sổ." if hanh_dong == "approve" else "Đã từ chối phiếu.",
                 )
-            elif action == "adjust":
-                adj = create_adjustment_transaction(
-                    actor,
+            elif hanh_dong == "adjust":
+                dieu_chinh = create_adjustment_transaction(
+                    nguoi_thuc_hien,
                     tx,
                     direction=request.POST.get("direction", ""),
                     amount=request.POST.get("amount", ""),
                     reason=request.POST.get("reason", ""),
                     receipt_file=request.FILES.get("receipt"),
                 )
-                messages.success(request, f"Đã lập bút toán điều chỉnh {adj.tx_code}.")
-                return redirect("finance:transaction_detail", pk=adj.pk)
+                messages.success(request, f"Đã lập bút toán điều chỉnh {dieu_chinh.tx_code}.")
+                return redirect("finance:transaction_detail", pk=dieu_chinh.pk)
             else:
                 messages.error(request, "Thao tác không hợp lệ.")
             return redirect("finance:transaction_detail", pk=tx.pk)
         except (GovernanceError, PermissionDenied, ValidationError) as exc:
             messages.error(request, "; ".join(getattr(exc, "messages", [str(exc)])))
 
-    can_review = (
-        not is_advisor
+    duoc_xet = (
+        not la_co_van
         and tx.status == TransactionStatus.PENDING_APPROVAL
         and PermissionEngine.authorize(
-            actor, "club.finance.approve_transaction", target_user=tx.created_by
+            nguoi_thuc_hien, "club.finance.approve_transaction", target_user=tx.created_by
         )
     )
-    can_adjust = (
-        not is_advisor
+    duoc_dieu_chinh = (
+        not la_co_van
         and tx.status == TransactionStatus.CONFIRMED
-        and PermissionEngine.authorize(actor, "club.finance.create_transaction")
+        and PermissionEngine.authorize(nguoi_thuc_hien, "club.finance.create_transaction")
     )
     return render(
         request,
         "finance/transaction_detail.html",
         {
             "tx": tx,
-            "can_review": can_review,
-            "is_self_maker": tx.created_by_id == actor.pk,
-            "can_adjust": can_adjust,
+            "can_review": duoc_xet,
+            "is_self_maker": tx.created_by_id == nguoi_thuc_hien.pk,
+            "can_adjust": duoc_dieu_chinh,
             "adjustments": list(tx.adjustments.select_related("created_by")),
             "directions": AdjustmentDirection.choices,
         },
@@ -249,17 +249,17 @@ def transaction_receipt(request, pk: int):
     except FileNotFoundError as exc:
         raise Http404("Không tìm thấy tệp chứng từ.") from exc
     ctype = tx.receipt_content_type or mimetypes.guess_type(tx.receipt.name)[0] or "application/octet-stream"
-    resp = FileResponse(fh, content_type=ctype)
-    resp["X-Content-Type-Options"] = "nosniff"
-    resp["Cache-Control"] = "private, no-store"
-    resp["Content-Disposition"] = f'inline; filename="{tx.tx_code}"'
-    return resp
+    phan_hoi_ngan = FileResponse(fh, content_type=ctype)
+    phan_hoi_ngan["X-Content-Type-Options"] = "nosniff"
+    phan_hoi_ngan["Cache-Control"] = "private, no-store"
+    phan_hoi_ngan["Content-Disposition"] = f'inline; filename="{tx.tx_code}"'
+    return phan_hoi_ngan
 
 
 @club_member_required
 def ledger_csv(request):
-    content = export_ledger_csv(request.user)
-    resp = HttpResponse(content, content_type="text/csv; charset=utf-8")
-    resp["Content-Disposition"] = 'attachment; filename="so-cai-quy-kmg.csv"'
-    resp["Cache-Control"] = "private, no-store"
-    return resp
+    noi_dung = export_ledger_csv(request.user)
+    phan_hoi_ngan = HttpResponse(noi_dung, content_type="text/csv; charset=utf-8")
+    phan_hoi_ngan["Content-Disposition"] = 'attachment; filename="so-cai-quy-kmg.csv"'
+    phan_hoi_ngan["Cache-Control"] = "private, no-store"
+    return phan_hoi_ngan

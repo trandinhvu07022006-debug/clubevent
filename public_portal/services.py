@@ -16,21 +16,21 @@ def can_answer(user, preloaded=None) -> bool:
     """Ban Chủ nhiệm phụ trách truyền thông và người phụ trách Ban Truyền thông sự kiện."""
     if PermissionEngine.authorize(user, "club.media.approve_public", _preloaded=preloaded):
         return True
-    media = Department.objects.filter(code="MEDIA_EVENT", is_active=True).first()
-    return bool(media) and PermissionEngine.authorize(
-        user, "dept.event.manage_internal", department=media, _preloaded=preloaded)
+    da_phuong_tien = Department.objects.filter(code="MEDIA_EVENT", is_active=True).first()
+    return bool(da_phuong_tien) and PermissionEngine.authorize(
+        user, "dept.event.manage_internal", department=da_phuong_tien, _preloaded=preloaded)
 
 
 @transaction.atomic
 def receive(form, ip_hash) -> ContactSubmission:
-    message = form.save(commit=False)
-    message.ip_hash = ip_hash
-    message.save()
-    for user in in_office():
-        if can_answer(user):
-            notify_on_commit(user, NotificationKind.ANNOUNCEMENT, f"Tin liên hệ mới từ {message.full_name}"[:120],
-                             f"{message.get_topic_display()}: {message.message}", url="/lien-he/hop-thu/")
-    return message
+    tin_nhan = form.save(commit=False)
+    tin_nhan.ip_hash = ip_hash
+    tin_nhan.save()
+    for nguoi_dung in in_office():
+        if can_answer(nguoi_dung):
+            notify_on_commit(nguoi_dung, NotificationKind.ANNOUNCEMENT, f"Tin liên hệ mới từ {tin_nhan.full_name}"[:120],
+                             f"{tin_nhan.get_topic_display()}: {tin_nhan.message}", url="/lien-he/hop-thu/")
+    return tin_nhan
 
 
 def resolve(actor, message: ContactSubmission) -> None:

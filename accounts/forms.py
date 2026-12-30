@@ -39,23 +39,23 @@ _USERNAME_VALIDATOR = UnicodeUsernameValidator()
 
 def _generate_unique_username(email: str = "", phone: str = "") -> str:
     """Tự động sinh username sạch và không trùng khi người dùng chỉ nhập Email hoặc SĐT."""
-    base = ""
+    goc = ""
     if email and "@" in email:
-        base = re.sub(r"[^a-z0-9_]", "", email.split("@", 1)[0].lower())[:20]
-    if len(base) < 3 and phone:
-        norm = normalize_phone_number(phone) or ""
-        digits = "".join(ch for ch in norm if ch.isdigit())
-        if len(digits) >= 6:
-            base = f"kmg_{digits[-6:]}"
-    if len(base) < 3:
-        base = "kmg_member"
+        goc = re.sub(r"[^a-z0-9_]", "", email.split("@", 1)[0].lower())[:20]
+    if len(goc) < 3 and phone:
+        chuan_hoa = normalize_phone_number(phone) or ""
+        chu_so = "".join(ch for ch in chuan_hoa if ch.isdigit())
+        if len(chu_so) >= 6:
+            goc = f"kmg_{chu_so[-6:]}"
+    if len(goc) < 3:
+        goc = "kmg_member"
 
-    candidate = base
+    ung_vien = goc
     for _ in range(25):
-        if not User.objects.filter(username__iexact=candidate).exists():
-            return candidate
-        candidate = f"{base}_{secrets.randbelow(9000) + 1000}"
-    return f"{base}_{secrets.token_hex(3)}"
+        if not User.objects.filter(username__iexact=ung_vien).exists():
+            return ung_vien
+        ung_vien = f"{goc}_{secrets.randbelow(9000) + 1000}"
+    return f"{goc}_{secrets.token_hex(3)}"
 
 
 class AffiliationMixin:
@@ -71,22 +71,22 @@ class AffiliationMixin:
         mssv = (self.cleaned_data.get("mssv") or "").strip().upper()
         if not mssv:
             return None
-        taken = User.objects.filter(mssv__iexact=mssv)
+        da_chiem = User.objects.filter(mssv__iexact=mssv)
         if self.instance.pk:
-            taken = taken.exclude(pk=self.instance.pk)
-        if taken.exists():
+            da_chiem = da_chiem.exclude(pk=self.instance.pk)
+        if da_chiem.exists():
             raise forms.ValidationError("MSSV này đã được đăng ký.")
         return mssv
 
     def clean(self):
-        data = super().clean()
-        if data.get("affiliation") == Affiliation.KMA:
-            if not data.get("mssv") and "mssv" not in self.errors:
+        du_lieu = super().clean()
+        if du_lieu.get("affiliation") == Affiliation.KMA:
+            if not du_lieu.get("mssv") and "mssv" not in self.errors:
                 self.add_error("mssv", "Sinh viên Học viện vui lòng nhập MSSV.")
         else:
-            data["mssv"] = None
-        data["school"] = (data.get("school") or "").strip()
-        return data
+            du_lieu["mssv"] = None
+        du_lieu["school"] = (du_lieu.get("school") or "").strip()
+        return du_lieu
 
 
 def validate_demo_email(email):
@@ -95,13 +95,13 @@ def validate_demo_email(email):
         return validate_address(email)
     if not getattr(settings, "KMG_DEMO_EMAIL_ONLY", False):
         return
-    address = email.strip().casefold()
-    if re.fullmatch(r"[a-z0-9._+-]{1,64}@example\.invalid", address):
+    dia_chi = email.strip().casefold()
+    if re.fullmatch(r"[a-z0-9._+-]{1,64}@example\.invalid", dia_chi):
         return
-    approved = getattr(settings, "KMG_APPROVED_RECIPIENTS", ())
-    if address not in approved:
-        hint = " hoặc email đã được duyệt" if approved else ""
-        raise forms.ValidationError(f"Vui lòng dùng địa chỉ dạng ten@example.invalid{hint}.")
+    da_duyet = getattr(settings, "KMG_APPROVED_RECIPIENTS", ())
+    if dia_chi not in da_duyet:
+        goi_y = " hoặc email đã được duyệt" if da_duyet else ""
+        raise forms.ValidationError(f"Vui lòng dùng địa chỉ dạng ten@example.invalid{goi_y}.")
 
 
 class RegisterForm(AffiliationMixin, UserCreationForm):
@@ -199,31 +199,31 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
             if self.is_bound:
                 self.fields["email"].widget.attrs["autofocus"] = True
             self.fields["username"].help_text = "Có thể bỏ trống và đăng nhập bằng email."
-        for name in ("password1", "password2"):
-            self.fields[name].widget.attrs.update(CTRL)
+        for ten in ("password1", "password2"):
+            self.fields[ten].widget.attrs.update(CTRL)
 
     # Chỉ hỏi họ tên, email và mật khẩu. Thông tin khác do nghiệp vụ cần đến mới phải bổ sung.
     EXTRA = ("affiliation", "mssv", "school", "phone", "otp_channel", "username")
 
     @property
     def main_fields(self):
-        return [self[name] for name in self.fields if name not in self.EXTRA]
+        return [self[ten] for ten in self.fields if ten not in self.EXTRA]
 
     @property
     def extra_fields(self):
-        return [self[name] for name in self.EXTRA if name in self.fields and name != "affiliation"]
+        return [self[ten] for ten in self.EXTRA if ten in self.fields and ten != "affiliation"]
 
     @property
     def extra_open(self):
-        return any(name in self.errors for name in self.EXTRA) if self.is_bound else False
+        return any(ten in self.errors for ten in self.EXTRA) if self.is_bound else False
 
     def clean_username(self):
-        raw = (self.cleaned_data.get("username") or "").strip()
-        if not raw:
+        tho = (self.cleaned_data.get("username") or "").strip()
+        if not tho:
             return ""
-        if User.objects.filter(username__iexact=raw).exists():
+        if User.objects.filter(username__iexact=tho).exists():
             raise forms.ValidationError("Không thể dùng thông tin này. Hãy kiểm tra lại hoặc dùng chức năng khôi phục tài khoản.")
-        return raw
+        return tho
 
     def clean_email(self):
         email = (self.cleaned_data.get("email") or "").strip().lower()
@@ -235,91 +235,91 @@ class RegisterForm(AffiliationMixin, UserCreationForm):
             or User.objects.filter(email__iexact=email).exists()
         ):
             raise forms.ValidationError("Không thể dùng thông tin này. Hãy kiểm tra lại hoặc dùng chức năng khôi phục tài khoản.")
-        canon = canonical_email(email)
-        if User.objects.filter(email_canonical=canon).exists():
+        dang_chuan = canonical_email(email)
+        if User.objects.filter(email_canonical=dang_chuan).exists():
             raise forms.ValidationError(
                 "Không thể dùng thông tin này. Hãy kiểm tra lại hoặc dùng chức năng khôi phục tài khoản."
             )
         return email
 
     def clean_phone(self):
-        raw_phone = (self.cleaned_data.get("phone") or "").strip()
-        if not raw_phone:
+        so_dien_thoai_tho = (self.cleaned_data.get("phone") or "").strip()
+        if not so_dien_thoai_tho:
             return ""
-        if not is_valid_phone_number(raw_phone):
+        if not is_valid_phone_number(so_dien_thoai_tho):
             raise forms.ValidationError(
                 "Số điện thoại không hợp lệ (ví dụ hợp lệ: 0901234567 hoặc +84901234567)."
             )
-        norm = normalize_phone_number(raw_phone)
-        if norm and User.objects.filter(normalized_phone=norm).exists():
+        chuan_hoa = normalize_phone_number(so_dien_thoai_tho)
+        if chuan_hoa and User.objects.filter(normalized_phone=chuan_hoa).exists():
             raise forms.ValidationError("Không thể dùng thông tin này. Hãy kiểm tra lại hoặc dùng chức năng khôi phục tài khoản.")
-        return norm or raw_phone
+        return chuan_hoa or so_dien_thoai_tho
 
     def clean(self):
-        cleaned = super().clean()
-        email = cleaned.get("email") or ""
-        phone = cleaned.get("phone") or ""
+        du_lieu_hop_le = super().clean()
+        email = du_lieu_hop_le.get("email") or ""
+        so_dien_thoai = du_lieu_hop_le.get("phone") or ""
         if hasattr(self, "registration_nonce"):
             from django.core import signing
             from django.core.cache import cache
             try:
-                key = signing.loads(self.data.get("registration_nonce", ""), salt="register68", max_age=1800)
-                available = not self.data.get("contact_website") and cache.add("registration68:" + key, 1, 1801)
+                khoa = signing.loads(self.data.get("registration_nonce", ""), salt="register68", max_age=1800)
+                con_dung_duoc = not self.data.get("contact_website") and cache.add("registration68:" + khoa, 1, 1801)
             except Exception:
-                available = False
-            if not available:
+                con_dung_duoc = False
+            if not con_dung_duoc:
                 raise forms.ValidationError("Phiên đăng ký đã hết hạn hoặc biểu mẫu đã gửi. Hãy kiểm tra lại và thử lại.")
-        channel_pref = (cleaned.get("otp_channel") or "AUTO").upper()
+        lua_chon_kenh = (du_lieu_hop_le.get("otp_channel") or "AUTO").upper()
 
         # Chỉ báo lỗi thiếu cả Email & SĐT nếu không phải do bản thân trường email/phone đang sai định dạng
-        if not email and not phone and "email" not in self.errors and "phone" not in self.errors:
+        if not email and not so_dien_thoai and "email" not in self.errors and "phone" not in self.errors:
             raise forms.ValidationError(
                 "Vui lòng nhập ít nhất Email hoặc Số điện thoại (SĐT) để đăng ký và nhận mã xác minh OTP."
             )
 
-        if channel_pref == OtpChannel.EMAIL and not email and "email" not in self.errors:
+        if lua_chon_kenh == OtpChannel.EMAIL and not email and "email" not in self.errors:
             self.add_error(
                 "otp_channel",
                 "Bạn chọn nhận OTP qua Email nhưng chưa nhập địa chỉ Email.",
             )
-        elif channel_pref == OtpChannel.SMS and not phone and "phone" not in self.errors:
+        elif lua_chon_kenh == OtpChannel.SMS and not so_dien_thoai and "phone" not in self.errors:
             self.add_error(
                 "otp_channel",
                 "Bạn chọn nhận OTP qua SMS nhưng chưa nhập Số điện thoại.",
             )
 
-        if channel_pref == OtpChannel.SMS and phone:
-            cleaned["resolved_otp_channel"] = OtpChannel.SMS
-        elif channel_pref == OtpChannel.EMAIL and email:
-            cleaned["resolved_otp_channel"] = OtpChannel.EMAIL
+        if lua_chon_kenh == OtpChannel.SMS and so_dien_thoai:
+            du_lieu_hop_le["resolved_otp_channel"] = OtpChannel.SMS
+        elif lua_chon_kenh == OtpChannel.EMAIL and email:
+            du_lieu_hop_le["resolved_otp_channel"] = OtpChannel.EMAIL
         elif email:
-            cleaned["resolved_otp_channel"] = OtpChannel.EMAIL
+            du_lieu_hop_le["resolved_otp_channel"] = OtpChannel.EMAIL
         else:
-            cleaned["resolved_otp_channel"] = OtpChannel.SMS
+            du_lieu_hop_le["resolved_otp_channel"] = OtpChannel.SMS
 
-        if not cleaned.get("username"):
-            generated = _generate_unique_username(email=email, phone=phone)
-            cleaned["username"] = generated
-            self.instance.username = generated
+        if not du_lieu_hop_le.get("username"):
+            da_sinh_ra = _generate_unique_username(email=email, phone=so_dien_thoai)
+            du_lieu_hop_le["username"] = da_sinh_ra
+            self.instance.username = da_sinh_ra
 
-        return cleaned
+        return du_lieu_hop_le
 
     def save(self, commit=True):
-        user = super().save(commit=False)
-        user.username = self.cleaned_data["username"]
-        user.full_name = self.cleaned_data["full_name"].strip()
-        user.display_name = user.full_name
-        user.affiliation = self.cleaned_data.get("affiliation") or Affiliation.PUBLIC
-        user.mssv = self.cleaned_data.get("mssv") or None
-        user.school = self.cleaned_data.get("school") or ""
-        user.email = self.cleaned_data.get("email") or ""
-        user.phone = self.cleaned_data.get("phone") or ""
+        nguoi_dung = super().save(commit=False)
+        nguoi_dung.username = self.cleaned_data["username"]
+        nguoi_dung.full_name = self.cleaned_data["full_name"].strip()
+        nguoi_dung.display_name = nguoi_dung.full_name
+        nguoi_dung.affiliation = self.cleaned_data.get("affiliation") or Affiliation.PUBLIC
+        nguoi_dung.mssv = self.cleaned_data.get("mssv") or None
+        nguoi_dung.school = self.cleaned_data.get("school") or ""
+        nguoi_dung.email = self.cleaned_data.get("email") or ""
+        nguoi_dung.phone = self.cleaned_data.get("phone") or ""
         # Tự đăng ký online chỉ là KHÁCH (đặt vé được). Lên Thành viên phải qua đợt tuyển
-        user.role = Role.GUEST
-        user.account_status = AccountStatus.UNVERIFIED
+        nguoi_dung.role = Role.GUEST
+        nguoi_dung.account_status = AccountStatus.UNVERIFIED
         if commit:
-            user.save()
-        return user
+            nguoi_dung.save()
+        return nguoi_dung
 
 
 class LoginForm(AuthenticationForm):
@@ -339,11 +339,11 @@ class LoginForm(AuthenticationForm):
         self.fields["password"].widget.attrs.update(CTRL)
 
     def clean(self):
-        identifier = (self.cleaned_data.get("username") or "").strip()
-        if identifier:
-            matched_user = find_user_by_login_identifier(identifier)
-            if matched_user is not None:
-                self.cleaned_data["username"] = matched_user.username
+        dinh_danh = (self.cleaned_data.get("username") or "").strip()
+        if dinh_danh:
+            nguoi_khop = find_user_by_login_identifier(dinh_danh)
+            if nguoi_khop is not None:
+                self.cleaned_data["username"] = nguoi_khop.username
         return super().clean()
 
     def confirm_login_allowed(self, user):
@@ -378,11 +378,11 @@ class OTPVerifyForm(forms.Form):
     )
 
     def clean_code(self):
-        raw = self.cleaned_data.get("code") or ""
-        digits = raw.strip().replace(" ", "")
-        if len(digits) != 6 or not digits.isascii() or not digits.isdecimal():
+        tho = self.cleaned_data.get("code") or ""
+        chu_so = tho.strip().replace(" ", "")
+        if len(chu_so) != 6 or not chu_so.isascii() or not chu_so.isdecimal():
             raise forms.ValidationError("Vui lòng nhập đúng mã OTP gồm 6 chữ số.")
-        return digits
+        return chu_so
 
 
 class ProfileForm(AffiliationMixin, forms.ModelForm):
@@ -409,42 +409,42 @@ class ProfileForm(AffiliationMixin, forms.ModelForm):
         }
 
     def clean_phone(self):
-        raw_phone = (self.cleaned_data.get("phone") or "").strip()
-        if not raw_phone:
+        so_dien_thoai_tho = (self.cleaned_data.get("phone") or "").strip()
+        if not so_dien_thoai_tho:
             return ""
-        if not is_valid_phone_number(raw_phone):
+        if not is_valid_phone_number(so_dien_thoai_tho):
             raise forms.ValidationError(
                 "Số điện thoại không hợp lệ (ví dụ: 0901234567 hoặc +84901234567)."
             )
-        norm = normalize_phone_number(raw_phone)
-        qs = User.objects.filter(normalized_phone=norm)
+        chuan_hoa = normalize_phone_number(so_dien_thoai_tho)
+        qs = User.objects.filter(normalized_phone=chuan_hoa)
         if self.instance and self.instance.pk:
             qs = qs.exclude(pk=self.instance.pk)
-        if norm and qs.exists():
+        if chuan_hoa and qs.exists():
             raise forms.ValidationError("Số điện thoại này đã thuộc về một tài khoản khác.")
-        return raw_phone
+        return so_dien_thoai_tho
 
     def clean_avatar(self):
-        avatar = self.cleaned_data.get("avatar")
-        if avatar and getattr(avatar, "size", 0) > AVATAR_MAX_BYTES:
+        anh_dai_dien = self.cleaned_data.get("avatar")
+        if anh_dai_dien and getattr(anh_dai_dien, "size", 0) > AVATAR_MAX_BYTES:
             raise forms.ValidationError("Ảnh đại diện tối đa 2 MB.")
-        return shrink_image(avatar, 400)
+        return shrink_image(anh_dai_dien, 400)
 
     def save(self, commit=True):
-        old_norm_phone = (
+        so_cu_chuan_hoa = (
             User.objects.filter(pk=self.instance.pk)
             .values_list("normalized_phone", flat=True)
             .first()
             if self.instance and self.instance.pk
             else None
         )
-        user = super().save(commit=False)
-        new_norm_phone = normalize_phone_number(user.phone)
-        if old_norm_phone != new_norm_phone:
-            user.phone_verified_at = None
+        nguoi_dung = super().save(commit=False)
+        so_moi_chuan_hoa = normalize_phone_number(nguoi_dung.phone)
+        if so_cu_chuan_hoa != so_moi_chuan_hoa:
+            nguoi_dung.phone_verified_at = None
         if commit:
-            user.save()
-        return user
+            nguoi_dung.save()
+        return nguoi_dung
 
 
 class ExtendedProfileForm(forms.ModelForm):

@@ -34,5 +34,5 @@ def consume(request) -> bool:
     token = request.POST.get(FIELD, "")
     if not token:
         return True
-    owner = request.user.pk if request.user.is_authenticated else "anon"
-    return cache.add(f"once:{owner}:{token[:64]}", 1, TTL_SECONDS)
+    chu_so_huu = request.user.pk if request.user.is_authenticated else "anon"
+    return cache.add(f"once:{chu_so_huu}:{token[:64]}", 1, TTL_SECONDS)

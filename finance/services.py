@@ -56,7 +56,7 @@ ALLOWED_RECEIPT_EXTENSIONS = frozenset({".pdf", ".png", ".jpg", ".jpeg", ".webp"
 
 def bootstrap_finance_categories() -> list[FundCategory]:
     """Khởi tạo idempotent các danh mục Thu / Chi / Điều chỉnh mặc định của CLB KMG."""
-    defaults = [
+    gia_tri_mac_dinh = [
         ("THU-QUY", "Đóng góp quỹ thành viên định kỳ", FundCategoryType.INCOME, 1, "Quỹ sinh hoạt định kỳ của thành viên các Ban"),
         ("THU-TAI-TRO", "Tài trợ & Hợp tác biểu diễn", FundCategoryType.INCOME, 2, "Nguồn thu tài trợ, cat-xe biểu diễn hợp tác"),
         ("THU-VE-CLB", "Kết chuyển doanh thu bán vé sự kiện", FundCategoryType.INCOME, 3, "Chuyển doanh thu vé thực thu từ hệ thống bán vé"),
@@ -71,19 +71,19 @@ def bootstrap_finance_categories() -> list[FundCategory]:
         ("CHI-PHAT-SINH", "Chi phí phát sinh", FundCategoryType.EXPENSE, 12, "Khoản chi ngoài kế hoạch, cần ghi rõ nội dung"),
         ("DIEU-CHINH", "Bút toán điều chỉnh & hoàn ứng", FundCategoryType.ADJUSTMENT, 99, "Bút toán bù trừ sai sót sổ cái sau khi đã CONFIRMED"),
     ]
-    existing = {cat.code: cat for cat in FundCategory.objects.filter(code__in=[row[0] for row in defaults])}
-    for code, name, tx_type, order, desc in defaults:
-        if code not in existing:
-            existing[code], _ = FundCategory.objects.get_or_create(
-                code=code,
+    da_co = {hang_muc.code: hang_muc for hang_muc in FundCategory.objects.filter(code__in=[dong_du_lieu[0] for dong_du_lieu in gia_tri_mac_dinh])}
+    for ma, ten, loai_phieu, thu_tu, mo_ta_ngan in gia_tri_mac_dinh:
+        if ma not in da_co:
+            da_co[ma], _ = FundCategory.objects.get_or_create(
+                code=ma,
                 defaults={
-                    "name": name,
-                    "tx_type": tx_type,
-                    "display_order": order,
-                    "description": desc,
+                    "name": ten,
+                    "tx_type": loai_phieu,
+                    "display_order": thu_tu,
+                    "description": mo_ta_ngan,
                 },
             )
-    return [existing[row[0]] for row in defaults]
+    return [da_co[dong_du_lieu[0]] for dong_du_lieu in gia_tri_mac_dinh]
 
 
 def _generate_tx_code() -> str:
@@ -99,63 +99,63 @@ def validate_receipt_file(uploaded_file) -> dict:
     if uploaded_file is None:
         raise GovernanceError("Vui lòng chọn tệp chứng từ hoá đơn hợp lệ.")
 
-    raw_name = os.path.basename(getattr(uploaded_file, "name", "") or "").strip()
-    if not raw_name:
+    ten_tho = os.path.basename(getattr(uploaded_file, "name", "") or "").strip()
+    if not ten_tho:
         raise GovernanceError("Tên tệp chứng từ không hợp lệ.")
-    _, ext = os.path.splitext(raw_name)
-    ext = ext.lower()
-    if ext not in ALLOWED_RECEIPT_EXTENSIONS:
+    _, duoi_tep = os.path.splitext(ten_tho)
+    duoi_tep = duoi_tep.lower()
+    if duoi_tep not in ALLOWED_RECEIPT_EXTENSIONS:
         raise GovernanceError(
-            f"Định dạng '{ext}' không được hỗ trợ cho chứng từ tài chính. Chỉ nhận PDF, PNG, JPG, JPEG, WEBP."
+            f"Định dạng '{duoi_tep}' không được hỗ trợ cho chứng từ tài chính. Chỉ nhận PDF, PNG, JPG, JPEG, WEBP."
         )
 
-    size = getattr(uploaded_file, "size", None)
-    if size is not None and size > MAX_RECEIPT_BYTES:
+    kich_thuoc = getattr(uploaded_file, "size", None)
+    if kich_thuoc is not None and kich_thuoc > MAX_RECEIPT_BYTES:
         raise GovernanceError("Dung lượng chứng từ vượt quá 10 MB.")
 
     try:
         uploaded_file.seek(0)
     except Exception:
         pass
-    data = uploaded_file.read()
+    du_lieu = uploaded_file.read()
     try:
         uploaded_file.seek(0)
     except Exception:
         pass
 
-    if not data:
+    if not du_lieu:
         raise GovernanceError("Tệp chứng từ rỗng (0 bytes).")
-    if len(data) > MAX_RECEIPT_BYTES:
+    if len(du_lieu) > MAX_RECEIPT_BYTES:
         raise GovernanceError("Dung lượng chứng từ vượt quá 10 MB.")
 
-    head = data[:512]
-    head_l = head.lstrip().lower()
-    if head.startswith(b"MZ") or head.startswith(b"\x7fELF") or any(
+    truong_ban = du_lieu[:512]
+    head_l = truong_ban.lstrip().lower()
+    if truong_ban.startswith(b"MZ") or truong_ban.startswith(b"\x7fELF") or any(
         sig in head_l for sig in (b"<script", b"<html", b"<!doctype html", b"<svg", b"<?php", b"#!")
     ):
         raise GovernanceError("Phát hiện mã độc hoặc script giả mạo chứng từ, đã chặn tải lên.")
 
     # Kiểm tra magic bytes theo từng định dạng cho phép
-    if ext == ".pdf" and not head.lstrip().startswith(b"%PDF-"):
+    if duoi_tep == ".pdf" and not truong_ban.lstrip().startswith(b"%PDF-"):
         raise GovernanceError("Tệp .pdf không đúng cấu trúc PDF chuẩn.")
-    elif ext == ".png" and not data.startswith(b"\x89PNG\r\n\x1a\n"):
+    elif duoi_tep == ".png" and not du_lieu.startswith(b"\x89PNG\r\n\x1a\n"):
         raise GovernanceError("Tệp .png không đúng cấu trúc PNG chuẩn.")
-    elif ext in (".jpg", ".jpeg") and not data.startswith(b"\xff\xd8\xff"):
+    elif duoi_tep in (".jpg", ".jpeg") and not du_lieu.startswith(b"\xff\xd8\xff"):
         raise GovernanceError("Tệp ảnh JPEG không đúng cấu trúc chuẩn.")
-    elif ext == ".webp" and not (data[:4] == b"RIFF" and data[8:12] == b"WEBP"):
+    elif duoi_tep == ".webp" and not (du_lieu[:4] == b"RIFF" and du_lieu[8:12] == b"WEBP"):
         raise GovernanceError("Tệp .webp không đúng cấu trúc WEBP chuẩn.")
 
-    checksum = hashlib.sha256(data).hexdigest()
-    guessed_ct, _ = mimetypes.guess_type(raw_name)
-    content_type = (
+    ma_kiem = hashlib.sha256(du_lieu).hexdigest()
+    guessed_ct, _ = mimetypes.guess_type(ten_tho)
+    loai_noi_dung = (
         getattr(uploaded_file, "content_type", "") or guessed_ct or "application/octet-stream"
     )[:120]
-    safe_name = f"{uuid.uuid4().hex}{ext}"
+    ten_an_toan = f"{uuid.uuid4().hex}{duoi_tep}"
     return {
-        "original_name": raw_name[:255],
-        "content_type": content_type,
-        "checksum_sha256": checksum,
-        "content_file": ContentFile(data, name=safe_name),
+        "original_name": ten_tho[:255],
+        "content_type": loai_noi_dung,
+        "checksum_sha256": ma_kiem,
+        "content_file": ContentFile(du_lieu, name=ten_an_toan),
     }
 
 
@@ -164,8 +164,8 @@ def can_view_club_finance(actor: User) -> bool:
     if not actor or not getattr(actor, "is_authenticated", False) or not actor.pk:
         return False
     return any(
-        PermissionEngine.authorize(actor, code)
-        for code in (
+        PermissionEngine.authorize(actor, ma)
+        for ma in (
             "club.finance.view_summary",
             "club.finance.create_transaction",
             "club.finance.approve_transaction",
@@ -175,7 +175,7 @@ def can_view_club_finance(actor: User) -> bool:
 
 def can_export_ledger(actor: User) -> bool:
     """Xem quỹ chưa đủ để xuất sổ. Quyền báo cáo chung cũ vẫn dùng được cho người đã được cấp."""
-    return any(PermissionEngine.authorize(actor, code) for code in ("club.finance.export", "club.report.export"))
+    return any(PermissionEngine.authorize(actor, ma) for ma in ("club.finance.export", "club.report.export"))
 
 
 def can_propose_dept_expense(actor: User, department: Department | None) -> bool:
@@ -205,7 +205,7 @@ def can_view_transaction(actor: User, tx: FinancialTransaction) -> bool:
 def _notify_finance_approvers(actor: User, tx: FinancialTransaction) -> None:
     """Thông báo các Checker có quyền phê duyệt độc lập (loại trừ chính Maker `INV-03`)."""
     url = reverse("finance:transaction_detail", kwargs={"pk": tx.pk})
-    candidates = User.objects.filter(
+    ds_ung_vien = User.objects.filter(
         is_locked=False,
         appointments__is_active=True,
         appointments__ended_at__isnull=True,
@@ -214,12 +214,12 @@ def _notify_finance_approvers(actor: User, tx: FinancialTransaction) -> None:
         | Q(appointments__permission_grants__is_active=True)
     ).exclude(pk=actor.pk).distinct()
     # Hỏi thẳng động cơ phân quyền để không lệch khi thêm hoặc tách gói quyền.
-    recipients = [
-        u for u in candidates if PermissionEngine.authorize(u, "club.finance.approve_transaction")
+    ds_nguoi_nhan = [
+        u for u in ds_ung_vien if PermissionEngine.authorize(u, "club.finance.approve_transaction")
     ]
-    for recipient in recipients:
+    for nguoi_nhan in ds_nguoi_nhan:
         notify_on_commit(
-            recipient,
+            nguoi_nhan,
             NotificationKind.FINANCE_TX,
             f"Phiếu tài chính chờ duyệt: {tx.tx_code}",
             f"{actor.public_name} vừa lập {tx.get_tx_type_display().lower()} \"{tx.title}\" ({tx.amount:,}đ).",
@@ -255,8 +255,8 @@ def create_financial_transaction(
     if tx_type not in (TransactionType.INCOME, TransactionType.EXPENSE):
         raise GovernanceError("Hãy chọn lập phiếu thu hoặc phiếu chi.")
 
-    has_club_maker = PermissionEngine.authorize(actor, "club.finance.create_transaction")
-    if not has_club_maker:
+    co_quyen_lap_phieu_clb = PermissionEngine.authorize(actor, "club.finance.create_transaction")
+    if not co_quyen_lap_phieu_clb:
         if tx_type != TransactionType.EXPENSE or department is None:
             raise PermissionDenied(
                 "Bạn không có quyền lập phiếu tài chính toàn CLB. Cán bộ Ban chỉ được đề xuất phiếu chi thuộc Ban mình."
@@ -270,20 +270,20 @@ def create_financial_transaction(
         if (
             getattr(club_event, "lead_department_id", None)
             and club_event.lead_department_id != department.id
-            and not has_club_maker
+            and not co_quyen_lap_phieu_clb
         ):
             raise PermissionDenied(
                 "Sự kiện được chọn không thuộc phạm vi Ban của bạn."
             )
 
-    clean_title = (title or "").strip()
-    if not clean_title:
+    tieu_de_sach = (title or "").strip()
+    if not tieu_de_sach:
         raise GovernanceError("Vui lòng nhập nội dung phiếu thu / chi.")
     try:
-        amount_val = int(amount)
+        gia_tri_tien = int(amount)
     except (TypeError, ValueError) as exc:
         raise GovernanceError("Số tiền giao dịch không hợp lệ.") from exc
-    if amount_val <= 0:
+    if gia_tri_tien <= 0:
         raise GovernanceError("Số tiền giao dịch phải lớn hơn 0 VND.")
 
     if category.tx_type != tx_type:
@@ -294,7 +294,7 @@ def create_financial_transaction(
     if handled_by is not None and handled_by != actor and not _is_active_club_actor(handled_by):
         raise GovernanceError("Người phụ trách phải là thành viên đang sinh hoạt tại CLB.")
 
-    receipt_meta = validate_receipt_file(receipt_file) if receipt_file is not None else None
+    thong_tin_chung_tu = validate_receipt_file(receipt_file) if receipt_file is not None else None
 
     tx = FinancialTransaction(
         tx_code=_generate_tx_code(),
@@ -303,18 +303,18 @@ def create_financial_transaction(
         category=category,
         department=department,
         club_event=club_event,
-        title=clean_title[:200],
+        title=tieu_de_sach[:200],
         description=(description or "").strip(),
-        amount=amount_val,
+        amount=gia_tri_tien,
         transaction_date=transaction_date or timezone.localdate(),
         created_by=actor,
         handled_by=handled_by or actor,
     )
-    if receipt_meta:
-        tx.receipt = receipt_meta["content_file"]
-        tx.receipt_original_name = receipt_meta["original_name"]
-        tx.receipt_content_type = receipt_meta["content_type"]
-        tx.receipt_checksum_sha256 = receipt_meta["checksum_sha256"]
+    if thong_tin_chung_tu:
+        tx.receipt = thong_tin_chung_tu["content_file"]
+        tx.receipt_original_name = thong_tin_chung_tu["original_name"]
+        tx.receipt_content_type = thong_tin_chung_tu["content_type"]
+        tx.receipt_checksum_sha256 = thong_tin_chung_tu["checksum_sha256"]
     tx.save()
 
     AuditLog.write(
@@ -343,11 +343,11 @@ def review_financial_transaction(
     # Giữ cùng thứ tự khóa với model Expense/FinancialTransaction để tránh
     # vừa sửa khoản chi vừa duyệt sổ quỹ hoặc deadlock giữa hai thao tác.
     from organizing.models import Expense
-    expense_id = FinancialTransaction.objects.filter(pk=tx.pk).values_list("legacy_expense_id", flat=True).get()
-    legacy_expense = None
-    if expense_id:
-        legacy_expense = Expense.objects.select_for_update().get(pk=expense_id)
-    locked_tx = FinancialTransaction.objects.select_for_update().select_related(
+    ma_khoan_chi = FinancialTransaction.objects.filter(pk=tx.pk).values_list("legacy_expense_id", flat=True).get()
+    khoan_chi_kieu_cu = None
+    if ma_khoan_chi:
+        khoan_chi_kieu_cu = Expense.objects.select_for_update().get(pk=ma_khoan_chi)
+    phieu_da_khoa = FinancialTransaction.objects.select_for_update().select_related(
         "created_by", "category", "department"
     ).get(pk=tx.pk)
 
@@ -356,79 +356,79 @@ def review_financial_transaction(
     PermissionEngine.require(
         actor,
         "club.finance.approve_transaction",
-        target_user=locked_tx.created_by,
+        target_user=phieu_da_khoa.created_by,
     )
 
-    if locked_tx.status != TransactionStatus.PENDING_APPROVAL:
+    if phieu_da_khoa.status != TransactionStatus.PENDING_APPROVAL:
         raise GovernanceError(
-            f"Phiếu {locked_tx.tx_code} đã ở trạng thái '{locked_tx.get_status_display()}', không thể duyệt lại."
+            f"Phiếu {phieu_da_khoa.tx_code} đã ở trạng thái '{phieu_da_khoa.get_status_display()}', không thể duyệt lại."
         )
 
-    now = timezone.now()
+    bay_gio = timezone.now()
     if approve:
-        if legacy_expense is not None and (
-            legacy_expense.amount != locked_tx.amount
-            or legacy_expense.spent_on != locked_tx.transaction_date
+        if khoan_chi_kieu_cu is not None and (
+            khoan_chi_kieu_cu.amount != phieu_da_khoa.amount
+            or khoan_chi_kieu_cu.spent_on != phieu_da_khoa.transaction_date
         ):
             raise GovernanceError(
                 "Khoản chi nguồn đã thay đổi sau khi kết chuyển. Hãy đối soát lại phiếu trước khi duyệt."
             )
-        locked_tx.status = TransactionStatus.CONFIRMED
-        locked_tx.approved_by = actor
-        locked_tx.approved_at = now
-        locked_tx.rejection_reason = ""
-        locked_tx.save()
+        phieu_da_khoa.status = TransactionStatus.CONFIRMED
+        phieu_da_khoa.approved_by = actor
+        phieu_da_khoa.approved_at = bay_gio
+        phieu_da_khoa.rejection_reason = ""
+        phieu_da_khoa.save()
 
         # Tự động xác nhận khoản đóng góp thành viên liên kết (nếu có)
-        contrib = getattr(locked_tx, "member_contribution", None)
-        if contrib is not None:
-            contrib.status = ContributionStatus.CONFIRMED
-            if not contrib.paid_on:
-                contrib.paid_on = locked_tx.transaction_date
-            contrib.save(update_fields=["status", "paid_on"])
+        khoan_dong_gop = getattr(phieu_da_khoa, "member_contribution", None)
+        if khoan_dong_gop is not None:
+            khoan_dong_gop.status = ContributionStatus.CONFIRMED
+            if not khoan_dong_gop.paid_on:
+                khoan_dong_gop.paid_on = phieu_da_khoa.transaction_date
+            khoan_dong_gop.save(update_fields=["status", "paid_on"])
 
         AuditLog.write(
             actor,
             "Duyệt ghi sổ quỹ CLB",
-            locked_tx.tx_code,
-            f"CONFIRMED · {locked_tx.amount:,}đ (Người lập: {locked_tx.created_by.username})",
+            phieu_da_khoa.tx_code,
+            f"CONFIRMED · {phieu_da_khoa.amount:,}đ (Người lập: {phieu_da_khoa.created_by.username})",
         )
         notify_on_commit(
-            locked_tx.created_by,
+            phieu_da_khoa.created_by,
             NotificationKind.FINANCE_TX,
-            f"Phiếu {locked_tx.tx_code} đã được duyệt ghi sổ",
-            f"{actor.public_name} đã xác nhận ghi sổ khoản '{locked_tx.title}' ({locked_tx.amount:,}đ).",
-            url=reverse("finance:transaction_detail", kwargs={"pk": locked_tx.pk}),
+            f"Phiếu {phieu_da_khoa.tx_code} đã được duyệt ghi sổ",
+            f"{actor.public_name} đã xác nhận ghi sổ khoản '{phieu_da_khoa.title}' ({phieu_da_khoa.amount:,}đ).",
+            url=reverse("finance:transaction_detail", kwargs={"pk": phieu_da_khoa.pk}),
         )
     else:
-        clean_reason = (rejection_reason or "").strip()
-        if not clean_reason:
+        ly_do_sach = (rejection_reason or "").strip()
+        if not ly_do_sach:
             raise GovernanceError("Vui lòng nêu rõ lý do khi từ chối phiếu tài chính.")
-        locked_tx.status = TransactionStatus.REJECTED
-        locked_tx.approved_by = actor
-        locked_tx.approved_at = now
-        locked_tx.rejection_reason = clean_reason[:300]
-        locked_tx.save()
+        phieu_da_khoa.status = TransactionStatus.REJECTED
+        phieu_da_khoa.approved_by = actor
+        phieu_da_khoa.approved_at = bay_gio
+        phieu_da_khoa.rejection_reason = ly_do_sach[:300]
+        phieu_da_khoa.save()
 
-        contrib = getattr(locked_tx, "member_contribution", None)
-        if contrib is not None:
-            contrib.status = ContributionStatus.CANCELLED
-            contrib.save(update_fields=["status"])
+        khoan_dong_gop = getattr(phieu_da_khoa, "member_contribution", None)
+        if khoan_dong_gop is not None:
+            khoan_dong_gop.status = ContributionStatus.CANCELLED
+            khoan_dong_gop.save(update_fields=["status"])
 
         AuditLog.write(
             actor,
             "Từ chối phiếu tài chính",
-            locked_tx.tx_code,
-            f"REJECTED: {clean_reason}",
+            phieu_da_khoa.tx_code,
+            f"REJECTED: {ly_do_sach}",
         )
         notify_on_commit(
-            locked_tx.created_by,
+            phieu_da_khoa.created_by,
             NotificationKind.FINANCE_TX,
-            f"Phiếu {locked_tx.tx_code} bị từ chối",
-            f"{actor.public_name} đã từ chối '{locked_tx.title}': {clean_reason}",
-            url=reverse("finance:transaction_detail", kwargs={"pk": locked_tx.pk}),
+            f"Phiếu {phieu_da_khoa.tx_code} bị từ chối",
+            f"{actor.public_name} đã từ chối '{phieu_da_khoa.title}': {ly_do_sach}",
+            url=reverse("finance:transaction_detail", kwargs={"pk": phieu_da_khoa.pk}),
         )
-    return locked_tx
+    return phieu_da_khoa
 
 
 @transaction.atomic
@@ -456,49 +456,49 @@ def create_adjustment_transaction(
     if direction not in AdjustmentDirection.values:
         raise GovernanceError("Chiều điều chỉnh phải là CREDIT (cộng) hoặc DEBIT (trừ).")
     try:
-        amount_val = int(amount)
+        gia_tri_tien = int(amount)
     except (TypeError, ValueError) as exc:
         raise GovernanceError("Số tiền điều chỉnh không hợp lệ.") from exc
-    if amount_val <= 0:
+    if gia_tri_tien <= 0:
         raise GovernanceError("Số tiền điều chỉnh phải lớn hơn 0 VND.")
-    clean_reason = (reason or "").strip()
-    if not clean_reason:
+    ly_do_sach = (reason or "").strip()
+    if not ly_do_sach:
         raise GovernanceError("Bắt buộc nhập lý do kế toán cho bút toán điều chỉnh.")
 
     bootstrap_finance_categories()
-    adj_cat = FundCategory.objects.get(code="DIEU-CHINH")
-    receipt_meta = validate_receipt_file(receipt_file) if receipt_file is not None else None
+    hang_muc_dieu_chinh = FundCategory.objects.get(code="DIEU-CHINH")
+    thong_tin_chung_tu = validate_receipt_file(receipt_file) if receipt_file is not None else None
 
-    adj_tx = FinancialTransaction(
+    phieu_dieu_chinh = FinancialTransaction(
         tx_code=_generate_tx_code(),
         tx_type=TransactionType.ADJUSTMENT,
         status=TransactionStatus.PENDING_APPROVAL,
-        category=adj_cat,
+        category=hang_muc_dieu_chinh,
         department=original_tx.department,
         club_event=original_tx.club_event,
-        title=f"Điều chỉnh {original_tx.tx_code}: {clean_reason[:130]}",
-        description=f"Điều chỉnh cho phiếu gốc {original_tx.tx_code} ({original_tx.amount:,}đ). Lý do: {clean_reason}",
-        amount=amount_val,
+        title=f"Điều chỉnh {original_tx.tx_code}: {ly_do_sach[:130]}",
+        description=f"Điều chỉnh cho phiếu gốc {original_tx.tx_code} ({original_tx.amount:,}đ). Lý do: {ly_do_sach}",
+        amount=gia_tri_tien,
         adjustment_direction=direction,
         adjusted_from=original_tx,
         transaction_date=timezone.localdate(),
         created_by=actor,
     )
-    if receipt_meta:
-        adj_tx.receipt = receipt_meta["content_file"]
-        adj_tx.receipt_original_name = receipt_meta["original_name"]
-        adj_tx.receipt_content_type = receipt_meta["content_type"]
-        adj_tx.receipt_checksum_sha256 = receipt_meta["checksum_sha256"]
-    adj_tx.save()
+    if thong_tin_chung_tu:
+        phieu_dieu_chinh.receipt = thong_tin_chung_tu["content_file"]
+        phieu_dieu_chinh.receipt_original_name = thong_tin_chung_tu["original_name"]
+        phieu_dieu_chinh.receipt_content_type = thong_tin_chung_tu["content_type"]
+        phieu_dieu_chinh.receipt_checksum_sha256 = thong_tin_chung_tu["checksum_sha256"]
+    phieu_dieu_chinh.save()
 
     AuditLog.write(
         actor,
         "Lập bút toán điều chỉnh (ADJUSTMENT)",
-        adj_tx.tx_code,
-        f"{direction} {amount_val:,}đ <- {original_tx.tx_code}",
+        phieu_dieu_chinh.tx_code,
+        f"{direction} {gia_tri_tien:,}đ <- {original_tx.tx_code}",
     )
-    _notify_finance_approvers(actor, adj_tx)
-    return adj_tx
+    _notify_finance_approvers(actor, phieu_dieu_chinh)
+    return phieu_dieu_chinh
 
 
 @transaction.atomic
@@ -524,27 +524,27 @@ def record_member_contribution(
     PermissionEngine.require(actor, "club.finance.create_transaction")
 
     bootstrap_finance_categories()
-    cat_dues = FundCategory.objects.get(code="THU-QUY")
-    clean_period = (period_label or "").strip() or f"{timezone.localdate():%Y}-Q{(timezone.localdate().month - 1)//3 + 1}"
-    clean_title = (title or "").strip() or f"Đóng góp quỹ {clean_period} · {member.public_name}"
+    hang_muc_quy = FundCategory.objects.get(code="THU-QUY")
+    ky_sach = (period_label or "").strip() or f"{timezone.localdate():%Y}-Q{(timezone.localdate().month - 1)//3 + 1}"
+    tieu_de_sach = (title or "").strip() or f"Đóng góp quỹ {ky_sach} · {member.public_name}"
 
     tx = create_financial_transaction(
         actor,
         tx_type=TransactionType.INCOME,
-        category=cat_dues,
-        title=f"{clean_title} ({member.public_name})",
+        category=hang_muc_quy,
+        title=f"{tieu_de_sach} ({member.public_name})",
         amount=amount,
         transaction_date=paid_on or timezone.localdate(),
         department=department,
         description=note,
         receipt_file=receipt_file,
     )
-    contrib = MemberContribution.objects.create(
+    khoan_dong_gop = MemberContribution.objects.create(
         member=member,
         department=department,
         period=period,
-        period_label=clean_period[:60],
-        title=clean_title[:200],
+        period_label=ky_sach[:60],
+        title=tieu_de_sach[:200],
         amount=tx.amount,
         status=ContributionStatus.PENDING,
         ledger_transaction=tx,
@@ -556,9 +556,9 @@ def record_member_contribution(
         actor,
         "Ghi nhận đóng góp quỹ thành viên",
         member,
-        f"{clean_period} · {tx.amount:,}đ · {tx.tx_code}",
+        f"{ky_sach} · {tx.amount:,}đ · {tx.tx_code}",
     )
-    return contrib
+    return khoan_dong_gop
 
 
 @transaction.atomic
@@ -575,26 +575,26 @@ def sync_legacy_expense_to_ledger(
     if _is_pure_advisor(actor):
         raise PermissionDenied("Cố vấn chỉ có quyền xem.")
 
-    has_club_maker = PermissionEngine.authorize(actor, "club.finance.create_transaction")
-    if not has_club_maker:
+    co_quyen_lap_phieu_clb = PermissionEngine.authorize(actor, "club.finance.create_transaction")
+    if not co_quyen_lap_phieu_clb:
         if not can_propose_dept_expense(actor, department):
             raise PermissionDenied("Bạn không có quyền kết chuyển khoản chi này lên sổ cái quỹ.")
 
     from organizing.models import Expense
     legacy_expense = Expense.objects.select_for_update().select_related("event").get(pk=legacy_expense.pk)
-    linked_tx = FinancialTransaction.objects.filter(legacy_expense_id=legacy_expense.pk).first()
-    if linked_tx is not None:
+    phieu_lien_ket = FinancialTransaction.objects.filter(legacy_expense_id=legacy_expense.pk).first()
+    if phieu_lien_ket is not None:
         raise GovernanceError(
-            f"Khoản chi '{legacy_expense.title}' đã được liên kết với phiếu {linked_tx.tx_code}."
+            f"Khoản chi '{legacy_expense.title}' đã được liên kết với phiếu {phieu_lien_ket.tx_code}."
         )
 
     bootstrap_finance_categories()
-    cat_event_exp = FundCategory.objects.get(code="CHI-SU-KIEN")
+    hang_muc_chi_su_kien = FundCategory.objects.get(code="CHI-SU-KIEN")
     tx = FinancialTransaction.objects.create(
         tx_code=_generate_tx_code(),
         tx_type=TransactionType.EXPENSE,
         status=TransactionStatus.PENDING_APPROVAL,
-        category=cat_event_exp,
+        category=hang_muc_chi_su_kien,
         department=department,
         title=f"[Quyết toán SK: {legacy_expense.event.name}] {legacy_expense.title}"[:200],
         description=legacy_expense.note or f"Đồng bộ từ ngân sách sự kiện {legacy_expense.event.name}",
@@ -615,17 +615,17 @@ def sync_legacy_expense_to_ledger(
 
 def compute_club_fund_summary() -> dict:
     """Tổng hợp số liệu Sổ cái Quỹ CLB (CONFIRMED) + Thống kê đối chiếu hệ thống vé/ngân sách sự kiện cũ (chỉ đọc)."""
-    confirmed = FinancialTransaction.objects.filter(status=TransactionStatus.CONFIRMED)
-    income_filter = Q(tx_type=TransactionType.INCOME) | Q(
+    da_xac_nhan = FinancialTransaction.objects.filter(status=TransactionStatus.CONFIRMED)
+    loc_khoan_thu = Q(tx_type=TransactionType.INCOME) | Q(
         tx_type=TransactionType.ADJUSTMENT, adjustment_direction=AdjustmentDirection.CREDIT
     )
-    expense_filter = Q(tx_type=TransactionType.EXPENSE) | Q(
+    loc_khoan_chi = Q(tx_type=TransactionType.EXPENSE) | Q(
         tx_type=TransactionType.ADJUSTMENT, adjustment_direction=AdjustmentDirection.DEBIT
     )
     # Một lần quét sổ cái thay vì lặp tổng hợp theo từng loại trạng thái.
-    totals = FinancialTransaction.objects.aggregate(
-        income=Sum("amount", filter=Q(status=TransactionStatus.CONFIRMED) & income_filter, default=0),
-        expense=Sum("amount", filter=Q(status=TransactionStatus.CONFIRMED) & expense_filter, default=0),
+    cac_tong = FinancialTransaction.objects.aggregate(
+        income=Sum("amount", filter=Q(status=TransactionStatus.CONFIRMED) & loc_khoan_thu, default=0),
+        expense=Sum("amount", filter=Q(status=TransactionStatus.CONFIRMED) & loc_khoan_chi, default=0),
         pending=Count("pk", filter=Q(status=TransactionStatus.PENDING_APPROVAL)),
         rejected=Count("pk", filter=Q(status=TransactionStatus.REJECTED)),
         confirmed=Count("pk", filter=Q(status=TransactionStatus.CONFIRMED)),
@@ -633,63 +633,63 @@ def compute_club_fund_summary() -> dict:
             status=TransactionStatus.CONFIRMED, tx_type=TransactionType.INCOME, category__code="THU-QUY")),
         expense_count=Count("pk", filter=Q(status=TransactionStatus.CONFIRMED, tx_type=TransactionType.EXPENSE)),
     )
-    confirmed_income, confirmed_expense = totals["income"], totals["expense"]
-    pending_count, rejected_count = totals["pending"], totals["rejected"]
+    thu_da_ghi_so, chi_da_ghi_so = cac_tong["income"], cac_tong["expense"]
+    so_dang_cho, so_bi_tu_choi = cac_tong["pending"], cac_tong["rejected"]
 
     # Gom ở SQL để số truy vấn không tăng theo số danh mục/Ban hay số giao dịch.
-    category_totals = {
-        row["category_id"]: row
-        for row in confirmed.order_by().values("category_id").annotate(count=Count("pk"), total=Sum("amount"))
+    tong_theo_hang_muc = {
+        dong_du_lieu["category_id"]: dong_du_lieu
+        for dong_du_lieu in da_xac_nhan.order_by().values("category_id").annotate(count=Count("pk"), total=Sum("amount"))
     }
-    by_category = [
-        {"category": cat, "count": category_totals[cat.pk]["count"], "total": int(category_totals[cat.pk]["total"])}
-        for cat in FundCategory.objects.filter(is_active=True)
-        if cat.pk in category_totals
+    theo_hang_muc = [
+        {"category": hang_muc, "count": tong_theo_hang_muc[hang_muc.pk]["count"], "total": int(tong_theo_hang_muc[hang_muc.pk]["total"])}
+        for hang_muc in FundCategory.objects.filter(is_active=True)
+        if hang_muc.pk in tong_theo_hang_muc
     ]
-    department_totals = {
-        row["department_id"]: row
-        for row in confirmed.order_by().values("department_id").annotate(
-            income=Sum("amount", filter=income_filter, default=0),
-            expense=Sum("amount", filter=expense_filter, default=0),
+    tong_theo_ban = {
+        dong_du_lieu["department_id"]: dong_du_lieu
+        for dong_du_lieu in da_xac_nhan.order_by().values("department_id").annotate(
+            income=Sum("amount", filter=loc_khoan_thu, default=0),
+            expense=Sum("amount", filter=loc_khoan_chi, default=0),
         )
     }
-    by_department = []
-    for dept in Department.objects.filter(is_active=True):
-        total = department_totals.get(dept.pk, {})
-        inc, exp = int(total.get("income", 0)), int(total.get("expense", 0))
-        by_department.append({"department": dept, "income": inc, "expense": exp, "net": inc - exp})
+    theo_ban = []
+    for ban in Department.objects.filter(is_active=True):
+        tong = tong_theo_ban.get(ban.pk, {})
+        khoan_thu_moi, khoan_chi_moi = int(tong.get("income", 0)), int(tong.get("expense", 0))
+        theo_ban.append({"department": ban, "income": khoan_thu_moi, "expense": khoan_chi_moi, "net": khoan_thu_moi - khoan_chi_moi})
 
     # Đối chiếu chỉ đọc sang hệ thống vé & Expense sự kiện legacy
     from organizing.models import Expense
     from registrations.models import Ticket, TicketStatus
 
-    legacy_ticket_revenue = (
+    tien_ve_kieu_cu = (
         Ticket.objects.filter(
             status__in=[TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN],
             price__gt=0,
         ).aggregate(total=Sum("price"))["total"]
         or 0
     )
-    legacy_expense_total = Expense.objects.aggregate(total=Sum("amount"))["total"] or 0
-    legacy_expense_locked_count = Expense.objects.filter(
+    tong_chi_kieu_cu = Expense.objects.aggregate(total=Sum("amount"))["total"] or 0
+    so_khoan_chi_cu_da_khoa = Expense.objects.filter(
         ledger_transaction__status=TransactionStatus.CONFIRMED
     ).count()
 
     return {
-        "confirmed_income": int(confirmed_income),
-        "confirmed_expense": int(confirmed_expense),
-        "net_club_balance": int(confirmed_income) - int(confirmed_expense),
-        "member_income": int(totals["member_income"]),
-        "other_income": int(confirmed_income) - int(totals["member_income"]),
-        "expense_count": totals["expense_count"],
-        "pending_count": pending_count,
-        "rejected_count": rejected_count,
-        "confirmed_count": totals["confirmed"],
-        "by_category": by_category,
-        "by_department": by_department,
-        "legacy_ticket_revenue": int(legacy_ticket_revenue),
-        "legacy_expense_total": int(legacy_expense_total),
-        "legacy_expense_locked_count": legacy_expense_locked_count,
+        "confirmed_income": int(thu_da_ghi_so),
+        "confirmed_expense": int(chi_da_ghi_so),
+        "net_club_balance": int(thu_da_ghi_so) - int(chi_da_ghi_so),
+        "member_income": int(cac_tong["member_income"]),
+        "other_income": int(thu_da_ghi_so) - int(cac_tong["member_income"]),
+        "expense_count": cac_tong["expense_count"],
+        "pending_count": so_dang_cho,
+        "rejected_count": so_bi_tu_choi,
+        "confirmed_count": cac_tong["confirmed"],
+        "by_category": theo_hang_muc,
+        "by_department": theo_ban,
+        "legacy_ticket_revenue": int(tien_ve_kieu_cu),
+        "legacy_expense_total": int(tong_chi_kieu_cu),
+        "legacy_expense_locked_count": so_khoan_chi_cu_da_khoa,
         "member_contributions_confirmed": (
             MemberContribution.objects.filter(
                 status=ContributionStatus.CONFIRMED
@@ -704,10 +704,10 @@ def export_ledger_csv(actor: User) -> str:
     if not can_export_ledger(actor):
         raise PermissionDenied("Bạn không có quyền xuất báo cáo tài chính CLB.")
 
-    buf = io.StringIO()
-    buf.write("\ufeff")
-    writer = csv.writer(buf)
-    writer.writerow(
+    bo_dem_tam = io.StringIO()
+    bo_dem_tam.write("\ufeff")
+    bo_ghi = csv.writer(bo_dem_tam)
+    bo_ghi.writerow(
         [
             "Mã phiếu",
             "Ngày phát sinh",
@@ -724,11 +724,11 @@ def export_ledger_csv(actor: User) -> str:
             "Có chứng từ",
         ]
     )
-    txs = FinancialTransaction.objects.select_related(
+    ds_phieu = FinancialTransaction.objects.select_related(
         "category", "department", "created_by", "approved_by", "adjusted_from", "handled_by"
     ).order_by("-transaction_date", "-id")
-    for tx in txs:
-        writer.writerow(
+    for tx in ds_phieu:
+        bo_ghi.writerow(
             safe_csv_row(
                 [
                     tx.tx_code,
@@ -747,4 +747,4 @@ def export_ledger_csv(actor: User) -> str:
                 ]
             )
         )
-    return buf.getvalue()
+    return bo_dem_tam.getvalue()

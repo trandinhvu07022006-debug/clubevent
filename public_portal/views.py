@@ -49,15 +49,15 @@ def inbox(request):
     if not can_answer(request.user):
         raise PermissionDenied("Trang này dành cho người phụ trách truyền thông của CLB.")
     if request.method == "POST":
-        message = get_object_or_404(ContactSubmission, pk=request.POST.get("message") or 0)
-        resolve(request.user, message)
-        messages.success(request, f"Đã ghi nhận trả lời cho {message.full_name}.")
+        tin_nhan = get_object_or_404(ContactSubmission, pk=request.POST.get("message") or 0)
+        resolve(request.user, tin_nhan)
+        messages.success(request, f"Đã ghi nhận trả lời cho {tin_nhan.full_name}.")
         return redirect("public_portal:inbox")
-    rows = ContactSubmission.objects.all()
-    ordered = sorted(rows[:500], key=lambda m: m.status == ContactStatus.RESOLVED)
+    ds_dong_du_lieu = ContactSubmission.objects.all()
+    da_sap_xep = sorted(ds_dong_du_lieu[:500], key=lambda m: m.status == ContactStatus.RESOLVED)
     return render(request, "public_portal/inbox.html", {
-        "page_obj": Paginator(ordered, 20).get_page(request.GET.get("page")),
-        "waiting": rows.exclude(status=ContactStatus.RESOLVED).count()})
+        "page_obj": Paginator(da_sap_xep, 20).get_page(request.GET.get("page")),
+        "waiting": ds_dong_du_lieu.exclude(status=ContactStatus.RESOLVED).count()})
 
 
 @require_POST
@@ -81,8 +81,8 @@ def api_public_contact(request):
             status=429,
         )
     try:
-        payload = json.loads(request.body.decode("utf-8"))
-        if not isinstance(payload, dict):
+        du_lieu_gui = json.loads(request.body.decode("utf-8"))
+        if not isinstance(du_lieu_gui, dict):
             raise ValueError
     except (ValueError, UnicodeDecodeError):
         return JsonResponse(
@@ -97,7 +97,7 @@ def api_public_contact(request):
             status=400,
         )
 
-    if payload.get("website"):
+    if du_lieu_gui.get("website"):
         return JsonResponse(
             {
                 "ok": False,
@@ -112,11 +112,11 @@ def api_public_contact(request):
 
     form = PublicContactForm(
         data={
-            "full_name": payload.get("full_name", ""),
-            "email": payload.get("email", ""),
-            "phone": payload.get("phone", ""),
-            "topic": payload.get("topic", ContactTopic.GENERAL),
-            "message": payload.get("message", ""),
+            "full_name": du_lieu_gui.get("full_name", ""),
+            "email": du_lieu_gui.get("email", ""),
+            "phone": du_lieu_gui.get("phone", ""),
+            "topic": du_lieu_gui.get("topic", ContactTopic.GENERAL),
+            "message": du_lieu_gui.get("message", ""),
             "website": "",
         }
     )
@@ -132,11 +132,11 @@ def api_public_contact(request):
             },
             status=400,
         )
-    sub = receive(form, _hash_ip(request))
+    bai_nop_moi = receive(form, _hash_ip(request))
     return JsonResponse(
         {
             "ok": True,
-            "data": {"id": sub.id, "status": sub.status},
+            "data": {"id": bai_nop_moi.id, "status": bai_nop_moi.status},
             "meta": {"timestamp": timezone.localtime().isoformat()},
         },
         status=201,

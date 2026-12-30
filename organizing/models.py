@@ -194,25 +194,25 @@ def _lock_editable_expenses(using, ids):
 
     ids = list(ids)
     list(Expense.objects.using(using).select_for_update().filter(pk__in=ids).order_by("pk").values_list("pk", flat=True))
-    statuses = FinancialTransaction.objects.using(using).select_for_update().filter(
+    ds_trang_thai = FinancialTransaction.objects.using(using).select_for_update().filter(
         legacy_expense_id__in=ids
     ).order_by("pk").values_list("status", flat=True)
-    if TransactionStatus.CONFIRMED in statuses:
+    if TransactionStatus.CONFIRMED in ds_trang_thai:
         raise ValidationError("Không thể sửa hoặc xoá khoản chi đã ghi sổ.")
 
 
 class ExpenseQuerySet(models.QuerySet):
     def update(self, **kwargs):
         with transaction.atomic(using=self.db):
-            ids = list(self.order_by("pk").values_list("pk", flat=True))
-            _lock_editable_expenses(self.db, ids)
-            locked = self.filter(pk__in=ids)
-            return super(ExpenseQuerySet, locked).update(**kwargs)
+            ds_id = list(self.order_by("pk").values_list("pk", flat=True))
+            _lock_editable_expenses(self.db, ds_id)
+            ban_da_khoa = self.filter(pk__in=ds_id)
+            return super(ExpenseQuerySet, ban_da_khoa).update(**kwargs)
 
     def bulk_update(self, objs, fields, batch_size=None):
         objs = tuple(objs)
         with transaction.atomic(using=self.db):
-            _lock_editable_expenses(self.db, [obj.pk for obj in objs])
+            _lock_editable_expenses(self.db, [doi_tuong.pk for doi_tuong in objs])
             return super().bulk_update(objs, fields, batch_size=batch_size)
 
     def bulk_create(self, objs, **kwargs):
@@ -222,10 +222,10 @@ class ExpenseQuerySet(models.QuerySet):
 
     def delete(self):
         with transaction.atomic(using=self.db):
-            ids = list(self.order_by("pk").values_list("pk", flat=True))
-            _lock_editable_expenses(self.db, ids)
-            locked = self.filter(pk__in=ids)
-            return super(ExpenseQuerySet, locked).delete()
+            ds_id = list(self.order_by("pk").values_list("pk", flat=True))
+            _lock_editable_expenses(self.db, ds_id)
+            ban_da_khoa = self.filter(pk__in=ds_id)
+            return super(ExpenseQuerySet, ban_da_khoa).delete()
 
 
 class Expense(models.Model):
@@ -266,16 +266,16 @@ class Expense(models.Model):
         return f"{self.title} - {self.amount}đ"
 
     def save(self, *args, **kwargs):
-        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
-        with transaction.atomic(using=using):
+        ket_noi_dung = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        with transaction.atomic(using=ket_noi_dung):
             if self.pk:
-                _lock_editable_expenses(using, [self.pk])
+                _lock_editable_expenses(ket_noi_dung, [self.pk])
             return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
-        with transaction.atomic(using=using):
-            _lock_editable_expenses(using, [self.pk])
+        ket_noi_dung = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        with transaction.atomic(using=ket_noi_dung):
+            _lock_editable_expenses(ket_noi_dung, [self.pk])
             return super().delete(*args, **kwargs)
 
 

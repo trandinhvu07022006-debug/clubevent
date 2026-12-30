@@ -46,22 +46,22 @@ class Entry:
 def _events(user, start, end, only_mine, internal):
     from operations.models import EventAttendance, RsvpStatus
 
-    rows = Event.objects.filter(starts_at__gte=start, starts_at__lt=end)
+    ds_dong_du_lieu = Event.objects.filter(starts_at__gte=start, starts_at__lt=end)
     if not (can_view_internal_events(user) if internal is None else internal):
-        rows = rows.filter(visibility=EventVisibility.PUBLIC)
+        ds_dong_du_lieu = ds_dong_du_lieu.filter(visibility=EventVisibility.PUBLIC)
     if not user.is_staff_btc:
-        rows = rows.exclude(status=EventStatus.DRAFT)
-    attending = Ticket.objects.filter(user=user, status__in=(
+        ds_dong_du_lieu = ds_dong_du_lieu.exclude(status=EventStatus.DRAFT)
+    se_tham_du = Ticket.objects.filter(user=user, status__in=(
         TicketStatus.CONFIRMED, TicketStatus.PENDING, TicketStatus.CHECKED_IN)).values("event_id")
-    joined = EventAttendance.objects.filter(user=user, rsvp_status__in=(
+    da_tham_gia = EventAttendance.objects.filter(user=user, rsvp_status__in=(
         RsvpStatus.CONFIRMED_ATTENDING, RsvpStatus.AUTO_COMMITTED)).values("club_event__event_id")
-    mine = rows.filter(Q(pk__in=attending) | Q(pk__in=joined))
-    rows = list(mine if only_mine else rows)
-    going = {e.pk for e in rows} if only_mine else set(mine.values_list("pk", flat=True))
-    for e in rows:
-        cancelled = e.status == EventStatus.CANCELLED
+    cua_toi = ds_dong_du_lieu.filter(Q(pk__in=se_tham_du) | Q(pk__in=da_tham_gia))
+    ds_dong_du_lieu = list(cua_toi if only_mine else ds_dong_du_lieu)
+    dang_tham_gia = {e.pk for e in ds_dong_du_lieu} if only_mine else set(cua_toi.values_list("pk", flat=True))
+    for e in ds_dong_du_lieu:
+        da_huy = e.status == EventStatus.CANCELLED
         yield Entry("event", e.name, e.starts_at, e.effective_ends_at, reverse("events:detail", args=[e.pk]),
-                    e.location, e.pk in going and not cancelled, e.get_status_display(), cancelled)
+                    e.location, e.pk in dang_tham_gia and not da_huy, e.get_status_display(), da_huy)
 
 
 def _rehearsals(user, start, end):
@@ -85,13 +85,13 @@ def _castings(user, start, end):
     from recruitment.models import Application, ApplicationStatus
     from recruitment.services import applications_for_reviewer
 
-    when = {"status": ApplicationStatus.INTERVIEW, "interview_at__gte": start, "interview_at__lt": end}
-    mine = Application.objects.none() if user.is_club_member else Application.objects.filter(user=user, **when)
-    for a in mine.select_related("department"):
+    khi_nao = {"status": ApplicationStatus.INTERVIEW, "interview_at__gte": start, "interview_at__lt": end}
+    cua_toi = Application.objects.none() if user.is_club_member else Application.objects.filter(user=user, **khi_nao)
+    for a in cua_toi.select_related("department"):
         yield Entry("casting", f"Casting {a.department.name if a.department else 'KMG'}", a.interview_at,
                     a.interview_at + CASTING_LENGTH, reverse("recruitment:my_application"), mine=True)
     if user.is_staff_btc:
-        for a in applications_for_reviewer(user).filter(**when):
+        for a in applications_for_reviewer(user).filter(**khi_nao):
             yield Entry("casting", f"Casting: {a.user.public_name}", a.interview_at, a.interview_at + CASTING_LENGTH,
                         reverse("recruitment:review_detail", args=[a.pk]))
 
@@ -106,31 +106,31 @@ def _duties(user, start, end):
 def _deadlines(user, start, end, work):
     from operations.worklist import my_work
 
-    for item in my_work(user, start=start, end=end) if work is None else work:
-        if item.deadline is None or not start <= item.deadline < end:
+    for muc in my_work(user, start=start, end=end) if work is None else work:
+        if muc.deadline is None or not start <= muc.deadline < end:
             continue
-        yield Entry("task", item.title, item.deadline, None, item.url, status=item.status_label)
+        yield Entry("task", muc.title, muc.deadline, None, muc.url, status=muc.status_label)
 
 
 def _mark_clashes(entries):
     """Hai lịch bắt buộc chồng giờ nhau. Vé và ca trực của cùng một sự kiện không tính là trùng."""
-    busy = sorted((e for e in entries if e.mine and e.end), key=lambda e: e.start)
-    for i, first in enumerate(busy):
-        for second in busy[i + 1:]:
-            if second.start >= first.end:
+    dang_ban = sorted((e for e in entries if e.mine and e.end), key=lambda e: e.start)
+    for i, dau_tien in enumerate(dang_ban):
+        for thu_hai in dang_ban[i + 1:]:
+            if thu_hai.start >= dau_tien.end:
                 break
-            if first.url == second.url and first.kind in ("event", "duty") and second.kind in ("event", "duty"):
+            if dau_tien.url == thu_hai.url and dau_tien.kind in ("event", "duty") and thu_hai.kind in ("event", "duty"):
                 continue
-            first.clash, second.clash = first.clash or second.title, second.clash or first.title
+            dau_tien.clash, thu_hai.clash = dau_tien.clash or thu_hai.title, thu_hai.clash or dau_tien.title
 
 
 def agenda(user, start, end, *, kind="", only_mine=False, work=None, internal=None) -> list[Entry]:
     """`work` (kết quả `my_work`) và `internal` (được xem sự kiện nội bộ) truyền vào khi đã có sẵn."""
-    entries = list(_events(user, start, end, only_mine, internal))
+    cac_muc_ghi = list(_events(user, start, end, only_mine, internal))
     if user.is_club_member:
-        entries += [*_rehearsals(user, start, end), *_duties(user, start, end), *_deadlines(user, start, end, work)]
-    entries += _castings(user, start, end)
-    _mark_clashes(entries)
+        cac_muc_ghi += [*_rehearsals(user, start, end), *_duties(user, start, end), *_deadlines(user, start, end, work)]
+    cac_muc_ghi += _castings(user, start, end)
+    _mark_clashes(cac_muc_ghi)
     if kind in KINDS:
-        entries = [e for e in entries if e.kind == kind]
-    return sorted(entries, key=lambda e: (e.start, e.title))
+        cac_muc_ghi = [e for e in cac_muc_ghi if e.kind == kind]
+    return sorted(cac_muc_ghi, key=lambda e: (e.start, e.title))

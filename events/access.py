@@ -43,9 +43,9 @@ def planning_departments(user) -> list:
 
     if not _usable(user):
         return []
-    preloaded = PermissionEngine.preload_actor_permissions(user)
+    da_nap_san = PermissionEngine.preload_actor_permissions(user)
     return [d for d in Department.objects.filter(is_active=True)
-            if PermissionEngine.authorize(user, "dept.event.manage_internal", department=d, _preloaded=preloaded)]
+            if PermissionEngine.authorize(user, "dept.event.manage_internal", department=d, _preloaded=da_nap_san)]
 
 
 def can_create_events(user) -> bool:
@@ -60,8 +60,8 @@ def needs_approval(user, event) -> bool:
     """
     if event.status != EventStatus.DRAFT or getattr(event, "club_profile", None) is not None:
         return False
-    return not any(person is not None and has_club_wide_duty(person, EventDuty.MANAGER)
-                   for person in (user, event.created_by))
+    return not any(mot_nguoi is not None and has_club_wide_duty(mot_nguoi, EventDuty.MANAGER)
+                   for mot_nguoi in (user, event.created_by))
 
 
 def events_for_duty(user, duty: str):
@@ -74,19 +74,19 @@ def events_for_duty(user, duty: str):
         return Event.objects.all()
     if not _usable(user):
         return Event.objects.none()
-    scope = Q(pk__in=Event.objects.filter(
+    pham_vi = Q(pk__in=Event.objects.filter(
         staff__user=user, staff__duty__in=[duty, EventDuty.MANAGER]).values("pk"))
     if user.is_lead:
-        scope |= Q(created_by=user)
-    headed = [a.department_id for a in PermissionEngine.get_active_appointments(user)
+        pham_vi |= Q(created_by=user)
+    ban_dang_dan_dau = [a.department_id for a in PermissionEngine.get_active_appointments(user)
               if a.position.code == PositionCode.DEPT_HEAD]
-    if headed:
-        scope |= Q(pk__in=Event.objects.filter(
-            Q(club_profile__lead_department__in=headed)
-            | Q(club_profile__department_roles__department__in=headed,
+    if ban_dang_dan_dau:
+        pham_vi |= Q(pk__in=Event.objects.filter(
+            Q(club_profile__lead_department__in=ban_dang_dan_dau)
+            | Q(club_profile__department_roles__department__in=ban_dang_dan_dau,
                 club_profile__department_roles__role_type__in=[
                     EventDeptRoleType.LEAD, EventDeptRoleType.CO_ORGANIZER])).values("pk"))
-    return Event.objects.filter(scope)
+    return Event.objects.filter(pham_vi)
 
 
 def can_do(user, event, duty: str) -> bool:

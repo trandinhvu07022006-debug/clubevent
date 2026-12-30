@@ -28,18 +28,18 @@ def crc16_ccitt(data: str) -> str:
 
 
 def vietqr_payload(bin_code, account, amount, content):
-    merchant = (tlv("00", "A000000727")
+    ben_nhan_tien = (tlv("00", "A000000727")
                 + tlv("01", tlv("00", bin_code) + tlv("01", account))
                 + tlv("02", "QRIBFTTA"))                  # chuyển tới SỐ TÀI KHOẢN
-    payload = (tlv("00", "01")                             # phiên bản định dạng
+    du_lieu_gui = (tlv("00", "01")                             # phiên bản định dạng
                + tlv("01", "12")                           # 12 = QR động (có số tiền)
-               + tlv("38", merchant)
+               + tlv("38", ben_nhan_tien)
                + tlv("53", "704")                          # VND
                + tlv("54", str(int(amount)))
                + tlv("58", "VN")
                + tlv("62", tlv("08", content))             # nội dung chuyển khoản
                + "6304")                                   # CRC: tag+độ dài, chưa có giá trị
-    return payload + crc16_ccitt(payload)
+    return du_lieu_gui + crc16_ccitt(du_lieu_gui)
 
 
 def bank_configured():
@@ -59,13 +59,13 @@ def payment_info(booking_ref, amount):
     """
     if not bank_configured() or not amount:
         return None
-    content = transfer_content(booking_ref)
+    noi_dung = transfer_content(booking_ref)
     return {
         "qr": qr_data_uri(vietqr_payload(settings.BANK_BIN, settings.BANK_ACCOUNT,
-                                         amount, content)),
+                                         amount, noi_dung)),
         "bank_name": settings.BANK_NAME or settings.BANK_BIN,
         "account": settings.BANK_ACCOUNT,
         "account_name": settings.BANK_ACCOUNT_NAME,
         "amount": int(amount),
-        "content": content,
+        "content": noi_dung,
     }

@@ -57,8 +57,8 @@ class OtpVerificationError(ValueError):
 
 
 def ensure_user_profile(user: User) -> UserProfile:
-    profile, _ = UserProfile.objects.get_or_create(user=user)
-    return profile
+    ho_so, _ = UserProfile.objects.get_or_create(user=user)
+    return ho_so
 
 
 def find_user_by_login_identifier(identifier: str) -> User | None:
@@ -68,35 +68,35 @@ def find_user_by_login_identifier(identifier: str) -> User | None:
     2. Địa chỉ Email (`normalized_email`, không phân biệt hoa/thường), HOẶC
     3. Số điện thoại (`normalized_phone`, tự chuẩn hoá `+84...` / `09...`).
     """
-    raw = (identifier or "").strip()
-    if not raw:
+    tho = (identifier or "").strip()
+    if not tho:
         return None
 
-    by_username = User.objects.filter(username__iexact=raw).first()
-    if by_username is not None:
-        return by_username
+    theo_ten_dang_nhap = User.objects.filter(username__iexact=tho).first()
+    if theo_ten_dang_nhap is not None:
+        return theo_ten_dang_nhap
 
-    if "@" in raw:
-        return User.objects.filter(normalized_email=raw.lower()).first()
+    if "@" in tho:
+        return User.objects.filter(normalized_email=tho.lower()).first()
 
-    norm_phone = normalize_phone_number(raw)
-    if norm_phone and is_valid_phone_number(raw):
-        return User.objects.filter(normalized_phone=norm_phone).first()
+    so_da_chuan_hoa = normalize_phone_number(tho)
+    if so_da_chuan_hoa and is_valid_phone_number(tho):
+        return User.objects.filter(normalized_phone=so_da_chuan_hoa).first()
 
     return None
 
 
 def mask_destination(channel: str, destination: str) -> str:
     """Che bớt Email hoặc SĐT khi hiển thị trên màn hình xác minh OTP."""
-    dest = (destination or "").strip()
-    if not dest:
+    noi_den = (destination or "").strip()
+    if not noi_den:
         return "Chưa có"
-    if channel == OtpChannel.EMAIL and "@" in dest:
-        local, domain = dest.split("@", 1)
-        head = local[:2] if len(local) >= 2 else local[:1]
-        return f"{head}***@{domain}"
-    if len(dest) >= 7:
-        return f"{dest[:3]}***{dest[-4:]}"
+    if channel == OtpChannel.EMAIL and "@" in noi_den:
+        gio_dia_phuong, ten_mien = noi_den.split("@", 1)
+        truong_ban = gio_dia_phuong[:2] if len(gio_dia_phuong) >= 2 else gio_dia_phuong[:1]
+        return f"{truong_ban}***@{ten_mien}"
+    if len(noi_den) >= 7:
+        return f"{noi_den[:3]}***{noi_den[-4:]}"
     return "***"
 
 
@@ -107,9 +107,9 @@ def _hash_otp_code(
     raw_code: str,
 ) -> str:
     """Băm mã OTP 6 chữ số bằng HMAC-SHA256 gắn chặt với user_id, kênh và đích nhận."""
-    secret = settings.SECRET_KEY.encode("utf-8")
-    msg = f"kmg-otp-v1:{user_id}:{channel}:{destination}:{raw_code}".encode("utf-8")
-    return hmac.new(secret, msg, hashlib.sha256).hexdigest()
+    bi_mat = settings.SECRET_KEY.encode("utf-8")
+    tin = f"kmg-otp-v1:{user_id}:{channel}:{destination}:{raw_code}".encode("utf-8")
+    return hmac.new(bi_mat, tin, hashlib.sha256).hexdigest()
 
 
 def select_default_otp_channel(
@@ -117,10 +117,10 @@ def select_default_otp_channel(
     preferred_channel: str | None = None,
 ) -> str:
     """Chọn kênh gửi OTP phù hợp với thông tin liên hệ của tài khoản."""
-    pref = (preferred_channel or "").strip().upper()
-    if pref == OtpChannel.SMS and user.normalized_phone and sms_available():
+    tuy_chon = (preferred_channel or "").strip().upper()
+    if tuy_chon == OtpChannel.SMS and user.normalized_phone and sms_available():
         return OtpChannel.SMS
-    if pref == OtpChannel.EMAIL and user.normalized_email:
+    if tuy_chon == OtpChannel.EMAIL and user.normalized_email:
         return OtpChannel.EMAIL
 
     if user.normalized_email and not user.is_email_verified:
@@ -138,9 +138,9 @@ def select_default_otp_channel(
 
 
 def _recent_otp_rows(user, seconds):
-    since = timezone.now() - timezone.timedelta(seconds=seconds)
-    return [model.objects.filter(user=user, created_at__gt=since)
-            for model in (EmailOTP, OTPVerificationChallenge)]
+    tu_luc = timezone.now() - timezone.timedelta(seconds=seconds)
+    return [mo_hinh.objects.filter(user=user, created_at__gt=tu_luc)
+            for mo_hinh in (EmailOTP, OTPVerificationChallenge)]
 
 
 def otp_ttl_text() -> str:
@@ -149,29 +149,29 @@ def otp_ttl_text() -> str:
 
 def resend_wait_seconds(user: User) -> int:
     """Số giây còn phải chờ. Gửi nhiều lần thì chờ lâu dần, không khoá hẳn."""
-    issued = [stamp for qs in _recent_otp_rows(user, 3600)
-              for stamp in qs.values_list("created_at", flat=True)]
-    if not issued:
+    da_cap = [dau_thoi_gian for qs in _recent_otp_rows(user, 3600)
+              for dau_thoi_gian in qs.values_list("created_at", flat=True)]
+    if not da_cap:
         return 0
-    extra = max(0, len(issued) - settings.OTP_FREE_SENDS_PER_HOUR + 1)
-    cooldown = min(settings.OTP_RESEND_COOLDOWN_SECONDS * 2 ** min(extra, 10),
+    bo_sung = max(0, len(da_cap) - settings.OTP_FREE_SENDS_PER_HOUR + 1)
+    thoi_gian_cho = min(settings.OTP_RESEND_COOLDOWN_SECONDS * 2 ** min(bo_sung, 10),
                    max(settings.OTP_RESEND_COOLDOWN_MAX_SECONDS, settings.OTP_RESEND_COOLDOWN_SECONDS))
-    return max(0, math.ceil(cooldown - (timezone.now() - max(issued)).total_seconds()))
+    return max(0, math.ceil(thoi_gian_cho - (timezone.now() - max(da_cap)).total_seconds()))
 
 
 def _failure_budget_spent(user, additional=0):
     # Keep every failed attempt for at least the full window after verification.
-    rows = _recent_otp_rows(user, settings.OTP_FAILURE_WINDOW_SECONDS + settings.OTP_TTL_SECONDS)
-    return additional + sum(qs.aggregate(n=Sum("attempts"))["n"] or 0 for qs in rows) >= settings.OTP_FAILURE_LIMIT
+    ds_dong_du_lieu = _recent_otp_rows(user, settings.OTP_FAILURE_WINDOW_SECONDS + settings.OTP_TTL_SECONDS)
+    return additional + sum(qs.aggregate(n=Sum("attempts"))["n"] or 0 for qs in ds_dong_du_lieu) >= settings.OTP_FAILURE_LIMIT
 
 
 def _check_issue_limits(user):
-    wait = resend_wait_seconds(user)
-    if wait:
-        raise OtpVerificationError(f"Vui lòng chờ {wait} giây rồi gửi lại mã.", "OTP_COOLDOWN")
-    threshold = timezone.now() - timezone.timedelta(seconds=settings.OTP_RESEND_COOLDOWN_SECONDS)
-    if (EmailOTP.objects.filter(user=user, used_at__gt=threshold, attempts__gte=settings.OTP_MAX_ATTEMPTS).exists()
-            or OTPVerificationChallenge.objects.filter(user=user, invalidated_at__gt=threshold, attempts__gte=F("max_attempts")).exists()):
+    thoi_gian_doi = resend_wait_seconds(user)
+    if thoi_gian_doi:
+        raise OtpVerificationError(f"Vui lòng chờ {thoi_gian_doi} giây rồi gửi lại mã.", "OTP_COOLDOWN")
+    nguong = timezone.now() - timezone.timedelta(seconds=settings.OTP_RESEND_COOLDOWN_SECONDS)
+    if (EmailOTP.objects.filter(user=user, used_at__gt=nguong, attempts__gte=settings.OTP_MAX_ATTEMPTS).exists()
+            or OTPVerificationChallenge.objects.filter(user=user, invalidated_at__gt=nguong, attempts__gte=F("max_attempts")).exists()):
         raise OtpVerificationError("Mã vừa bị khóa. Vui lòng chờ trước khi yêu cầu mã mới.", "OTP_COOLDOWN")
     if _failure_budget_spent(user):
         raise OtpVerificationError("Tạm dừng xác minh do nhập sai nhiều lần. Vui lòng thử lại sau.", "OTP_RATE_LIMIT")
@@ -179,16 +179,16 @@ def _check_issue_limits(user):
 
 def _fresh_code(user):
     # During their validity period different challenges must not share a numeric code.
-    recent_email, recent_multi = _recent_otp_rows(user, settings.OTP_TTL_SECONDS)
-    email_hashes = set(recent_email.values_list("code_hash", flat=True))
-    destinations = list(recent_multi.values_list("channel", "destination", "code_hash"))
+    email_gan_day, nhieu_muc_gan_day = _recent_otp_rows(user, settings.OTP_TTL_SECONDS)
+    ma_bam_email = set(email_gan_day.values_list("code_hash", flat=True))
+    ds_dich_den = list(nhieu_muc_gan_day.values_list("channel", "destination", "code_hash"))
     for _ in range(12):
-        code = f"{secrets.randbelow(1_000_000):06d}"
-        if _otp_hash(user, code) in email_hashes:
+        ma = f"{secrets.randbelow(1_000_000):06d}"
+        if _otp_hash(user, ma) in ma_bam_email:
             continue
-        if all(_hash_otp_code(user.pk, channel, dest, code) != digest
-               for channel, dest, digest in destinations):
-            return code
+        if all(_hash_otp_code(user.pk, kenh, noi_den, ma) != ma_bam
+               for kenh, noi_den, ma_bam in ds_dich_den):
+            return ma
     raise OtpVerificationError("Chưa thể cấp mã. Vui lòng thử lại.", "OTP_DELIVERY_FAILED")
 
 
@@ -207,67 +207,67 @@ def issue_otp_challenge(
     # Tuần tự hóa các lần gửi lại trên cùng tài khoản (kể cả khi chưa có mã cũ).
     user = User.objects.select_for_update().get(pk=user.pk)
     _check_issue_limits(user)
-    chosen_channel = select_default_otp_channel(user, channel)
-    destination = (
+    kenh_da_chon = select_default_otp_channel(user, channel)
+    dich_den = (
         user.normalized_email
-        if chosen_channel == OtpChannel.EMAIL
+        if kenh_da_chon == OtpChannel.EMAIL
         else user.normalized_phone
     )
-    if not destination:
+    if not dich_den:
         raise OtpVerificationError(
             "Tài khoản chưa khai báo thông tin cho kênh nhận OTP đã chọn.",
             code="OTP_MISSING_CONTACT",
         )
 
-    now = timezone.now()
+    bay_gio = timezone.now()
     OTPVerificationChallenge.objects.filter(
         user=user,
         used_at__isnull=True,
         invalidated_at__isnull=True,
-    ).update(invalidated_at=now)
+    ).update(invalidated_at=bay_gio)
 
-    EmailOTP.objects.filter(user=user, used_at__isnull=True).update(used_at=now)
-    raw_code = _fresh_code(user)
-    ttl_seconds = settings.OTP_TTL_SECONDS
-    max_attempts = int(getattr(settings, "OTP_MAX_ATTEMPTS", 5))
-    code_hash = _hash_otp_code(user.pk, chosen_channel, destination, raw_code)
+    EmailOTP.objects.filter(user=user, used_at__isnull=True).update(used_at=bay_gio)
+    ma_tho = _fresh_code(user)
+    han_dung_giay = settings.OTP_TTL_SECONDS
+    so_lan_thu_toi_da = int(getattr(settings, "OTP_MAX_ATTEMPTS", 5))
+    ma_bam_otp = _hash_otp_code(user.pk, kenh_da_chon, dich_den, ma_tho)
 
-    challenge = OTPVerificationChallenge.objects.create(
+    thu_thach = OTPVerificationChallenge.objects.create(
         user=user,
-        channel=chosen_channel,
-        destination=destination,
-        code_hash=code_hash,
-        max_attempts=max_attempts,
-        expires_at=now + timezone.timedelta(seconds=ttl_seconds),
+        channel=kenh_da_chon,
+        destination=dich_den,
+        code_hash=ma_bam_otp,
+        max_attempts=so_lan_thu_toi_da,
+        expires_at=bay_gio + timezone.timedelta(seconds=han_dung_giay),
     )
 
     try:
-        if chosen_channel == OtpChannel.EMAIL:
+        if kenh_da_chon == OtpChannel.EMAIL:
             if getattr(settings, "KMG_EMAIL_MODE", "") == "public":
                 from deployment.access_c.public_mail import send_account
-                delivered = send_account(user, otp=raw_code)
+                da_gui_toi = send_account(user, otp=ma_tho)
             else:
-                delivered = send_mail(
+                da_gui_toi = send_mail(
                     subject="[KMG Club] Mã xác minh tài khoản",
                     message=(
                         f"Xin chào {user.public_name},\n\n"
-                        f"Mã xác minh OTP tài khoản KMG Club của bạn là: {raw_code}\n"
+                        f"Mã xác minh OTP tài khoản KMG Club của bạn là: {ma_tho}\n"
                         f"Mã có hiệu lực trong {otp_ttl_text()}. Tuyệt đối không chia sẻ mã này.\n\n"
                         "Lưu ý: Sau khi xác minh OTP, tài khoản mặc định ở chế độ Khách (Guest). "
                         "Các chức năng Thành viên nội bộ sẽ mở khi được Chủ nhiệm / Phó chủ nhiệm nâng role và phân Ban."
                     ),
                     from_email=settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[user.email or destination],
+                    recipient_list=[user.email or dich_den],
                     fail_silently=False,
                 ) == 1
         else:
-            delivered = send_sms_otp(user.phone or destination, raw_code, user=user)
+            da_gui_toi = send_sms_otp(user.phone or dich_den, ma_tho, user=user)
     except Exception as exc:
         # Không ghi payload/OTP hoặc nội dung lỗi provider có thể chứa bí mật.
         logger.warning("OTP delivery failed: channel=%s user=%s error=%s",
-                       chosen_channel, user.pk, type(exc).__name__)
-        delivered = False
-    if not delivered:
+                       kenh_da_chon, user.pk, type(exc).__name__)
+        da_gui_toi = False
+    if not da_gui_toi:
         # atomic rollback giữ nguyên mã cũ và loại bỏ mã mới chưa gửi được.
         raise OtpVerificationError(
             "Hiện chưa gửi được mã xác minh. Vui lòng thử Gửi lại mã sau ít phút. "
@@ -278,11 +278,11 @@ def issue_otp_challenge(
     ip = get_client_ip(request) if request is not None else ""
     AuditLog.write(
         user,
-        f"Phát hành OTP ({chosen_channel})",
-        mask_destination(chosen_channel, destination),
+        f"Phát hành OTP ({kenh_da_chon})",
+        mask_destination(kenh_da_chon, dich_den),
         ip_address=ip,
     )
-    return challenge, raw_code
+    return thu_thach, ma_tho
 
 
 def verify_otp_challenge(
@@ -297,16 +297,16 @@ def verify_otp_challenge(
     - Xác minh thành công kích hoạt `AccountStatus.ACTIVE` và cập nhật `email_verified_at` /
       `phone_verified_at`, NHƯNG giữ nguyên `user.club_status == 'GUEST'` (mặc định là Khách).
     """
-    cleaned_code = (raw_code or "").strip().replace(" ", "")
-    if not cleaned_code.isascii() or not cleaned_code.isdecimal() or len(cleaned_code) != 6:
+    ma_da_chuan_hoa = (raw_code or "").strip().replace(" ", "")
+    if not ma_da_chuan_hoa.isascii() or not ma_da_chuan_hoa.isdecimal() or len(ma_da_chuan_hoa) != 6:
         raise OtpVerificationError(
             "Mã OTP phải gồm đúng 6 chữ số.",
             code="OTP_FORMAT_INVALID",
         )
 
-    pref_channel = (channel or "").strip().upper()
-    error_to_raise: OtpVerificationError | None = None
-    verified_challenge: OTPVerificationChallenge | None = None
+    kenh_uu_tien_mau = (channel or "").strip().upper()
+    loi_can_nem: OtpVerificationError | None = None
+    thu_thach_da_xac_minh: OTPVerificationChallenge | None = None
 
     with transaction.atomic():
         user = User.objects.select_for_update().get(pk=user.pk)
@@ -315,144 +315,144 @@ def verify_otp_challenge(
             used_at__isnull=True,
             invalidated_at__isnull=True,
         )
-        if pref_channel in (OtpChannel.EMAIL, OtpChannel.SMS):
-            qs = qs.filter(channel=pref_channel)
-        challenge = qs.order_by("-created_at", "-id").first()
+        if kenh_uu_tien_mau in (OtpChannel.EMAIL, OtpChannel.SMS):
+            qs = qs.filter(channel=kenh_uu_tien_mau)
+        thu_thach = qs.order_by("-created_at", "-id").first()
 
-        if challenge is None:
-            error_to_raise = OtpVerificationError(
+        if thu_thach is None:
+            loi_can_nem = OtpVerificationError(
                 "Không có mã OTP nào đang chờ xác minh. Vui lòng bấm Gửi lại mã OTP.",
                 code="OTP_NOT_FOUND",
             )
         else:
-            now = timezone.now()
-            current_destination = user.normalized_email if challenge.channel == OtpChannel.EMAIL else user.normalized_phone
-            expiry = min(challenge.expires_at, challenge.created_at + timezone.timedelta(seconds=settings.OTP_TTL_SECONDS))
-            if challenge.destination != current_destination or expiry <= now:
-                challenge.invalidated_at = now
-                challenge.save(update_fields=["invalidated_at"])
-                error_to_raise = OtpVerificationError(
+            bay_gio = timezone.now()
+            noi_dang_mo = user.normalized_email if thu_thach.channel == OtpChannel.EMAIL else user.normalized_phone
+            thoi_diem_het_han = min(thu_thach.expires_at, thu_thach.created_at + timezone.timedelta(seconds=settings.OTP_TTL_SECONDS))
+            if thu_thach.destination != noi_dang_mo or thoi_diem_het_han <= bay_gio:
+                thu_thach.invalidated_at = bay_gio
+                thu_thach.save(update_fields=["invalidated_at"])
+                loi_can_nem = OtpVerificationError(
                     "Mã OTP đã hết hạn. Vui lòng yêu cầu gửi lại mã mới.",
                     code="OTP_EXPIRED",
                 )
-            elif challenge.attempts >= challenge.max_attempts or _failure_budget_spent(user):
-                challenge.invalidated_at = now
-                challenge.save(update_fields=["invalidated_at"])
-                error_to_raise = OtpVerificationError(
+            elif thu_thach.attempts >= thu_thach.max_attempts or _failure_budget_spent(user):
+                thu_thach.invalidated_at = bay_gio
+                thu_thach.save(update_fields=["invalidated_at"])
+                loi_can_nem = OtpVerificationError(
                     "Mã OTP này đã bị vô hiệu hoá do nhập sai quá số lần cho phép.",
                     code="OTP_LOCKED",
                 )
             else:
-                expected_hash = _hash_otp_code(
+                ma_bam_mong_doi = _hash_otp_code(
                     user.pk,
-                    challenge.channel,
-                    challenge.destination,
-                    cleaned_code,
+                    thu_thach.channel,
+                    thu_thach.destination,
+                    ma_da_chuan_hoa,
                 )
-                if not hmac.compare_digest(challenge.code_hash, expected_hash):
-                    challenge.attempts += 1
-                    update_cols = ["attempts"]
-                    if challenge.attempts >= challenge.max_attempts or _failure_budget_spent(user, additional=1):
-                        challenge.invalidated_at = now
-                        update_cols.append("invalidated_at")
-                        challenge.save(update_fields=update_cols)
-                        error_to_raise = OtpVerificationError(
-                            f"Mã OTP không chính xác ({challenge.attempts}/{challenge.max_attempts}). "
+                if not hmac.compare_digest(thu_thach.code_hash, ma_bam_mong_doi):
+                    thu_thach.attempts += 1
+                    cot_cap_nhat = ["attempts"]
+                    if thu_thach.attempts >= thu_thach.max_attempts or _failure_budget_spent(user, additional=1):
+                        thu_thach.invalidated_at = bay_gio
+                        cot_cap_nhat.append("invalidated_at")
+                        thu_thach.save(update_fields=cot_cap_nhat)
+                        loi_can_nem = OtpVerificationError(
+                            f"Mã OTP không chính xác ({thu_thach.attempts}/{thu_thach.max_attempts}). "
                             f"Mã đã bị huỷ để bảo vệ tài khoản, vui lòng yêu cầu gửi mã mới.",
                             code="OTP_LOCKED",
                         )
                     else:
-                        remaining = challenge.max_attempts - challenge.attempts
-                        challenge.save(update_fields=update_cols)
-                        error_to_raise = OtpVerificationError(
-                            f"Mã OTP không chính xác. Bạn còn {remaining} lần thử.",
+                        so_con_lai = thu_thach.max_attempts - thu_thach.attempts
+                        thu_thach.save(update_fields=cot_cap_nhat)
+                        loi_can_nem = OtpVerificationError(
+                            f"Mã OTP không chính xác. Bạn còn {so_con_lai} lần thử.",
                             code="OTP_INVALID",
                         )
                 else:
                     # Khớp mã OTP -> đánh dấu đã sử dụng & kích hoạt trạng thái tài khoản kỹ thuật
-                    challenge.used_at = now
-                    challenge.save(update_fields=["used_at"])
+                    thu_thach.used_at = bay_gio
+                    thu_thach.save(update_fields=["used_at"])
 
-                    old_status = user.account_status
-                    user_updates = []
-                    if challenge.channel == OtpChannel.EMAIL:
-                        user.email_verified_at = now
-                        user_updates.append("email_verified_at")
+                    trang_thai_cu = user.account_status
+                    cap_nhat_nguoi_dung = []
+                    if thu_thach.channel == OtpChannel.EMAIL:
+                        user.email_verified_at = bay_gio
+                        cap_nhat_nguoi_dung.append("email_verified_at")
                     else:
-                        user.phone_verified_at = now
-                        user_updates.append("phone_verified_at")
+                        user.phone_verified_at = bay_gio
+                        cap_nhat_nguoi_dung.append("phone_verified_at")
 
                     if not user.is_locked and user.account_status != AccountStatus.ACTIVE:
                         user.account_status = AccountStatus.ACTIVE
-                        user_updates.append("account_status")
+                        cap_nhat_nguoi_dung.append("account_status")
 
-                    user.save(update_fields=user_updates)
+                    user.save(update_fields=cap_nhat_nguoi_dung)
 
-                    if old_status != user.account_status:
+                    if trang_thai_cu != user.account_status:
                         AccountStatusHistory.objects.create(
                             user=user,
-                            old_status=old_status,
+                            old_status=trang_thai_cu,
                             new_status=user.account_status,
                             changed_by=user,
-                            reason=f"Xác minh OTP qua {challenge.get_channel_display()} thành công",
+                            reason=f"Xác minh OTP qua {thu_thach.get_channel_display()} thành công",
                         )
                     AuditLog.write(
                         user,
-                        f"Xác minh OTP ({challenge.channel})",
-                        mask_destination(challenge.channel, challenge.destination),
+                        f"Xác minh OTP ({thu_thach.channel})",
+                        mask_destination(thu_thach.channel, thu_thach.destination),
                         note=f"Tư cách hiện tại: {user.club_status}",
                     )
-                    verified_challenge = challenge
+                    thu_thach_da_xac_minh = thu_thach
 
-    if error_to_raise is not None:
-        raise error_to_raise
-    assert verified_challenge is not None
-    return verified_challenge
+    if loi_can_nem is not None:
+        raise loi_can_nem
+    assert thu_thach_da_xac_minh is not None
+    return thu_thach_da_xac_minh
 
 
 def _describe_device(user_agent: str) -> str:
     ua = (user_agent or "").lower()
     if not ua:
         return "Trình duyệt Web"
-    os_name = "Thiết bị"
+    ten_he_dieu_hanh = "Thiết bị"
     if "windows" in ua:
-        os_name = "Windows"
+        ten_he_dieu_hanh = "Windows"
     elif "android" in ua:
-        os_name = "Android"
+        ten_he_dieu_hanh = "Android"
     elif "iphone" in ua or "ipad" in ua:
-        os_name = "iOS"
+        ten_he_dieu_hanh = "iOS"
     elif "mac os" in ua or "macintosh" in ua:
-        os_name = "macOS"
+        ten_he_dieu_hanh = "macOS"
     elif "linux" in ua:
-        os_name = "Linux"
+        ten_he_dieu_hanh = "Linux"
 
-    browser = "Browser"
+    trinh_duyet = "Browser"
     if "edg/" in ua:
-        browser = "Edge"
+        trinh_duyet = "Edge"
     elif "chrome/" in ua and "edg/" not in ua:
-        browser = "Chrome"
+        trinh_duyet = "Chrome"
     elif "firefox/" in ua:
-        browser = "Firefox"
+        trinh_duyet = "Firefox"
     elif "safari/" in ua and "chrome/" not in ua:
-        browser = "Safari"
-    return f"{browser} trên {os_name}"
+        trinh_duyet = "Safari"
+    return f"{trinh_duyet} trên {ten_he_dieu_hanh}"
 
 
 def record_login_session(request, user: User) -> UserSession | None:
     """Ghi nhận hoặc cập nhật phiên đăng nhập theo thiết bị sau khi login."""
     if not request.session.session_key:
         request.session.save()
-    session_key = request.session.session_key
-    if not session_key:
+    khoa_phien = request.session.session_key
+    if not khoa_phien:
         return None
     ua = (request.META.get("HTTP_USER_AGENT") or "")[:255]
     ip = get_client_ip(request)[:64]
-    device_label = _describe_device(ua)
-    session_obj, created = UserSession.objects.update_or_create(
+    ten_thiet_bi = _describe_device(ua)
+    doi_tuong_phien, moi_tao = UserSession.objects.update_or_create(
         user=user,
-        session_key=session_key,
+        session_key=khoa_phien,
         defaults={
-            "device_label": device_label,
+            "device_label": ten_thiet_bi,
             "ip_address": ip,
             "user_agent": ua,
             "last_seen_at": timezone.now(),
@@ -460,7 +460,7 @@ def record_login_session(request, user: User) -> UserSession | None:
             "revoked_reason": "",
         },
     )
-    return session_obj
+    return doi_tuong_phien
 
 
 @transaction.atomic
@@ -489,16 +489,16 @@ def revoke_all_other_sessions(actor: User, current_session_key: str) -> int:
     qs = UserSession.objects.filter(user=actor, revoked_at__isnull=True).exclude(
         session_key=current_session_key or ""
     )
-    keys = list(qs.values_list("session_key", flat=True))
-    count = qs.update(
+    ds_khoa = list(qs.values_list("session_key", flat=True))
+    so_luong = qs.update(
         revoked_at=timezone.now(),
         revoked_reason="Đăng xuất các thiết bị khác",
     )
-    if keys:
-        Session.objects.filter(session_key__in=keys).delete()
-    if count:
-        AuditLog.write(actor, "Thu hồi mọi phiên khác", actor.username, f"{count} thiết bị")
-    return count
+    if ds_khoa:
+        Session.objects.filter(session_key__in=ds_khoa).delete()
+    if so_luong:
+        AuditLog.write(actor, "Thu hồi mọi phiên khác", actor.username, f"{so_luong} thiết bị")
+    return so_luong
 
 
 @transaction.atomic
@@ -506,33 +506,33 @@ def issue_email_verification(user: User, request=None) -> str | None:
     """Phát hành mã xác minh email 1 lần qua liên kết (hiệu lực 24h) và gửi email."""
     if not user.email:
         return None
-    raw_token = secrets.token_urlsafe(32)
-    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    token_tho = secrets.token_urlsafe(32)
+    ma_bam_token = hashlib.sha256(token_tho.encode("utf-8")).hexdigest()
     EmailVerificationToken.objects.create(
         user=user,
         email=user.email.strip().lower(),
-        token_hash=token_hash,
+        token_hash=ma_bam_token,
         expires_at=timezone.now() + timezone.timedelta(hours=EMAIL_VERIFY_TTL_HOURS),
     )
-    path = reverse("accounts:verify_email", args=[raw_token])
-    verify_url = (
-        request.build_absolute_uri(path)
+    duong_dan = reverse("accounts:verify_email", args=[token_tho])
+    dia_chi_xac_thuc = (
+        request.build_absolute_uri(duong_dan)
         if request is not None
-        else f"{settings.SITE_URL}{path}"
+        else f"{settings.SITE_URL}{duong_dan}"
     )
     send_mail(
         subject="[KMG Club] Xác minh địa chỉ email tài khoản",
         message=(
             f"Xin chào {user.public_name},\n\n"
             f"Vui lòng nhấn vào liên kết sau để xác minh email tài khoản KMG của bạn "
-            f"(hiệu lực trong {EMAIL_VERIFY_TTL_HOURS} giờ):\n{verify_url}\n\n"
+            f"(hiệu lực trong {EMAIL_VERIFY_TTL_HOURS} giờ):\n{dia_chi_xac_thuc}\n\n"
             f"Nếu bạn không thực hiện đăng ký này, vui lòng bỏ qua email."
         ),
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[user.email],
         fail_silently=True,
     )
-    return raw_token
+    return token_tho
 
 
 @transaction.atomic
@@ -540,36 +540,36 @@ def confirm_email_verification(raw_token: str) -> User | None:
     """Xác thực token email; nếu hợp lệ thì kích hoạt `AccountStatus.ACTIVE`."""
     if not raw_token:
         return None
-    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-    token_obj = (
+    ma_bam_token = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    doi_tuong_token = (
         EmailVerificationToken.objects.select_for_update()
         .select_related("user")
-        .filter(token_hash=token_hash)
+        .filter(token_hash=ma_bam_token)
         .first()
     )
-    if (token_obj is None or not token_obj.is_usable
-            or token_obj.email.casefold() != token_obj.user.email.strip().casefold()):
+    if (doi_tuong_token is None or not doi_tuong_token.is_usable
+            or doi_tuong_token.email.casefold() != doi_tuong_token.user.email.strip().casefold()):
         return None
-    now = timezone.now()
-    token_obj.used_at = now
-    token_obj.save(update_fields=["used_at"])
+    bay_gio = timezone.now()
+    doi_tuong_token.used_at = bay_gio
+    doi_tuong_token.save(update_fields=["used_at"])
 
-    user = token_obj.user
-    old_status = user.account_status
-    user.email_verified_at = now
-    if not user.is_locked:
-        user.account_status = AccountStatus.ACTIVE
-    user.save(update_fields=["email_verified_at", "account_status"])
+    nguoi_dung = doi_tuong_token.user
+    trang_thai_cu = nguoi_dung.account_status
+    nguoi_dung.email_verified_at = bay_gio
+    if not nguoi_dung.is_locked:
+        nguoi_dung.account_status = AccountStatus.ACTIVE
+    nguoi_dung.save(update_fields=["email_verified_at", "account_status"])
 
     AccountStatusHistory.objects.create(
-        user=user,
-        old_status=old_status,
-        new_status=user.account_status,
-        changed_by=user,
+        user=nguoi_dung,
+        old_status=trang_thai_cu,
+        new_status=nguoi_dung.account_status,
+        changed_by=nguoi_dung,
         reason="Xác minh email thành công",
     )
-    AuditLog.write(user, "Xác minh email", user.email)
-    return user
+    AuditLog.write(nguoi_dung, "Xác minh email", nguoi_dung.email)
+    return nguoi_dung
 
 
 @transaction.atomic
@@ -582,25 +582,25 @@ def set_account_lock_state(
     """Khóa hoặc mở khóa tài khoản kỹ thuật, thu hồi phiên và ghi lịch sử bất biến."""
     if actor.pk == target.pk:
         raise ValueError("Không thể tự khoá hoặc mở khoá tài khoản của chính mình.")
-    old_status = target.account_status
+    trang_thai_cu = target.account_status
     target.is_locked = locked
     target.save(update_fields=["is_locked"])
     AccountStatusHistory.objects.create(
         user=target,
-        old_status=old_status,
+        old_status=trang_thai_cu,
         new_status=target.account_status,
         changed_by=actor,
         reason=reason or ("Khoá tài khoản" if locked else "Mở khoá tài khoản"),
     )
     if locked:
-        active_sessions = UserSession.objects.filter(user=target, revoked_at__isnull=True)
-        keys = list(active_sessions.values_list("session_key", flat=True))
-        active_sessions.update(
+        phien_dang_mo = UserSession.objects.filter(user=target, revoked_at__isnull=True)
+        ds_khoa = list(phien_dang_mo.values_list("session_key", flat=True))
+        phien_dang_mo.update(
             revoked_at=timezone.now(),
             revoked_reason=reason or "Tài khoản bị khoá",
         )
-        if keys:
-            Session.objects.filter(session_key__in=keys).delete()
+        if ds_khoa:
+            Session.objects.filter(session_key__in=ds_khoa).delete()
     AuditLog.write(
         actor,
         "Khoá tài khoản" if locked else "Mở khoá tài khoản",
@@ -628,21 +628,21 @@ def resolve_post_login_url(user: User) -> str:
     if cm and cm.status == "SUSPENDED":
         return reverse("accounts:membership_status")
 
-    active_position_codes = user.effective_position_codes
+    ma_chuc_danh_hieu_luc = user.effective_position_codes
 
-    executive_or_dept_roles = {
+    vai_tro_dieu_hanh_hoac_ban = {
         "CHAIRMAN",
         "VICE_CHAIRMAN",
         "DEPT_HEAD",
         "DEPUTY_HEAD",
         "CORE_MEMBER",
     }
-    if "ADVISOR" in active_position_codes and not (
-        active_position_codes & executive_or_dept_roles
+    if "ADVISOR" in ma_chuc_danh_hieu_luc and not (
+        ma_chuc_danh_hieu_luc & vai_tro_dieu_hanh_hoac_ban
     ):
         return reverse("organization:advisor_overview")
 
-    if (active_position_codes & executive_or_dept_roles) or (
+    if (ma_chuc_danh_hieu_luc & vai_tro_dieu_hanh_hoac_ban) or (
         cm and cm.status == "ACTIVE" and not user.is_server_admin and user.has_active_club_access
     ) or (
         cm and cm.status == "ACTIVE" and user.is_server_admin
@@ -685,28 +685,28 @@ def send_email_otp(user: User, *, resend=False):
         raise OTPError(str(exc)) from exc
 
     try:
-        code = _fresh_code(user)
+        ma = _fresh_code(user)
     except OtpVerificationError as exc:
         raise OTPError(str(exc)) from exc
-    now = timezone.now()
-    OTPVerificationChallenge.objects.filter(user=user, used_at__isnull=True, invalidated_at__isnull=True).update(invalidated_at=now)
-    EmailOTP.objects.filter(user=user, used_at__isnull=True).update(used_at=now)
-    otp = EmailOTP.objects.create(user=user, code_hash=_otp_hash(user, code))
+    bay_gio = timezone.now()
+    OTPVerificationChallenge.objects.filter(user=user, used_at__isnull=True, invalidated_at__isnull=True).update(invalidated_at=bay_gio)
+    EmailOTP.objects.filter(user=user, used_at__isnull=True).update(used_at=bay_gio)
+    otp = EmailOTP.objects.create(user=user, code_hash=_otp_hash(user, ma))
 
-    title = "Mã xác minh email"
+    tieu_de = "Mã xác minh email"
     try:
         if getattr(settings, "KMG_EMAIL_MODE", "") == "public":
             from deployment.access_c.public_mail import send_account
-            accepted = send_account(user, otp=code)
+            da_nhan = send_account(user, otp=ma)
         else:
-            accepted = send_templated_email("registration_otp", {
-                "user": user, "code": code, "resend": resend, "site_url": settings.SITE_URL, "title": title,
-                "message": f"Mã xác minh của bạn là {code}. Mã có hiệu lực trong {otp_ttl_text()}.",
-                "details": [("Mã xác minh", code)],
+            da_nhan = send_templated_email("registration_otp", {
+                "user": user, "code": ma, "resend": resend, "site_url": settings.SITE_URL, "title": tieu_de,
+                "message": f"Mã xác minh của bạn là {ma}. Mã có hiệu lực trong {otp_ttl_text()}.",
+                "details": [("Mã xác minh", ma)],
                 "note": "Không chia sẻ mã này cho bất kỳ ai, kể cả người xưng là BTC. "
                         "Nếu bạn không tạo tài khoản KMG Club, hãy bỏ qua email này.",
             }, [user.email])
-        if accepted != 1:
+        if da_nhan != 1:
             raise OSError("provider did not accept the message")
     except Exception:
         logger.warning("Gửi mã OTP cho user %s thất bại", user.pk)
@@ -720,9 +720,9 @@ def verify_email_otp(user: User, code: str) -> None:
         raise OTPError("Vui lòng nhập mã xác minh 6 số.")
     if len(code) != 6 or not code.isascii() or not code.isdecimal():
         raise OTPError("Mã xác minh phải gồm đúng 6 chữ số.")
-    error = _check_legacy_email_otp(user, code)
-    if error:
-        raise OTPError(error)
+    thong_bao_loi = _check_legacy_email_otp(user, code)
+    if thong_bao_loi:
+        raise OTPError(thong_bao_loi)
 
 
 @transaction.atomic
@@ -737,21 +737,21 @@ def _check_legacy_email_otp(user: User, code: str) -> str:
     if not (len(code) == 6 and code.isdigit()
             and hmac.compare_digest(otp.code_hash, _otp_hash(user, code))):
         otp.attempts += 1
-        max_att = getattr(settings, "OTP_MAX_ATTEMPTS", 5)
-        left = max_att - otp.attempts
+        so_lan_toi_da = getattr(settings, "OTP_MAX_ATTEMPTS", 5)
+        con_lai = so_lan_toi_da - otp.attempts
         if _failure_budget_spent(user, additional=1):
-            left = 0
-        if left <= 0:
+            con_lai = 0
+        if con_lai <= 0:
             otp.used_at = timezone.now()
         otp.save(update_fields=["attempts", "used_at"])
-        if left <= 0:
+        if con_lai <= 0:
             return "Nhập sai quá nhiều lần. Mã đã bị huỷ, vui lòng gửi mã mới."
-        return f"Mã không đúng. Bạn còn {left} lần thử."
+        return f"Mã không đúng. Bạn còn {con_lai} lần thử."
 
-    now = timezone.now()
-    otp.used_at = now
+    bay_gio = timezone.now()
+    otp.used_at = bay_gio
     otp.save(update_fields=["used_at"])
-    user.email_verified_at = now
+    user.email_verified_at = bay_gio
     if user.account_status == AccountStatus.UNVERIFIED and not user.is_locked:
         user.account_status = AccountStatus.ACTIVE
     user.save(update_fields=["email_verified_at", "account_status"])

@@ -51,14 +51,14 @@ class RecruitmentRound(models.Model):
 
     def open_departments(self):
         """Ban nhận đơn trong đợt này (để trống = tất cả)."""
-        chosen = self.departments.all()
-        return chosen if chosen.exists() else Department.objects.active()
+        da_chon = self.departments.all()
+        return da_chon if da_chon.exists() else Department.objects.active()
 
     @classmethod
     def current(cls):
         """Đợt đang mở (sắp hết hạn trước), hoặc None."""
-        now = timezone.now()
-        return (cls.objects.filter(opens_at__lte=now, closes_at__gte=now)
+        bay_gio = timezone.now()
+        return (cls.objects.filter(opens_at__lte=bay_gio, closes_at__gte=bay_gio)
                 .order_by("closes_at").first())
 
     @classmethod
@@ -153,11 +153,11 @@ class Application(models.Model):
         return [d for d in (self.department, self.second_department) if d]
 
     def next_statuses(self):
-        steps = [(s, "Đổi lịch casting" if s == self.status else ApplicationStatus(s).label)
+        ds_buoc = [(s, "Đổi lịch casting" if s == self.status else ApplicationStatus(s).label)
                  for s in REVIEW_TRANSITIONS.get(self.status, [])]
-        if steps and self.second_department_id:
-            steps.append((SECOND_CHOICE, f"Chuyển sang nguyện vọng 2: {self.second_department.name}"))
-        return steps
+        if ds_buoc and self.second_department_id:
+            ds_buoc.append((SECOND_CHOICE, f"Chuyển sang nguyện vọng 2: {self.second_department.name}"))
+        return ds_buoc
 
     @property
     def current_scores(self):

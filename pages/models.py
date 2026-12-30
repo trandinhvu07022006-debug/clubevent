@@ -46,5 +46,5 @@ class ClubOfficer(models.Model):
 
     @property
     def initials(self):
-        parts = self.name.split()
-        return (parts[-1][0] if parts else "?").upper()
+        ds_phan = self.name.split()
+        return (ds_phan[-1][0] if ds_phan else "?").upper()

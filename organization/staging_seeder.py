@@ -151,626 +151,626 @@ def generate_staging_dataset(
     if scale not in SCALE_PRESETS:
         raise ValueError(f"Quy mô không hợp lệ: {scale}")
 
-    counts = dict(SCALE_PRESETS[scale])
-    for key, val in (overrides or {}).items():
-        if val is not None and key in counts:
-            counts[key] = max(0, int(val))
+    cac_so_luong = dict(SCALE_PRESETS[scale])
+    for khoa, gia_tri_don in (overrides or {}).items():
+        if gia_tri_don is not None and khoa in cac_so_luong:
+            cac_so_luong[khoa] = max(0, int(gia_tri_don))
 
-    rng = random.Random(seed)
-    now = timezone.now()
+    bo_sinh_ngau_nhien = random.Random(seed)
+    bay_gio = timezone.now()
     ns = f"stg{seed}"
-    hashed_pw = make_password("StagingMock!2026")
+    mat_khau_bam = make_password("StagingMock!2026")
 
-    catalog = bootstrap_organization_catalog()
-    depts = [catalog["departments"]["MEDIA_EVENT"], catalog["departments"]["SPECIALTY"], catalog["departments"]["TECHNICAL"]]
+    danh_muc = bootstrap_organization_catalog()
+    ds_ban = [danh_muc["departments"]["MEDIA_EVENT"], danh_muc["departments"]["SPECIALTY"], danh_muc["departments"]["TECHNICAL"]]
 
     # Đảm bảo 3 Ban legacy song song để hỗ trợ RecruitmentRound / LegacyTask
-    legacy_depts = []
-    for d in depts:
+    ban_kieu_cu = []
+    for d in ds_ban:
         ld, _ = LegacyDepartment.objects.get_or_create(
             slug=d.slug,
             defaults={"name": d.name, "description": d.short_description, "icon": d.icon, "order": d.display_order},
         )
-        legacy_depts.append(ld)
+        ban_kieu_cu.append(ld)
 
     # 1. Tạo thành viên CLB & Khách (dữ liệu tổng hợp an toàn, không PII thật)
-    member_users: list[User] = []
-    guest_users: list[User] = []
+    nguoi_dung_thanh_vien: list[User] = []
+    nguoi_dung_khach: list[User] = []
 
-    new_users: list[User] = []
-    existing_usernames = set(User.objects.values_list("username", flat=True))
-    base_phone_prefix = 990000000 + (seed % 900) * 10000
+    nguoi_dung_moi: list[User] = []
+    ten_dang_nhap_da_co = set(User.objects.values_list("username", flat=True))
+    dau_so_goc = 990000000 + (seed % 900) * 10000
 
-    for i in range(counts["members"]):
-        uname = f"{ns}_m_{i:04d}"
-        if uname in existing_usernames:
+    for i in range(cac_so_luong["members"]):
+        ten_dang_nhap_mau = f"{ns}_m_{i:04d}"
+        if ten_dang_nhap_mau in ten_dang_nhap_da_co:
             continue
-        email = f"{uname}@staging.example.invalid"
-        phone = f"0{(base_phone_prefix + i):09d}"[-10:]
-        full_name = _synth_name(rng)
-        role = Role.LEAD if i < 2 else (Role.STAFF if i < max(6, counts["members"] // 6) else Role.MEMBER)
-        status = (
+        email = f"{ten_dang_nhap_mau}@staging.example.invalid"
+        so_dien_thoai = f"0{(dau_so_goc + i):09d}"[-10:]
+        ho_ten = _synth_name(bo_sinh_ngau_nhien)
+        vai_tro = Role.LEAD if i < 2 else (Role.STAFF if i < max(6, cac_so_luong["members"] // 6) else Role.MEMBER)
+        trang_thai = (
             AccountStatus.LOCKED if i % 40 == 39 else AccountStatus.ACTIVE
         )
-        new_users.append(
+        nguoi_dung_moi.append(
             User(
-                username=uname,
-                password=hashed_pw,
-                full_name=full_name,
-                display_name=full_name,
+                username=ten_dang_nhap_mau,
+                password=mat_khau_bam,
+                full_name=ho_ten,
+                display_name=ho_ten,
                 email=email,
                 normalized_email=email,
                 email_canonical=email,
-                phone=phone,
-                normalized_phone=phone,
+                phone=so_dien_thoai,
+                normalized_phone=so_dien_thoai,
                 mssv=f"STG{seed % 100:02d}{i:04d}",
                 affiliation=Affiliation.KMA,
-                role=role,
-                account_status=status,
-                is_locked=(status == AccountStatus.LOCKED),
-                email_verified_at=now - timedelta(days=rng.randint(10, 300)),
+                role=vai_tro,
+                account_status=trang_thai,
+                is_locked=(trang_thai == AccountStatus.LOCKED),
+                email_verified_at=bay_gio - timedelta(days=bo_sinh_ngau_nhien.randint(10, 300)),
             )
         )
 
-    for i in range(counts["guests"]):
-        uname = f"{ns}_g_{i:04d}"
-        if uname in existing_usernames:
+    for i in range(cac_so_luong["guests"]):
+        ten_dang_nhap_mau = f"{ns}_g_{i:04d}"
+        if ten_dang_nhap_mau in ten_dang_nhap_da_co:
             continue
-        email = f"{uname}@guest.example.invalid"
-        phone = f"0{(base_phone_prefix + 5000 + i):09d}"[-10:]
-        full_name = _synth_name(rng)
-        acc_status = AccountStatus.UNVERIFIED if i % 4 == 0 else AccountStatus.ACTIVE
-        new_users.append(
+        email = f"{ten_dang_nhap_mau}@guest.example.invalid"
+        so_dien_thoai = f"0{(dau_so_goc + 5000 + i):09d}"[-10:]
+        ho_ten = _synth_name(bo_sinh_ngau_nhien)
+        trang_thai_tai_khoan = AccountStatus.UNVERIFIED if i % 4 == 0 else AccountStatus.ACTIVE
+        nguoi_dung_moi.append(
             User(
-                username=uname,
-                password=hashed_pw,
-                full_name=full_name,
-                display_name=full_name,
+                username=ten_dang_nhap_mau,
+                password=mat_khau_bam,
+                full_name=ho_ten,
+                display_name=ho_ten,
                 email=email,
                 normalized_email=email,
                 email_canonical=email,
-                phone=phone,
-                normalized_phone=phone,
-                affiliation=rng.choice([Affiliation.KMA, Affiliation.OTHER_SCHOOL, Affiliation.PUBLIC]),
+                phone=so_dien_thoai,
+                normalized_phone=so_dien_thoai,
+                affiliation=bo_sinh_ngau_nhien.choice([Affiliation.KMA, Affiliation.OTHER_SCHOOL, Affiliation.PUBLIC]),
                 role=Role.GUEST,
-                account_status=acc_status,
-                email_verified_at=None if acc_status == AccountStatus.UNVERIFIED else now - timedelta(days=rng.randint(1, 90)),
+                account_status=trang_thai_tai_khoan,
+                email_verified_at=None if trang_thai_tai_khoan == AccountStatus.UNVERIFIED else bay_gio - timedelta(days=bo_sinh_ngau_nhien.randint(1, 90)),
             )
         )
 
-    if new_users:
-        User.objects.bulk_create(new_users, batch_size=500)
+    if nguoi_dung_moi:
+        User.objects.bulk_create(nguoi_dung_moi, batch_size=500)
 
-    member_users = list(User.objects.filter(username__startswith=f"{ns}_m_").order_by("id"))
-    guest_users = list(User.objects.filter(username__startswith=f"{ns}_g_").order_by("id"))
-    all_actors = member_users or list(User.objects.order_by("id")[:5])
+    nguoi_dung_thanh_vien = list(User.objects.filter(username__startswith=f"{ns}_m_").order_by("id"))
+    nguoi_dung_khach = list(User.objects.filter(username__startswith=f"{ns}_g_").order_by("id"))
+    moi_nguoi_thuc_hien = nguoi_dung_thanh_vien or list(User.objects.order_by("id")[:5])
 
     # 2. ClubMembership & DepartmentMembership
-    existing_cm_uids = set(ClubMembership.objects.filter(user__in=member_users).values_list("user_id", flat=True))
-    cm_objs = []
-    dm_objs = []
-    existing_dm_pairs = set(
-        DepartmentMembership.objects.filter(user__in=member_users).values_list("user_id", "department_id")
+    ma_tu_cach_da_co = set(ClubMembership.objects.filter(user__in=nguoi_dung_thanh_vien).values_list("user_id", flat=True))
+    ds_tu_cach_mau = []
+    ds_tu_cach_ban_mau = []
+    cap_ban_da_co = set(
+        DepartmentMembership.objects.filter(user__in=nguoi_dung_thanh_vien).values_list("user_id", "department_id")
     )
-    for idx, u in enumerate(member_users):
-        if u.id not in existing_cm_uids:
-            cm_status = rng.choices(
+    for chi_so, u in enumerate(nguoi_dung_thanh_vien):
+        if u.id not in ma_tu_cach_da_co:
+            trang_thai_tu_cach = bo_sinh_ngau_nhien.choices(
                 [ClubMembershipStatus.ACTIVE, ClubMembershipStatus.SUSPENDED, ClubMembershipStatus.ALUMNI, ClubMembershipStatus.LEFT],
                 weights=[82, 6, 8, 4],
             )[0]
-            cm_objs.append(
+            ds_tu_cach_mau.append(
                 ClubMembership(
                     user=u,
-                    member_code=f"KMG-S{seed % 100:02d}-{idx + 1:04d}",
-                    status=cm_status,
-                    joined_at=(now - timedelta(days=rng.randint(30, 700))).date(),
-                    is_featured=(idx < 6),
-                    featured_title="Thành viên nổi bật Staging" if idx < 6 else "",
+                    member_code=f"KMG-S{seed % 100:02d}-{chi_so + 1:04d}",
+                    status=trang_thai_tu_cach,
+                    joined_at=(bay_gio - timedelta(days=bo_sinh_ngau_nhien.randint(30, 700))).date(),
+                    is_featured=(chi_so < 6),
+                    featured_title="Thành viên nổi bật Staging" if chi_so < 6 else "",
                 )
             )
-        dept_primary = depts[idx % len(depts)]
-        if (u.id, dept_primary.id) not in existing_dm_pairs:
-            dm_objs.append(
+        ban_chinh = ds_ban[chi_so % len(ds_ban)]
+        if (u.id, ban_chinh.id) not in cap_ban_da_co:
+            ds_tu_cach_ban_mau.append(
                 DepartmentMembership(
                     user=u,
-                    department=dept_primary,
+                    department=ban_chinh,
                     status=DeptMembershipStatus.ACTIVE,
-                    joined_at=(now - timedelta(days=rng.randint(20, 400))).date(),
+                    joined_at=(bay_gio - timedelta(days=bo_sinh_ngau_nhien.randint(20, 400))).date(),
                 )
             )
-            existing_dm_pairs.add((u.id, dept_primary.id))
-        if idx % 4 == 0:
-            dept_sec = depts[(idx + 1) % len(depts)]
-            if (u.id, dept_sec.id) not in existing_dm_pairs:
-                dm_objs.append(
+            cap_ban_da_co.add((u.id, ban_chinh.id))
+        if chi_so % 4 == 0:
+            thu_ky_ban = ds_ban[(chi_so + 1) % len(ds_ban)]
+            if (u.id, thu_ky_ban.id) not in cap_ban_da_co:
+                ds_tu_cach_ban_mau.append(
                     DepartmentMembership(
                         user=u,
-                        department=dept_sec,
+                        department=thu_ky_ban,
                         status=DeptMembershipStatus.ACTIVE,
-                        joined_at=(now - timedelta(days=rng.randint(5, 100))).date(),
+                        joined_at=(bay_gio - timedelta(days=bo_sinh_ngau_nhien.randint(5, 100))).date(),
                     )
                 )
-                existing_dm_pairs.add((u.id, dept_sec.id))
-    if cm_objs:
-        ClubMembership.objects.bulk_create(cm_objs, batch_size=500)
-    if dm_objs:
-        DepartmentMembership.objects.bulk_create(dm_objs, batch_size=500)
+                cap_ban_da_co.add((u.id, thu_ky_ban.id))
+    if ds_tu_cach_mau:
+        ClubMembership.objects.bulk_create(ds_tu_cach_mau, batch_size=500)
+    if ds_tu_cach_ban_mau:
+        DepartmentMembership.objects.bulk_create(ds_tu_cach_ban_mau, batch_size=500)
 
     # 3. Hồ sơ ứng tuyển (MembershipApplication + Legacy Application)
-    ma_objs = []
-    applicant_pool = guest_users or member_users
-    existing_ma = MembershipApplication.objects.filter(motivation__startswith=f"[{ns}]").count()
-    to_create_apps = max(0, counts["applications"] - existing_ma)
-    half_new = to_create_apps // 2
-    for i in range(half_new):
-        u = applicant_pool[i % len(applicant_pool)]
-        st = rng.choice([
+    ds_tu_cach_tao = []
+    nhom_ung_vien = nguoi_dung_khach or nguoi_dung_thanh_vien
+    tu_cach_dang_co = MembershipApplication.objects.filter(motivation__startswith=f"[{ns}]").count()
+    don_can_tao = max(0, cac_so_luong["applications"] - tu_cach_dang_co)
+    nua_moi = don_can_tao // 2
+    for i in range(nua_moi):
+        u = nhom_ung_vien[i % len(nhom_ung_vien)]
+        st = bo_sinh_ngau_nhien.choice([
             ApplicationStatus.SUBMITTED,
             ApplicationStatus.DEPT_SCREENED,
             ApplicationStatus.APPROVED,
             ApplicationStatus.REJECTED,
         ])
-        ma_objs.append(
+        ds_tu_cach_tao.append(
             MembershipApplication(
                 user=u,
-                primary_department=depts[i % len(depts)],
-                secondary_department=depts[(i + 1) % len(depts)] if i % 3 == 0 else None,
-                declared_skills_text=f"Guitar đệm hát, Vocal {rng.choice(_EMOJI_SAMPLES)}",
+                primary_department=ds_ban[i % len(ds_ban)],
+                secondary_department=ds_ban[(i + 1) % len(ds_ban)] if i % 3 == 0 else None,
+                declared_skills_text=f"Guitar đệm hát, Vocal {bo_sinh_ngau_nhien.choice(_EMOJI_SAMPLES)}",
                 motivation=f"[{ns}] Mong muốn giao lưu âm nhạc KMG #{i}",
                 status=st,
             )
         )
-    if ma_objs:
-        MembershipApplication.objects.bulk_create(ma_objs, batch_size=500)
+    if ds_tu_cach_tao:
+        MembershipApplication.objects.bulk_create(ds_tu_cach_tao, batch_size=500)
 
-    rnd, _ = RecruitmentRound.objects.get_or_create(
+    vong_moi, _ = RecruitmentRound.objects.get_or_create(
         name=f"[{ns}] Đợt tuyển Staging {seed}",
         defaults={
-            "opens_at": now - timedelta(days=20),
-            "closes_at": now + timedelta(days=20),
-            "created_by": all_actors[0],
+            "opens_at": bay_gio - timedelta(days=20),
+            "closes_at": bay_gio + timedelta(days=20),
+            "created_by": moi_nguoi_thuc_hien[0],
         },
     )
-    existing_rec_uids = set(LegacyApplication.objects.filter(round=rnd).values_list("user_id", flat=True))
-    rec_objs = []
-    for i in range(to_create_apps - half_new):
-        if i >= len(applicant_pool):
+    ma_ghi_nhan_da_co = set(LegacyApplication.objects.filter(round=vong_moi).values_list("user_id", flat=True))
+    ds_ghi_nhan_mau = []
+    for i in range(don_can_tao - nua_moi):
+        if i >= len(nhom_ung_vien):
             break
-        u = applicant_pool[i]
-        if u.id in existing_rec_uids:
+        u = nhom_ung_vien[i]
+        if u.id in ma_ghi_nhan_da_co:
             continue
-        existing_rec_uids.add(u.id)
-        rec_objs.append(
+        ma_ghi_nhan_da_co.add(u.id)
+        ds_ghi_nhan_mau.append(
             LegacyApplication(
-                round=rnd,
+                round=vong_moi,
                 user=u,
-                department=legacy_depts[i % len(legacy_depts)],
+                department=ban_kieu_cu[i % len(ban_kieu_cu)],
                 strengths="Guitar Acoustic & Sáng tác",
-                level=rng.choice(SkillLevel.values),
+                level=bo_sinh_ngau_nhien.choice(SkillLevel.values),
                 motivation=f"[{ns}] Ứng tuyển đợt {seed}",
-                status=rng.choice(LegacyAppStatus.values),
+                status=bo_sinh_ngau_nhien.choice(LegacyAppStatus.values),
             )
         )
-    if rec_objs:
-        LegacyApplication.objects.bulk_create(rec_objs, batch_size=500)
+    if ds_ghi_nhan_mau:
+        LegacyApplication.objects.bulk_create(ds_ghi_nhan_mau, batch_size=500)
 
     # 4. Sự kiện & Loại vé & ClubEventProfile
-    existing_ev_count = Event.objects.filter(name__startswith=f"[{ns}]").count()
-    ev_to_create = max(0, counts["events"] - existing_ev_count)
-    new_events = []
-    for i in range(ev_to_create):
-        st = rng.choices(
+    so_su_kien_da_co = Event.objects.filter(name__startswith=f"[{ns}]").count()
+    su_kien_can_tao = max(0, cac_so_luong["events"] - so_su_kien_da_co)
+    su_kien_moi = []
+    for i in range(su_kien_can_tao):
+        st = bo_sinh_ngau_nhien.choices(
             [EventStatus.OPEN, EventStatus.DONE, EventStatus.CLOSED, EventStatus.DRAFT, EventStatus.CANCELLED],
             weights=[35, 30, 15, 10, 10],
         )[0]
-        offset_days = -rng.randint(5, 180) if st == EventStatus.DONE else rng.randint(2, 90)
-        starts = now + timedelta(days=offset_days)
-        new_events.append(
+        so_ngay_lech = -bo_sinh_ngau_nhien.randint(5, 180) if st == EventStatus.DONE else bo_sinh_ngau_nhien.randint(2, 90)
+        luc_bat_dau = bay_gio + timedelta(days=so_ngay_lech)
+        su_kien_moi.append(
             Event(
-                name=f"[{ns}] Đêm nhạc Acoustic KMG #{i + 1} {rng.choice(_EMOJI_SAMPLES)}",
+                name=f"[{ns}] Đêm nhạc Acoustic KMG #{i + 1} {bo_sinh_ngau_nhien.choice(_EMOJI_SAMPLES)}",
                 description=f"Sự kiện âm nhạc mô phỏng staging tiếng Việt có dấu #{i + 1}.",
-                location=rng.choice(["Hội trường A - KMA", "Sân khấu ngoài trời KMA", "Acoustic Cafe Hà Nội"]),
-                category=rng.choice(EventCategory.values),
-                starts_at=starts,
-                ends_at=starts + timedelta(hours=3),
-                register_deadline=starts - timedelta(hours=6),
-                capacity=rng.randint(60, 220),
-                budget=rng.randint(15, 120) * 100000,
+                location=bo_sinh_ngau_nhien.choice(["Hội trường A - KMA", "Sân khấu ngoài trời KMA", "Acoustic Cafe Hà Nội"]),
+                category=bo_sinh_ngau_nhien.choice(EventCategory.values),
+                starts_at=luc_bat_dau,
+                ends_at=luc_bat_dau + timedelta(hours=3),
+                register_deadline=luc_bat_dau - timedelta(hours=6),
+                capacity=bo_sinh_ngau_nhien.randint(60, 220),
+                budget=bo_sinh_ngau_nhien.randint(15, 120) * 100000,
                 status=st,
                 visibility=EventVisibility.INTERNAL if i % 5 == 0 else EventVisibility.PUBLIC,
-                created_by=all_actors[0],
+                created_by=moi_nguoi_thuc_hien[0],
             )
         )
-    if new_events:
-        Event.objects.bulk_create(new_events, batch_size=200)
+    if su_kien_moi:
+        Event.objects.bulk_create(su_kien_moi, batch_size=200)
 
-    stg_events = list(Event.objects.filter(name__startswith=f"[{ns}]").order_by("id"))
-    existing_tt_eids = set(TicketType.objects.filter(event__in=stg_events).values_list("event_id", flat=True))
-    tt_objs = []
-    cep_existing_eids = set(ClubEventProfile.objects.filter(event__in=stg_events).values_list("event_id", flat=True))
-    cep_objs = []
-    for idx, ev in enumerate(stg_events):
-        if ev.id not in existing_tt_eids:
-            price = 0 if idx % 3 == 0 else rng.choice([30000, 50000, 80000])
-            tt_objs.append(TicketType(event=ev, name="Vé Tiêu chuẩn", price=price, quota=max(ev.capacity, 80), sold=0))
-        if ev.id not in cep_existing_eids:
-            cep_objs.append(
+    su_kien_dan_dung = list(Event.objects.filter(name__startswith=f"[{ns}]").order_by("id"))
+    ma_loai_ve_da_co = set(TicketType.objects.filter(event__in=su_kien_dan_dung).values_list("event_id", flat=True))
+    ds_loai_ve_mau = []
+    ma_su_kien_da_co_ban = set(ClubEventProfile.objects.filter(event__in=su_kien_dan_dung).values_list("event_id", flat=True))
+    ds_ban_tham_gia_mau = []
+    for chi_so, ev in enumerate(su_kien_dan_dung):
+        if ev.id not in ma_loai_ve_da_co:
+            gia = 0 if chi_so % 3 == 0 else bo_sinh_ngau_nhien.choice([30000, 50000, 80000])
+            ds_loai_ve_mau.append(TicketType(event=ev, name="Vé Tiêu chuẩn", price=gia, quota=max(ev.capacity, 80), sold=0))
+        if ev.id not in ma_su_kien_da_co_ban:
+            ds_ban_tham_gia_mau.append(
                 ClubEventProfile(
                     event=ev,
                     event_scope=ClubEventScope.CLUB_WIDE if ev.visibility == EventVisibility.INTERNAL else ClubEventScope.PUBLIC_SHOW,
                     approval_status=ClubEventApprovalStatus.APPROVED if ev.status != EventStatus.DRAFT else ClubEventApprovalStatus.SUBMITTED,
-                    lead_department=depts[idx % len(depts)],
-                    proposed_by=all_actors[0],
-                    approved_by=all_actors[min(1, len(all_actors) - 1)],
+                    lead_department=ds_ban[chi_so % len(ds_ban)],
+                    proposed_by=moi_nguoi_thuc_hien[0],
+                    approved_by=moi_nguoi_thuc_hien[min(1, len(moi_nguoi_thuc_hien) - 1)],
                 )
             )
-    if tt_objs:
-        TicketType.objects.bulk_create(tt_objs, batch_size=200)
-    if cep_objs:
-        ClubEventProfile.objects.bulk_create(cep_objs, batch_size=200)
+    if ds_loai_ve_mau:
+        TicketType.objects.bulk_create(ds_loai_ve_mau, batch_size=200)
+    if ds_ban_tham_gia_mau:
+        ClubEventProfile.objects.bulk_create(ds_ban_tham_gia_mau, batch_size=200)
 
-    stg_ticket_types = list(TicketType.objects.filter(event__in=stg_events).select_related("event"))
-    stg_profiles = list(ClubEventProfile.objects.filter(event__in=stg_events))
+    loai_ve_dan_dung = list(TicketType.objects.filter(event__in=su_kien_dan_dung).select_related("event"))
+    ho_so_dan_dung = list(ClubEventProfile.objects.filter(event__in=su_kien_dan_dung))
 
     # 5. Vé (Ticket)
-    buyer_pool = guest_users + member_users
-    existing_tix = Ticket.objects.filter(booking_ref__startswith=f"S{seed % 100:02d}").count()
-    tix_to_make = max(0, counts["tickets"] - existing_tix)
-    ticket_objs = []
-    sold_by_tt: dict[int, int] = {}
-    for i in range(tix_to_make):
-        tt = stg_ticket_types[i % len(stg_ticket_types)]
-        st = rng.choices(
+    nhom_nguoi_mua = nguoi_dung_khach + nguoi_dung_thanh_vien
+    ve_da_co = Ticket.objects.filter(booking_ref__startswith=f"S{seed % 100:02d}").count()
+    ve_can_tao = max(0, cac_so_luong["tickets"] - ve_da_co)
+    ds_ve_mau = []
+    da_ban_theo_loai: dict[int, int] = {}
+    for i in range(ve_can_tao):
+        tt = loai_ve_dan_dung[i % len(loai_ve_dan_dung)]
+        st = bo_sinh_ngau_nhien.choices(
             [TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN, TicketStatus.PENDING, TicketStatus.CANCELLED],
             weights=[40, 35, 15, 10],
         )[0]
         if st != TicketStatus.CANCELLED:
-            sold_by_tt[tt.id] = sold_by_tt.get(tt.id, 0) + 1
-        code = f"S{seed % 100:02d}{i:09d}"[:12]
-        ticket_objs.append(
+            da_ban_theo_loai[tt.id] = da_ban_theo_loai.get(tt.id, 0) + 1
+        ma = f"S{seed % 100:02d}{i:09d}"[:12]
+        ds_ve_mau.append(
             Ticket(
-                code=code,
+                code=ma,
                 event=tt.event,
                 ticket_type=tt,
-                user=buyer_pool[i % len(buyer_pool)],
+                user=nhom_nguoi_mua[i % len(nhom_nguoi_mua)],
                 status=st,
                 booking_ref=f"S{seed % 100:02d}{i // 2:05d}"[:8],
                 price=tt.price,
-                confirmed_at=now - timedelta(days=rng.randint(1, 20)) if st in (TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN) else None,
-                checked_in_at=now - timedelta(days=rng.randint(1, 10)) if st == TicketStatus.CHECKED_IN else None,
-                checked_in_by=all_actors[0] if st == TicketStatus.CHECKED_IN else None,
+                confirmed_at=bay_gio - timedelta(days=bo_sinh_ngau_nhien.randint(1, 20)) if st in (TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN) else None,
+                checked_in_at=bay_gio - timedelta(days=bo_sinh_ngau_nhien.randint(1, 10)) if st == TicketStatus.CHECKED_IN else None,
+                checked_in_by=moi_nguoi_thuc_hien[0] if st == TicketStatus.CHECKED_IN else None,
             )
         )
-    if ticket_objs:
-        Ticket.objects.bulk_create(ticket_objs, batch_size=1000)
-        for tt in stg_ticket_types:
-            delta = sold_by_tt.get(tt.id, 0)
-            if delta:
-                TicketType.objects.filter(pk=tt.pk).update(sold=tt.sold + delta)
+    if ds_ve_mau:
+        Ticket.objects.bulk_create(ds_ve_mau, batch_size=1000)
+        for tt in loai_ve_dan_dung:
+            do_lech = da_ban_theo_loai.get(tt.id, 0)
+            if do_lech:
+                TicketType.objects.filter(pk=tt.pk).update(sold=tt.sold + do_lech)
 
     # 6. Công việc (ClubTask + Legacy Task)
-    existing_tasks = ClubTask.objects.filter(title__startswith=f"[{ns}]").count()
-    tasks_to_make = max(0, counts["tasks"] - existing_tasks)
-    ct_count = int(tasks_to_make * 0.8)
-    leg_count = tasks_to_make - ct_count
-    ct_objs = []
-    for i in range(ct_count):
-        wf_status = rng.choice(TaskWorkflowStatus.values)
-        is_late_sample = (i % 5 == 0 and wf_status in (TaskWorkflowStatus.ASSIGNED, TaskWorkflowStatus.IN_PROGRESS))
-        deadline = now - timedelta(days=rng.randint(1, 15)) if is_late_sample else now + timedelta(days=rng.randint(1, 30))
-        ct_objs.append(
+    viec_da_co = ClubTask.objects.filter(title__startswith=f"[{ns}]").count()
+    viec_can_tao = max(0, cac_so_luong["tasks"] - viec_da_co)
+    so_chung_nhan = int(viec_can_tao * 0.8)
+    so_ban_ghi_cu = viec_can_tao - so_chung_nhan
+    ds_chung_nhan_mau = []
+    for i in range(so_chung_nhan):
+        trang_thai_quy_trinh = bo_sinh_ngau_nhien.choice(TaskWorkflowStatus.values)
+        mau_tre_han = (i % 5 == 0 and trang_thai_quy_trinh in (TaskWorkflowStatus.ASSIGNED, TaskWorkflowStatus.IN_PROGRESS))
+        han_chot = bay_gio - timedelta(days=bo_sinh_ngau_nhien.randint(1, 15)) if mau_tre_han else bay_gio + timedelta(days=bo_sinh_ngau_nhien.randint(1, 30))
+        ds_chung_nhan_mau.append(
             ClubTask(
                 title=f"[{ns}] Chuẩn bị tiết mục / hậu cần #{i + 1}",
                 description="Mô tả công việc mô phỏng giai đoạn staging KMG.",
-                department=depts[i % len(depts)],
-                event=stg_events[i % len(stg_events)] if stg_events and i % 3 != 0 else None,
-                priority=rng.choice(TaskPriority.values),
-                workflow_status=wf_status,
-                progress_percent=100 if wf_status == TaskWorkflowStatus.APPROVED else rng.choice([0, 25, 50, 75]),
-                deadline=deadline,
+                department=ds_ban[i % len(ds_ban)],
+                event=su_kien_dan_dung[i % len(su_kien_dan_dung)] if su_kien_dan_dung and i % 3 != 0 else None,
+                priority=bo_sinh_ngau_nhien.choice(TaskPriority.values),
+                workflow_status=trang_thai_quy_trinh,
+                progress_percent=100 if trang_thai_quy_trinh == TaskWorkflowStatus.APPROVED else bo_sinh_ngau_nhien.choice([0, 25, 50, 75]),
+                deadline=han_chot,
                 reassignment_needed=(i % 25 == 0),
-                created_by=all_actors[0],
+                created_by=moi_nguoi_thuc_hien[0],
             )
         )
-    if ct_objs:
-        ClubTask.objects.bulk_create(ct_objs, batch_size=500)
-        created_ct = list(ClubTask.objects.filter(title__startswith=f"[{ns}]").order_by("-id")[:len(ct_objs)])
-        assignees = [
-            ClubTaskAssignee(task=t, user=all_actors[idx % len(all_actors)], assigned_by=all_actors[0])
-            for idx, t in enumerate(created_ct)
+    if ds_chung_nhan_mau:
+        ClubTask.objects.bulk_create(ds_chung_nhan_mau, batch_size=500)
+        luc_tao_tep = list(ClubTask.objects.filter(title__startswith=f"[{ns}]").order_by("-id")[:len(ds_chung_nhan_mau)])
+        ds_nguoi_nhan_viec = [
+            ClubTaskAssignee(task=t, user=moi_nguoi_thuc_hien[chi_so % len(moi_nguoi_thuc_hien)], assigned_by=moi_nguoi_thuc_hien[0])
+            for chi_so, t in enumerate(luc_tao_tep)
         ]
-        ClubTaskAssignee.objects.bulk_create(assignees, batch_size=500)
+        ClubTaskAssignee.objects.bulk_create(ds_nguoi_nhan_viec, batch_size=500)
 
-    leg_objs = [
+    ds_ban_ghi_cu = [
         LegacyTask(
-            event=stg_events[i % len(stg_events)] if stg_events else None,
-            department=legacy_depts[i % len(legacy_depts)],
+            event=su_kien_dan_dung[i % len(su_kien_dan_dung)] if su_kien_dan_dung else None,
+            department=ban_kieu_cu[i % len(ban_kieu_cu)],
             title=f"[{ns}] Tác vụ cũ #{i + 1}",
-            assignee=all_actors[i % len(all_actors)],
-            deadline=now + timedelta(days=rng.randint(-5, 25)),
-            status=rng.choice(LegacyTaskStatus.values),
-            created_by=all_actors[0],
+            assignee=moi_nguoi_thuc_hien[i % len(moi_nguoi_thuc_hien)],
+            deadline=bay_gio + timedelta(days=bo_sinh_ngau_nhien.randint(-5, 25)),
+            status=bo_sinh_ngau_nhien.choice(LegacyTaskStatus.values),
+            created_by=moi_nguoi_thuc_hien[0],
         )
-        for i in range(leg_count)
+        for i in range(so_ban_ghi_cu)
     ]
-    if leg_objs:
-        LegacyTask.objects.bulk_create(leg_objs, batch_size=500)
+    if ds_ban_ghi_cu:
+        LegacyTask.objects.bulk_create(ds_ban_ghi_cu, batch_size=500)
 
     # 7. Điểm danh sự kiện CLB (EventAttendance)
-    existing_att = EventAttendance.objects.filter(club_event__in=stg_profiles).count()
-    att_to_make = max(0, counts["attendances"] - existing_att)
-    existing_att_pairs = set(
-        EventAttendance.objects.filter(club_event__in=stg_profiles).values_list("club_event_id", "user_id")
+    diem_danh_da_co = EventAttendance.objects.filter(club_event__in=ho_so_dan_dung).count()
+    diem_danh_can_tao = max(0, cac_so_luong["attendances"] - diem_danh_da_co)
+    cap_diem_danh_da_co = set(
+        EventAttendance.objects.filter(club_event__in=ho_so_dan_dung).values_list("club_event_id", "user_id")
     )
-    att_objs = []
-    if stg_profiles:
-        for prof in stg_profiles:
-            for u in all_actors:
-                if len(att_objs) >= att_to_make:
+    ds_diem_danh_mau = []
+    if ho_so_dan_dung:
+        for ho_so_moi in ho_so_dan_dung:
+            for u in moi_nguoi_thuc_hien:
+                if len(ds_diem_danh_mau) >= diem_danh_can_tao:
                     break
-                if (prof.id, u.id) in existing_att_pairs:
+                if (ho_so_moi.id, u.id) in cap_diem_danh_da_co:
                     continue
-                existing_att_pairs.add((prof.id, u.id))
-                rsvp = rng.choices(
+                cap_diem_danh_da_co.add((ho_so_moi.id, u.id))
+                xac_nhan_tham_gia = bo_sinh_ngau_nhien.choices(
                     [RsvpStatus.CONFIRMED_ATTENDING, RsvpStatus.DECLINED_EXEMPTED, RsvpStatus.PENDING_RESPONSE],
                     weights=[70, 15, 15],
                 )[0]
                 chk = (
                     CheckinStatus.PRESENT
-                    if rsvp == RsvpStatus.CONFIRMED_ATTENDING and rng.random() < 0.78
-                    else (CheckinStatus.NO_SHOW if rsvp == RsvpStatus.CONFIRMED_ATTENDING else CheckinStatus.NOT_YET)
+                    if xac_nhan_tham_gia == RsvpStatus.CONFIRMED_ATTENDING and bo_sinh_ngau_nhien.random() < 0.78
+                    else (CheckinStatus.NO_SHOW if xac_nhan_tham_gia == RsvpStatus.CONFIRMED_ATTENDING else CheckinStatus.NOT_YET)
                 )
-                att_objs.append(
+                ds_diem_danh_mau.append(
                     EventAttendance(
-                        club_event=prof,
+                        club_event=ho_so_moi,
                         user=u,
-                        rsvp_status=rsvp,
-                        decline_reason="Bận lịch thi" if rsvp == RsvpStatus.DECLINED_EXEMPTED else "",
+                        rsvp_status=xac_nhan_tham_gia,
+                        decline_reason="Bận lịch thi" if xac_nhan_tham_gia == RsvpStatus.DECLINED_EXEMPTED else "",
                         checkin_status=chk,
-                        checked_in_by=all_actors[0] if chk == CheckinStatus.PRESENT else None,
-                        checked_in_at=now - timedelta(days=1) if chk == CheckinStatus.PRESENT else None,
+                        checked_in_by=moi_nguoi_thuc_hien[0] if chk == CheckinStatus.PRESENT else None,
+                        checked_in_at=bay_gio - timedelta(days=1) if chk == CheckinStatus.PRESENT else None,
                     )
                 )
-            if len(att_objs) >= att_to_make:
+            if len(ds_diem_danh_mau) >= diem_danh_can_tao:
                 break
-    if att_objs:
-        EventAttendance.objects.bulk_create(att_objs, batch_size=1000)
+    if ds_diem_danh_mau:
+        EventAttendance.objects.bulk_create(ds_diem_danh_mau, batch_size=1000)
 
     # 8. Giao dịch tài chính (FinancialTransaction — tuân thủ Maker != Checker & immutability)
-    inc_cat, _ = FundCategory.objects.get_or_create(
+    hang_muc_thu, _ = FundCategory.objects.get_or_create(
         code="STG_INCOME", defaults={"name": "Thu sự kiện Staging", "tx_type": FundCategoryType.INCOME}
     )
-    exp_cat, _ = FundCategory.objects.get_or_create(
+    hang_muc_chi, _ = FundCategory.objects.get_or_create(
         code="STG_EXPENSE", defaults={"name": "Chi tổ chức Staging", "tx_type": FundCategoryType.EXPENSE}
     )
-    adj_cat, _ = FundCategory.objects.get_or_create(
+    hang_muc_dieu_chinh, _ = FundCategory.objects.get_or_create(
         code="STG_ADJUST", defaults={"name": "Điều chỉnh Staging", "tx_type": FundCategoryType.ADJUSTMENT}
     )
-    existing_tx = FinancialTransaction.objects.filter(tx_code__startswith=f"STG{seed % 100:02d}-").count()
-    tx_to_make = max(0, counts["finance_txs"] - existing_tx)
-    maker = all_actors[0]
-    checker = all_actors[1] if len(all_actors) > 1 else all_actors[0]
-    confirmed_ids: list[FinancialTransaction] = []
-    for i in range(tx_to_make):
-        tx_code = f"STG{seed % 100:02d}-{i + 1:05d}"
-        if FinancialTransaction.objects.filter(tx_code=tx_code).exists():
+    phieu_da_co = FinancialTransaction.objects.filter(tx_code__startswith=f"STG{seed % 100:02d}-").count()
+    phieu_can_tao = max(0, cac_so_luong["finance_txs"] - phieu_da_co)
+    nguoi_lap = moi_nguoi_thuc_hien[0]
+    nguoi_kiem = moi_nguoi_thuc_hien[1] if len(moi_nguoi_thuc_hien) > 1 else moi_nguoi_thuc_hien[0]
+    ma_da_xac_nhan: list[FinancialTransaction] = []
+    for i in range(phieu_can_tao):
+        ma_phieu = f"STG{seed % 100:02d}-{i + 1:05d}"
+        if FinancialTransaction.objects.filter(tx_code=ma_phieu).exists():
             continue
-        is_adj = (i % 15 == 14 and bool(confirmed_ids))
-        if is_adj:
-            base_tx = confirmed_ids[-1]
+        la_dieu_chinh = (i % 15 == 14 and bool(ma_da_xac_nhan))
+        if la_dieu_chinh:
+            phieu_goc = ma_da_xac_nhan[-1]
             FinancialTransaction.objects.create(
-                tx_code=tx_code,
+                tx_code=ma_phieu,
                 tx_type=TransactionType.ADJUSTMENT,
                 status=TransactionStatus.CONFIRMED,
-                category=adj_cat,
-                department=base_tx.department,
-                title=f"Điều chỉnh bù trừ cho {base_tx.tx_code}",
+                category=hang_muc_dieu_chinh,
+                department=phieu_goc.department,
+                title=f"Điều chỉnh bù trừ cho {phieu_goc.tx_code}",
                 amount=50000,
                 adjustment_direction=AdjustmentDirection.DEBIT,
-                adjusted_from=base_tx,
-                transaction_date=now.date(),
-                created_by=maker,
-                approved_by=checker if checker.id != maker.id else None,
-                approved_at=now if checker.id != maker.id else None,
+                adjusted_from=phieu_goc,
+                transaction_date=bay_gio.date(),
+                created_by=nguoi_lap,
+                approved_by=nguoi_kiem if nguoi_kiem.id != nguoi_lap.id else None,
+                approved_at=bay_gio if nguoi_kiem.id != nguoi_lap.id else None,
             )
             continue
-        tx_type = TransactionType.INCOME if i % 3 == 0 else TransactionType.EXPENSE
-        status = rng.choices(
+        loai_phieu = TransactionType.INCOME if i % 3 == 0 else TransactionType.EXPENSE
+        trang_thai = bo_sinh_ngau_nhien.choices(
             [TransactionStatus.CONFIRMED, TransactionStatus.PENDING_APPROVAL, TransactionStatus.REJECTED],
             weights=[70, 20, 10],
         )[0]
-        if checker.id == maker.id and status == TransactionStatus.CONFIRMED:
-            status = TransactionStatus.PENDING_APPROVAL
-        obj = FinancialTransaction.objects.create(
-            tx_code=tx_code,
-            tx_type=tx_type,
-            status=status,
-            category=inc_cat if tx_type == TransactionType.INCOME else exp_cat,
-            department=depts[i % len(depts)],
-            club_event=stg_profiles[i % len(stg_profiles)] if stg_profiles else None,
+        if nguoi_kiem.id == nguoi_lap.id and trang_thai == TransactionStatus.CONFIRMED:
+            trang_thai = TransactionStatus.PENDING_APPROVAL
+        doi_tuong = FinancialTransaction.objects.create(
+            tx_code=ma_phieu,
+            tx_type=loai_phieu,
+            status=trang_thai,
+            category=hang_muc_thu if loai_phieu == TransactionType.INCOME else hang_muc_chi,
+            department=ds_ban[i % len(ds_ban)],
+            club_event=ho_so_dan_dung[i % len(ho_so_dan_dung)] if ho_so_dan_dung else None,
             title=f"Giao dịch quỹ mô phỏng #{i + 1}",
-            amount=rng.randint(10, 450) * 10000,
-            transaction_date=(now - timedelta(days=rng.randint(0, 120))).date(),
-            created_by=maker,
-            approved_by=checker if status == TransactionStatus.CONFIRMED else None,
-            approved_at=now if status == TransactionStatus.CONFIRMED else None,
-            rejection_reason="Thiếu hóa đơn hợp lệ" if status == TransactionStatus.REJECTED else "",
+            amount=bo_sinh_ngau_nhien.randint(10, 450) * 10000,
+            transaction_date=(bay_gio - timedelta(days=bo_sinh_ngau_nhien.randint(0, 120))).date(),
+            created_by=nguoi_lap,
+            approved_by=nguoi_kiem if trang_thai == TransactionStatus.CONFIRMED else None,
+            approved_at=bay_gio if trang_thai == TransactionStatus.CONFIRMED else None,
+            rejection_reason="Thiếu hóa đơn hợp lệ" if trang_thai == TransactionStatus.REJECTED else "",
         )
-        if status == TransactionStatus.CONFIRMED:
-            confirmed_ids.append(obj)
+        if trang_thai == TransactionStatus.CONFIRMED:
+            ma_da_xac_nhan.append(doi_tuong)
 
     # 9. Tài liệu mật (ConfidentialDocument)
-    doc_cat, _ = DocumentCategory.objects.get_or_create(
-        department=depts[0], code="STG_DOC", defaults={"name": "Tài liệu Staging"}
+    loai_tai_lieu, _ = DocumentCategory.objects.get_or_create(
+        department=ds_ban[0], code="STG_DOC", defaults={"name": "Tài liệu Staging"}
     )
-    existing_docs = ConfidentialDocument.objects.filter(code__startswith=f"DOC-{seed % 100:02d}-").count()
-    docs_to_make = max(0, counts["documents"] - existing_docs)
-    doc_objs = [
+    tai_lieu_da_co = ConfidentialDocument.objects.filter(code__startswith=f"DOC-{seed % 100:02d}-").count()
+    tai_lieu_can_tao = max(0, cac_so_luong["documents"] - tai_lieu_da_co)
+    ds_tai_lieu_mau = [
         ConfidentialDocument(
             code=f"DOC-{seed % 100:02d}-{i + 1:04d}",
             title=f"[{ns}] Hợp âm & Kịch bản Chương trình #{i + 1}",
             description="Tài liệu lưu kho kiểm thử phân quyền.",
-            department=depts[i % len(depts)],
-            category=doc_cat,
-            classification=rng.choice(DocumentClassification.values),
-            owner=all_actors[i % len(all_actors)],
+            department=ds_ban[i % len(ds_ban)],
+            category=loai_tai_lieu,
+            classification=bo_sinh_ngau_nhien.choice(DocumentClassification.values),
+            owner=moi_nguoi_thuc_hien[i % len(moi_nguoi_thuc_hien)],
         )
-        for i in range(docs_to_make)
+        for i in range(tai_lieu_can_tao)
     ]
-    if doc_objs:
-        ConfidentialDocument.objects.bulk_create(doc_objs, batch_size=500)
+    if ds_tai_lieu_mau:
+        ConfidentialDocument.objects.bulk_create(ds_tai_lieu_mau, batch_size=500)
 
     # 10. Bài đăng & Bình luận mạng xã hội nội bộ (SocialPost & SocialComment)
-    existing_posts = SocialPost.objects.filter(content__startswith=f"[{ns}]").count()
-    posts_to_make = max(0, counts["posts"] - existing_posts)
-    post_objs = [
+    bai_dang_da_co = SocialPost.objects.filter(content__startswith=f"[{ns}]").count()
+    bai_dang_can_tao = max(0, cac_so_luong["posts"] - bai_dang_da_co)
+    ds_bai_dang_mau = [
         SocialPost(
-            author=all_actors[i % len(all_actors)],
-            department=depts[i % len(depts)],
-            visibility=rng.choice(SocialPostVisibility.values),
-            content=f"[{ns}] Chia sẻ buổi tập Guitar & Acoustic #{i + 1} {rng.choice(_EMOJI_SAMPLES)}. Âm nhạc gắn kết KMG!",
+            author=moi_nguoi_thuc_hien[i % len(moi_nguoi_thuc_hien)],
+            department=ds_ban[i % len(ds_ban)],
+            visibility=bo_sinh_ngau_nhien.choice(SocialPostVisibility.values),
+            content=f"[{ns}] Chia sẻ buổi tập Guitar & Acoustic #{i + 1} {bo_sinh_ngau_nhien.choice(_EMOJI_SAMPLES)}. Âm nhạc gắn kết KMG!",
         )
-        for i in range(posts_to_make)
+        for i in range(bai_dang_can_tao)
     ]
-    if post_objs:
-        SocialPost.objects.bulk_create(post_objs, batch_size=500)
+    if ds_bai_dang_mau:
+        SocialPost.objects.bulk_create(ds_bai_dang_mau, batch_size=500)
 
-    stg_posts = list(SocialPost.objects.filter(content__startswith=f"[{ns}]").order_by("id"))
-    existing_comments = SocialComment.objects.filter(post__in=stg_posts).count() if stg_posts else 0
-    comments_to_make = max(0, counts["comments"] - existing_comments)
-    if stg_posts and comments_to_make > 0:
-        comment_objs = [
+    bai_dan_dung = list(SocialPost.objects.filter(content__startswith=f"[{ns}]").order_by("id"))
+    binh_luan_da_co = SocialComment.objects.filter(post__in=bai_dan_dung).count() if bai_dan_dung else 0
+    binh_luan_can_tao = max(0, cac_so_luong["comments"] - binh_luan_da_co)
+    if bai_dan_dung and binh_luan_can_tao > 0:
+        ds_binh_luan_mau = [
             SocialComment(
-                post=stg_posts[i % len(stg_posts)],
-                author=all_actors[i % len(all_actors)],
-                content=f"Bình luận staging #{i + 1}: Tiết mục quá cháy! {rng.choice(_EMOJI_SAMPLES)}",
+                post=bai_dan_dung[i % len(bai_dan_dung)],
+                author=moi_nguoi_thuc_hien[i % len(moi_nguoi_thuc_hien)],
+                content=f"Bình luận staging #{i + 1}: Tiết mục quá cháy! {bo_sinh_ngau_nhien.choice(_EMOJI_SAMPLES)}",
             )
-            for i in range(comments_to_make)
+            for i in range(binh_luan_can_tao)
         ]
-        SocialComment.objects.bulk_create(comment_objs, batch_size=1000)
+        SocialComment.objects.bulk_create(ds_binh_luan_mau, batch_size=1000)
 
     # 11. Tin nhắn mã hóa AES-256-GCM (20,000 bản ghi quy mô full)
-    conv, _ = Conversation.objects.get_or_create(
+    hoi_thoai, _ = Conversation.objects.get_or_create(
         channel_scope_key=f"STAGING:{seed}:CLUB",
         defaults={
             "conv_type": ConversationType.CLUB_WIDE,
             "title": f"[{ns}] Kênh Staging Toàn CLB",
             "encrypted_dek": generate_wrapped_dek(),
-            "created_by": all_actors[0],
+            "created_by": moi_nguoi_thuc_hien[0],
         },
     )
-    existing_cmem = set(ConversationMember.objects.filter(conversation=conv).values_list("user_id", flat=True))
-    new_cmems = [
-        ConversationMember(conversation=conv, user=u, member_role=ConversationMemberRole.OWNER if idx == 0 else ConversationMemberRole.MEMBER)
-        for idx, u in enumerate(all_actors[:50])
-        if u.id not in existing_cmem
+    tu_cach_clb_da_co = set(ConversationMember.objects.filter(conversation=hoi_thoai).values_list("user_id", flat=True))
+    tu_cach_clb_moi = [
+        ConversationMember(conversation=hoi_thoai, user=u, member_role=ConversationMemberRole.OWNER if chi_so == 0 else ConversationMemberRole.MEMBER)
+        for chi_so, u in enumerate(moi_nguoi_thuc_hien[:50])
+        if u.id not in tu_cach_clb_da_co
     ]
-    if new_cmems:
-        ConversationMember.objects.bulk_create(new_cmems, batch_size=200)
+    if tu_cach_clb_moi:
+        ConversationMember.objects.bulk_create(tu_cach_clb_moi, batch_size=200)
 
-    existing_msgs = ChatMessage.objects.filter(conversation=conv).count()
-    msgs_to_make = max(0, counts["messages"] - existing_msgs)
-    if msgs_to_make > 0:
-        dek = unwrap_dek(conv.encrypted_dek)
+    tin_nhan_da_co = ChatMessage.objects.filter(conversation=hoi_thoai).count()
+    tin_can_tao = max(0, cac_so_luong["messages"] - tin_nhan_da_co)
+    if tin_can_tao > 0:
+        dek = unwrap_dek(hoi_thoai.encrypted_dek)
         # Dùng 1 vòng lặp sạch: vẫn tạo AES-256-GCM ciphertext thực với nonce 12B độc lập mỗi tin nhắn
-        sender_pool = all_actors[:20]
-        msg_batch: list[ChatMessage] = []
-        for i in range(msgs_to_make):
-            sender = sender_pool[i % len(sender_pool)]
+        nhom_nguoi_gui = moi_nguoi_thuc_hien[:20]
+        lo_tin: list[ChatMessage] = []
+        for i in range(tin_can_tao):
+            nguoi_gui = nhom_nguoi_gui[i % len(nhom_nguoi_gui)]
             iv, ct = encrypt_message_text(
                 dek=dek,
-                plaintext=f"Tin nhắn luyện tập #{i + 1} KMG {rng.choice(_EMOJI_SAMPLES)}",
-                conversation_id=conv.id,
-                sender_id=sender.id,
+                plaintext=f"Tin nhắn luyện tập #{i + 1} KMG {bo_sinh_ngau_nhien.choice(_EMOJI_SAMPLES)}",
+                conversation_id=hoi_thoai.id,
+                sender_id=nguoi_gui.id,
             )
-            msg_batch.append(ChatMessage(conversation=conv, sender=sender, ciphertext=ct, iv_nonce=iv))
-            if len(msg_batch) >= 2000:
-                ChatMessage.objects.bulk_create(msg_batch, batch_size=1000)
-                msg_batch.clear()
-        if msg_batch:
-            ChatMessage.objects.bulk_create(msg_batch, batch_size=1000)
+            lo_tin.append(ChatMessage(conversation=hoi_thoai, sender=nguoi_gui, ciphertext=ct, iv_nonce=iv))
+            if len(lo_tin) >= 2000:
+                ChatMessage.objects.bulk_create(lo_tin, batch_size=1000)
+                lo_tin.clear()
+        if lo_tin:
+            ChatMessage.objects.bulk_create(lo_tin, batch_size=1000)
 
     # 12. Thông báo (10,000 bản ghi)
-    existing_notifs = Notification.objects.filter(title__startswith=f"[{ns}]").count()
-    notifs_to_make = max(0, counts["notifications"] - existing_notifs)
-    if notifs_to_make > 0:
-        notif_batch: list[Notification] = []
-        user_cycle = member_users + guest_users
-        for i in range(notifs_to_make):
-            notif_batch.append(
+    thong_bao_da_co = Notification.objects.filter(title__startswith=f"[{ns}]").count()
+    thong_bao_can_tao = max(0, cac_so_luong["notifications"] - thong_bao_da_co)
+    if thong_bao_can_tao > 0:
+        lo_thong_bao: list[Notification] = []
+        vong_nguoi_dung = nguoi_dung_thanh_vien + nguoi_dung_khach
+        for i in range(thong_bao_can_tao):
+            lo_thong_bao.append(
                 Notification(
-                    user=user_cycle[i % len(user_cycle)],
+                    user=vong_nguoi_dung[i % len(vong_nguoi_dung)],
                     kind=NotificationKind.ANNOUNCEMENT,
                     title=f"[{ns}] Thông báo lịch tập #{i + 1}",
                     message="Thông báo mô phỏng staging KMG.",
                     is_read=(i % 3 != 0),
                 )
             )
-            if len(notif_batch) >= 2000:
-                Notification.objects.bulk_create(notif_batch, batch_size=1000)
-                notif_batch.clear()
-        if notif_batch:
-            Notification.objects.bulk_create(notif_batch, batch_size=1000)
+            if len(lo_thong_bao) >= 2000:
+                Notification.objects.bulk_create(lo_thong_bao, batch_size=1000)
+                lo_thong_bao.clear()
+        if lo_thong_bao:
+            Notification.objects.bulk_create(lo_thong_bao, batch_size=1000)
 
     # 13. Nhật ký (50,000 bản ghi: AuditLog + AIInteractionLog — không PII thật)
-    half_logs = counts["logs"] // 2
-    other_logs = counts["logs"] - half_logs
-    existing_audits = AuditLog.objects.filter(target__startswith=f"[{ns}]").count()
-    audits_to_make = max(0, half_logs - existing_audits)
-    if audits_to_make > 0:
-        audit_batch: list[AuditLog] = []
-        for i in range(audits_to_make):
-            audit_batch.append(
+    nua_nhat_ky = cac_so_luong["logs"] // 2
+    nhat_ky_khac = cac_so_luong["logs"] - nua_nhat_ky
+    nhat_ky_da_co = AuditLog.objects.filter(target__startswith=f"[{ns}]").count()
+    nhat_ky_can_tao = max(0, nua_nhat_ky - nhat_ky_da_co)
+    if nhat_ky_can_tao > 0:
+        lo_nhat_ky: list[AuditLog] = []
+        for i in range(nhat_ky_can_tao):
+            lo_nhat_ky.append(
                 AuditLog(
-                    user=all_actors[i % len(all_actors)],
+                    user=moi_nguoi_thuc_hien[i % len(moi_nguoi_thuc_hien)],
                     action="STAGING_CHECK",
                     target=f"[{ns}]:item:{i}",
                     note="Nhật ký mô phỏng staging",
                     ip_address="192.0.2.10",
                 )
             )
-            if len(audit_batch) >= 2500:
-                AuditLog.objects.bulk_create(audit_batch, batch_size=1000)
-                audit_batch.clear()
-        if audit_batch:
-            AuditLog.objects.bulk_create(audit_batch, batch_size=1000)
+            if len(lo_nhat_ky) >= 2500:
+                AuditLog.objects.bulk_create(lo_nhat_ky, batch_size=1000)
+                lo_nhat_ky.clear()
+        if lo_nhat_ky:
+            AuditLog.objects.bulk_create(lo_nhat_ky, batch_size=1000)
 
-    ai_pv = f"s{seed % 10000:04d}-v1"
-    existing_ai_logs = AIInteractionLog.objects.filter(prompt_version=ai_pv).count()
-    ai_to_make = max(0, other_logs - existing_ai_logs)
-    if ai_to_make > 0:
-        ai_batch: list[AIInteractionLog] = []
-        for i in range(ai_to_make):
-            ai_batch.append(
+    xem_truoc_ai = f"s{seed % 10000:04d}-v1"
+    nhat_ky_ai_da_co = AIInteractionLog.objects.filter(prompt_version=xem_truoc_ai).count()
+    ai_can_tao = max(0, nhat_ky_khac - nhat_ky_ai_da_co)
+    if ai_can_tao > 0:
+        lo_ai: list[AIInteractionLog] = []
+        for i in range(ai_can_tao):
+            lo_ai.append(
                 AIInteractionLog(
                     question=f"Lịch tập Guitar KMG tuần này #{i + 1}?",
                     intent="events_list",
                     source="rules",
                     answer_preview="Câu trả lời mô phỏng không chứa dữ liệu cá nhân.",
-                    latency_ms=rng.randint(8, 120),
+                    latency_ms=bo_sinh_ngau_nhien.randint(8, 120),
                     model_name="mock",
-                    prompt_version=ai_pv,
+                    prompt_version=xem_truoc_ai,
                 )
             )
-            if len(ai_batch) >= 2500:
-                AIInteractionLog.objects.bulk_create(ai_batch, batch_size=1000)
-                ai_batch.clear()
-        if ai_batch:
-            AIInteractionLog.objects.bulk_create(ai_batch, batch_size=1000)
+            if len(lo_ai) >= 2500:
+                AIInteractionLog.objects.bulk_create(lo_ai, batch_size=1000)
+                lo_ai.clear()
+        if lo_ai:
+            AIInteractionLog.objects.bulk_create(lo_ai, batch_size=1000)
 
     return {
-        "members": len(member_users),
-        "guests": len(guest_users),
-        "applications": MembershipApplication.objects.filter(motivation__startswith=f"[{ns}]").count() + LegacyApplication.objects.filter(round=rnd).count(),
-        "events": len(stg_events),
+        "members": len(nguoi_dung_thanh_vien),
+        "guests": len(nguoi_dung_khach),
+        "applications": MembershipApplication.objects.filter(motivation__startswith=f"[{ns}]").count() + LegacyApplication.objects.filter(round=vong_moi).count(),
+        "events": len(su_kien_dan_dung),
         "tickets": Ticket.objects.filter(booking_ref__startswith=f"S{seed % 100:02d}").count(),
         "tasks": ClubTask.objects.filter(title__startswith=f"[{ns}]").count() + LegacyTask.objects.filter(title__startswith=f"[{ns}]").count(),
-        "attendances": EventAttendance.objects.filter(club_event__in=stg_profiles).count(),
+        "attendances": EventAttendance.objects.filter(club_event__in=ho_so_dan_dung).count(),
         "finance_txs": FinancialTransaction.objects.filter(tx_code__startswith=f"STG{seed % 100:02d}-").count(),
         "documents": ConfidentialDocument.objects.filter(code__startswith=f"DOC-{seed % 100:02d}-").count(),
-        "posts": len(stg_posts),
-        "comments": SocialComment.objects.filter(post__in=stg_posts).count() if stg_posts else 0,
-        "messages": ChatMessage.objects.filter(conversation=conv).count(),
+        "posts": len(bai_dan_dung),
+        "comments": SocialComment.objects.filter(post__in=bai_dan_dung).count() if bai_dan_dung else 0,
+        "messages": ChatMessage.objects.filter(conversation=hoi_thoai).count(),
         "notifications": Notification.objects.filter(title__startswith=f"[{ns}]").count(),
-        "logs": AuditLog.objects.filter(target__startswith=f"[{ns}]").count() + AIInteractionLog.objects.filter(prompt_version=ai_pv).count(),
+        "logs": AuditLog.objects.filter(target__startswith=f"[{ns}]").count() + AIInteractionLog.objects.filter(prompt_version=xem_truoc_ai).count(),
     }

@@ -100,25 +100,25 @@ class AssignForm(TaskForm):
         self.fields["assignee"].empty_label = "- Để Ban tự nhận -"
 
         if actor is not None and not actor.manages_club_work:
-            led = Department.objects.filter(lead=actor)
-            self.fields["department"].queryset = led
+            ban_dang_phu_trach = Department.objects.filter(lead=actor)
+            self.fields["department"].queryset = ban_dang_phu_trach
             self.fields["department"].required = True
             self.fields["department"].empty_label = None
             self.fields["assignee"].queryset = (club_members().filter(
-                Q(departments__in=led) | Q(led_departments__in=led))
+                Q(departments__in=ban_dang_phu_trach) | Q(led_departments__in=ban_dang_phu_trach))
                 .distinct().order_by("full_name"))
 
     def clean(self):
-        data = super().clean()
-        assignee, dept = data.get("assignee"), data.get("department")
-        if not assignee and not dept:
+        du_lieu = super().clean()
+        nguoi_nhan_viec, ban = du_lieu.get("assignee"), du_lieu.get("department")
+        if not nguoi_nhan_viec and not ban:
             raise forms.ValidationError(
                 "Chọn người nhận, hoặc chọn Ban để thành viên Ban tự nhận việc.")
-        restricted = self.actor is not None and not self.actor.manages_club_work
-        if restricted and assignee and dept and not dept.has_member(assignee):
-            self.add_error("assignee", f"{assignee.full_name or assignee.username} "
-                                       f"không thuộc {dept.name}.")
-        return data
+        bi_han_che = self.actor is not None and not self.actor.manages_club_work
+        if bi_han_che and nguoi_nhan_viec and ban and not ban.has_member(nguoi_nhan_viec):
+            self.add_error("assignee", f"{nguoi_nhan_viec.full_name or nguoi_nhan_viec.username} "
+                                       f"không thuộc {ban.name}.")
+        return du_lieu
 
 
 DEPARTMENT_ICONS = [
@@ -142,9 +142,9 @@ class DepartmentForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        current = self.initial.get("icon")
-        if current and current not in dict(DEPARTMENT_ICONS):
-            self.fields["icon"].choices = [(current, "Giữ biểu tượng hiện tại"), *DEPARTMENT_ICONS]
+        hien_tai = self.initial.get("icon")
+        if hien_tai and hien_tai not in dict(DEPARTMENT_ICONS):
+            self.fields["icon"].choices = [(hien_tai, "Giữ biểu tượng hiện tại"), *DEPARTMENT_ICONS]
 
 
 def _can_assign(user) -> bool:
@@ -193,77 +193,77 @@ class ExpenseForm(forms.ModelForm):
         self.fields["paid_by"].required = False
 
     def clean_receipt(self):
-        receipt = self.cleaned_data.get("receipt")
-        if receipt and getattr(receipt, "size", 0) > 5 * 1024 * 1024:
+        chung_tu = self.cleaned_data.get("receipt")
+        if chung_tu and getattr(chung_tu, "size", 0) > 5 * 1024 * 1024:
             raise forms.ValidationError("Ảnh hoá đơn tối đa 5 MB.")
         # Hoá đơn cần đọc được chữ nên giữ độ phân giải cao hơn
-        return shrink_image(receipt, 2000, quality=85)
+        return shrink_image(chung_tu, 2000, quality=85)
 
 
 @event_duty_required(EventDuty.MANAGER, "event_id")
 def task_board(request, event_id):
     """F3.5 - Bảng công việc của một sự kiện, kèm % tiến độ."""
-    event = get_object_or_404(Event, pk=event_id)
-    tasks = event.tasks.select_related("assignee", "department")
-    work = Event.load_progress([event])[0]._work
+    su_kien = get_object_or_404(Event, pk=event_id)
+    ds_viec = su_kien.tasks.select_related("assignee", "department")
+    cong_viec = Event.load_progress([su_kien])[0]._work
     return render(request, "organizing/board.html", {
-        "event": event,
-        "tasks": tasks,
-        "overdue_count": work["overdue"],
-        "done_count": work["done"],
-        "total_count": work["total"],
-        "club_items": [i for i in event_work(event) if i.is_club_task],
+        "event": su_kien,
+        "tasks": ds_viec,
+        "overdue_count": cong_viec["overdue"],
+        "done_count": cong_viec["done"],
+        "total_count": cong_viec["total"],
+        "club_items": [i for i in event_work(su_kien) if i.is_club_task],
     })
 
 
 @event_duty_required(EventDuty.MANAGER, "event_id")
 def task_create(request, event_id):
     """F3.1 - Trưởng BTC tạo công việc và giao người."""
-    event = get_object_or_404(Event, pk=event_id)
+    su_kien = get_object_or_404(Event, pk=event_id)
     form = TaskForm(request.POST or None)
     if request.method == "POST" and not once.consume(request):
         messages.info(request, "Yêu cầu này đã được gửi rồi - bỏ qua lần bấm trùng.")
-        return redirect("organizing:board", event_id=event.pk)
+        return redirect("organizing:board", event_id=su_kien.pk)
     if request.method == "POST" and form.is_valid():
-        task = form.save(commit=False)
-        task.event = event
-        task.created_by = request.user
-        save_task(request.user, task)
-        messages.success(request, f"Đã tạo công việc '{task.title}'.")
-        return redirect("organizing:board", event_id=event.pk)
-    return render(request, "organizing/form.html", {"form": form, "event": event})
+        viec = form.save(commit=False)
+        viec.event = su_kien
+        viec.created_by = request.user
+        save_task(request.user, viec)
+        messages.success(request, f"Đã tạo công việc '{viec.title}'.")
+        return redirect("organizing:board", event_id=su_kien.pk)
+    return render(request, "organizing/form.html", {"form": form, "event": su_kien})
 
 
 @login_required
 def task_update(request, pk):
     """F3.2 - Sửa công việc hoặc giao lại cho người khác."""
-    task = get_object_or_404(Task, pk=pk)
-    _require_task_manager(request.user, task)
-    old = (task.assignee_id, task.department_id, task.deadline)
+    viec = get_object_or_404(Task, pk=pk)
+    _require_task_manager(request.user, viec)
+    cu = (viec.assignee_id, viec.department_id, viec.deadline)
     # Việc chung (không thuộc sự kiện) sửa bằng form giao việc để giữ ô Sự kiện
-    form_class = TaskForm if task.event_id else AssignForm
-    form = form_class(request.POST or None, instance=task)
+    lop_form = TaskForm if viec.event_id else AssignForm
+    form = lop_form(request.POST or None, instance=viec)
     if request.method == "POST" and form.is_valid():
-        save_task(request.user, form.save(commit=False), old_assignee_id=old[0],
-                  old_department_id=old[1], old_deadline=old[2])
+        save_task(request.user, form.save(commit=False), old_assignee_id=cu[0],
+                  old_department_id=cu[1], old_deadline=cu[2])
         messages.success(request, "Đã cập nhật công việc.")
-        return _back_to_task_list(task)
+        return _back_to_task_list(viec)
     return render(request, "organizing/form.html",
-                  {"form": form, "event": task.event, "task": task})
+                  {"form": form, "event": viec.event, "task": viec})
 
 
 @require_POST
 @login_required
 def task_delete(request, pk):
     """F3.2 - Xoá công việc. Task đã Xong thì không xoá được. Bắt buộc POST."""
-    task = get_object_or_404(Task, pk=pk)
-    _require_task_manager(request.user, task)
-    if task.status == TaskStatus.DONE:
+    viec = get_object_or_404(Task, pk=pk)
+    _require_task_manager(request.user, viec)
+    if viec.status == TaskStatus.DONE:
         messages.error(request, "Công việc đã hoàn thành, không xoá được.")
     else:
-        task.delete()
+        viec.delete()
         messages.success(request, "Đã xoá công việc.")
-    return _back_to_task_list(task)
+    return _back_to_task_list(viec)
 
 
 @staff_required
@@ -275,23 +275,23 @@ def task_assign(request):
     """
     if not _can_assign(request.user):
         raise PermissionDenied("Chỉ Ban chủ nhiệm hoặc Trưởng ban được giao việc.")
-    initial = {}
-    for key in ("event", "department"):
-        if request.GET.get(key, "").isdigit():
-            initial[key] = request.GET[key]
-    form = AssignForm(request.POST or None, initial=initial, actor=request.user)
+    ban_dau = {}
+    for khoa in ("event", "department"):
+        if request.GET.get(khoa, "").isdigit():
+            ban_dau[khoa] = request.GET[khoa]
+    form = AssignForm(request.POST or None, initial=ban_dau, actor=request.user)
     if request.method == "POST" and not once.consume(request):
         messages.info(request, "Yêu cầu này đã được gửi rồi - bỏ qua lần bấm trùng.")
         return redirect(reverse("organizing:my_tasks") + "?view=assigned")
     if request.method == "POST" and form.is_valid():
-        task = form.save(commit=False)
-        task.created_by = request.user
-        save_task(request.user, task)
-        if task.assignee_id:
-            who = task.assignee.full_name or task.assignee.username
+        viec = form.save(commit=False)
+        viec.created_by = request.user
+        save_task(request.user, viec)
+        if viec.assignee_id:
+            ai_do = viec.assignee.full_name or viec.assignee.username
         else:
-            who = f"{task.department.name} (chờ thành viên nhận)"
-        messages.success(request, f"Đã giao '{task.title}' cho {who}.")
+            ai_do = f"{viec.department.name} (chờ thành viên nhận)"
+        messages.success(request, f"Đã giao '{viec.title}' cho {ai_do}.")
         if request.POST.get("again"):
             return redirect("organizing:assign")
         return redirect(reverse("organizing:my_tasks") + "?view=assigned")
@@ -310,18 +310,18 @@ _PRIORITY_RANK = Case(When(priority=TaskPriority.URGENT, then=Value(0)),
 def work_tabs(user, active, *, preloaded=None):
     """Sáu tab của khu Công việc. Tab chỉ hiện khi người này có việc để xem ở đó."""
     preloaded = preloaded or PermissionEngine.preload_actor_permissions(user)
-    assigns = _can_assign(user) or bool(PermissionEngine.departments_where(user, "dept.task.assign", _preloaded=preloaded))
-    home = reverse("organizing:my_tasks")
-    rows = [
-        ("mine", "Việc của tôi", home, True),
-        ("assigned", "Tôi đã giao", f"{home}?view=assigned", assigns),
-        ("review", "Chờ nghiệm thu", f"{home}?view=review", user.has_active_club_access),
+    ds_phan_cong = _can_assign(user) or bool(PermissionEngine.departments_where(user, "dept.task.assign", _preloaded=preloaded))
+    trang_nha = reverse("organizing:my_tasks")
+    ds_dong_du_lieu = [
+        ("mine", "Việc của tôi", trang_nha, True),
+        ("assigned", "Tôi đã giao", f"{trang_nha}?view=assigned", ds_phan_cong),
+        ("review", "Chờ nghiệm thu", f"{trang_nha}?view=review", user.has_active_club_access),
         ("department", "Việc của Ban", reverse("operations:task_list"),
          user.has_active_club_access and not _is_pure_advisor(user, _preloaded=preloaded)),
-        ("events", "Việc sự kiện", f"{home}?view=events", events_for_duty(user, EventDuty.MANAGER).exists()),
-        ("archive", "Lưu trữ", f"{home}?view=archive", True),
+        ("events", "Việc sự kiện", f"{trang_nha}?view=events", events_for_duty(user, EventDuty.MANAGER).exists()),
+        ("archive", "Lưu trữ", f"{trang_nha}?view=archive", True),
     ]
-    return [{"key": key, "label": label, "url": url, "active": key == active} for key, label, url, shown in rows if shown]
+    return [{"key": khoa, "label": nhan, "url": url, "active": khoa == active} for khoa, nhan, url, duoc_hien in ds_dong_du_lieu if duoc_hien]
 
 
 EMPTY_WORK = {
@@ -336,46 +336,46 @@ EMPTY_WORK = {
 @member_required
 def my_tasks(request):
     """F3.3 - Công việc từ cả hai nguồn, chia theo tab, sắp theo mức gấp và hạn."""
-    user = request.user
-    preloaded = PermissionEngine.preload_actor_permissions(user)
-    tabs = work_tabs(user, request.GET.get("view"), preloaded=preloaded)
-    view = next((t["key"] for t in tabs if t["active"] and t["key"] != "department"), "")
-    if not view:
-        view = "mine"
-        tabs[0]["active"] = True
-    if view == "assigned":
-        items = [i for i in assigned_work(user) if not i.is_done]
-    elif view == "review":
-        items = review_work(user, PermissionEngine.departments_where(user, "dept.task.approve", _preloaded=preloaded))
-    elif view == "events":
-        items = events_work(events_for_duty(user, EventDuty.MANAGER))
-    elif view == "archive":
-        done = {i.url: i for i in my_work(user, include_done=True) + assigned_work(user) if i.is_done}
-        items = sorted(done.values(), key=lambda i: i.obj.updated_at if i.is_club_task else i.obj.done_at or i.obj.created_at,
+    nguoi_dung = request.user
+    da_nap_san = PermissionEngine.preload_actor_permissions(nguoi_dung)
+    ds_the = work_tabs(nguoi_dung, request.GET.get("view"), preloaded=da_nap_san)
+    khung_xem = next((t["key"] for t in ds_the if t["active"] and t["key"] != "department"), "")
+    if not khung_xem:
+        khung_xem = "mine"
+        ds_the[0]["active"] = True
+    if khung_xem == "assigned":
+        ds_muc = [i for i in assigned_work(nguoi_dung) if not i.is_done]
+    elif khung_xem == "review":
+        ds_muc = review_work(nguoi_dung, PermissionEngine.departments_where(nguoi_dung, "dept.task.approve", _preloaded=da_nap_san))
+    elif khung_xem == "events":
+        ds_muc = events_work(events_for_duty(nguoi_dung, EventDuty.MANAGER))
+    elif khung_xem == "archive":
+        da_xong = {i.url: i for i in my_work(nguoi_dung, include_done=True) + assigned_work(nguoi_dung) if i.is_done}
+        ds_muc = sorted(da_xong.values(), key=lambda i: i.obj.updated_at if i.is_club_task else i.obj.done_at or i.obj.created_at,
                        reverse=True)
     else:
-        items = my_work(user)
+        ds_muc = my_work(nguoi_dung)
 
     # Việc của các Ban mình thuộc về mà CHƯA AI NHẬN - hiện riêng để nhận nhanh
-    claimable = []
-    if view == "mine" and (user.is_staff_btc or user.has_active_club_access):
-        my_depts = Department.objects.filter(Q(members=user) | Q(lead=user)).distinct()
-        claimable = list(legacy_tasks().filter(department__in=my_depts, assignee__isnull=True)
+    co_the_nhan = []
+    if khung_xem == "mine" and (nguoi_dung.is_staff_btc or nguoi_dung.has_active_club_access):
+        ban_cua_toi = Department.objects.filter(Q(members=nguoi_dung) | Q(lead=nguoi_dung)).distinct()
+        co_the_nhan = list(legacy_tasks().filter(department__in=ban_cua_toi, assignee__isnull=True)
                          .exclude(status=TaskStatus.DONE).select_related("event", "department", "created_by")
                          .order_by(_PRIORITY_RANK, "deadline"))
 
-    status = request.GET.get("status", "")
-    counts = {"all": len(items), **{s.lower(): sum(1 for i in items if i.state == s) for s in TaskStatus.values}}
-    if status in TaskStatus.values:
-        items = [i for i in items if i.state == status]
+    trang_thai = request.GET.get("status", "")
+    cac_so_luong = {"all": len(ds_muc), **{s.lower(): sum(1 for i in ds_muc if i.state == s) for s in TaskStatus.values}}
+    if trang_thai in TaskStatus.values:
+        ds_muc = [i for i in ds_muc if i.state == trang_thai]
     else:
-        status = ""
-    page_obj, querystring = paginate(request, items, per_page=40)
+        trang_thai = ""
+    trang_hien_tai, chuoi_truy_van = paginate(request, ds_muc, per_page=40)
     return render(request, "organizing/my_tasks.html", {
-        "items": page_obj, "page_obj": page_obj, "querystring": querystring, "tasks": [i.obj for i in page_obj],
-        "overdue_count": sum(1 for i in items if i.is_overdue), "current_status": status, "view": view,
-        "tabs": tabs, "title": next(t["label"] for t in tabs if t["key"] == view), "empty": EMPTY_WORK[view],
-        "counts": counts, "claimable": claimable, "can_assign": _can_assign(user),
+        "items": trang_hien_tai, "page_obj": trang_hien_tai, "querystring": chuoi_truy_van, "tasks": [i.obj for i in trang_hien_tai],
+        "overdue_count": sum(1 for i in ds_muc if i.is_overdue), "current_status": trang_thai, "view": khung_xem,
+        "tabs": ds_the, "title": next(t["label"] for t in ds_the if t["key"] == khung_xem), "empty": EMPTY_WORK[khung_xem],
+        "counts": cac_so_luong, "claimable": co_the_nhan, "can_assign": _can_assign(nguoi_dung),
     })
 
 
@@ -383,9 +383,9 @@ def my_tasks(request):
 @member_required
 def task_claim(request, pk):
     """Thành viên Ban tự nhận một việc đang chờ của Ban."""
-    task = get_object_or_404(Task.objects.select_related("department"), pk=pk)
-    if claim_task(request.user, task):
-        messages.success(request, f"Bạn đã nhận việc '{task.title}'.")
+    viec = get_object_or_404(Task.objects.select_related("department"), pk=pk)
+    if claim_task(request.user, viec):
+        messages.success(request, f"Bạn đã nhận việc '{viec.title}'.")
     else:
         messages.error(request, "Không nhận được: việc đã có người nhận "
                                 "hoặc bạn không thuộc Ban này.")
@@ -401,15 +401,15 @@ def task_claim(request, pk):
 @member_required
 def department_list(request):
     """Tất cả các Ban kèm tiến độ; Ban của tôi được đưa lên đầu."""
-    rows = departments_with_stats()
-    mine_ids = set(Department.objects.filter(
+    ds_dong_du_lieu = departments_with_stats()
+    ma_cua_toi = set(Department.objects.filter(
         Q(members=request.user) | Q(lead=request.user)).values_list("pk", flat=True))
-    for d in rows:
-        d.is_mine = d.pk in mine_ids
-    rows.sort(key=lambda d: (not d.is_mine, d.order, d.name))
+    for d in ds_dong_du_lieu:
+        d.is_mine = d.pk in ma_cua_toi
+    ds_dong_du_lieu.sort(key=lambda d: (not d.is_mine, d.order, d.name))
     return render(request, "organizing/department_list.html", {
-        "departments": rows,
-        "mine_count": len(mine_ids),
+        "departments": ds_dong_du_lieu,
+        "mine_count": len(ma_cua_toi),
         "closed": Department.objects.filter(canonical__is_active=False) if request.user.manages_departments else [],
     })
 
@@ -417,49 +417,49 @@ def department_list(request):
 @member_required
 def department_detail(request, slug):
     """Trang của một Ban: thành viên, việc đang treo chờ nhận, tiến độ."""
-    dept = get_object_or_404(Department.objects.select_related("lead"), slug=slug)
-    status = request.GET.get("status", "")
-    status = status if status in TaskStatus.values else ""
-    work = department_work(dept.canonical) if dept.canonical_id else []
-    states = [i.state for i in work] if dept.canonical_id else list(legacy_tasks().filter(department=dept).values_list("status", flat=True))
-    counts = {"all": len(states), **{s.lower(): states.count(s) for s in TaskStatus.values}}
-    tasks = legacy_tasks().filter(department=dept).select_related("event", "assignee", "created_by").order_by(
+    ban = get_object_or_404(Department.objects.select_related("lead"), slug=slug)
+    trang_thai = request.GET.get("status", "")
+    trang_thai = trang_thai if trang_thai in TaskStatus.values else ""
+    cong_viec = department_work(ban.canonical) if ban.canonical_id else []
+    ds_tinh_trang = [i.state for i in cong_viec] if ban.canonical_id else list(legacy_tasks().filter(department=ban).values_list("status", flat=True))
+    cac_so_luong = {"all": len(ds_tinh_trang), **{s.lower(): ds_tinh_trang.count(s) for s in TaskStatus.values}}
+    ds_viec = legacy_tasks().filter(department=ban).select_related("event", "assignee", "created_by").order_by(
         _OPEN_FIRST, _PRIORITY_RANK, "deadline", "id")
-    tasks = list(tasks.filter(status=status) if status else tasks)
-    for t in tasks:
+    ds_viec = list(ds_viec.filter(status=trang_thai) if trang_thai else ds_viec)
+    for t in ds_viec:
         t.claimable = t.can_be_claimed_by(request.user)
     # Số liệu tính đủ mọi việc; tên việc của Ban chỉ hiện cho người được xem việc đó.
-    see_all = dept.canonical_id and (
-        PermissionEngine.authorize(request.user, "dept.task.view_all", department=dept.canonical)
+    xem_tat_ca = ban.canonical_id and (
+        PermissionEngine.authorize(request.user, "dept.task.view_all", department=ban.canonical)
         or PermissionEngine.authorize(request.user, "club.dept.supervise_ops"))
-    mine = set() if see_all else {i.obj.pk for i in my_work(request.user, include_done=True) if i.is_club_task}
-    club_items = [i for i in work if i.is_club_task and (see_all or i.obj.pk in mine) and (not status or i.state == status)]
-    stats = departments_with_stats(Department.objects.filter(pk=dept.pk))[0]
+    cua_toi = set() if xem_tat_ca else {i.obj.pk for i in my_work(request.user, include_done=True) if i.is_club_task}
+    muc_cap_clb = [i for i in cong_viec if i.is_club_task and (xem_tat_ca or i.obj.pk in cua_toi) and (not trang_thai or i.state == trang_thai)]
+    thong_ke = departments_with_stats(Department.objects.filter(pk=ban.pk))[0]
 
-    people = sorted(department_people(dept),
-                    key=lambda u: (u.pk != dept.lead_id, u.full_name or u.username))
+    moi_nguoi = sorted(department_people(ban),
+                    key=lambda u: (u.pk != ban.lead_id, u.full_name or u.username))
     # Số việc đang mở của từng người trong Ban - để Trưởng ban chia việc đều tay
-    load = dict(Task.objects.filter(department=dept, assignee__in=people)
+    khoi_luong = dict(Task.objects.filter(department=ban, assignee__in=moi_nguoi)
                 .exclude(status=TaskStatus.DONE)
                 .values_list("assignee").annotate(n=Count("id")))
-    club_load = dict(club_tasks().exclude(workflow_status__in=CLOSED).filter(
-        department=dept.canonical_id, assignees__is_active=True).values_list("assignees__user").annotate(n=Count("id")))
-    for u in people:
-        u.open_load = load.get(u.pk, 0) + club_load.get(u.pk, 0)
+    khoi_luong_clb = dict(club_tasks().exclude(workflow_status__in=CLOSED).filter(
+        department=ban.canonical_id, assignees__is_active=True).values_list("assignees__user").annotate(n=Count("id")))
+    for u in moi_nguoi:
+        u.open_load = khoi_luong.get(u.pk, 0) + khoi_luong_clb.get(u.pk, 0)
 
     return render(request, "organizing/department_detail.html", {
-        "dept": dept,
-        "tasks": tasks,
-        "counts": counts,
-        "current_status": status,
-        "club_items": club_items,
-        "hidden_count": sum(1 for i in work if i.is_club_task) if not see_all and not club_items else 0,
-        "progress": stats.progress,
-        "overdue_count": stats.task_overdue,
-        "unclaimed_count": stats.task_unclaimed,
-        "people": people,
-        "is_member": dept.has_member(request.user),
-        "can_manage": dept.is_managed_by(request.user),
+        "dept": ban,
+        "tasks": ds_viec,
+        "counts": cac_so_luong,
+        "current_status": trang_thai,
+        "club_items": muc_cap_clb,
+        "hidden_count": sum(1 for i in cong_viec if i.is_club_task) if not xem_tat_ca and not muc_cap_clb else 0,
+        "progress": thong_ke.progress,
+        "overdue_count": thong_ke.task_overdue,
+        "unclaimed_count": thong_ke.task_unclaimed,
+        "people": moi_nguoi,
+        "is_member": ban.has_member(request.user),
+        "can_manage": ban.is_managed_by(request.user),
     })
 
 
@@ -471,61 +471,61 @@ def department_create(request):
         return redirect("organizing:department_list")
     if request.method == "POST" and form.is_valid():
         try:
-            department = structure.create_department(request.user, **form.cleaned_data)
+            phong_ban = structure.create_department(request.user, **form.cleaned_data)
         except GovernanceError as exc:
             form.add_error("name", str(exc))
         else:
-            messages.success(request, f"Đã thành lập {department.name}. Tiếp theo hãy thêm thành viên và "
+            messages.success(request, f"Đã thành lập {phong_ban.name}. Tiếp theo hãy thêm thành viên và "
                                       "bổ nhiệm Trưởng ban ở trang Tổ chức và phân quyền.")
-            return redirect(department.legacy_department)
+            return redirect(phong_ban.legacy_department)
     return render(request, "organizing/department_form.html", {"form": form})
 
 
 @department_manager_required
 def department_update(request, slug):
-    dept = get_object_or_404(Department.objects.select_related("canonical"), slug=slug)
-    current = canonical_department_for(dept)
+    ban = get_object_or_404(Department.objects.select_related("canonical"), slug=slug)
+    hien_tai = canonical_department_for(ban)
     form = DepartmentForm(request.POST or None, initial={
-        "name": current.name, "short_description": current.short_description,
-        "icon": current.icon, "display_order": current.display_order,
-    } if current else {
-        "name": dept.name, "short_description": dept.description, "icon": dept.icon, "display_order": dept.order})
+        "name": hien_tai.name, "short_description": hien_tai.short_description,
+        "icon": hien_tai.icon, "display_order": hien_tai.display_order,
+    } if hien_tai else {
+        "name": ban.name, "short_description": ban.description, "icon": ban.icon, "display_order": ban.order})
     if request.method == "POST" and form.is_valid():
         try:
-            department = structure.update_department(request.user, structure.official(dept), **form.cleaned_data)
+            phong_ban = structure.update_department(request.user, structure.official(ban), **form.cleaned_data)
         except GovernanceError as exc:
             form.add_error("name", str(exc))
         else:
-            messages.success(request, f"Đã cập nhật {department.name}.")
-            return redirect(department.legacy_department)
-    others = OfficialDepartment.objects.filter(is_active=True)
+            messages.success(request, f"Đã cập nhật {phong_ban.name}.")
+            return redirect(phong_ban.legacy_department)
+    nguoi_khac = OfficialDepartment.objects.filter(is_active=True)
     return render(request, "organizing/department_form.html", {
-        "form": form, "dept": dept, "active": current is None or current.is_active,
-        "open_items": structure.open_items(current) if current else [],
-        "targets": others.exclude(pk=current.pk) if current else [],
+        "form": form, "dept": ban, "active": hien_tai is None or hien_tai.is_active,
+        "open_items": structure.open_items(hien_tai) if hien_tai else [],
+        "targets": nguoi_khac.exclude(pk=hien_tai.pk) if hien_tai else [],
     })
 
 
 def _change_structure(request, slug, action, success):
     """Chạy một quyết định về cơ cấu Ban rồi quay lại danh sách; bị từ chối thì ở lại trang sửa."""
-    department = structure.official(get_object_or_404(Department, slug=slug))
+    phong_ban = structure.official(get_object_or_404(Department, slug=slug))
     try:
-        action(department)
+        action(phong_ban)
     except GovernanceError as exc:
         messages.error(request, str(exc))
         return redirect("organizing:department_update", slug=slug)
-    messages.success(request, success(department))
+    messages.success(request, success(phong_ban))
     return redirect("organizing:department_list")
 
 
 @require_POST
 @department_manager_required
 def department_merge(request, slug):
-    target = get_object_or_404(OfficialDepartment, pk=request.POST.get("target") or 0)
+    doi_tuong_nhan = get_object_or_404(OfficialDepartment, pk=request.POST.get("target") or 0)
     return _change_structure(
         request, slug,
-        lambda d: structure.merge_department(request.user, d, target, reason=request.POST.get("reason", "")),
-        lambda d: f"Đã hợp nhất {d.name} vào {target.name}. Chức vụ ở Ban cũ đã kết thúc, "
+        lambda d: structure.merge_department(request.user, d, doi_tuong_nhan, reason=request.POST.get("reason", "")),
+        lambda d: f"Đã hợp nhất {d.name} vào {doi_tuong_nhan.name}. Chức vụ ở Ban cũ đã kết thúc, "
                   "hãy bổ nhiệm lại nếu cần.")
 
 
@@ -551,37 +551,37 @@ def department_reopen(request, slug):
 @member_required
 def task_set_status(request, pk):
     """F3.4 - Cập nhật tiến độ. Chỉ người phụ trách hoặc Trưởng BTC được đổi."""
-    task = get_object_or_404(Task, pk=pk)
-    wants_json = request.headers.get("Accept") == "application/json"
+    viec = get_object_or_404(Task, pk=pk)
+    muon_json = request.headers.get("Accept") == "application/json"
 
-    if not task.can_be_edited_by(request.user):
-        if wants_json:
+    if not viec.can_be_edited_by(request.user):
+        if muon_json:
             return JsonResponse({"error": "Bạn không phụ trách công việc này."}, status=403)
         messages.error(request, "Bạn không phụ trách công việc này.")
         return redirect("organizing:my_tasks")
 
-    new_status = request.POST.get("status", "")
-    if new_status not in TaskStatus.values:
-        if wants_json:
+    trang_thai_moi = request.POST.get("status", "")
+    if trang_thai_moi not in TaskStatus.values:
+        if muon_json:
             return JsonResponse({"error": "Trạng thái không hợp lệ."}, status=400)
         messages.error(request, "Trạng thái không hợp lệ.")
         return redirect("organizing:my_tasks")
 
-    task.note = request.POST.get("note", task.note)[:255]
-    task.mark(new_status)
-    message = f"'{task.title}' → {task.get_status_display()}."
-    if wants_json:
-        counts = None
-        column_order = []
-        if task.event_id:
-            work = event_progress([task.event_id])[task.event_id]
-            counts = {k: work[k] for k in ("total", "done", "overdue", "percent")}
-            column_order = list(task.event.tasks.filter(status=task.status).values_list("pk", flat=True))
+    viec.note = request.POST.get("note", viec.note)[:255]
+    viec.mark(trang_thai_moi)
+    tin_nhan = f"'{viec.title}' → {viec.get_status_display()}."
+    if muon_json:
+        cac_so_luong = None
+        thu_tu_cot = []
+        if viec.event_id:
+            cong_viec = event_progress([viec.event_id])[viec.event_id]
+            cac_so_luong = {k: cong_viec[k] for k in ("total", "done", "overdue", "percent")}
+            thu_tu_cot = list(viec.event.tasks.filter(status=viec.status).values_list("pk", flat=True))
         return JsonResponse({
-            "status": task.status, "message": message, "counts": counts,
-            "is_overdue": task.is_overdue, "column_order": column_order,
+            "status": viec.status, "message": tin_nhan, "counts": cac_so_luong,
+            "is_overdue": viec.is_overdue, "column_order": thu_tu_cot,
         })
-    messages.success(request, message)
+    messages.success(request, tin_nhan)
     # Chỉ quay về trang nội bộ - chặn open redirect qua tham số next
     nxt = request.POST.get("next", "")
     if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
@@ -597,78 +597,78 @@ def ai_suggest(request, event_id):
     Luồng: bấm nút -> AI trả danh sách -> Trưởng BTC tick chọn -> lưu thành
     task thật. Không tự động lưu hết, để người dùng còn quyền quyết định.
     """
-    event = get_object_or_404(Event, pk=event_id)
+    su_kien = get_object_or_404(Event, pk=event_id)
 
     # Bước 2: người dùng đã tick chọn và bấm Lưu
     if request.method == "POST" and request.POST.get("action") == "save":
-        titles = request.POST.getlist("title")
-        days_list = request.POST.getlist("days_before")
-        notes = request.POST.getlist("note")
-        dept_ids = request.POST.getlist("department_id")
-        priorities = request.POST.getlist("priority")
-        chosen = request.POST.getlist("chosen")  # index các dòng được tick
+        ds_tieu_de = request.POST.getlist("title")
+        ds_ngay = request.POST.getlist("days_before")
+        ds_ghi_chu = request.POST.getlist("note")
+        ds_ma_ban = request.POST.getlist("department_id")
+        ds_uu_tien = request.POST.getlist("priority")
+        da_chon = request.POST.getlist("chosen")  # index các dòng được tick
 
-        created = 0
-        for index in chosen:
+        moi_tao = 0
+        for vi_tri in da_chon:
             try:
-                i = int(index)
-                title = titles[i].strip()
+                i = int(vi_tri)
+                tieu_de = ds_tieu_de[i].strip()
             except (ValueError, IndexError):
                 continue
-            if not title:
+            if not tieu_de:
                 continue
             try:
-                days_before = int(days_list[i])
+                so_ngay_truoc = int(ds_ngay[i])
             except (ValueError, IndexError):
-                days_before = 0
+                so_ngay_truoc = 0
 
-            dept_id = None
-            if i < len(dept_ids) and dept_ids[i].isdigit():
-                dept_id = int(dept_ids[i])
-            priority = (priorities[i] if i < len(priorities)
-                        and priorities[i] in TaskPriority.values
+            id_ban = None
+            if i < len(ds_ma_ban) and ds_ma_ban[i].isdigit():
+                id_ban = int(ds_ma_ban[i])
+            muc_uu_tien = (ds_uu_tien[i] if i < len(ds_uu_tien)
+                        and ds_uu_tien[i] in TaskPriority.values
                         else TaskPriority.NORMAL)
 
             Task.objects.create(
-                event=event,
-                department_id=dept_id,
-                priority=priority,
-                title=title[:200],
-                description=notes[i][:500] if i < len(notes) else "",
-                deadline=event.starts_at - timezone.timedelta(days=days_before),
+                event=su_kien,
+                department_id=id_ban,
+                priority=muc_uu_tien,
+                title=tieu_de[:200],
+                description=ds_ghi_chu[i][:500] if i < len(ds_ghi_chu) else "",
+                deadline=su_kien.starts_at - timezone.timedelta(days=so_ngay_truoc),
                 created_by_ai=True,
                 created_by=request.user,
             )
-            created += 1
+            moi_tao += 1
 
-        messages.success(request, f"Đã thêm {created} công việc vào sự kiện.")
-        return redirect("organizing:board", event_id=event.pk)
+        messages.success(request, f"Đã thêm {moi_tao} công việc vào sự kiện.")
+        return redirect("organizing:board", event_id=su_kien.pk)
 
     # Bước 1: gọi AI lấy gợi ý
     from core.security import is_rate_limited
     if is_rate_limited(request, scope="kmg_ai_lead", limit=20, window_seconds=300):
         from aiassist.services import FALLBACK_TASKS, _clean_tasks
-        days_left = max((event.starts_at - timezone.now()).days, 0)
-        dept_map = {d.name: d.pk for d in Department.objects.active()}
-        tasks = _clean_tasks(FALLBACK_TASKS[:8], days_left, valid_departments=dept_map)
-        used_ai, error = False, "Bạn gọi AI quá nhanh, vui lòng chờ ít phút."
+        so_ngay_con_lai = max((su_kien.starts_at - timezone.now()).days, 0)
+        bang_tra_ban = {d.name: d.pk for d in Department.objects.active()}
+        ds_viec = _clean_tasks(FALLBACK_TASKS[:8], so_ngay_con_lai, valid_departments=bang_tra_ban)
+        co_goi_ai, thong_bao_loi = False, "Bạn gọi AI quá nhanh, vui lòng chờ ít phút."
     else:
-        tasks, used_ai, error = suggest_tasks(event)
-    if not used_ai:
+        ds_viec, co_goi_ai, thong_bao_loi = suggest_tasks(su_kien)
+    if not co_goi_ai:
         # FALLBACK: vẫn có danh sách mặc định để dùng, chỉ báo cho user biết
         messages.warning(
             request,
-            f"{error} Danh sách dưới đây lấy từ mẫu có sẵn, bạn vẫn chọn, sửa rồi lưu bình thường."
+            f"{thong_bao_loi} Danh sách dưới đây lấy từ mẫu có sẵn, bạn vẫn chọn, sửa rồi lưu bình thường."
         )
 
     # Tính sẵn deadline để user thấy ngày cụ thể chứ không phải "trước 14 ngày"
-    for t in tasks:
-        t["deadline"] = event.starts_at - timezone.timedelta(days=t["days_before"])
+    for t in ds_viec:
+        t["deadline"] = su_kien.starts_at - timezone.timedelta(days=t["days_before"])
 
-    departments = Department.objects.active()
+    ds_phong_ban = Department.objects.active()
     return render(request, "organizing/ai_suggest.html", {
-        "event": event, "tasks": tasks, "used_ai": used_ai,
-        "departments": departments,
+        "event": su_kien, "tasks": ds_viec, "used_ai": co_goi_ai,
+        "departments": ds_phong_ban,
         "priorities": TaskPriority.choices,
     })
 
@@ -679,56 +679,56 @@ def ai_suggest(request, event_id):
 @event_duty_required(EventDuty.MANAGER, "event_id")
 def budget(request, event_id):
     """Tổng quan thu - chi - lãi/lỗ và danh sách khoản chi của sự kiện."""
-    event = get_object_or_404(Event, pk=event_id)
-    summary = budget_summary(event)
+    su_kien = get_object_or_404(Event, pk=event_id)
+    tom_tat = budget_summary(su_kien)
     return render(request, "organizing/budget.html", {
-        "event": event,
-        "summary": summary,
-        "expenses": event.expenses.select_related("paid_by"),
+        "event": su_kien,
+        "summary": tom_tat,
+        "expenses": su_kien.expenses.select_related("paid_by"),
     })
 
 
 @event_duty_required(EventDuty.MANAGER, "event_id")
 def expense_create(request, event_id):
-    event = get_object_or_404(Event, pk=event_id)
+    su_kien = get_object_or_404(Event, pk=event_id)
     form = ExpenseForm(request.POST or None, request.FILES or None,
                        initial={"paid_by": request.user})
     if request.method == "POST" and not once.consume(request):
         messages.info(request, "Yêu cầu này đã được gửi rồi - bỏ qua lần bấm trùng.")
-        return redirect("organizing:budget", event_id=event.pk)
+        return redirect("organizing:budget", event_id=su_kien.pk)
     if request.method == "POST" and form.is_valid():
-        expense = form.save(commit=False)
-        expense.event = event
-        expense.created_by = request.user
-        save_expense(request.user, expense, is_new=True)
-        messages.success(request, f"Đã ghi khoản chi '{expense.title}'.")
-        return redirect("organizing:budget", event_id=event.pk)
+        khoan_chi = form.save(commit=False)
+        khoan_chi.event = su_kien
+        khoan_chi.created_by = request.user
+        save_expense(request.user, khoan_chi, is_new=True)
+        messages.success(request, f"Đã ghi khoản chi '{khoan_chi.title}'.")
+        return redirect("organizing:budget", event_id=su_kien.pk)
     return render(request, "organizing/expense_form.html",
-                  {"form": form, "event": event})
+                  {"form": form, "event": su_kien})
 
 
 @login_required
 def expense_update(request, pk):
-    expense = get_object_or_404(Expense.objects.select_related("event"), pk=pk)
-    require_duty(request.user, expense.event, EventDuty.MANAGER)
-    form = ExpenseForm(request.POST or None, request.FILES or None, instance=expense)
+    khoan_chi = get_object_or_404(Expense.objects.select_related("event"), pk=pk)
+    require_duty(request.user, khoan_chi.event, EventDuty.MANAGER)
+    form = ExpenseForm(request.POST or None, request.FILES or None, instance=khoan_chi)
     if request.method == "POST" and form.is_valid():
         save_expense(request.user, form.save(commit=False), is_new=False)
         messages.success(request, "Đã cập nhật khoản chi.")
-        return redirect("organizing:budget", event_id=expense.event_id)
+        return redirect("organizing:budget", event_id=khoan_chi.event_id)
     return render(request, "organizing/expense_form.html",
-                  {"form": form, "event": expense.event, "expense": expense})
+                  {"form": form, "event": khoan_chi.event, "expense": khoan_chi})
 
 
 @require_POST
 @login_required
 def expense_delete(request, pk):
-    expense = get_object_or_404(Expense.objects.select_related("event"), pk=pk)
-    require_duty(request.user, expense.event, EventDuty.MANAGER)
-    event_id = expense.event_id
-    delete_expense(request.user, expense)
+    khoan_chi = get_object_or_404(Expense.objects.select_related("event"), pk=pk)
+    require_duty(request.user, khoan_chi.event, EventDuty.MANAGER)
+    ma_su_kien = khoan_chi.event_id
+    delete_expense(request.user, khoan_chi)
     messages.success(request, "Đã xoá khoản chi.")
-    return redirect("organizing:budget", event_id=event_id)
+    return redirect("organizing:budget", event_id=ma_su_kien)
 
 
 def _serve_expense_receipt(user, expense: Expense):
@@ -740,48 +740,48 @@ def _serve_expense_receipt(user, expense: Expense):
     if not expense.receipt:
         raise Http404("Khoản chi này không có ảnh hoá đơn.")
     try:
-        file_handle = expense.receipt.open("rb")
+        tep_dang_mo = expense.receipt.open("rb")
     except FileNotFoundError as exc:
         raise Http404("Không tìm thấy tệp hoá đơn trên máy chủ.") from exc
-    content_type, _ = mimetypes.guess_type(expense.receipt.name)
-    response = FileResponse(
-        file_handle,
-        content_type=content_type or "application/octet-stream",
+    loai_noi_dung, _ = mimetypes.guess_type(expense.receipt.name)
+    phan_hoi = FileResponse(
+        tep_dang_mo,
+        content_type=loai_noi_dung or "application/octet-stream",
     )
-    response["X-Content-Type-Options"] = "nosniff"
-    response["Cache-Control"] = "private, no-store"
-    return response
+    phan_hoi["X-Content-Type-Options"] = "nosniff"
+    phan_hoi["Cache-Control"] = "private, no-store"
+    return phan_hoi
 
 
 @login_required
 def expense_receipt(request, pk):
     """SEC-01 - Chỉ Trưởng BTC / người có quyền tài chính mới xem được hoá đơn."""
-    expense = get_object_or_404(Expense, pk=pk)
-    return _serve_expense_receipt(request.user, expense)
+    khoan_chi = get_object_or_404(Expense, pk=pk)
+    return _serve_expense_receipt(request.user, khoan_chi)
 
 
 @login_required
 def private_vault_receipt(request, rel_path):
     """SEC-01 - Chặn truy cập trực tiếp đường dẫn từ widget form nếu không đủ quyền."""
-    expense = Expense.objects.filter(receipt=rel_path).first()
-    if expense is None:
+    khoan_chi = Expense.objects.filter(receipt=rel_path).first()
+    if khoan_chi is None:
         raise Http404("Không tìm thấy chứng từ.")
-    return _serve_expense_receipt(request.user, expense)
+    return _serve_expense_receipt(request.user, khoan_chi)
 
 
 @event_duty_required(EventDuty.MANAGER, "event_id")
 def budget_csv(request, event_id):
     """Xuất bảng chi tiêu ra CSV để nộp quyết toán (SEC-02: chống CSV Injection)."""
-    event = get_object_or_404(Event, pk=event_id)
-    summary = budget_summary(event)
-    response = HttpResponse(content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="ngan-sach-{event.pk}.csv"'
-    response.write("\ufeff")
-    writer = csv.writer(response)
-    writer.writerow(["Ngày chi", "Khoản chi", "Hạng mục", "Số tiền", "Người chi",
+    su_kien = get_object_or_404(Event, pk=event_id)
+    tom_tat = budget_summary(su_kien)
+    phan_hoi = HttpResponse(content_type="text/csv; charset=utf-8")
+    phan_hoi["Content-Disposition"] = f'attachment; filename="ngan-sach-{su_kien.pk}.csv"'
+    phan_hoi.write("\ufeff")
+    bo_ghi = csv.writer(phan_hoi)
+    bo_ghi.writerow(["Ngày chi", "Khoản chi", "Hạng mục", "Số tiền", "Người chi",
                      "Ghi chú"])
-    for e in event.expenses.select_related("paid_by"):
-        writer.writerow(safe_csv_row([
+    for e in su_kien.expenses.select_related("paid_by"):
+        bo_ghi.writerow(safe_csv_row([
             e.spent_on.strftime("%d/%m/%Y"),
             e.title,
             e.get_category_display(),
@@ -789,30 +789,30 @@ def budget_csv(request, event_id):
             e.paid_by.full_name if e.paid_by else "",
             e.note,
         ]))
-    writer.writerow([])
-    writer.writerow(safe_csv_row(["", "Tổng thu (vé đã xác nhận)", "", summary["income"]]))
-    writer.writerow(safe_csv_row(["", "Tổng chi", "", summary["spent"]]))
-    writer.writerow(safe_csv_row(["", "Chênh lệch", "", summary["balance"]]))
-    return response
+    bo_ghi.writerow([])
+    bo_ghi.writerow(safe_csv_row(["", "Tổng thu (vé đã xác nhận)", "", tom_tat["income"]]))
+    bo_ghi.writerow(safe_csv_row(["", "Tổng chi", "", tom_tat["spent"]]))
+    bo_ghi.writerow(safe_csv_row(["", "Chênh lệch", "", tom_tat["balance"]]))
+    return phan_hoi
 
 
 @event_duty_required(EventDuty.MANAGER, "event_id")
 def event_report(request, event_id):
     """F3.6 - Trang Dashboard Báo cáo Tổng kết Sự kiện (Post-Mortem Executive Report)."""
-    event = get_object_or_404(Event, pk=event_id)
-    post_mortem = getattr(event, "post_mortem", None)
+    su_kien = get_object_or_404(Event, pk=event_id)
+    tong_ket_sau_su_kien = getattr(su_kien, "post_mortem", None)
 
     # Nếu chưa tạo báo cáo AI, chuẩn bị sẵn bản preview các số liệu thực tế
-    stats = {}
-    if post_mortem:
-        stats = post_mortem.stats_snapshot or {}
+    thong_ke = {}
+    if tong_ket_sau_su_kien:
+        thong_ke = tong_ket_sau_su_kien.stats_snapshot or {}
     else:
-        stats = event_report_stats(event)
+        thong_ke = event_report_stats(su_kien)
 
     return render(request, "organizing/event_report.html", {
-        "event": event,
-        "post_mortem": post_mortem,
-        "stats": stats,
+        "event": su_kien,
+        "post_mortem": tong_ket_sau_su_kien,
+        "stats": thong_ke,
     })
 
 
@@ -821,46 +821,46 @@ def event_report(request, event_id):
 def event_report_generate(request, event_id):
     """F3.6 - Kích hoạt AI tổng hợp báo cáo tổng kết sự kiện từ 4 nguồn dữ liệu."""
     from core.security import is_rate_limited
-    event = get_object_or_404(Event, pk=event_id)
+    su_kien = get_object_or_404(Event, pk=event_id)
     if is_rate_limited(request, scope="kmg_ai_lead", limit=20, window_seconds=300):
         messages.warning(request, "Bạn yêu cầu tạo báo cáo AI quá nhanh, vui lòng chờ ít phút.")
-        return redirect("organizing:report", event_id=event.pk)
-    data, stats, md, used_ai, err = generate_event_postmortem(event)
+        return redirect("organizing:report", event_id=su_kien.pk)
+    du_lieu, thong_ke, md, co_goi_ai, loi = generate_event_postmortem(su_kien)
 
     EventPostMortem.objects.update_or_create(
-        event=event,
+        event=su_kien,
         defaults={
-            "executive_summary": data.get("executive_summary", ""),
-            "highlights": data.get("highlights", []),
-            "financial_analysis": data.get("financial_analysis", ""),
-            "feedback_analysis": data.get("feedback_analysis", ""),
-            "lessons_learned": data.get("lessons_learned", []),
-            "action_items": data.get("action_items", []),
-            "stats_snapshot": stats,
+            "executive_summary": du_lieu.get("executive_summary", ""),
+            "highlights": du_lieu.get("highlights", []),
+            "financial_analysis": du_lieu.get("financial_analysis", ""),
+            "feedback_analysis": du_lieu.get("feedback_analysis", ""),
+            "lessons_learned": du_lieu.get("lessons_learned", []),
+            "action_items": du_lieu.get("action_items", []),
+            "stats_snapshot": thong_ke,
             "markdown_content": md,
             "generated_by": request.user,
         },
     )
 
-    if used_ai:
+    if co_goi_ai:
         messages.success(request, "Đã tổng hợp Báo cáo Tổng kết Sự kiện bằng AI thành công.")
     else:
-        messages.info(request, f"Đã lập Báo cáo Tổng kết mặc định từ số liệu hệ thống ({err}).")
+        messages.info(request, f"Đã lập Báo cáo Tổng kết mặc định từ số liệu hệ thống ({loi}).")
 
-    return redirect("organizing:report", event_id=event.pk)
+    return redirect("organizing:report", event_id=su_kien.pk)
 
 
 @event_duty_required(EventDuty.MANAGER, "event_id")
 def event_report_markdown(request, event_id):
     """F3.6 - Tải về văn bản Báo cáo Tổng kết Sự kiện dạng Markdown (.md)."""
-    event = get_object_or_404(Event, pk=event_id)
-    post_mortem = getattr(event, "post_mortem", None)
-    if not post_mortem or not post_mortem.markdown_content:
-        _, _, md, _, _ = generate_event_postmortem(event)
+    su_kien = get_object_or_404(Event, pk=event_id)
+    tong_ket_sau_su_kien = getattr(su_kien, "post_mortem", None)
+    if not tong_ket_sau_su_kien or not tong_ket_sau_su_kien.markdown_content:
+        _, _, md, _, _ = generate_event_postmortem(su_kien)
     else:
-        md = post_mortem.markdown_content
+        md = tong_ket_sau_su_kien.markdown_content
 
-    slug_name = slugify(event.name) or f"sukien-{event.pk}"
-    response = HttpResponse(md, content_type="text/markdown; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="Bao-cao-tong-ket-{slug_name}.md"'
-    return response
+    ten_duong_dan = slugify(su_kien.name) or f"sukien-{su_kien.pk}"
+    phan_hoi = HttpResponse(md, content_type="text/markdown; charset=utf-8")
+    phan_hoi["Content-Disposition"] = f'attachment; filename="Bao-cao-tong-ket-{ten_duong_dan}.md"'
+    return phan_hoi

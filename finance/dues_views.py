@@ -38,17 +38,17 @@ def periods(request):
     _require_view(request.user)
     if request.method == "POST":
         try:
-            period = dues.open_period(
+            ky = dues.open_period(
                 request.user, name=request.POST.get("name", ""), standard_amount=request.POST.get("standard_amount"),
                 starts_on=_date(request.POST.get("starts_on")), due_on=_date(request.POST.get("due_on")),
                 note=request.POST.get("note", ""))
         except (GovernanceError, ValidationError) as exc:
             _explain(request, exc)
         else:
-            messages.success(request, f"Đã mở kỳ quỹ {period.name} cho {period.dues.count()} thành viên.")
-            return redirect("finance:period", pk=period.pk)
+            messages.success(request, f"Đã mở kỳ quỹ {ky.name} cho {ky.dues.count()} thành viên.")
+            return redirect("finance:period", pk=ky.pk)
     return render(request, "finance/periods.html", {
-        "boards": [dues.board(period) for period in FundPeriod.objects.all()[:12]],
+        "boards": [dues.board(ky) for ky in FundPeriod.objects.all()[:12]],
         "can_collect": dues.can_collect(request.user),
         "today": timezone.localdate(),
     })
@@ -57,79 +57,79 @@ def periods(request):
 @club_member_required
 def period(request, pk: int):
     _require_view(request.user)
-    period = get_object_or_404(FundPeriod, pk=pk)
+    ky = get_object_or_404(FundPeriod, pk=pk)
     if request.method == "POST":
         try:
-            action = request.POST.get("action")
-            if action == "sync":
-                added, moved = dues.sync_members(request.user, period)
-                messages.success(request, f"Đã thêm {added} thành viên và cập nhật Ban cho {moved} người.")
-            elif action in ("close", "reopen"):
-                period = dues.set_open(request.user, period, action == "reopen")
-                messages.success(request, f"Kỳ quỹ {period.name}: {period.get_status_display().lower()}.")
+            hanh_dong = request.POST.get("action")
+            if hanh_dong == "sync":
+                da_them, da_chuyen = dues.sync_members(request.user, ky)
+                messages.success(request, f"Đã thêm {da_them} thành viên và cập nhật Ban cho {da_chuyen} người.")
+            elif hanh_dong in ("close", "reopen"):
+                ky = dues.set_open(request.user, ky, hanh_dong == "reopen")
+                messages.success(request, f"Kỳ quỹ {ky.name}: {ky.get_status_display().lower()}.")
             else:
                 messages.error(request, "Thao tác không hợp lệ.")
         except (GovernanceError, ValidationError) as exc:
             _explain(request, exc)
-        return redirect("finance:period", pk=period.pk)
-    board = dues.board(period)
-    chosen = {name: request.GET.get(name, "").strip() for name in ("ban", "trang-thai", "q")}
+        return redirect("finance:period", pk=ky.pk)
+    bang = dues.board(ky)
+    da_chon = {ten: request.GET.get(ten, "").strip() for ten in ("ban", "trang-thai", "q")}
     return render(request, "finance/period.html", {
-        "board": board,
-        "period": period,
-        "rows": board.filtered(unit=chosen["ban"], state=chosen["trang-thai"], query=chosen["q"]),
-        "states": [(code, label, board.counts[code]) for code, label in dues.STATES.items()],
-        "unit": chosen["ban"], "state": chosen["trang-thai"], "query": chosen["q"],
+        "board": bang,
+        "period": ky,
+        "rows": bang.filtered(unit=da_chon["ban"], state=da_chon["trang-thai"], query=da_chon["q"]),
+        "states": [(ma, nhan, bang.counts[ma]) for ma, nhan in dues.STATES.items()],
+        "unit": da_chon["ban"], "state": da_chon["trang-thai"], "query": da_chon["q"],
         "can_collect": dues.can_collect(request.user),
         "can_export": can_export_ledger(request.user),
-        "missing": dues.missing_members(period) if period.is_open else 0,
+        "missing": dues.missing_members(ky) if ky.is_open else 0,
     })
 
 
 @club_member_required
 def period_csv(request, pk: int):
-    period = get_object_or_404(FundPeriod, pk=pk)
-    response = HttpResponse(dues.export_board_csv(request.user, period), content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="theo-doi-quy-{period.pk}.csv"'
-    response["Cache-Control"] = "private, no-store"
-    return response
+    ky = get_object_or_404(FundPeriod, pk=pk)
+    phan_hoi = HttpResponse(dues.export_board_csv(request.user, ky), content_type="text/csv; charset=utf-8")
+    phan_hoi["Content-Disposition"] = f'attachment; filename="theo-doi-quy-{ky.pk}.csv"'
+    phan_hoi["Cache-Control"] = "private, no-store"
+    return phan_hoi
 
 
 @club_member_required
 def due(request, pk: int):
     """Một thành viên trong một kỳ. Chính người đó xem được, người khác cần quyền xem quỹ."""
-    due = get_object_or_404(FundDue.objects.select_related("period", "member", "department", "exempted_by"), pk=pk)
-    if due.member_id != request.user.pk:
+    muc_phai_nop = get_object_or_404(FundDue.objects.select_related("period", "member", "department", "exempted_by"), pk=pk)
+    if muc_phai_nop.member_id != request.user.pk:
         _require_view(request.user)
     if request.method == "POST":
         try:
-            action = request.POST.get("action")
-            if action == "pay":
-                entry = dues.record_payment(
-                    request.user, member=due.member, period=due.period, amount=request.POST.get("amount"),
-                    title=f"Quỹ {due.period.name}", paid_on=_date(request.POST.get("paid_on")),
+            hanh_dong = request.POST.get("action")
+            if hanh_dong == "pay":
+                muc_ghi = dues.record_payment(
+                    request.user, member=muc_phai_nop.member, period=muc_phai_nop.period, amount=request.POST.get("amount"),
+                    title=f"Quỹ {muc_phai_nop.period.name}", paid_on=_date(request.POST.get("paid_on")),
                     note=request.POST.get("note", ""), receipt_file=request.FILES.get("receipt"))
                 messages.success(
-                    request, f"Đã ghi nhận {vnd(entry.amount)}đ (phiếu {entry.ledger_transaction.tx_code}). "
+                    request, f"Đã ghi nhận {vnd(muc_ghi.amount)}đ (phiếu {muc_ghi.ledger_transaction.tx_code}). "
                     "Số tiền được tính sau khi người khác duyệt.")
-            elif action in ("exempt", "charge"):
-                dues.set_exemption(request.user, due, action == "exempt", request.POST.get("reason", ""))
-                messages.success(request, "Đã miễn quỹ." if action == "exempt" else "Đã bỏ miễn quỹ.")
-            elif action == "amount":
-                dues.set_amount(request.user, due, request.POST.get("amount"), request.POST.get("reason", ""))
+            elif hanh_dong in ("exempt", "charge"):
+                dues.set_exemption(request.user, muc_phai_nop, hanh_dong == "exempt", request.POST.get("reason", ""))
+                messages.success(request, "Đã miễn quỹ." if hanh_dong == "exempt" else "Đã bỏ miễn quỹ.")
+            elif hanh_dong == "amount":
+                dues.set_amount(request.user, muc_phai_nop, request.POST.get("amount"), request.POST.get("reason", ""))
                 messages.success(request, "Đã đổi mức quỹ.")
             else:
                 messages.error(request, "Thao tác không hợp lệ.")
         except (GovernanceError, ValidationError) as exc:
             _explain(request, exc)
-        return redirect("finance:due", pk=due.pk)
+        return redirect("finance:due", pk=muc_phai_nop.pk)
     return render(request, "finance/due.html", {
-        "row": dues.row_of(due),
-        "due": due,
-        "payments": due.member.member_contributions.filter(period=due.period).select_related(
+        "row": dues.row_of(muc_phai_nop),
+        "due": muc_phai_nop,
+        "payments": muc_phai_nop.member.member_contributions.filter(period=muc_phai_nop.period).select_related(
             "ledger_transaction__created_by", "ledger_transaction__approved_by"),
         "can_view_club": can_view_club_finance(request.user),
-        "can_collect": due.period.is_open and dues.can_collect(request.user),
-        "can_decide": due.period.is_open and dues.can_decide(request.user, due.member),
+        "can_collect": muc_phai_nop.period.is_open and dues.can_collect(request.user),
+        "can_decide": muc_phai_nop.period.is_open and dues.can_decide(request.user, muc_phai_nop.member),
         "today": timezone.localdate(),
     })

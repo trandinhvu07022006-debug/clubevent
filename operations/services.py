@@ -88,14 +88,14 @@ _HTTP_URL_VALIDATOR = URLValidator(schemes=["http", "https"])
 
 def clean_evidence_url(raw: str) -> str:
     """Chỉ chấp nhận liên kết minh chứng `http(s)://` (chặn `javascript:` / `data:` khi render vào `href`)."""
-    value = (raw or "").strip()
-    if not value:
+    gia_tri = (raw or "").strip()
+    if not gia_tri:
         return ""
     try:
-        _HTTP_URL_VALIDATOR(value)
+        _HTTP_URL_VALIDATOR(gia_tri)
     except ValidationError as exc:
         raise GovernanceError("Liên kết minh chứng phải là địa chỉ http(s) hợp lệ.") from exc
-    return value[:200]
+    return gia_tri[:200]
 
 
 def redact_pii_for_advisor(text: str) -> str:
@@ -105,9 +105,9 @@ def redact_pii_for_advisor(text: str) -> str:
     """
     if not text:
         return ""
-    masked = _EMAIL_RE.sub(r"\1***@\2", str(text))
-    masked = _PHONE_RE.sub(r"\1\2*****\3", masked)
-    return masked
+    da_che = _EMAIL_RE.sub(r"\1***@\2", str(text))
+    da_che = _PHONE_RE.sub(r"\1\2*****\3", da_che)
+    return da_che
 
 
 # ---------------------------------------------------------------------------
@@ -121,7 +121,7 @@ def recommend_assignees_for_task(
     Gợi ý thành viên phù hợp trong Ban dựa trên `UserSkill` đã xác minh và tải công việc hiện tại.
     BẤT BIẾN `INV-01`: Chỉ phục vụ lọc & đề xuất giao việc, không cấp bất kỳ quyền truy cập nào!
     """
-    memberships = list(
+    ds_tu_cach = list(
         DepartmentMembership.objects.select_related("user", "user__club_membership")
         .filter(
             department=department,
@@ -130,20 +130,20 @@ def recommend_assignees_for_task(
             user__club_membership__status=ClubMembershipStatus.ACTIVE,
         )
     )
-    user_ids = [m.user_id for m in memberships]
-    verified_skill_map: dict[int, UserSkill] = {}
-    if skill is not None and user_ids:
+    ds_ma_nguoi_dung = [m.user_id for m in ds_tu_cach]
+    ky_nang_da_xac_nhan_theo_nguoi: dict[int, UserSkill] = {}
+    if skill is not None and ds_ma_nguoi_dung:
         for us in UserSkill.objects.filter(
-            user_id__in=user_ids,
+            user_id__in=ds_ma_nguoi_dung,
             skill=skill,
             verification_status=SkillVerificationStatus.VERIFIED,
         ):
-            verified_skill_map[us.user_id] = us
+            ky_nang_da_xac_nhan_theo_nguoi[us.user_id] = us
 
-    open_assignments = list(
+    phan_cong_dang_mo = list(
         ClubTaskAssignee.objects.select_related("task")
         .filter(
-            user_id__in=user_ids,
+            user_id__in=ds_ma_nguoi_dung,
             is_active=True,
         )
         .exclude(
@@ -154,29 +154,29 @@ def recommend_assignees_for_task(
             ]
         )
     )
-    active_counts: dict[int, int] = {uid: 0 for uid in user_ids}
-    overdue_counts: dict[int, int] = {uid: 0 for uid in user_ids}
-    now = timezone.now()
-    for a in open_assignments:
-        active_counts[a.user_id] = active_counts.get(a.user_id, 0) + 1
-        if a.task.deadline < now:
-            overdue_counts[a.user_id] = overdue_counts.get(a.user_id, 0) + 1
+    so_dang_hoat_dong: dict[int, int] = {id_nguoi_dung: 0 for id_nguoi_dung in ds_ma_nguoi_dung}
+    so_viec_qua_han: dict[int, int] = {id_nguoi_dung: 0 for id_nguoi_dung in ds_ma_nguoi_dung}
+    bay_gio = timezone.now()
+    for a in phan_cong_dang_mo:
+        so_dang_hoat_dong[a.user_id] = so_dang_hoat_dong.get(a.user_id, 0) + 1
+        if a.task.deadline < bay_gio:
+            so_viec_qua_han[a.user_id] = so_viec_qua_han.get(a.user_id, 0) + 1
 
-    candidates = []
-    for dm in memberships:
+    ds_ung_vien = []
+    for dm in ds_tu_cach:
         u = dm.user
-        us = verified_skill_map.get(u.id)
-        candidates.append(
+        us = ky_nang_da_xac_nhan_theo_nguoi.get(u.id)
+        ds_ung_vien.append(
             {
                 "user": u,
                 "has_verified_skill": us is not None,
                 "proficiency_label": us.get_proficiency_display() if us else "",
-                "active_task_count": active_counts.get(u.id, 0),
-                "overdue_task_count": overdue_counts.get(u.id, 0),
+                "active_task_count": so_dang_hoat_dong.get(u.id, 0),
+                "overdue_task_count": so_viec_qua_han.get(u.id, 0),
             }
         )
 
-    candidates.sort(
+    ds_ung_vien.sort(
         key=lambda item: (
             not item["has_verified_skill"],
             item["overdue_task_count"],
@@ -184,7 +184,7 @@ def recommend_assignees_for_task(
             item["user"].public_name,
         )
     )
-    return candidates
+    return ds_ung_vien
 
 
 def can_view_club_task(actor: User, task: ClubTask) -> bool:
@@ -228,16 +228,16 @@ def can_access_task_submission_file(actor: User, submission: TaskSubmission) -> 
     """`SEC-01`: Kiểm tra phân quyền Backend trước khi mở tệp bài nộp từ `PrivateVaultStorage`."""
     if not actor or not getattr(actor, "is_authenticated", False):
         return False
-    task = submission.task
-    if PermissionEngine.authorize(actor, "dept.task.view_all", department=task.department):
+    viec = submission.task
+    if PermissionEngine.authorize(actor, "dept.task.view_all", department=viec.department):
         return True
-    if PermissionEngine.authorize(actor, "dept.task.approve", department=task.department):
+    if PermissionEngine.authorize(actor, "dept.task.approve", department=viec.department):
         return True
-    if PermissionEngine.authorize(actor, "club.dept.supervise_ops") or manages_task_event(actor, task):
+    if PermissionEngine.authorize(actor, "club.dept.supervise_ops") or manages_task_event(actor, viec):
         return True
-    if submission.submitted_by_id == actor.id and can_view_club_task(actor, task):
+    if submission.submitted_by_id == actor.id and can_view_club_task(actor, viec):
         return True
-    if actor.id in task.assignee_user_ids and can_view_club_task(actor, task):
+    if actor.id in viec.assignee_user_ids and can_view_club_task(actor, viec):
         return True
     return False
 
@@ -252,19 +252,19 @@ def _validate_assignee_eligible_for_task(
         raise GovernanceError(
             f"Chỉ có thể giao nhiệm vụ cho thành viên đang sinh hoạt ({user.public_name} không đủ điều kiện)."
         )
-    in_dept = DepartmentMembership.objects.filter(
+    thuoc_ban = DepartmentMembership.objects.filter(
         user=user,
         department=department,
         status=DeptMembershipStatus.ACTIVE,
     ).exists()
-    if in_dept:
+    if thuoc_ban:
         return
     if event is not None and hasattr(event, "club_profile"):
-        participating_dept_ids = set(
+        ma_ban_tham_gia = set(
             event.club_profile.department_roles.values_list("department_id", flat=True)
         ) | {event.club_profile.lead_department_id}
-        user_dept_ids = PermissionEngine.get_active_department_ids(user)
-        if user_dept_ids & participating_dept_ids:
+        ma_ban_cua_nguoi = PermissionEngine.get_active_department_ids(user)
+        if ma_ban_cua_nguoi & ma_ban_tham_gia:
             return
     raise GovernanceError(
         f"{user.public_name} hiện không phải thành viên đang sinh hoạt tại {department.name}."
@@ -294,24 +294,24 @@ def create_and_assign_task(
     ):
         PermissionEngine.require(actor, "dept.task.assign", department=department)
 
-    clean_title = (title or "").strip()
-    if not clean_title:
+    tieu_de_sach = (title or "").strip()
+    if not tieu_de_sach:
         raise GovernanceError("Tiêu đề nhiệm vụ không được để trống.")
     if not assignees:
         raise GovernanceError("Phải chọn ít nhất 01 thành viên nhận nhiệm vụ.")
     if deadline <= timezone.now():
         raise GovernanceError("Thời hạn hoàn thành (deadline) phải nằm ở tương lai.")
 
-    unique_assignees: list[User] = []
-    seen_ids = set()
+    nguoi_nhan_viec_khac_nhau: list[User] = []
+    ma_da_gap = set()
     for u in assignees:
-        if u.id not in seen_ids:
+        if u.id not in ma_da_gap:
             _validate_assignee_eligible_for_task(u, department, event=event)
-            seen_ids.add(u.id)
-            unique_assignees.append(u)
+            ma_da_gap.add(u.id)
+            nguoi_nhan_viec_khac_nhau.append(u)
 
-    task = ClubTask.objects.create(
-        title=clean_title[:200],
+    viec = ClubTask.objects.create(
+        title=tieu_de_sach[:200],
         description=(description or "").strip(),
         department=department,
         event=event,
@@ -328,34 +328,34 @@ def create_and_assign_task(
         created_by=actor,
     )
 
-    effective_lead_id = lead_user.id if (lead_user and lead_user.id in seen_ids) else unique_assignees[0].id
-    for u in unique_assignees:
+    ma_truong_thuc_te = lead_user.id if (lead_user and lead_user.id in ma_da_gap) else nguoi_nhan_viec_khac_nhau[0].id
+    for u in nguoi_nhan_viec_khac_nhau:
         ClubTaskAssignee.objects.create(
-            task=task,
+            task=viec,
             user=u,
-            role=AssigneeRole.LEAD if u.id == effective_lead_id else AssigneeRole.COLLABORATOR,
+            role=AssigneeRole.LEAD if u.id == ma_truong_thuc_te else AssigneeRole.COLLABORATOR,
             personal_status=TaskWorkflowStatus.ASSIGNED,
             assigned_by=actor,
         )
         dispatch_idempotent_reminder(
             target_type=ReminderTargetType.CLUB_TASK,
-            target_id=task.id,
+            target_id=viec.id,
             recipient=u,
             stage=ReminderStage.ASSIGNED,
             kind=NotificationKind.TASK_ASSIGNED,
             title=f"Nhiệm vụ mới tại {department.name}",
-            message=f"{task.title} (Hạn: {timezone.localtime(task.deadline):%H:%M %d/%m/%Y})",
-            url=f"/workspace/cong-viec/{task.id}/",
+            message=f"{viec.title} (Hạn: {timezone.localtime(viec.deadline):%H:%M %d/%m/%Y})",
+            url=f"/workspace/cong-viec/{viec.id}/",
             email_category="task_deadline",
         )
 
     AuditLog.write(
         actor,
         "Giao nhiệm vụ CLB",
-        f"{task.title} ({department.name})",
-        note=", ".join(u.public_name for u in unique_assignees),
+        f"{viec.title} ({department.name})",
+        note=", ".join(u.public_name for u in nguoi_nhan_viec_khac_nhau),
     )
-    return task
+    return viec
 
 
 @transaction.atomic
@@ -378,32 +378,32 @@ def reassign_club_task(
     if not new_assignees:
         raise GovernanceError("Phải chọn ít nhất 01 thành viên tiếp nhận nhiệm vụ.")
 
-    unique_users: list[User] = []
-    seen = set()
+    nguoi_khac_nhau: list[User] = []
+    da_gap = set()
     for u in new_assignees:
-        if u.id not in seen:
+        if u.id not in da_gap:
             _validate_assignee_eligible_for_task(u, task.department, event=task.event)
-            seen.add(u.id)
-            unique_users.append(u)
+            da_gap.add(u.id)
+            nguoi_khac_nhau.append(u)
 
-    task.assignees.exclude(user_id__in=seen).update(is_active=False)
-    for idx, u in enumerate(unique_users):
-        assignee_row, created = ClubTaskAssignee.objects.get_or_create(
+    task.assignees.exclude(user_id__in=da_gap).update(is_active=False)
+    for chi_so, u in enumerate(nguoi_khac_nhau):
+        dong_nguoi_nhan_viec, moi_tao = ClubTaskAssignee.objects.get_or_create(
             task=task,
             user=u,
             defaults={
-                "role": AssigneeRole.LEAD if idx == 0 else AssigneeRole.COLLABORATOR,
+                "role": AssigneeRole.LEAD if chi_so == 0 else AssigneeRole.COLLABORATOR,
                 "personal_status": TaskWorkflowStatus.ASSIGNED,
                 "assigned_by": actor,
                 "is_active": True,
             },
         )
-        if not created and not assignee_row.is_active:
-            assignee_row.is_active = True
-            assignee_row.personal_status = TaskWorkflowStatus.ASSIGNED
-            assignee_row.assigned_by = actor
-            assignee_row.save(update_fields=["is_active", "personal_status", "assigned_by"])
-        if created:
+        if not moi_tao and not dong_nguoi_nhan_viec.is_active:
+            dong_nguoi_nhan_viec.is_active = True
+            dong_nguoi_nhan_viec.personal_status = TaskWorkflowStatus.ASSIGNED
+            dong_nguoi_nhan_viec.assigned_by = actor
+            dong_nguoi_nhan_viec.save(update_fields=["is_active", "personal_status", "assigned_by"])
+        if moi_tao:
             send_operational_alert(
                 user=u,
                 kind=NotificationKind.TASK_ASSIGNED,
@@ -429,7 +429,7 @@ def reassign_club_task(
         actor,
         "Phân công lại nhiệm vụ",
         task.title,
-        note=", ".join(u.public_name for u in unique_users),
+        note=", ".join(u.public_name for u in nguoi_khac_nhau),
     )
     return task
 
@@ -450,25 +450,25 @@ def update_task_progress(
     if new_status not in (TaskWorkflowStatus.ACCEPTED, TaskWorkflowStatus.IN_PROGRESS):
         raise GovernanceError("Trạng thái cập nhật tiến độ không hợp lệ.")
 
-    assignee = ClubTaskAssignee.objects.select_for_update().get(
+    nguoi_nhan_viec = ClubTaskAssignee.objects.select_for_update().get(
         task=task, user=actor, is_active=True
     )
-    now = timezone.now()
-    if assignee.accepted_at is None:
-        assignee.accepted_at = now
-    assignee.personal_status = new_status
+    bay_gio = timezone.now()
+    if nguoi_nhan_viec.accepted_at is None:
+        nguoi_nhan_viec.accepted_at = bay_gio
+    nguoi_nhan_viec.personal_status = new_status
     if progress_percent is not None:
-        assignee.progress_percent = max(0, min(100, int(progress_percent)))
-    elif new_status == TaskWorkflowStatus.ACCEPTED and assignee.progress_percent == 0:
-        assignee.progress_percent = 10
-    elif new_status == TaskWorkflowStatus.IN_PROGRESS and assignee.progress_percent < 25:
-        assignee.progress_percent = 50
-    assignee.save(update_fields=["accepted_at", "personal_status", "progress_percent"])
+        nguoi_nhan_viec.progress_percent = max(0, min(100, int(progress_percent)))
+    elif new_status == TaskWorkflowStatus.ACCEPTED and nguoi_nhan_viec.progress_percent == 0:
+        nguoi_nhan_viec.progress_percent = 10
+    elif new_status == TaskWorkflowStatus.IN_PROGRESS and nguoi_nhan_viec.progress_percent < 25:
+        nguoi_nhan_viec.progress_percent = 50
+    nguoi_nhan_viec.save(update_fields=["accepted_at", "personal_status", "progress_percent"])
 
-    active_rows = list(task.assignees.filter(is_active=True))
-    avg_progress = (
-        round(sum(r.progress_percent for r in active_rows) / len(active_rows))
-        if active_rows
+    dong_hieu_luc = list(task.assignees.filter(is_active=True))
+    tien_do_trung_binh = (
+        round(sum(r.progress_percent for r in dong_hieu_luc) / len(dong_hieu_luc))
+        if dong_hieu_luc
         else 0
     )
     if task.workflow_status in (
@@ -478,7 +478,7 @@ def update_task_progress(
         TaskWorkflowStatus.REVISION_REQUESTED,
     ):
         task.workflow_status = new_status
-    task.progress_percent = min(95, avg_progress)
+    task.progress_percent = min(95, tien_do_trung_binh)
     task.save(update_fields=["workflow_status", "progress_percent", "updated_at"])
     return task
 
@@ -501,45 +501,45 @@ def submit_task_deliverable(
         raise PermissionDenied("Chỉ người được giao nhiệm vụ này mới có quyền nộp kết quả.")
     if task.is_finalized:
         raise GovernanceError("Nhiệm vụ đã kết thúc, không thể nộp thêm bài.")
-    clean_note = (submission_note or "").strip()
-    if not clean_note:
+    ghi_chu_sach = (submission_note or "").strip()
+    if not ghi_chu_sach:
         raise GovernanceError("Vui lòng nhập báo cáo / mô tả kết quả thực hiện.")
 
-    is_late = task.is_overdue
-    safe_url = clean_evidence_url(evidence_url)
-    safe_attachment = None
+    co_tre = task.is_overdue
+    dia_chi_an_toan = clean_evidence_url(evidence_url)
+    dinh_kem_an_toan = None
     if attachment is not None:
         from programs.services import validate_and_prepare_vault_file
-        safe_attachment = validate_and_prepare_vault_file(attachment)["content_file"]
-    submission = TaskSubmission.objects.create(
+        dinh_kem_an_toan = validate_and_prepare_vault_file(attachment)["content_file"]
+    bai_nop = TaskSubmission.objects.create(
         task=task,
         submitted_by=actor,
-        submission_note=clean_note,
-        evidence_url=safe_url,
-        attachment=safe_attachment,
-        is_late=is_late,
+        submission_note=ghi_chu_sach,
+        evidence_url=dia_chi_an_toan,
+        attachment=dinh_kem_an_toan,
+        is_late=co_tre,
     )
 
-    assignee = ClubTaskAssignee.objects.select_for_update().get(
+    nguoi_nhan_viec = ClubTaskAssignee.objects.select_for_update().get(
         task=task, user=actor, is_active=True
     )
-    if assignee.accepted_at is None:
-        assignee.accepted_at = timezone.now()
-    assignee.personal_status = TaskWorkflowStatus.SUBMITTED
-    assignee.progress_percent = 100
-    assignee.save(update_fields=["accepted_at", "personal_status", "progress_percent"])
+    if nguoi_nhan_viec.accepted_at is None:
+        nguoi_nhan_viec.accepted_at = timezone.now()
+    nguoi_nhan_viec.personal_status = TaskWorkflowStatus.SUBMITTED
+    nguoi_nhan_viec.progress_percent = 100
+    nguoi_nhan_viec.save(update_fields=["accepted_at", "personal_status", "progress_percent"])
 
-    active_rows = list(task.assignees.filter(is_active=True))
-    all_submitted = all(
-        r.personal_status == TaskWorkflowStatus.SUBMITTED for r in active_rows
+    dong_hieu_luc = list(task.assignees.filter(is_active=True))
+    da_nop_het = all(
+        r.personal_status == TaskWorkflowStatus.SUBMITTED for r in dong_hieu_luc
     )
-    if task.submission_mode == TaskSubmissionMode.ANY_ONE or all_submitted:
+    if task.submission_mode == TaskSubmissionMode.ANY_ONE or da_nop_het:
         task.workflow_status = TaskWorkflowStatus.SUBMITTED
         task.progress_percent = 100
     else:
         task.workflow_status = TaskWorkflowStatus.IN_PROGRESS
         task.progress_percent = round(
-            sum(r.progress_percent for r in active_rows) / max(len(active_rows), 1)
+            sum(r.progress_percent for r in dong_hieu_luc) / max(len(dong_hieu_luc), 1)
         )
     task.save(update_fields=["workflow_status", "progress_percent", "updated_at"])
 
@@ -551,8 +551,8 @@ def submit_task_deliverable(
             message=f"{actor.public_name} vừa nộp kết quả nhiệm vụ tại {task.department.name}.",
             url=f"/workspace/cong-viec/{task.id}/",
         )
-    AuditLog.write(actor, "Nộp kết quả nhiệm vụ", task.title, note="Trễ hạn" if is_late else "Đúng hạn")
-    return submission
+    AuditLog.write(actor, "Nộp kết quả nhiệm vụ", task.title, note="Trễ hạn" if co_tre else "Đúng hạn")
+    return bai_nop
 
 
 @transaction.atomic
@@ -590,14 +590,14 @@ def review_task_extension(
     review_note: str = "",
 ) -> TaskExtensionRequest:
     """Cán bộ có thẩm quyền duyệt hoặc từ chối yêu cầu gia hạn (chặn tự duyệt `PA-04`)."""
-    task = extension_request.task
+    viec = extension_request.task
     if not (
-        PermissionEngine.authorize(actor, "dept.task.approve", department=task.department)
+        PermissionEngine.authorize(actor, "dept.task.approve", department=viec.department)
         or PermissionEngine.authorize(actor, "club.dept.supervise_ops")
     ):
-        PermissionEngine.require(actor, "dept.task.approve", department=task.department)
+        PermissionEngine.require(actor, "dept.task.approve", department=viec.department)
 
-    if actor.id == extension_request.requested_by_id or actor.id in task.assignee_user_ids:
+    if actor.id == extension_request.requested_by_id or actor.id in viec.assignee_user_ids:
         raise PermissionDenied(
             "Không được tự duyệt gia hạn cho nhiệm vụ của chính mình."
         )
@@ -612,8 +612,8 @@ def review_task_extension(
         update_fields=["status", "reviewed_by", "reviewed_at", "review_note"]
     )
     if approved:
-        task.deadline = extension_request.requested_deadline
-        task.save(update_fields=["deadline", "updated_at"])
+        viec.deadline = extension_request.requested_deadline
+        viec.save(update_fields=["deadline", "updated_at"])
     return extension_request
 
 
@@ -651,13 +651,13 @@ def finalize_task_review(
     if task.is_finalized:
         raise GovernanceError("Nhiệm vụ này đã được chốt kết quả trước đó.")
 
-    clean_feedback = (feedback or "").strip()
-    if not clean_feedback:
+    phan_hoi_sach = (feedback or "").strip()
+    if not phan_hoi_sach:
         raise GovernanceError("Cán bộ nghiệm thu cần ghi nhận xét minh bạch cho thành viên.")
 
-    latest_sub = submission or task.submissions.order_by("-submitted_at", "-id").first()
+    bai_nop_moi_nhat = submission or task.submissions.order_by("-submitted_at", "-id").first()
     if decision in (TaskReviewDecision.APPROVED, TaskReviewDecision.REVISION_REQUESTED):
-        if latest_sub is None and task.workflow_status not in (
+        if bai_nop_moi_nhat is None and task.workflow_status not in (
             TaskWorkflowStatus.SUBMITTED,
             TaskWorkflowStatus.UNDER_REVIEW,
         ):
@@ -666,7 +666,7 @@ def finalize_task_review(
             )
     elif decision == TaskReviewDecision.REJECTED:
         if (
-            latest_sub is None
+            bai_nop_moi_nhat is None
             and not task.is_overdue
             and task.workflow_status
             not in (TaskWorkflowStatus.SUBMITTED, TaskWorkflowStatus.UNDER_REVIEW)
@@ -675,21 +675,21 @@ def finalize_task_review(
                 "Chỉ có thể đánh giá Không đạt khi bài nộp không đạt yêu cầu hoặc nhiệm vụ đã quá hạn không nộp."
             )
 
-    score = max(1, min(5, int(quality_score)))
-    review = TaskReview.objects.create(
+    diem = max(1, min(5, int(quality_score)))
+    luot_xet = TaskReview.objects.create(
         task=task,
-        submission=latest_sub,
+        submission=bai_nop_moi_nhat,
         reviewer=actor,
         decision=decision,
-        quality_score=score,
-        feedback=clean_feedback,
+        quality_score=diem,
+        feedback=phan_hoi_sach,
     )
 
-    now = timezone.now()
+    bay_gio = timezone.now()
     if decision == TaskReviewDecision.APPROVED:
         task.workflow_status = TaskWorkflowStatus.APPROVED
         task.progress_percent = 100
-        task.completed_at = now
+        task.completed_at = bay_gio
         task.assignees.filter(is_active=True).update(
             personal_status=TaskWorkflowStatus.APPROVED,
             progress_percent=100,
@@ -701,7 +701,7 @@ def finalize_task_review(
         )
     else:
         task.workflow_status = TaskWorkflowStatus.REJECTED
-        task.completed_at = now
+        task.completed_at = bay_gio
         task.assignees.filter(is_active=True).update(
             personal_status=TaskWorkflowStatus.REJECTED
         )
@@ -710,15 +710,15 @@ def finalize_task_review(
         update_fields=["workflow_status", "progress_percent", "completed_at", "updated_at"]
     )
 
-    active_assignee_users = [
+    nguoi_dang_nhan_viec = [
         a.user for a in task.assignees.select_related("user").filter(is_active=True)
     ]
-    for u in active_assignee_users:
+    for u in nguoi_dang_nhan_viec:
         send_operational_alert(
             user=u,
             kind=NotificationKind.TASK_REVIEWED,
-            title=f"Kết quả nghiệm thu: {review.get_decision_display()}",
-            message=f"{task.title} · Điểm chất lượng: {score}/5. Nhận xét: {clean_feedback[:120]}",
+            title=f"Kết quả nghiệm thu: {luot_xet.get_decision_display()}",
+            message=f"{task.title} · Điểm chất lượng: {diem}/5. Nhận xét: {phan_hoi_sach[:120]}",
             url=f"/workspace/cong-viec/{task.id}/",
             email_category="important" if decision == TaskReviewDecision.REJECTED else None,
         )
@@ -728,10 +728,10 @@ def finalize_task_review(
     AuditLog.write(
         actor,
         "Nghiệm thu nhiệm vụ CLB",
-        f"{task.title} -> {review.get_decision_display()}",
-        note=f"Điểm {score}/5",
+        f"{task.title} -> {luot_xet.get_decision_display()}",
+        note=f"Điểm {diem}/5",
     )
-    return review
+    return luot_xet
 
 
 @transaction.atomic
@@ -757,34 +757,34 @@ def flag_tasks_needing_reassignment(
     if department is not None:
         qs = qs.filter(task__department=department)
 
-    affected_tasks: dict[int, ClubTask] = {}
-    for row in list(qs):
-        row.is_active = False
-        row.save(update_fields=["is_active"])
-        affected_tasks[row.task_id] = row.task
+    viec_bi_anh_huong: dict[int, ClubTask] = {}
+    for dong_du_lieu in list(qs):
+        dong_du_lieu.is_active = False
+        dong_du_lieu.save(update_fields=["is_active"])
+        viec_bi_anh_huong[dong_du_lieu.task_id] = dong_du_lieu.task
 
-    flagged_count = 0
-    for task in affected_tasks.values():
-        remaining_leads = task.assignees.filter(
+    so_bi_gan_co = 0
+    for viec in viec_bi_anh_huong.values():
+        phu_trach_con_lai = viec.assignees.filter(
             is_active=True, role=AssigneeRole.LEAD
         ).exists()
-        remaining_any = task.assignees.filter(is_active=True).exists()
-        if not remaining_any or not remaining_leads:
-            task.reassignment_needed = True
-            task.reassignment_reason = (
-                reason or f"{target_user.public_name} không còn phụ trách tại {task.department.name}"
+        con_muc_nao = viec.assignees.filter(is_active=True).exists()
+        if not con_muc_nao or not phu_trach_con_lai:
+            viec.reassignment_needed = True
+            viec.reassignment_reason = (
+                reason or f"{target_user.public_name} không còn phụ trách tại {viec.department.name}"
             )[:255]
-            task.save(update_fields=["reassignment_needed", "reassignment_reason", "updated_at"])
-            flagged_count += 1
-            if task.created_by_id and task.created_by_id != target_user.id:
+            viec.save(update_fields=["reassignment_needed", "reassignment_reason", "updated_at"])
+            so_bi_gan_co += 1
+            if viec.created_by_id and viec.created_by_id != target_user.id:
                 send_operational_alert(
-                    user=task.created_by,
+                    user=viec.created_by,
                     kind=NotificationKind.TASK_DEADLINE,
-                    title=f"Cần phân công lại: {task.title}",
-                    message=task.reassignment_reason,
-                    url=f"/workspace/cong-viec/{task.id}/",
+                    title=f"Cần phân công lại: {viec.title}",
+                    message=viec.reassignment_reason,
+                    url=f"/workspace/cong-viec/{viec.id}/",
                 )
-    return flagged_count
+    return so_bi_gan_co
 
 
 # ---------------------------------------------------------------------------
@@ -826,29 +826,29 @@ def create_club_event(
             actor, "dept.event.manage_internal", department=lead_department
         )
 
-    clean_name = (name or "").strip()
-    clean_location = (location or "").strip()
-    if not clean_name or not clean_location:
+    ten_sach = (name or "").strip()
+    dia_diem_sach = (location or "").strip()
+    if not ten_sach or not dia_diem_sach:
         raise GovernanceError("Tên sự kiện và địa điểm không được để trống.")
     if event_scope not in ClubEventScope.values:
         raise GovernanceError("Phạm vi sự kiện không hợp lệ.")
 
-    reg_deadline = register_deadline or (starts_at - timedelta(hours=12))
-    freeze_at = rsvp_freeze_at or reg_deadline
-    need_rsvp = (
+    han_dang_ky = register_deadline or (starts_at - timedelta(hours=12))
+    khoa_luc = rsvp_freeze_at or han_dang_ky
+    can_xac_nhan = (
         bool(require_club_rsvp)
         if require_club_rsvp is not None
         else (event_scope == ClubEventScope.CLUB_WIDE)
     )
 
-    base_event = Event.objects.create(
-        name=clean_name[:200],
+    su_kien_goc = Event.objects.create(
+        name=ten_sach[:200],
         description=(description or "").strip(),
-        location=clean_location[:200],
+        location=dia_diem_sach[:200],
         category=category if category in EventCategory.values else EventCategory.MUSIC,
         starts_at=starts_at,
         ends_at=ends_at,
-        register_deadline=reg_deadline,
+        register_deadline=han_dang_ky,
         capacity=max(1, int(capacity)),
         budget=max(0, int(budget)),
         status=EventStatus.DRAFT,
@@ -856,60 +856,60 @@ def create_club_event(
         created_by=actor,
     )
 
-    profile = ClubEventProfile.objects.create(
-        event=base_event,
+    ho_so = ClubEventProfile.objects.create(
+        event=su_kien_goc,
         event_scope=event_scope,
         approval_status=ClubEventApprovalStatus.DRAFT,
         lead_department=lead_department,
-        require_club_rsvp=need_rsvp,
+        require_club_rsvp=can_xac_nhan,
         default_opt_out_rsvp=default_opt_out_rsvp,
-        rsvp_freeze_at=freeze_at if need_rsvp else None,
+        rsvp_freeze_at=khoa_luc if can_xac_nhan else None,
         proposal_note=(proposal_note or "").strip(),
         proposed_by=actor,
     )
 
     EventDepartmentRole.objects.create(
-        club_event=profile,
+        club_event=ho_so,
         department=lead_department,
         role_type=EventDeptRoleType.LEAD,
         responsibility_note="Ban Chủ trì kế hoạch & điều phối tổng thể",
     )
-    for supp_dept, role_type, resp_note in supporting_departments or []:
-        if supp_dept.id == lead_department.id:
+    for ban_ho_tro, loai_vai_tro, ghi_chu_phan_hoi in supporting_departments or []:
+        if ban_ho_tro.id == lead_department.id:
             continue
         EventDepartmentRole.objects.update_or_create(
-            club_event=profile,
-            department=supp_dept,
+            club_event=ho_so,
+            department=ban_ho_tro,
             defaults={
                 "role_type": (
-                    role_type
-                    if role_type in EventDeptRoleType.values
-                    and role_type != EventDeptRoleType.LEAD
+                    loai_vai_tro
+                    if loai_vai_tro in EventDeptRoleType.values
+                    and loai_vai_tro != EventDeptRoleType.LEAD
                     else EventDeptRoleType.SUPPORT
                 ),
-                "responsibility_note": (resp_note or "")[:255],
+                "responsibility_note": (ghi_chu_phan_hoi or "")[:255],
             },
         )
 
     AuditLog.write(
         actor,
         "Khởi tạo kế hoạch sự kiện CLB",
-        f"{base_event.name} ({profile.get_event_scope_display()})",
+        f"{su_kien_goc.name} ({ho_so.get_event_scope_display()})",
         note=lead_department.name,
     )
-    return profile
+    return ho_so
 
 
 def open_event_file(actor: User, event: Event, department: Department) -> ClubEventProfile:
     """Lập hồ sơ duyệt cho sự kiện công khai do một Ban tạo ở trang Sự kiện."""
     PermissionEngine.require(actor, "dept.event.manage_internal", department=department)
-    profile = ClubEventProfile.objects.create(
+    ho_so = ClubEventProfile.objects.create(
         event=event, event_scope=ClubEventScope.PUBLIC_SHOW, lead_department=department,
         proposal_note=event.description, proposed_by=actor)
     EventDepartmentRole.objects.create(
-        club_event=profile, department=department, role_type=EventDeptRoleType.LEAD)
+        club_event=ho_so, department=department, role_type=EventDeptRoleType.LEAD)
     AuditLog.write(actor, "Lập hồ sơ duyệt sự kiện", event.name, department.name)
-    return profile
+    return ho_so
 
 
 @transaction.atomic
@@ -922,13 +922,13 @@ def propose_event(actor: User, event: Event) -> ClubEventProfile:
         raise GovernanceError("Chỉ sự kiện đang chuẩn bị mới cần gửi duyệt.")
     if not event.ticket_types.filter(quota__gt=0).exists():
         raise GovernanceError("Hãy thêm ít nhất một loại vé có số lượng trước khi gửi duyệt.")
-    profile = ClubEventProfile.objects.filter(event=event).first()
-    if profile is None:
-        departments = planning_departments(actor)
-        if not departments:
+    ho_so = ClubEventProfile.objects.filter(event=event).first()
+    if ho_so is None:
+        ds_phong_ban = planning_departments(actor)
+        if not ds_phong_ban:
             raise GovernanceError("Cần người lập kế hoạch sự kiện của một Ban gửi duyệt.")
-        profile = open_event_file(actor, event, departments[0])
-    return submit_club_event_for_approval(actor, profile)
+        ho_so = open_event_file(actor, event, ds_phong_ban[0])
+    return submit_club_event_for_approval(actor, ho_so)
 
 
 @transaction.atomic
@@ -956,10 +956,10 @@ def submit_club_event_for_approval(
     club_event.proposed_by = actor
     club_event.save(update_fields=["approval_status", "proposed_by", "updated_at"])
     AuditLog.write(actor, "Trình duyệt sự kiện CLB", club_event.event.name)
-    for reviewer in holders("club.event.approve"):
-        if reviewer.pk != actor.pk:
+    for nguoi_xet in holders("club.event.approve"):
+        if nguoi_xet.pk != actor.pk:
             notify_on_commit(
-                reviewer, NotificationKind.GOVERNANCE, f"Sự kiện chờ duyệt: {club_event.event.name}",
+                nguoi_xet, NotificationKind.GOVERNANCE, f"Sự kiện chờ duyệt: {club_event.event.name}",
                 f"{club_event.lead_department.name} gửi duyệt. Diễn ra "
                 f"{timezone.localtime(club_event.event.starts_at):%H:%M %d/%m/%Y}.",
                 url=f"/workspace/su-kien/{club_event.pk}/")
@@ -1065,52 +1065,52 @@ def publish_club_event(
     if club_event.approval_status != ClubEventApprovalStatus.APPROVED:
         raise GovernanceError("Sự kiện bắt buộc phải được phê duyệt trước khi ban hành.")
 
-    rsvp_policy = PolicyVersion.objects.filter(
+    chinh_sach_xac_nhan = PolicyVersion.objects.filter(
         policy_key="CLUB_EVENT_DEFAULT_RSVP", is_current=True
     ).first()
-    now = timezone.now()
-    base_event = club_event.event
+    bay_gio = timezone.now()
+    su_kien_goc = club_event.event
 
     club_event.approval_status = ClubEventApprovalStatus.PUBLISHED
-    if base_event.effective_ends_at <= now:
+    if su_kien_goc.effective_ends_at <= bay_gio:
         raise GovernanceError("Sự kiện đã kết thúc nên không ban hành được. Hãy sửa lại thời gian.")
     # Sự kiện nội bộ dùng xác nhận tham gia, chỉ sự kiện công khai mới cần loại vé trước khi mở.
-    if club_event.event_scope == ClubEventScope.PUBLIC_SHOW and base_event.status != EventStatus.OPEN:
-        if reason := base_event.status_block_reason(EventStatus.OPEN):
-            raise GovernanceError(reason)
-    club_event.published_at = now
-    club_event.policy_version = rsvp_policy
+    if club_event.event_scope == ClubEventScope.PUBLIC_SHOW and su_kien_goc.status != EventStatus.OPEN:
+        if ly_do := su_kien_goc.status_block_reason(EventStatus.OPEN):
+            raise GovernanceError(ly_do)
+    club_event.published_at = bay_gio
+    club_event.policy_version = chinh_sach_xac_nhan
     club_event.save(
         update_fields=["approval_status", "published_at", "policy_version", "updated_at"]
     )
 
-    base_event.status = EventStatus.OPEN
+    su_kien_goc.status = EventStatus.OPEN
     if club_event.event_scope == ClubEventScope.PUBLIC_SHOW:
-        base_event.visibility = EventVisibility.PUBLIC
+        su_kien_goc.visibility = EventVisibility.PUBLIC
     else:
-        base_event.visibility = EventVisibility.INTERNAL
-    base_event.save(update_fields=["status", "visibility"])
+        su_kien_goc.visibility = EventVisibility.INTERNAL
+    su_kien_goc.save(update_fields=["status", "visibility"])
 
     if club_event.event_scope == ClubEventScope.CLUB_WIDE or club_event.require_club_rsvp:
-        memberships = list(
+        ds_tu_cach = list(
             ClubMembership.objects.select_related("user").filter(
                 status__in=[ClubMembershipStatus.ACTIVE, ClubMembershipStatus.SUSPENDED],
                 user__is_locked=False,
             )
         )
-        for cm in memberships:
-            initial_status = (
+        for cm in ds_tu_cach:
+            trang_thai_ban_dau = (
                 RsvpStatus.EXEMPT_SUSPENDED
                 if cm.status == ClubMembershipStatus.SUSPENDED
                 else RsvpStatus.PENDING_RESPONSE
             )
-            att, created = EventAttendance.objects.get_or_create(
+            diem_danh, moi_tao = EventAttendance.objects.get_or_create(
                 club_event=club_event,
                 user=cm.user,
-                defaults={"rsvp_status": initial_status},
+                defaults={"rsvp_status": trang_thai_ban_dau},
             )
-            if created and initial_status == RsvpStatus.PENDING_RESPONSE:
-                freeze_txt = (
+            if moi_tao and trang_thai_ban_dau == RsvpStatus.PENDING_RESPONSE:
+                chu_khoa = (
                     f"Hạn phản hồi: {timezone.localtime(club_event.rsvp_freeze_at):%H:%M %d/%m/%Y}"
                     if club_event.rsvp_freeze_at
                     else "Vui lòng xác nhận tham gia"
@@ -1121,29 +1121,29 @@ def publish_club_event(
                     recipient=cm.user,
                     stage=ReminderStage.ASSIGNED,
                     kind=NotificationKind.EVENT_RSVP,
-                    title=f"Sự kiện CLB mới: {base_event.name}",
-                    message=f"{freeze_txt} tại {base_event.location}.",
+                    title=f"Sự kiện CLB mới: {su_kien_goc.name}",
+                    message=f"{chu_khoa} tại {su_kien_goc.location}.",
                     url=f"/workspace/su-kien/{club_event.id}/",
                     email_category="event_rsvp",
                 )
     elif club_event.event_scope == ClubEventScope.DEPT_INTERNAL:
-        dept_ids = set(
+        ds_ma_ban = set(
             club_event.department_roles.values_list("department_id", flat=True)
         ) | {club_event.lead_department_id}
-        dept_members = list(
+        thanh_vien_cua_ban = list(
             DepartmentMembership.objects.select_related("user", "user__club_membership")
             .filter(
-                department_id__in=dept_ids,
+                department_id__in=ds_ma_ban,
                 status=DeptMembershipStatus.ACTIVE,
                 user__is_locked=False,
                 user__club_membership__status=ClubMembershipStatus.ACTIVE,
             )
         )
-        seen_users = set()
-        for dm in dept_members:
-            if dm.user_id in seen_users:
+        nguoi_da_gap = set()
+        for dm in thanh_vien_cua_ban:
+            if dm.user_id in nguoi_da_gap:
                 continue
-            seen_users.add(dm.user_id)
+            nguoi_da_gap.add(dm.user_id)
             EventAttendance.objects.get_or_create(
                 club_event=club_event,
                 user=dm.user,
@@ -1153,8 +1153,8 @@ def publish_club_event(
     AuditLog.write(
         actor,
         "Ban hành sự kiện CLB",
-        base_event.name,
-        note=f"Visibility={base_event.visibility}",
+        su_kien_goc.name,
+        note=f"Visibility={su_kien_goc.visibility}",
     )
     return club_event
 
@@ -1184,32 +1184,32 @@ def respond_event_rsvp(
             code="RSVP_FROZEN",
         )
 
-    clean_reason = (decline_reason or "").strip()
-    if not attending and not clean_reason:
+    ly_do_sach = (decline_reason or "").strip()
+    if not attending and not ly_do_sach:
         raise GovernanceError("Khi báo vắng sự kiện cấp CLB, bạn bắt buộc phải ghi rõ lý do xin phép.")
 
-    att, _ = EventAttendance.objects.select_for_update().get_or_create(
+    diem_danh, _ = EventAttendance.objects.select_for_update().get_or_create(
         club_event=club_event,
         user=actor,
         defaults={"rsvp_status": RsvpStatus.PENDING_RESPONSE},
     )
-    prev_status = att.rsvp_status
-    new_status = (
+    trang_thai_truoc = diem_danh.rsvp_status
+    trang_thai_moi = (
         RsvpStatus.CONFIRMED_ATTENDING if attending else RsvpStatus.DECLINED_PENDING
     )
-    att.rsvp_status = new_status
-    att.decline_reason = "" if attending else clean_reason[:255]
-    att.responded_at = timezone.now()
-    att.save(update_fields=["rsvp_status", "decline_reason", "responded_at", "updated_at"])
+    diem_danh.rsvp_status = trang_thai_moi
+    diem_danh.decline_reason = "" if attending else ly_do_sach[:255]
+    diem_danh.responded_at = timezone.now()
+    diem_danh.save(update_fields=["rsvp_status", "decline_reason", "responded_at", "updated_at"])
 
     EventAttendanceHistory.objects.create(
-        attendance=att,
-        previous_rsvp_status=prev_status,
-        new_rsvp_status=new_status,
+        attendance=diem_danh,
+        previous_rsvp_status=trang_thai_truoc,
+        new_rsvp_status=trang_thai_moi,
         actor=actor,
-        note=att.decline_reason or "Thành viên xác nhận tham gia",
+        note=diem_danh.decline_reason or "Thành viên xác nhận tham gia",
     )
-    return att
+    return diem_danh
 
 
 @transaction.atomic
@@ -1221,12 +1221,12 @@ def review_rsvp_exemption(
     note: str = "",
 ) -> EventAttendance:
     """Cán bộ xét duyệt đơn xin vắng sự kiện cấp CLB (`DECLINED_EXEMPTED` vs `DECLINED_UNEXCUSED` — `BE-03`)."""
-    club_event = attendance.club_event
+    su_kien_clb = attendance.club_event
     if not (
         PermissionEngine.authorize(actor, "club.event.configure_rsvp")
         or PermissionEngine.authorize(actor, "club.event.approve")
         or PermissionEngine.authorize(
-            actor, "dept.event.manage_internal", department=club_event.lead_department
+            actor, "dept.event.manage_internal", department=su_kien_clb.lead_department
         )
     ):
         PermissionEngine.require(actor, "club.event.configure_rsvp")
@@ -1234,7 +1234,7 @@ def review_rsvp_exemption(
     if actor.id == attendance.user_id:
         raise PermissionDenied("Không được tự phê duyệt đơn xin vắng sự kiện của chính mình.")
 
-    prev = attendance.rsvp_status
+    truoc_do = attendance.rsvp_status
     attendance.rsvp_status = (
         RsvpStatus.DECLINED_EXEMPTED if exempted else RsvpStatus.DECLINED_UNEXCUSED
     )
@@ -1252,13 +1252,13 @@ def review_rsvp_exemption(
     )
     EventAttendanceHistory.objects.create(
         attendance=attendance,
-        previous_rsvp_status=prev,
+        previous_rsvp_status=truoc_do,
         new_rsvp_status=attendance.rsvp_status,
         actor=actor,
         note=attendance.exemption_note,
     )
 
-    if not exempted and club_event.event_scope == ClubEventScope.CLUB_WIDE:
+    if not exempted and su_kien_clb.event_scope == ClubEventScope.CLUB_WIDE:
         evaluate_member_discipline_thresholds(attendance.user)
     return attendance
 
@@ -1283,19 +1283,19 @@ def freeze_event_rsvp(
         ):
             PermissionEngine.require(actor, "club.event.configure_rsvp")
 
-    pending_rows = list(
+    dong_dang_cho = list(
         EventAttendance.objects.select_for_update()
         .select_related("user", "user__club_membership")
         .filter(club_event=club_event, rsvp_status=RsvpStatus.PENDING_RESPONSE)
     )
-    auto_committed_count = 0
-    for att in pending_rows:
-        cm = att.user.club_membership_record
+    so_tu_xac_nhan = 0
+    for diem_danh in dong_dang_cho:
+        cm = diem_danh.user.club_membership_record
         if not cm or cm.status != ClubMembershipStatus.ACTIVE:
-            att.rsvp_status = RsvpStatus.EXEMPT_SUSPENDED
-            att.save(update_fields=["rsvp_status", "updated_at"])
+            diem_danh.rsvp_status = RsvpStatus.EXEMPT_SUSPENDED
+            diem_danh.save(update_fields=["rsvp_status", "updated_at"])
             EventAttendanceHistory.objects.create(
-                attendance=att,
+                attendance=diem_danh,
                 previous_rsvp_status=RsvpStatus.PENDING_RESPONSE,
                 new_rsvp_status=RsvpStatus.EXEMPT_SUSPENDED,
                 actor=actor,
@@ -1304,11 +1304,11 @@ def freeze_event_rsvp(
             continue
 
         if club_event.default_opt_out_rsvp:
-            att.rsvp_status = RsvpStatus.AUTO_COMMITTED
-            att.save(update_fields=["rsvp_status", "updated_at"])
-            auto_committed_count += 1
+            diem_danh.rsvp_status = RsvpStatus.AUTO_COMMITTED
+            diem_danh.save(update_fields=["rsvp_status", "updated_at"])
+            so_tu_xac_nhan += 1
             EventAttendanceHistory.objects.create(
-                attendance=att,
+                attendance=diem_danh,
                 previous_rsvp_status=RsvpStatus.PENDING_RESPONSE,
                 new_rsvp_status=RsvpStatus.AUTO_COMMITTED,
                 actor=actor,
@@ -1318,7 +1318,7 @@ def freeze_event_rsvp(
     if club_event.rsvp_frozen_at is None:
         club_event.rsvp_frozen_at = timezone.now()
         club_event.save(update_fields=["rsvp_frozen_at", "updated_at"])
-    return auto_committed_count
+    return so_tu_xac_nhan
 
 
 @transaction.atomic
@@ -1329,16 +1329,16 @@ def record_member_event_checkin(
     checkin_status: str,
 ) -> EventAttendance:
     """Điểm danh thực tế thành viên tại sự kiện nội bộ (`PRESENT` / `LATE` / `NO_SHOW`)."""
-    club_event = attendance.club_event
+    su_kien_clb = attendance.club_event
     if not (
         PermissionEngine.authorize(actor, "club.event.approve")
         or PermissionEngine.authorize(actor, "club.event.configure_rsvp")
         or PermissionEngine.authorize(
-            actor, "dept.event.manage_internal", department=club_event.lead_department
+            actor, "dept.event.manage_internal", department=su_kien_clb.lead_department
         )
     ):
         PermissionEngine.require(
-            actor, "dept.event.manage_internal", department=club_event.lead_department
+            actor, "dept.event.manage_internal", department=su_kien_clb.lead_department
         )
     if checkin_status not in CheckinStatus.values:
         raise GovernanceError("Trạng thái điểm danh không hợp lệ.")
@@ -1362,7 +1362,7 @@ def record_member_event_checkin(
 
     if (
         checkin_status == CheckinStatus.NO_SHOW
-        and club_event.event_scope == ClubEventScope.CLUB_WIDE
+        and su_kien_clb.event_scope == ClubEventScope.CLUB_WIDE
     ):
         evaluate_member_discipline_thresholds(attendance.user)
     return attendance
@@ -1385,30 +1385,30 @@ def evaluate_member_discipline_thresholds(target_user: User) -> list[DisciplineC
     if not cm or cm.status != ClubMembershipStatus.ACTIVE:
         return []
 
-    policy = PolicyVersion.objects.filter(
+    chinh_sach = PolicyVersion.objects.filter(
         policy_key="VIOLATION_THRESHOLD_SEMESTER", is_current=True
     ).first()
-    cfg = policy.config if policy else {}
-    threshold = int(cfg.get("warning_threshold_exceeded_after", 3))
-    window_months = int(cfg.get("window_months", 6))
-    window_start = timezone.now() - timedelta(days=30 * window_months)
+    cau_hinh = chinh_sach.config if chinh_sach else {}
+    nguong = int(cau_hinh.get("warning_threshold_exceeded_after", 3))
+    so_thang_xet = int(cau_hinh.get("window_months", 6))
+    dau_khung = timezone.now() - timedelta(days=30 * so_thang_xet)
 
-    flagged_cases: list[DisciplineCase] = []
+    vu_viec_bi_gan_co: list[DisciplineCase] = []
 
     # 1. Quét vi phạm chuyên cần Sự kiện cấp CLB
-    club_attendances = list(
+    diem_danh_clb = list(
         EventAttendance.objects.select_related("club_event__event")
         .filter(
             user=target_user,
             club_event__event_scope=ClubEventScope.CLUB_WIDE,
-            updated_at__gte=window_start,
+            updated_at__gte=dau_khung,
         )
     )
-    unexcused_atts = [a for a in club_attendances if a.counts_as_unexcused_violation]
-    if len(unexcused_atts) > threshold:
-        evidence = {
-            "window_months": window_months,
-            "threshold_exceeded_after": threshold,
+    vang_khong_phep = [a for a in diem_danh_clb if a.counts_as_unexcused_violation]
+    if len(vang_khong_phep) > nguong:
+        minh_chung = {
+            "window_months": so_thang_xet,
+            "threshold_exceeded_after": nguong,
             "events": [
                 {
                     "club_event_id": a.club_event_id,
@@ -1416,10 +1416,10 @@ def evaluate_member_discipline_thresholds(target_user: User) -> list[DisciplineC
                     "rsvp_status": a.rsvp_status,
                     "checkin_status": a.checkin_status,
                 }
-                for a in unexcused_atts
+                for a in vang_khong_phep
             ],
         }
-        case = (
+        vu_viec = (
             DisciplineCase.objects.filter(
                 target_user=target_user,
                 trigger_type=DisciplineTriggerType.EVENT_ATTENDANCE_THRESHOLD,
@@ -1428,68 +1428,68 @@ def evaluate_member_discipline_thresholds(target_user: User) -> list[DisciplineC
             .order_by("-created_at")
             .first()
         )
-        created_new = False
-        if case is None:
-            case = DisciplineCase.objects.create(
+        co_tao_moi = False
+        if vu_viec is None:
+            vu_viec = DisciplineCase.objects.create(
                 target_user=target_user,
                 trigger_type=DisciplineTriggerType.EVENT_ATTENDANCE_THRESHOLD,
-                violation_count=len(unexcused_atts),
-                threshold_applied=threshold,
-                policy_version=policy,
+                violation_count=len(vang_khong_phep),
+                threshold_applied=nguong,
+                policy_version=chinh_sach,
                 summary=(
-                    f"Cảnh báo chuyên cần: {len(unexcused_atts)} lần vắng sự kiện cấp CLB không phép "
-                    f"(vượt ngưỡng > {threshold} lần/kỳ). Chờ Ban Chủ nhiệm xem xét thủ công."
+                    f"Cảnh báo chuyên cần: {len(vang_khong_phep)} lần vắng sự kiện cấp CLB không phép "
+                    f"(vượt ngưỡng > {nguong} lần/kỳ). Chờ Ban Chủ nhiệm xem xét thủ công."
                 ),
-                evidence_snapshot=evidence,
+                evidence_snapshot=minh_chung,
                 status=DisciplineStatus.FLAGGED,
             )
-            created_new = True
+            co_tao_moi = True
         else:
-            case.violation_count = len(unexcused_atts)
-            case.evidence_snapshot = evidence
-            case.summary = (
-                f"Cảnh báo chuyên cần: {len(unexcused_atts)} lần vắng sự kiện cấp CLB không phép "
-                f"(vượt ngưỡng > {threshold} lần/kỳ). Chờ Ban Chủ nhiệm xem xét thủ công."
+            vu_viec.violation_count = len(vang_khong_phep)
+            vu_viec.evidence_snapshot = minh_chung
+            vu_viec.summary = (
+                f"Cảnh báo chuyên cần: {len(vang_khong_phep)} lần vắng sự kiện cấp CLB không phép "
+                f"(vượt ngưỡng > {nguong} lần/kỳ). Chờ Ban Chủ nhiệm xem xét thủ công."
             )
-            case.save(update_fields=["violation_count", "evidence_snapshot", "summary", "updated_at"])
+            vu_viec.save(update_fields=["violation_count", "evidence_snapshot", "summary", "updated_at"])
 
-        if created_new:
+        if co_tao_moi:
             send_operational_alert(
                 user=target_user,
                 kind=NotificationKind.DISCIPLINE_ALERT,
                 title="Cảnh báo ngưỡng chuyên cần sự kiện CLB",
-                message=case.summary,
+                message=vu_viec.summary,
                 url="/workspace/ky-luat/",
                 email_category="important",
             )
-            for reviewer in holders("club.member.suspend_temporary"):
-                if reviewer.id != target_user.id:
+            for nguoi_xet in holders("club.member.suspend_temporary"):
+                if nguoi_xet.id != target_user.id:
                     send_operational_alert(
-                        user=reviewer,
+                        user=nguoi_xet,
                         kind=NotificationKind.DISCIPLINE_ALERT,
                         title=f"Hồ sơ cần Ban Chủ nhiệm xem xét: {target_user.public_name}",
-                        message=case.summary,
+                        message=vu_viec.summary,
                         url="/workspace/ky-luat/",
                     )
-        flagged_cases.append(case)
+        vu_viec_bi_gan_co.append(vu_viec)
 
     # 2. Quét vi phạm nhiệm vụ gắn với Sự kiện
-    event_tasks = list(
+    viec_cua_su_kien = list(
         ClubTask.objects.filter(
             assignees__user=target_user,
             event__isnull=False,
-            created_at__gte=window_start,
+            created_at__gte=dau_khung,
         ).distinct()
     )
-    violating_tasks = [
+    viec_vi_pham = [
         t
-        for t in event_tasks
+        for t in viec_cua_su_kien
         if t.workflow_status == TaskWorkflowStatus.REJECTED or t.is_overdue
     ]
-    if len(violating_tasks) > threshold:
-        task_evidence = {
-            "window_months": window_months,
-            "threshold_exceeded_after": threshold,
+    if len(viec_vi_pham) > nguong:
+        minh_chung_viec = {
+            "window_months": so_thang_xet,
+            "threshold_exceeded_after": nguong,
             "tasks": [
                 {
                     "task_id": t.id,
@@ -1497,10 +1497,10 @@ def evaluate_member_discipline_thresholds(target_user: User) -> list[DisciplineC
                     "workflow_status": t.workflow_status,
                     "is_overdue": t.is_overdue,
                 }
-                for t in violating_tasks
+                for t in viec_vi_pham
             ],
         }
-        t_case = (
+        vu_viec_moi = (
             DisciplineCase.objects.filter(
                 target_user=target_user,
                 trigger_type=DisciplineTriggerType.EVENT_TASK_THRESHOLD,
@@ -1509,39 +1509,39 @@ def evaluate_member_discipline_thresholds(target_user: User) -> list[DisciplineC
             .order_by("-created_at")
             .first()
         )
-        created_task_case = False
-        if t_case is None:
-            t_case = DisciplineCase.objects.create(
+        vu_viec_vua_tao = False
+        if vu_viec_moi is None:
+            vu_viec_moi = DisciplineCase.objects.create(
                 target_user=target_user,
                 trigger_type=DisciplineTriggerType.EVENT_TASK_THRESHOLD,
-                violation_count=len(violating_tasks),
-                threshold_applied=threshold,
-                policy_version=policy,
+                violation_count=len(viec_vi_pham),
+                threshold_applied=nguong,
+                policy_version=chinh_sach,
                 summary=(
-                    f"Cảnh báo trách nhiệm sự kiện: {len(violating_tasks)} nhiệm vụ sự kiện không đạt/quá hạn "
-                    f"(vượt ngưỡng > {threshold} lần/kỳ). Chờ Ban Chủ nhiệm xem xét."
+                    f"Cảnh báo trách nhiệm sự kiện: {len(viec_vi_pham)} nhiệm vụ sự kiện không đạt/quá hạn "
+                    f"(vượt ngưỡng > {nguong} lần/kỳ). Chờ Ban Chủ nhiệm xem xét."
                 ),
-                evidence_snapshot=task_evidence,
+                evidence_snapshot=minh_chung_viec,
                 status=DisciplineStatus.FLAGGED,
             )
-            created_task_case = True
+            vu_viec_vua_tao = True
         else:
-            t_case.violation_count = len(violating_tasks)
-            t_case.evidence_snapshot = task_evidence
-            t_case.save(update_fields=["violation_count", "evidence_snapshot", "updated_at"])
+            vu_viec_moi.violation_count = len(viec_vi_pham)
+            vu_viec_moi.evidence_snapshot = minh_chung_viec
+            vu_viec_moi.save(update_fields=["violation_count", "evidence_snapshot", "updated_at"])
 
-        if created_task_case:
+        if vu_viec_vua_tao:
             send_operational_alert(
                 user=target_user,
                 kind=NotificationKind.DISCIPLINE_ALERT,
                 title="Cảnh báo tiến độ nhiệm vụ sự kiện CLB",
-                message=t_case.summary,
+                message=vu_viec_moi.summary,
                 url="/workspace/ky-luat/",
                 email_category="important",
             )
-        flagged_cases.append(t_case)
+        vu_viec_bi_gan_co.append(vu_viec_moi)
 
-    return flagged_cases
+    return vu_viec_bi_gan_co
 
 
 @transaction.atomic
@@ -1556,17 +1556,17 @@ def propose_manual_discipline_case(
     """Trưởng ban / Phó ban HR hoặc BCN lập hồ sơ đề xuất xem xét kỷ luật minh bạch."""
     if actor.id == target_user.id:
         raise PermissionDenied("Không thể tự lập hồ sơ kỷ luật đối với chính mình.")
-    authorized = PermissionEngine.authorize(
+    du_quyen = PermissionEngine.authorize(
         actor, "club.member.suspend_temporary", target_user=target_user
     )
-    if not authorized and department is not None:
-        authorized = PermissionEngine.authorize(
+    if not du_quyen and department is not None:
+        du_quyen = PermissionEngine.authorize(
             actor,
             "dept.evaluation.propose",
             department=department,
             target_user=target_user,
         )
-    if not authorized:
+    if not du_quyen:
         if department is not None:
             PermissionEngine.require(
                 actor,
@@ -1578,20 +1578,20 @@ def propose_manual_discipline_case(
             actor, "club.member.suspend_temporary", target_user=target_user
         )
 
-    clean_summary = (summary or "").strip()
-    if not clean_summary:
+    tom_tat_sach = (summary or "").strip()
+    if not tom_tat_sach:
         raise GovernanceError("Tóm tắt hồ sơ đề xuất không được để trống.")
 
-    policy = PolicyVersion.objects.filter(
+    chinh_sach = PolicyVersion.objects.filter(
         policy_key="VIOLATION_THRESHOLD_SEMESTER", is_current=True
     ).first()
-    case = DisciplineCase.objects.create(
+    vu_viec = DisciplineCase.objects.create(
         target_user=target_user,
         department=department,
         trigger_type=DisciplineTriggerType.MANUAL_PROPOSAL,
         violation_count=1,
-        policy_version=policy,
-        summary=clean_summary[:255],
+        policy_version=chinh_sach,
+        summary=tom_tat_sach[:255],
         evidence_snapshot={"note": (evidence_note or "").strip()},
         status=DisciplineStatus.FLAGGED,
         created_by=actor,
@@ -1600,12 +1600,12 @@ def propose_manual_discipline_case(
         user=target_user,
         kind=NotificationKind.DISCIPLINE_ALERT,
         title="Hồ sơ xem xét tư cách thành viên mới",
-        message=case.summary,
+        message=vu_viec.summary,
         url="/workspace/ky-luat/",
         email_category="important",
     )
-    AuditLog.write(actor, "Đề xuất xem xét kỷ luật", target_user.public_name, note=case.summary)
-    return case
+    AuditLog.write(actor, "Đề xuất xem xét kỷ luật", target_user.public_name, note=vu_viec.summary)
+    return vu_viec
 
 
 @transaction.atomic
@@ -1631,14 +1631,14 @@ def resolve_discipline_case(
         DisciplineStatus.SUSPENSION_APPLIED,
     ):
         raise GovernanceError("Quyết định xử lý hồ sơ không hợp lệ.")
-    clean_note = (resolution_note or "").strip()
-    if not clean_note:
+    ghi_chu_sach = (resolution_note or "").strip()
+    if not ghi_chu_sach:
         raise GovernanceError("Bắt buộc phải ghi rõ kết luận xem xét minh bạch.")
 
     case.status = new_status
     case.reviewed_by = actor
     case.reviewed_at = timezone.now()
-    case.resolution_note = clean_note
+    case.resolution_note = ghi_chu_sach
     case.save(
         update_fields=["status", "reviewed_by", "reviewed_at", "resolution_note", "updated_at"]
     )
@@ -1647,7 +1647,7 @@ def resolve_discipline_case(
         suspend_club_member(
             actor=actor,
             target_user=case.target_user,
-            reason=clean_note[:255],
+            reason=ghi_chu_sach[:255],
             suspended_until=suspended_until,
         )
 
@@ -1655,7 +1655,7 @@ def resolve_discipline_case(
         user=case.target_user,
         kind=NotificationKind.DISCIPLINE_ALERT,
         title=f"Kết luận hồ sơ #{case.pk}: {case.get_status_display()}",
-        message=clean_note[:220],
+        message=ghi_chu_sach[:220],
         url=(
             "/taikhoan/trang-thai/"
             if new_status == DisciplineStatus.SUSPENSION_APPLIED
@@ -1667,7 +1667,7 @@ def resolve_discipline_case(
         actor,
         "Xử lý hồ sơ cảnh báo kỷ luật",
         f"{case.target_user.public_name} -> {case.get_status_display()}",
-        note=clean_note[:180],
+        note=ghi_chu_sach[:180],
     )
     return case
 
@@ -1694,20 +1694,20 @@ def submit_appeal(
     if cm is None:
         raise PermissionDenied("Chức năng khiếu nại nội bộ chỉ dành cho thành viên CLB.")
 
-    clean_reason = (reason or "").strip()
-    if not clean_reason:
+    ly_do_sach = (reason or "").strip()
+    if not ly_do_sach:
         raise GovernanceError("Nội dung giải trình / khiếu nại không được để trống.")
     if target_type not in AppealTargetType.values:
         raise GovernanceError("Loại khiếu nại không hợp lệ.")
 
-    original_actor = None
+    nguoi_thuc_hien_goc = None
     if target_type == AppealTargetType.TASK_REVIEW:
         if task_review is None:
             raise GovernanceError("Vui lòng chỉ định biên bản nghiệm thu cần phản hồi.")
         if not task_review.task.assignees.filter(user=appellant).exists():
             raise PermissionDenied("Bạn chỉ được phản hồi biên bản nghiệm thu nhiệm vụ của chính mình.")
-        original_actor = task_review.reviewer
-        dup_qs = Appeal.objects.filter(
+        nguoi_thuc_hien_goc = task_review.reviewer
+        truy_van_trung = Appeal.objects.filter(
             appellant=appellant,
             target_type=target_type,
             task_review=task_review,
@@ -1716,8 +1716,8 @@ def submit_appeal(
     elif target_type == AppealTargetType.DISCIPLINE_CASE:
         if discipline_case is None or discipline_case.target_user_id != appellant.id:
             raise PermissionDenied("Hồ sơ cảnh báo/kỷ luật không thuộc về bạn.")
-        original_actor = discipline_case.reviewed_by or discipline_case.created_by
-        dup_qs = Appeal.objects.filter(
+        nguoi_thuc_hien_goc = discipline_case.reviewed_by or discipline_case.created_by
+        truy_van_trung = Appeal.objects.filter(
             appellant=appellant,
             target_type=target_type,
             discipline_case=discipline_case,
@@ -1726,54 +1726,54 @@ def submit_appeal(
     else:
         if cm.status != ClubMembershipStatus.SUSPENDED and discipline_case is None:
             raise GovernanceError("Tư cách thành viên của bạn hiện không bị tạm khoá.")
-        latest_susp = (
+        dinh_chi_moi_nhat = (
             MemberLifecycleEvent.objects.filter(
                 user=appellant, event_type=LifecycleEventType.SUSPENDED
             )
             .order_by("-created_at", "-id")
             .first()
         )
-        original_actor = (
+        nguoi_thuc_hien_goc = (
             (discipline_case.reviewed_by if discipline_case else None)
-            or (latest_susp.actor if latest_susp else None)
+            or (dinh_chi_moi_nhat.actor if dinh_chi_moi_nhat else None)
         )
-        dup_qs = Appeal.objects.filter(
+        truy_van_trung = Appeal.objects.filter(
             appellant=appellant,
             target_type=AppealTargetType.MEMBERSHIP_SUSPENSION,
             status__in=[AppealStatus.SUBMITTED, AppealStatus.UNDER_REVIEW],
         )
 
-    if dup_qs.exists():
+    if truy_van_trung.exists():
         raise GovernanceError("Bạn đang có một đơn khiếu nại cùng nội dung chờ thụ lý.")
 
-    safe_url = clean_evidence_url(evidence_url)
-    appeal = Appeal.objects.create(
+    dia_chi_an_toan = clean_evidence_url(evidence_url)
+    khieu_nai = Appeal.objects.create(
         appellant=appellant,
         target_type=target_type,
         discipline_case=discipline_case,
         task_review=task_review,
-        original_actor=original_actor,
-        reason=clean_reason,
-        evidence_url=safe_url,
+        original_actor=nguoi_thuc_hien_goc,
+        reason=ly_do_sach,
+        evidence_url=dia_chi_an_toan,
     )
 
-    for reviewer in holders("club.member.suspend_temporary"):
-        if reviewer.id != appellant.id:
+    for nguoi_xet in holders("club.member.suspend_temporary"):
+        if nguoi_xet.id != appellant.id:
             send_operational_alert(
-                user=reviewer,
+                user=nguoi_xet,
                 kind=NotificationKind.APPEAL_UPDATE,
                 title=f"Đơn khiếu nại mới từ {appellant.public_name}",
-                message=f"[{appeal.get_target_type_display()}] {clean_reason[:140]}",
+                message=f"[{khieu_nai.get_target_type_display()}] {ly_do_sach[:140]}",
                 url="/workspace/ky-luat/",
             )
 
     AuditLog.write(
         appellant,
         "Gửi đơn khiếu nại / giải trình",
-        appeal.get_target_type_display(),
-        note=clean_reason[:160],
+        khieu_nai.get_target_type_display(),
+        note=ly_do_sach[:160],
     )
-    return appeal
+    return khieu_nai
 
 
 @transaction.atomic
@@ -1829,14 +1829,14 @@ def adjudicate_appeal(
     if appeal.status in (AppealStatus.UPHELD, AppealStatus.OVERTURNED):
         raise GovernanceError("Đơn khiếu nại này đã có phán quyết cuối cùng.")
 
-    clean_note = (decision_note or "").strip()
-    if not clean_note:
+    ghi_chu_sach = (decision_note or "").strip()
+    if not ghi_chu_sach:
         raise GovernanceError("Bắt buộc ghi rõ lý do và căn cứ giải quyết khiếu nại.")
 
     appeal.status = decision_status
     appeal.decided_by = actor
     appeal.decided_at = timezone.now()
-    appeal.decision_note = clean_note
+    appeal.decision_note = ghi_chu_sach
     appeal.save(
         update_fields=["status", "decided_by", "decided_at", "decision_note", "updated_at"]
     )
@@ -1852,12 +1852,12 @@ def adjudicate_appeal(
             restore_club_member(
                 actor=actor,
                 target_user=appeal.appellant,
-                reason=f"Chấp nhận khiếu nại #{appeal.pk}: {clean_note[:180]}",
+                reason=f"Chấp nhận khiếu nại #{appeal.pk}: {ghi_chu_sach[:180]}",
             )
         if appeal.discipline_case is not None:
             appeal.discipline_case.status = DisciplineStatus.EXEMPTED_DISMISSED
             appeal.discipline_case.resolution_note = (
-                f"Được huỷ/miễn trừ qua đơn khiếu nại #{appeal.pk}: {clean_note}"
+                f"Được huỷ/miễn trừ qua đơn khiếu nại #{appeal.pk}: {ghi_chu_sach}"
             )
             appeal.discipline_case.save(
                 update_fields=["status", "resolution_note", "updated_at"]
@@ -1867,16 +1867,16 @@ def adjudicate_appeal(
             and appeal.task_review is not None
         ):
             # Giữ nguyên biên bản cũ trong sổ cái bất biến, mở lại trạng thái task để chấm lại độc lập
-            task = appeal.task_review.task
-            task.workflow_status = TaskWorkflowStatus.UNDER_REVIEW
-            task.completed_at = None
-            task.save(update_fields=["workflow_status", "completed_at", "updated_at"])
+            viec = appeal.task_review.task
+            viec.workflow_status = TaskWorkflowStatus.UNDER_REVIEW
+            viec.completed_at = None
+            viec.save(update_fields=["workflow_status", "completed_at", "updated_at"])
 
     send_operational_alert(
         user=appeal.appellant,
         kind=NotificationKind.APPEAL_UPDATE,
         title=f"Kết quả khiếu nại #{appeal.pk}: {appeal.get_status_display()}",
-        message=clean_note[:220],
+        message=ghi_chu_sach[:220],
         url=(
             "/workspace/"
             if appeal.appellant.club_status == ClubMembershipStatus.ACTIVE
@@ -1888,7 +1888,7 @@ def adjudicate_appeal(
         actor,
         "Phán quyết đơn khiếu nại",
         f"Đơn #{appeal.pk} ({appeal.appellant.public_name}) -> {appeal.get_status_display()}",
-        note=clean_note[:160],
+        note=ghi_chu_sach[:160],
     )
     return appeal
 
@@ -1909,7 +1909,7 @@ def broadcast_announcement(
     """Phát bản tin thông báo điều hành chính thức toàn CLB hoặc trong phạm vi một Ban."""
     if department is None:
         PermissionEngine.require(actor, "club.announcement.publish")
-        recipients = [
+        ds_nguoi_nhan = [
             cm.user
             for cm in ClubMembership.objects.select_related("user").filter(
                 status=ClubMembershipStatus.ACTIVE,
@@ -1926,7 +1926,7 @@ def broadcast_announcement(
             PermissionEngine.require(
                 actor, "dept.event.manage_internal", department=department
             )
-        recipients = [
+        ds_nguoi_nhan = [
             dm.user
             for dm in DepartmentMembership.objects.select_related("user", "user__club_membership").filter(
                 department=department,
@@ -1936,46 +1936,46 @@ def broadcast_announcement(
             )
         ]
 
-    clean_title = (title or "").strip()
-    clean_content = (content or "").strip()
-    if not clean_title or not clean_content:
+    tieu_de_sach = (title or "").strip()
+    noi_dung_sach = (content or "").strip()
+    if not tieu_de_sach or not noi_dung_sach:
         raise GovernanceError("Tiêu đề và nội dung thông báo không được để trống.")
 
-    ann = ClubAnnouncement.objects.create(
-        title=clean_title[:160],
-        content=clean_content,
+    thong_bao_chung = ClubAnnouncement.objects.create(
+        title=tieu_de_sach[:160],
+        content=noi_dung_sach,
         department=department,
         is_pinned=is_pinned,
         send_email=send_email,
         published_by=actor,
-        recipient_count=len(recipients),
+        recipient_count=len(ds_nguoi_nhan),
     )
 
-    target_url = (
+    dia_chi_dich = (
         f"/workspace/ban/{department.slug}/" if department is not None else "/workspace/"
     )
     if send_email:
-        for u in recipients:
+        for u in ds_nguoi_nhan:
             send_operational_alert(
                 user=u,
                 kind=NotificationKind.ANNOUNCEMENT,
-                title=ann.title,
-                message=clean_content[:220],
-                url=target_url,
+                title=thong_bao_chung.title,
+                message=noi_dung_sach[:220],
+                url=dia_chi_dich,
                 email_category="important",
             )
     else:
         notify_many(
-            recipients,
+            ds_nguoi_nhan,
             kind=NotificationKind.ANNOUNCEMENT,
-            title=ann.title,
-            message=clean_content[:220],
-            url=target_url,
+            title=thong_bao_chung.title,
+            message=noi_dung_sach[:220],
+            url=dia_chi_dich,
         )
 
-    scope_label = department.name if department is not None else "Toàn CLB"
-    AuditLog.write(actor, "Phát thông báo chính thức", f"[{scope_label}] {ann.title}")
-    return ann
+    ten_pham_vi = department.name if department is not None else "Toàn CLB"
+    AuditLog.write(actor, "Phát thông báo chính thức", f"[{ten_pham_vi}] {thong_bao_chung.title}")
+    return thong_bao_chung
 
 
 def run_proactive_operations_cycle(now=None) -> dict:
@@ -1986,30 +1986,30 @@ def run_proactive_operations_cycle(now=None) -> dict:
     3. Gửi nhắc phản hồi `T_48H`, `T_12H` cho thành viên chưa trả lời RSVP sự kiện CLB.
     4. Quét cảnh báo vượt ngưỡng `> 3` vi phạm (`evaluate_member_discipline_thresholds`).
     """
-    ref_now = now or timezone.now()
-    frozen_events = 0
-    auto_committed_members = 0
-    task_reminders_sent = 0
-    rsvp_reminders_sent = 0
-    flagged_cases_count = 0
+    moc_hien_tai = now or timezone.now()
+    su_kien_da_khoa = 0
+    thanh_vien_tu_xac_nhan = 0
+    nhac_viec_da_gui = 0
+    nhac_xac_nhan_da_gui = 0
+    so_vu_viec_gan_co = 0
 
-    due_events = list(
+    su_kien_den_han = list(
         ClubEventProfile.objects.select_related("event").filter(
             approval_status__in=[
                 ClubEventApprovalStatus.PUBLISHED,
                 ClubEventApprovalStatus.ONGOING,
             ],
             rsvp_freeze_at__isnull=False,
-            rsvp_freeze_at__lte=ref_now,
+            rsvp_freeze_at__lte=moc_hien_tai,
             rsvp_frozen_at__isnull=True,
         )
     )
-    for ce in due_events:
-        auto_committed_members += freeze_event_rsvp(ce, actor=None)
-        frozen_events += 1
+    for ce in su_kien_den_han:
+        thanh_vien_tu_xac_nhan += freeze_event_rsvp(ce, actor=None)
+        su_kien_da_khoa += 1
 
     # Nhắc deadline công việc CLB
-    open_tasks = list(
+    ds_viec_dang_mo = list(
         ClubTask.objects.select_related("department")
         .prefetch_related("assignees__user")
         .exclude(
@@ -2022,64 +2022,64 @@ def run_proactive_operations_cycle(now=None) -> dict:
             ]
         )
     )
-    for task in open_tasks:
-        delta = task.deadline - ref_now
-        stage = None
-        stage_label = ""
-        if delta.total_seconds() < 0:
-            stage = ReminderStage.OVERDUE
-            stage_label = "đã quá hạn hoàn thành"
-        elif delta <= timedelta(hours=12):
-            stage = ReminderStage.T_12H
-            stage_label = "còn dưới 12 giờ nữa đến hạn"
-        elif delta <= timedelta(hours=48):
-            stage = ReminderStage.T_48H
-            stage_label = "còn dưới 48 giờ nữa đến hạn"
+    for viec in ds_viec_dang_mo:
+        do_lech = viec.deadline - moc_hien_tai
+        giai_doan = None
+        ten_giai_doan = ""
+        if do_lech.total_seconds() < 0:
+            giai_doan = ReminderStage.OVERDUE
+            ten_giai_doan = "đã quá hạn hoàn thành"
+        elif do_lech <= timedelta(hours=12):
+            giai_doan = ReminderStage.T_12H
+            ten_giai_doan = "còn dưới 12 giờ nữa đến hạn"
+        elif do_lech <= timedelta(hours=48):
+            giai_doan = ReminderStage.T_48H
+            ten_giai_doan = "còn dưới 48 giờ nữa đến hạn"
 
-        if stage is not None:
-            for a in task.assignees.all():
+        if giai_doan is not None:
+            for a in viec.assignees.all():
                 if not a.is_active:
                     continue
                 if dispatch_idempotent_reminder(
                     target_type=ReminderTargetType.CLUB_TASK,
-                    target_id=task.id,
+                    target_id=viec.id,
                     recipient=a.user,
-                    stage=stage,
+                    stage=giai_doan,
                     kind=NotificationKind.TASK_DEADLINE,
-                    title=f"Nhắc hạn nhiệm vụ: {task.title}",
-                    message=f"Nhiệm vụ tại {task.department.name} {stage_label}.",
-                    url=f"/workspace/cong-viec/{task.id}/",
+                    title=f"Nhắc hạn nhiệm vụ: {viec.title}",
+                    message=f"Nhiệm vụ tại {viec.department.name} {ten_giai_doan}.",
+                    url=f"/workspace/cong-viec/{viec.id}/",
                     email_category="task_deadline",
                 ):
-                    task_reminders_sent += 1
+                    nhac_viec_da_gui += 1
 
     # Nhắc phản hồi RSVP sự kiện cấp CLB trước hạn chốt
-    upcoming_rsvp_events = list(
+    su_kien_can_xac_nhan = list(
         ClubEventProfile.objects.select_related("event").filter(
             approval_status=ClubEventApprovalStatus.PUBLISHED,
-            rsvp_freeze_at__gt=ref_now,
+            rsvp_freeze_at__gt=moc_hien_tai,
             rsvp_frozen_at__isnull=True,
         )
     )
-    for ce in upcoming_rsvp_events:
-        delta = ce.rsvp_freeze_at - ref_now
-        stage = None
-        if delta <= timedelta(hours=12):
-            stage = ReminderStage.T_12H
-        elif delta <= timedelta(hours=48):
-            stage = ReminderStage.T_48H
-        if stage is not None:
-            pending_atts = list(
+    for ce in su_kien_can_xac_nhan:
+        do_lech = ce.rsvp_freeze_at - moc_hien_tai
+        giai_doan = None
+        if do_lech <= timedelta(hours=12):
+            giai_doan = ReminderStage.T_12H
+        elif do_lech <= timedelta(hours=48):
+            giai_doan = ReminderStage.T_48H
+        if giai_doan is not None:
+            diem_danh_cho = list(
                 ce.attendances.select_related("user").filter(
                     rsvp_status=RsvpStatus.PENDING_RESPONSE
                 )
             )
-            for att in pending_atts:
+            for diem_danh in diem_danh_cho:
                 if dispatch_idempotent_reminder(
                     target_type=ReminderTargetType.EVENT_RSVP,
                     target_id=ce.id,
-                    recipient=att.user,
-                    stage=stage,
+                    recipient=diem_danh.user,
+                    stage=giai_doan,
                     kind=NotificationKind.EVENT_RSVP,
                     title=f"Nhắc xác nhận tham gia: {ce.event.name}",
                     message=(
@@ -2089,30 +2089,30 @@ def run_proactive_operations_cycle(now=None) -> dict:
                     url=f"/workspace/su-kien/{ce.id}/",
                     email_category="event_rsvp",
                 ):
-                    rsvp_reminders_sent += 1
+                    nhac_xac_nhan_da_gui += 1
 
     # Quét ngưỡng cảnh báo chuyên cần (> 3 lần/kỳ)
     for cm in ClubMembership.objects.select_related("user").filter(
         status=ClubMembershipStatus.ACTIVE
     ):
-        cases = evaluate_member_discipline_thresholds(cm.user)
-        flagged_cases_count += len(cases)
+        ds_vu_viec = evaluate_member_discipline_thresholds(cm.user)
+        so_vu_viec_gan_co += len(ds_vu_viec)
 
     # Phase 3: Nhắc lịch đào tạo & lịch tập Band (`T_48H`, `T_12H`)
     from organization.sync import best_effort
     from programs.services import dispatch_training_and_practice_reminders
 
-    prog_stats = best_effort("nhắc lịch đào tạo và lịch tập", dispatch_training_and_practice_reminders,
-                             ref_now=ref_now) or {}
-    training_reminders_sent = prog_stats.get("training_reminders_sent", 0)
-    practice_reminders_sent = prog_stats.get("practice_reminders_sent", 0)
+    thong_ke_chuong_trinh = best_effort("nhắc lịch đào tạo và lịch tập", dispatch_training_and_practice_reminders,
+                             ref_now=moc_hien_tai) or {}
+    nhac_hoc_da_gui = thong_ke_chuong_trinh.get("training_reminders_sent", 0)
+    nhac_tap_da_gui = thong_ke_chuong_trinh.get("practice_reminders_sent", 0)
 
     return {
-        "frozen_events": frozen_events,
-        "auto_committed_members": auto_committed_members,
-        "task_reminders_sent": task_reminders_sent,
-        "rsvp_reminders_sent": rsvp_reminders_sent,
-        "training_reminders_sent": training_reminders_sent,
-        "practice_reminders_sent": practice_reminders_sent,
-        "flagged_cases_checked": flagged_cases_count,
+        "frozen_events": su_kien_da_khoa,
+        "auto_committed_members": thanh_vien_tu_xac_nhan,
+        "task_reminders_sent": nhac_viec_da_gui,
+        "rsvp_reminders_sent": nhac_xac_nhan_da_gui,
+        "training_reminders_sent": nhac_hoc_da_gui,
+        "practice_reminders_sent": nhac_tap_da_gui,
+        "flagged_cases_checked": so_vu_viec_gan_co,
     }

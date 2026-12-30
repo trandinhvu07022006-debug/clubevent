@@ -9,8 +9,8 @@ from django.core.management.base import CommandError
 
 def assert_non_production_seed_allowed(command_name: str) -> None:
     """Chặn cứng mọi lệnh seed dữ liệu giả / reset khi đang ở Production."""
-    env_name = (getattr(settings, "KMG_ENV", "") or os.environ.get("KMG_ENV", "")).strip().lower()
-    if env_name == "prod":
+    ten_moi_truong = (getattr(settings, "KMG_ENV", "") or os.environ.get("KMG_ENV", "")).strip().lower()
+    if ten_moi_truong == "prod":
         raise CommandError(
             f"Từ chối chạy `{command_name}` vì KMG_ENV=prod (chặn tuyệt đối trên Production)."
         )

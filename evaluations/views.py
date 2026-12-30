@@ -58,100 +58,100 @@ from .services import (
 
 @club_member_required
 def evaluation_hub(request):
-    actor = request.user
-    is_advisor = _is_pure_advisor(actor)
-    current_cycle = get_current_cycle()
+    nguoi_thuc_hien = request.user
+    la_co_van = _is_pure_advisor(nguoi_thuc_hien)
+    dot_hien_tai = get_current_cycle()
 
-    my_evaluations = list(
+    danh_gia_cua_toi = list(
         MemberEvaluation.objects.select_related("cycle", "department", "finalized_by")
-        .filter(member=actor, status=EvaluationStatus.CONFIRMED)
+        .filter(member=nguoi_thuc_hien, status=EvaluationStatus.CONFIRMED)
         .order_by("-cycle__starts_on", "-id")
     )
 
-    review_depts = reviewable_departments(actor)
-    can_review = bool(review_depts) and not is_advisor
-    can_finalize_club = PermissionEngine.authorize(actor, "club.evaluation.finalize") and not is_advisor
+    ban_duoc_xet = reviewable_departments(nguoi_thuc_hien)
+    duoc_xet = bool(ban_duoc_xet) and not la_co_van
+    duoc_chot_toan_clb = PermissionEngine.authorize(nguoi_thuc_hien, "club.evaluation.finalize") and not la_co_van
 
     if request.method == "POST":
-        if is_advisor:
+        if la_co_van:
             raise PermissionDenied("Cố vấn chỉ có quyền xem.")
-        action = request.POST.get("action", "")
+        hanh_dong = request.POST.get("action", "")
         try:
-            if action == "open_cycle":
-                cycle = create_cycle(
-                    actor,
+            if hanh_dong == "open_cycle":
+                dot = create_cycle(
+                    nguoi_thuc_hien,
                     code=request.POST.get("code", "").strip(),
                     name=request.POST.get("name", "").strip(),
                     starts_on=parse_date(request.POST.get("starts_on", "")),
                     ends_on=parse_date(request.POST.get("ends_on", "")),
                 )
-                messages.success(request, f"Đã mở kỳ đánh giá {cycle.name}.")
-            elif action == "close_cycle":
-                cycle = get_object_or_404(EvaluationCycle, pk=request.POST.get("cycle_id"))
-                close_cycle(actor, cycle)
-                messages.success(request, f"Đã khóa kỳ đánh giá {cycle.name}.")
-            elif action == "nominate_recognition":
-                recipient = get_object_or_404(User, pk=request.POST.get("recipient_id"))
-                dept_id = (request.POST.get("department_id") or "").strip()
-                dept = (
-                    Department.objects.filter(pk=dept_id, is_active=True).first()
-                    if dept_id.isdigit()
+                messages.success(request, f"Đã mở kỳ đánh giá {dot.name}.")
+            elif hanh_dong == "close_cycle":
+                dot = get_object_or_404(EvaluationCycle, pk=request.POST.get("cycle_id"))
+                close_cycle(nguoi_thuc_hien, dot)
+                messages.success(request, f"Đã khóa kỳ đánh giá {dot.name}.")
+            elif hanh_dong == "nominate_recognition":
+                nguoi_nhan = get_object_or_404(User, pk=request.POST.get("recipient_id"))
+                id_ban = (request.POST.get("department_id") or "").strip()
+                ban = (
+                    Department.objects.filter(pk=id_ban, is_active=True).first()
+                    if id_ban.isdigit()
                     else None
                 )
-                scope = request.POST.get("scope", RecognitionScope.DEPARTMENT)
-                rec = nominate_recognition(
-                    actor,
-                    recipient=recipient,
+                pham_vi = request.POST.get("scope", RecognitionScope.DEPARTMENT)
+                ghi_nhan = nominate_recognition(
+                    nguoi_thuc_hien,
+                    recipient=nguoi_nhan,
                     title=request.POST.get("title", ""),
                     citation=request.POST.get("citation", ""),
-                    scope=scope,
-                    department=dept,
-                    cycle=current_cycle,
+                    scope=pham_vi,
+                    department=ban,
+                    cycle=dot_hien_tai,
                     is_public=request.POST.get("is_public") == "1",
                 )
-                messages.success(request, f"Đã gửi đề cử vinh danh '{rec.title}' cho {recipient.public_name}.")
-            elif action == "verify_recognition":
-                rec = get_object_or_404(MemberRecognition, pk=request.POST.get("recognition_id"))
-                decision = request.POST.get("decision", "")
-                is_pub = request.POST.get("is_public") == "1" if "is_public" in request.POST else None
-                verify_recognition(actor, rec, approve=(decision == "approve"), is_public=is_pub)
+                messages.success(request, f"Đã gửi đề cử vinh danh '{ghi_nhan.title}' cho {nguoi_nhan.public_name}.")
+            elif hanh_dong == "verify_recognition":
+                ghi_nhan = get_object_or_404(MemberRecognition, pk=request.POST.get("recognition_id"))
+                quyet_dinh = request.POST.get("decision", "")
+                la_cong_khai = request.POST.get("is_public") == "1" if "is_public" in request.POST else None
+                verify_recognition(nguoi_thuc_hien, ghi_nhan, approve=(quyet_dinh == "approve"), is_public=la_cong_khai)
                 messages.success(
                     request,
                     "Đã cập nhật trạng thái vinh danh.",
-                    extra_tags="kmg-recognition" if decision == "approve" else "",
+                    extra_tags="kmg-recognition" if quyet_dinh == "approve" else "",
                 )
             return redirect("evaluations:hub")
         except (GovernanceError, PermissionDenied, ValidationError) as exc:
             messages.error(request, "; ".join(getattr(exc, "messages", [str(exc)])))
 
-    evaluations_to_review = []
-    managed_members = []
-    if can_review:
-        evaluations_to_review = list(
+    danh_gia_can_xet = []
+    thanh_vien_phu_trach = []
+    if duoc_xet:
+        danh_gia_can_xet = list(
             MemberEvaluation.objects.select_related("cycle", "member", "department")
-            .filter(department__in=review_depts, cycle=current_cycle)
+            .filter(department__in=ban_duoc_xet, cycle=dot_hien_tai)
             .order_by("department__display_order", "member__full_name")
         )
-        active_dms = DepartmentMembership.objects.select_related("user", "department").filter(
-            department__in=review_depts, status=DeptMembershipStatus.ACTIVE
-        ).exclude(user=actor)
-        managed_members = [dm for dm in active_dms]
+        thanh_vien_ban_hieu_luc = DepartmentMembership.objects.select_related("user", "department").filter(
+            department__in=ban_duoc_xet, status=DeptMembershipStatus.ACTIVE
+        ).exclude(user=nguoi_thuc_hien)
+        thanh_vien_phu_trach = [dm for dm in thanh_vien_ban_hieu_luc]
 
-    recognitions = recognitions_for(actor)
+    ds_ghi_nhan = recognitions_for(nguoi_thuc_hien)
 
     return render(
         request,
         "evaluations/hub.html",
         {
-            "is_advisor": is_advisor,
-            "current_cycle": current_cycle,
-            "my_evaluations": my_evaluations,
-            "can_review": can_review,
-            "can_finalize_club": can_finalize_club,
-            "review_depts": review_depts,
-            "evaluations_to_review": evaluations_to_review,
-            "managed_members": managed_members,
-            "recognitions": recognitions,
+            "is_advisor": la_co_van,
+            "current_cycle": dot_hien_tai,
+            "my_evaluations": danh_gia_cua_toi,
+            "can_review": duoc_xet,
+            "can_finalize_club": duoc_chot_toan_clb,
+            "review_depts": ban_duoc_xet,
+            "evaluations_to_review": danh_gia_can_xet,
+            "managed_members": thanh_vien_phu_trach,
+            "recognitions": ds_ghi_nhan,
             "scopes": RecognitionScope.choices,
         },
     )
@@ -159,32 +159,32 @@ def evaluation_hub(request):
 
 @club_member_required
 def evaluation_detail(request, pk: int):
-    actor = request.user
+    nguoi_thuc_hien = request.user
     ev = get_object_or_404(
         MemberEvaluation.objects.select_related(
             "cycle", "member", "department", "drafted_by", "finalized_by"
         ),
         pk=pk,
     )
-    if not can_view_evaluation(actor, ev):
+    if not can_view_evaluation(nguoi_thuc_hien, ev):
         raise PermissionDenied("Bạn không có quyền xem phiếu đánh giá này.")
 
-    is_advisor = _is_pure_advisor(actor)
-    is_member = ev.member_id == actor.pk
-    can_draft = can_draft_in_department(actor, ev.department) and not is_advisor
-    can_finalize = can_finalize_in_department(actor, ev.department, target_user=ev.member) and not is_advisor
+    la_co_van = _is_pure_advisor(nguoi_thuc_hien)
+    la_thanh_vien = ev.member_id == nguoi_thuc_hien.pk
+    duoc_soan_nhap = can_draft_in_department(nguoi_thuc_hien, ev.department) and not la_co_van
+    duoc_chot = can_finalize_in_department(nguoi_thuc_hien, ev.department, target_user=ev.member) and not la_co_van
 
     if request.method == "POST":
-        if is_advisor:
+        if la_co_van:
             raise PermissionDenied("Cố vấn chỉ có quyền xem.")
-        action = request.POST.get("action", "")
+        hanh_dong = request.POST.get("action", "")
         try:
-            finalizing = action == "finalize" and can_finalize
-            if (action == "save_draft" or finalizing) and can_draft and ev.status == EvaluationStatus.DRAFT:
+            dang_chot = hanh_dong == "finalize" and duoc_chot
+            if (hanh_dong == "save_draft" or dang_chot) and duoc_soan_nhap and ev.status == EvaluationStatus.DRAFT:
                 # Chốt dùng đúng nội dung đang hiện trên màn hình, không phải bản nháp lưu lần trước.
                 if "overall_rating" in request.POST:
                     create_or_update_evaluation_draft(
-                        actor,
+                        nguoi_thuc_hien,
                         cycle=ev.cycle,
                         member=ev.member,
                         department=ev.department,
@@ -195,15 +195,15 @@ def evaluation_detail(request, pk: int):
                         growth_areas=request.POST.get("growth_areas", ""),
                         development_plan=request.POST.get("development_plan", ""),
                     )
-                if finalizing:
-                    finalize_evaluation(actor, ev)
-                messages.success(request, "Đã chốt phiếu đánh giá và gửi kết quả cho thành viên." if finalizing
+                if dang_chot:
+                    finalize_evaluation(nguoi_thuc_hien, ev)
+                messages.success(request, "Đã chốt phiếu đánh giá và gửi kết quả cho thành viên." if dang_chot
                                  else "Đã lưu bản nháp đánh giá.")
                 return redirect("evaluations:detail", pk=ev.pk)
 
-            elif action == "submit_response":
-                msg = request.POST.get("message", "")
-                submit_evaluation_response(actor, ev, msg)
+            elif hanh_dong == "submit_response":
+                tin = request.POST.get("message", "")
+                submit_evaluation_response(nguoi_thuc_hien, ev, tin)
                 messages.success(request, "Đã gửi phản hồi trao đổi hai chiều.")
                 return redirect("evaluations:detail", pk=ev.pk)
 
@@ -212,20 +212,20 @@ def evaluation_detail(request, pk: int):
         except (GovernanceError, PermissionDenied, ValidationError) as exc:
             messages.error(request, "; ".join(getattr(exc, "messages", [str(exc)])))
 
-    scores = list(ev.criterion_scores.all().order_by("id"))
-    responses = list(ev.responses.select_related("author").order_by("created_at"))
+    ds_diem = list(ev.criterion_scores.all().order_by("id"))
+    ds_phan_hoi = list(ev.responses.select_related("author").order_by("created_at"))
 
     return render(
         request,
         "evaluations/detail.html",
         {
             "ev": ev,
-            "scores": scores,
-            "responses": responses,
-            "is_advisor": is_advisor,
-            "is_member": is_member,
-            "can_draft": can_draft,
-            "can_finalize": can_finalize,
+            "scores": ds_diem,
+            "responses": ds_phan_hoi,
+            "is_advisor": la_co_van,
+            "is_member": la_thanh_vien,
+            "can_draft": duoc_soan_nhap,
+            "can_finalize": duoc_chot,
             "criteria_choices": EvaluationCriterion.choices,
             "rating_levels": RatingLevel.choices,
             "overall_ratings": OverallRating.choices,
@@ -237,31 +237,31 @@ def evaluation_detail(request, pk: int):
 @require_POST
 def evaluation_draft_new(request):
     """Bắt đầu soạn phiếu đánh giá mới cho một thành viên trong Ban."""
-    actor = request.user
-    if _is_pure_advisor(actor):
+    nguoi_thuc_hien = request.user
+    if _is_pure_advisor(nguoi_thuc_hien):
         raise PermissionDenied("Cố vấn chỉ có quyền xem.")
 
-    cycle = get_current_cycle()
-    if not cycle:
+    dot = get_current_cycle()
+    if not dot:
         messages.error(request, "Chưa có kỳ đánh giá nào đang mở.")
         return redirect("evaluations:hub")
 
     # Danh sách chọn gửi một giá trị "người:Ban" vì một thành viên có thể thuộc nhiều Ban.
-    member_id, _, dept_id = request.POST.get("target", "").partition(":")
-    member_id = member_id or request.POST.get("member_id", "")
-    dept_id = dept_id or request.POST.get("dept_id", "")
-    if not (member_id.isdigit() and dept_id.isdigit()):
+    id_thanh_vien, _, id_ban = request.POST.get("target", "").partition(":")
+    id_thanh_vien = id_thanh_vien or request.POST.get("member_id", "")
+    id_ban = id_ban or request.POST.get("dept_id", "")
+    if not (id_thanh_vien.isdigit() and id_ban.isdigit()):
         messages.error(request, "Hãy chọn thành viên cần đánh giá.")
         return redirect("evaluations:hub")
-    member = get_object_or_404(User, pk=member_id)
-    dept = get_object_or_404(Department, pk=dept_id, is_active=True)
+    thanh_vien = get_object_or_404(User, pk=id_thanh_vien)
+    ban = get_object_or_404(Department, pk=id_ban, is_active=True)
 
     try:
         ev = create_or_update_evaluation_draft(
-            actor,
-            cycle=cycle,
-            member=member,
-            department=dept,
+            nguoi_thuc_hien,
+            cycle=dot,
+            member=thanh_vien,
+            department=ban,
         )
     except GovernanceError as exc:
         messages.error(request, str(exc))
@@ -272,46 +272,46 @@ def evaluation_draft_new(request):
 @club_member_required
 def analytics_dashboard(request):
     """Trung tâm Phân tích Vận hành & Đánh giá (Cấp CLB / Cấp Ban)."""
-    actor = request.user
-    is_advisor = _is_pure_advisor(actor)
-    can_club = can_view_club_analytics(actor)
-    depts = accessible_departments_for_analytics(actor)
+    nguoi_thuc_hien = request.user
+    la_co_van = _is_pure_advisor(nguoi_thuc_hien)
+    co_quyen_toan_clb = can_view_club_analytics(nguoi_thuc_hien)
+    ds_ban = accessible_departments_for_analytics(nguoi_thuc_hien)
 
-    if not can_club and not depts:
+    if not co_quyen_toan_clb and not ds_ban:
         raise PermissionDenied("Bạn không có quyền xem trang phân tích.")
 
-    selected_dept_id = request.GET.get("dept")
-    selected_dept = None
-    if selected_dept_id and selected_dept_id.isdigit():
-        selected_dept = Department.objects.filter(pk=selected_dept_id, is_active=True).first()
+    ma_ban_duoc_chon = request.GET.get("dept")
+    ban_duoc_chon = None
+    if ma_ban_duoc_chon and ma_ban_duoc_chon.isdigit():
+        ban_duoc_chon = Department.objects.filter(pk=ma_ban_duoc_chon, is_active=True).first()
 
-    ctx = {
-        "is_advisor": is_advisor,
-        "can_club": can_club,
-        "can_export": can_club or PermissionEngine.authorize(actor, "club.report.export"),
-        "accessible_departments": depts,
-        "selected_dept": selected_dept,
+    boi_canh = {
+        "is_advisor": la_co_van,
+        "can_club": co_quyen_toan_clb,
+        "can_export": co_quyen_toan_clb or PermissionEngine.authorize(nguoi_thuc_hien, "club.report.export"),
+        "accessible_departments": ds_ban,
+        "selected_dept": ban_duoc_chon,
     }
 
-    if can_club and not selected_dept:
-        ctx["executive_data"] = build_executive_analytics(actor)
-    elif selected_dept:
-        ctx["dept_data"] = build_department_analytics(actor, selected_dept)
-    elif depts:
-        ctx["dept_data"] = build_department_analytics(actor, depts[0])
-        ctx["selected_dept"] = depts[0]
+    if co_quyen_toan_clb and not ban_duoc_chon:
+        boi_canh["executive_data"] = build_executive_analytics(nguoi_thuc_hien)
+    elif ban_duoc_chon:
+        boi_canh["dept_data"] = build_department_analytics(nguoi_thuc_hien, ban_duoc_chon)
+    elif ds_ban:
+        boi_canh["dept_data"] = build_department_analytics(nguoi_thuc_hien, ds_ban[0])
+        boi_canh["selected_dept"] = ds_ban[0]
 
-    if "dept_data" in ctx:
-        labels, ratings = dict(OverallRating.choices), ctx["dept_data"]["evaluations"] or {}
-        ctx["rating_rows"] = [(labels.get(code, code), n) for code, n in ratings.get("distribution", {}).items()]
+    if "dept_data" in boi_canh:
+        ds_nhan, ds_diem_sao = dict(OverallRating.choices), boi_canh["dept_data"]["evaluations"] or {}
+        boi_canh["rating_rows"] = [(ds_nhan.get(ma, ma), n) for ma, n in ds_diem_sao.get("distribution", {}).items()]
 
     if request.GET.get("ai") == "1":
         from aiassist.services import analyze_club_operations
         from core.security import is_rate_limited
         if not is_rate_limited(request, scope="kmg_ai_assist", limit=20, window_seconds=300):
-            if "executive_data" in ctx:
-                ed = ctx["executive_data"]
-                metrics = {
+            if "executive_data" in boi_canh:
+                ed = boi_canh["executive_data"]
+                ds_chi_so = {
                     "club_kpis": ed.get("club_kpis", {}),
                     "departments": [
                         {
@@ -323,27 +323,27 @@ def analytics_dashboard(request):
                         for ds in ed.get("dept_summaries", [])[:8]
                     ],
                 }
-                scope_label = "Toàn CLB"
+                ten_pham_vi = "Toàn CLB"
             else:
-                dd = ctx["dept_data"]
-                metrics = {
+                dd = boi_canh["dept_data"]
+                ds_chi_so = {
                     "members": dd.get("active_members_count", 0),
                     "tasks": dd.get("tasks", {}),
                     "events": dd.get("events", {}),
                     **({"evaluations_confirmed": dd["evaluations"]["confirmed"]} if dd.get("evaluations") else {}),
                 }
-                scope_label = ctx["selected_dept"].name if ctx.get("selected_dept") else "Ban chuyên môn"
-            insight, used_ai, _ = analyze_club_operations(metrics, scope_label=scope_label)
-            ctx["ai_insight"] = insight
-            ctx["ai_used"] = used_ai
+                ten_pham_vi = boi_canh["selected_dept"].name if boi_canh.get("selected_dept") else "Ban chuyên môn"
+            nhan_dinh, co_goi_ai, _ = analyze_club_operations(ds_chi_so, scope_label=ten_pham_vi)
+            boi_canh["ai_insight"] = nhan_dinh
+            boi_canh["ai_used"] = co_goi_ai
 
-    return render(request, "evaluations/analytics.html", ctx)
+    return render(request, "evaluations/analytics.html", boi_canh)
 
 
 @club_member_required
 def analytics_csv(request):
-    content = export_analytics_csv(request.user)
-    resp = HttpResponse(content, content_type="text/csv; charset=utf-8")
-    resp["Content-Disposition"] = 'attachment; filename="bao-cao-phan-tich-kmg.csv"'
-    resp["Cache-Control"] = "private, no-store"
-    return resp
+    noi_dung = export_analytics_csv(request.user)
+    phan_hoi_ngan = HttpResponse(noi_dung, content_type="text/csv; charset=utf-8")
+    phan_hoi_ngan["Content-Disposition"] = 'attachment; filename="bao-cao-phan-tich-kmg.csv"'
+    phan_hoi_ngan["Cache-Control"] = "private, no-store"
+    return phan_hoi_ngan

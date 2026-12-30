@@ -919,5 +919,5 @@ class ClubAnnouncement(models.Model):
         ordering = ["-is_pinned", "-created_at"]
 
     def __str__(self) -> str:
-        scope = self.department.name if self.department_id else "Toàn CLB"
-        return f"[{scope}] {self.title}"
+        pham_vi = self.department.name if self.department_id else "Toàn CLB"
+        return f"[{pham_vi}] {self.title}"

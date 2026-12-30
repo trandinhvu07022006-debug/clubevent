@@ -15,13 +15,13 @@ def _guard(test_func):
     def decorator(view_func):
         @wraps(view_func)
         def wrapper(request, *args, **kwargs):
-            user = request.user
-            if not user.is_authenticated:
+            nguoi_dung = request.user
+            if not nguoi_dung.is_authenticated:
                 # Chưa đăng nhập thì đưa về trang login, giữ lại URL đang muốn vào
                 return redirect_to_login(request.get_full_path())
-            if user.is_locked:
+            if nguoi_dung.is_locked:
                 raise PermissionDenied("Tài khoản đã bị khoá.")
-            if not test_func(user):
+            if not test_func(nguoi_dung):
                 raise PermissionDenied("Bạn không có quyền truy cập chức năng này.")
             return view_func(request, *args, **kwargs)
         return wrapper

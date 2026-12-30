@@ -554,17 +554,17 @@ BI_TO_KMG_ICON: dict[str, str] = {
 
 def resolve_icon_key(name: str) -> str:
     """Chuyển tên icon chuẩn hoặc lớp Bootstrap Icon `bi-*` sang key trong `KMG_SOFT_ICONS`."""
-    cleaned = (name or "").strip().split()[0] if name else ""
-    if cleaned in KMG_SOFT_ICONS:
-        return cleaned
-    if cleaned in BI_TO_KMG_ICON:
-        return BI_TO_KMG_ICON[cleaned]
+    du_lieu_hop_le = (name or "").strip().split()[0] if name else ""
+    if du_lieu_hop_le in KMG_SOFT_ICONS:
+        return du_lieu_hop_le
+    if du_lieu_hop_le in BI_TO_KMG_ICON:
+        return BI_TO_KMG_ICON[du_lieu_hop_le]
     return "sparkles"
 
 
 def grouped_soft_icons() -> list[tuple[str, list[SoftIconSpec]]]:
     """Nhóm danh sách biểu tượng theo danh mục để hiển thị tại Design System Showcase."""
-    groups: dict[str, list[SoftIconSpec]] = {}
-    for spec in KMG_SOFT_ICONS.values():
-        groups.setdefault(spec.category, []).append(spec)
-    return list(groups.items())
+    ds_nhom: dict[str, list[SoftIconSpec]] = {}
+    for dac_ta in KMG_SOFT_ICONS.values():
+        ds_nhom.setdefault(dac_ta.category, []).append(dac_ta)
+    return list(ds_nhom.items())

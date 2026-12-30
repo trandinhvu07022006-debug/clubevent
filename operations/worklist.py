@@ -59,8 +59,8 @@ class WorkItem:
 
     @property
     def sort_key(self):
-        far = datetime.max.replace(tzinfo=timezone.get_current_timezone())
-        return (self.is_done, _RANK.get(self.priority, 2), self.deadline or far, self.title)
+        con_xa = datetime.max.replace(tzinfo=timezone.get_current_timezone())
+        return (self.is_done, _RANK.get(self.priority, 2), self.deadline or con_xa, self.title)
 
 
 def legacy_tasks():
@@ -68,11 +68,11 @@ def legacy_tasks():
     from events.models import EventStatus
     from organizing.models import Task
 
-    moved = [tag.removeprefix(MIGRATED_PREFIX) for tag in ClubTask.objects.filter(
+    da_chuyen = [nhan_ngan.removeprefix(MIGRATED_PREFIX) for nhan_ngan in ClubTask.objects.filter(
         category_tag__startswith=MIGRATED_PREFIX).values_list("category_tag", flat=True)]
     qs = Task.objects.filter(Q(event__isnull=True) | ~Q(event__status=EventStatus.CANCELLED))
-    moved = [int(pk) for pk in moved if pk.isdigit()]
-    return qs.exclude(pk__in=moved) if moved else qs
+    da_chuyen = [int(pk) for pk in da_chuyen if pk.isdigit()]
+    return qs.exclude(pk__in=da_chuyen) if da_chuyen else qs
 
 
 def club_tasks():
@@ -86,10 +86,10 @@ def _club_item(task) -> WorkItem:
     from django.urls import reverse
 
     if task.workflow_status in CLOSED:
-        state = "DONE"
+        tinh_trang = "DONE"
     else:
-        state = "TODO" if task.workflow_status == TaskWorkflowStatus.ASSIGNED else "DOING"
-    return WorkItem(task, True, task.title, state, STATUS_LABELS[task.workflow_status],
+        tinh_trang = "TODO" if task.workflow_status == TaskWorkflowStatus.ASSIGNED else "DOING"
+    return WorkItem(task, True, task.title, tinh_trang, STATUS_LABELS[task.workflow_status],
                     task.deadline, task.priority, task.event.name if task.event else "",
                     task.department.name, reverse("operations:task_detail", args=[task.pk]))
 
@@ -139,14 +139,14 @@ def events_work(events) -> list[WorkItem]:
 
 
 def work_counts(items) -> dict:
-    now = timezone.now()
-    soon = now + timezone.timedelta(days=3)
-    live = [i for i in items if not i.is_done]
+    bay_gio = timezone.now()
+    sap_toi = bay_gio + timezone.timedelta(days=3)
+    dang_mo = [i for i in items if not i.is_done]
     return {
-        "open": len(live),
-        "overdue": sum(1 for i in live if i.is_overdue),
-        "due_soon": sum(1 for i in live if i.deadline and now <= i.deadline <= soon),
-        "doing": sum(1 for i in live if i.state == "DOING"),
+        "open": len(dang_mo),
+        "overdue": sum(1 for i in dang_mo if i.is_overdue),
+        "due_soon": sum(1 for i in dang_mo if i.deadline and bay_gio <= i.deadline <= sap_toi),
+        "doing": sum(1 for i in dang_mo if i.state == "DOING"),
     }
 
 
@@ -164,45 +164,45 @@ def _tally(row, done, deadline, finished_at, now):
 
 
 def _progress(legacy, club, key) -> dict:
-    now = timezone.now()
-    rows = defaultdict(_new_progress)
-    for owner, status, deadline, done_at in legacy.values_list(key, "status", "deadline", "done_at"):
-        _tally(rows[owner], status == "DONE", deadline, done_at, now)
-    for owner, status, deadline, done_at in club.values_list(
+    bay_gio = timezone.now()
+    ds_dong_du_lieu = defaultdict(_new_progress)
+    for chu_so_huu, trang_thai, han_chot, luc_xong in legacy.values_list(key, "status", "deadline", "done_at"):
+        _tally(ds_dong_du_lieu[chu_so_huu], trang_thai == "DONE", han_chot, luc_xong, bay_gio)
+    for chu_so_huu, trang_thai, han_chot, luc_xong in club.values_list(
             key, "workflow_status", "deadline", "completed_at"):
-        _tally(rows[owner], status in CLOSED, deadline, done_at, now)
-    for row in rows.values():
-        row["percent"] = round(row["done"] * 100 / row["total"]) if row["total"] else 0
-    return rows
+        _tally(ds_dong_du_lieu[chu_so_huu], trang_thai in CLOSED, han_chot, luc_xong, bay_gio)
+    for dong_du_lieu in ds_dong_du_lieu.values():
+        dong_du_lieu["percent"] = round(dong_du_lieu["done"] * 100 / dong_du_lieu["total"]) if dong_du_lieu["total"] else 0
+    return ds_dong_du_lieu
 
 
 def department_counts(departments) -> dict:
     """{id Ban của module cũ: (tổng, xong, chờ nhận, quá hạn)} gộp cả hai nguồn."""
-    now = timezone.now()
-    rows = {d.pk: [0, 0, 0, 0] for d in departments}
-    owner = {d.canonical_id: d.pk for d in departments if d.canonical_id}
+    bay_gio = timezone.now()
+    ds_dong_du_lieu = {d.pk: [0, 0, 0, 0] for d in departments}
+    chu_so_huu = {d.canonical_id: d.pk for d in departments if d.canonical_id}
 
     def add(pk, done, free, deadline):
-        row = rows[pk]
-        row[0] += 1
-        row[1] += done
-        row[2] += not done and free
-        row[3] += bool(not done and deadline and deadline < now)
+        dong_du_lieu = ds_dong_du_lieu[pk]
+        dong_du_lieu[0] += 1
+        dong_du_lieu[1] += done
+        dong_du_lieu[2] += not done and free
+        dong_du_lieu[3] += bool(not done and deadline and deadline < bay_gio)
 
-    for pk, status, assignee, deadline in legacy_tasks().filter(department__in=rows).values_list(
+    for pk, trang_thai, nguoi_nhan_viec, han_chot in legacy_tasks().filter(department__in=ds_dong_du_lieu).values_list(
             "department_id", "status", "assignee_id", "deadline"):
-        add(pk, status == "DONE", assignee is None, deadline)
-    for pk, status, deadline in club_tasks().filter(department__in=owner).values_list(
+        add(pk, trang_thai == "DONE", nguoi_nhan_viec is None, han_chot)
+    for pk, trang_thai, han_chot in club_tasks().filter(department__in=chu_so_huu).values_list(
             "department_id", "workflow_status", "deadline"):
-        add(owner[pk], status in CLOSED, False, deadline)
-    return {pk: tuple(row) for pk, row in rows.items()}
+        add(chu_so_huu[pk], trang_thai in CLOSED, False, han_chot)
+    return {pk: tuple(dong_du_lieu) for pk, dong_du_lieu in ds_dong_du_lieu.items()}
 
 
 def event_progress(event_ids) -> dict:
     """{id sự kiện: số liệu công việc}. Sự kiện chưa có việc nào trả về số 0."""
-    ids = list(event_ids)
-    return _progress(legacy_tasks().filter(event_id__in=ids),
-                     club_tasks().filter(event_id__in=ids), "event_id")
+    ds_id = list(event_ids)
+    return _progress(legacy_tasks().filter(event_id__in=ds_id),
+                     club_tasks().filter(event_id__in=ds_id), "event_id")
 
 
 def event_work(event) -> list[WorkItem]:

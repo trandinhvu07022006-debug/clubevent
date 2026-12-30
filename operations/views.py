@@ -95,10 +95,10 @@ def _parse_local_dt(raw: str):
 @login_required
 def approvals(request):
     """Mọi việc đang chờ người này quyết định, dẫn tới phân hệ gốc để xử lý."""
-    waiting = queues(request.user)
+    dang_xep_hang = queues(request.user)
     return render(request, "operations/approvals.html", {
-        "queues": waiting, "total": sum(q.count for q in waiting),
-        "empty_labels": [q.label for q in waiting if not q.count],
+        "queues": dang_xep_hang, "total": sum(q.count for q in dang_xep_hang),
+        "empty_labels": [q.label for q in dang_xep_hang if not q.count],
     })
 
 
@@ -112,116 +112,116 @@ def task_list(request):
     """
     from organizing.views import work_tabs
 
-    actor = request.user
-    ctx = PermissionEngine.summarize_actor_context(actor)
-    if ctx["is_advisor"] and not ctx["departments"] and not ctx["can_access_club_governance"]:
+    nguoi_thuc_hien = request.user
+    boi_canh = PermissionEngine.summarize_actor_context(nguoi_thuc_hien)
+    if boi_canh["is_advisor"] and not boi_canh["departments"] and not boi_canh["can_access_club_governance"]:
         raise PermissionDenied(
             "Cố vấn chỉ được xem tiến độ tổng hợp tại Cổng Giám sát. Bạn không có quyền xem nhiệm vụ cá nhân."
         )
 
-    preloaded = PermissionEngine.preload_actor_permissions(actor)
-    assignable_depts = PermissionEngine.departments_where(actor, "dept.task.assign", _preloaded=preloaded)
-    view_all_dept_ids = [d.id for d in PermissionEngine.departments_where(actor, "dept.task.view_all", _preloaded=preloaded)]
+    da_nap_san = PermissionEngine.preload_actor_permissions(nguoi_thuc_hien)
+    ban_giao_duoc = PermissionEngine.departments_where(nguoi_thuc_hien, "dept.task.assign", _preloaded=da_nap_san)
+    ma_ban_xem_duoc = [d.id for d in PermissionEngine.departments_where(nguoi_thuc_hien, "dept.task.view_all", _preloaded=da_nap_san)]
 
     if request.method == "POST" and request.POST.get("action") == "create_task":
-        dept = get_object_or_404(Department, pk=request.POST.get("department_id"), is_active=True)
-        deadline = _parse_local_dt(request.POST.get("deadline", ""))
-        assignee_ids = request.POST.getlist("assignee_ids")
-        assignees = list(User.objects.filter(pk__in=assignee_ids))
-        skill_id = (request.POST.get("recommended_skill_id") or "").strip()
-        rec_skill = Skill.objects.filter(pk=skill_id).first() if skill_id.isdigit() else None
-        ce_id = (request.POST.get("club_event_id") or "").strip()
-        ce_obj = (
-            ClubEventProfile.objects.select_related("event").filter(pk=ce_id).first()
-            if ce_id.isdigit()
+        ban = get_object_or_404(Department, pk=request.POST.get("department_id"), is_active=True)
+        han_chot = _parse_local_dt(request.POST.get("deadline", ""))
+        ma_nguoi_nhan_viec = request.POST.getlist("assignee_ids")
+        ds_nguoi_nhan_viec = list(User.objects.filter(pk__in=ma_nguoi_nhan_viec))
+        so_ky_nang = (request.POST.get("recommended_skill_id") or "").strip()
+        ky_nang_de_xuat = Skill.objects.filter(pk=so_ky_nang).first() if so_ky_nang.isdigit() else None
+        id_su_kien_clb = (request.POST.get("club_event_id") or "").strip()
+        su_kien_clb_mau = (
+            ClubEventProfile.objects.select_related("event").filter(pk=id_su_kien_clb).first()
+            if id_su_kien_clb.isdigit()
             else None
         )
         try:
-            if deadline is None:
+            if han_chot is None:
                 raise GovernanceError("Định dạng thời hạn hoàn thành (deadline) không hợp lệ.")
-            task = create_and_assign_task(
-                actor=actor,
-                department=dept,
+            viec = create_and_assign_task(
+                actor=nguoi_thuc_hien,
+                department=ban,
                 title=request.POST.get("title", ""),
                 description=request.POST.get("description", ""),
-                deadline=deadline,
-                assignees=assignees,
+                deadline=han_chot,
+                assignees=ds_nguoi_nhan_viec,
                 priority=request.POST.get("priority", TaskPriority.MEDIUM),
                 submission_mode=request.POST.get("submission_mode", TaskSubmissionMode.ANY_ONE),
-                recommended_skill=rec_skill,
-                event=ce_obj.event if ce_obj else None,
+                recommended_skill=ky_nang_de_xuat,
+                event=su_kien_clb_mau.event if su_kien_clb_mau else None,
                 category_tag=request.POST.get("category_tag", ""),
             )
             messages.success(
                 request,
-                f"Đã giao nhiệm vụ '{task.title}' cho {len(assignees)} thành viên tại {dept.name}!",
+                f"Đã giao nhiệm vụ '{viec.title}' cho {len(ds_nguoi_nhan_viec)} thành viên tại {ban.name}!",
             )
-            return redirect("operations:task_detail", pk=task.pk)
+            return redirect("operations:task_detail", pk=viec.pk)
         except (GovernanceError, PermissionDenied) as exc:
             messages.error(request, str(exc))
 
-    selected_dept_slug = (request.GET.get("ban") or "").strip()
-    selected_skill_id = (request.GET.get("skill") or "").strip()
-    filter_status = (request.GET.get("status") or "").strip()
+    duong_dan_ban_duoc_chon = (request.GET.get("ban") or "").strip()
+    ma_ky_nang_duoc_chon = (request.GET.get("skill") or "").strip()
+    loc_trang_thai = (request.GET.get("status") or "").strip()
 
-    my_tasks_qs = (
+    truy_van_viec_cua_toi = (
         ClubTask.objects.select_related("department", "event", "recommended_skill", "created_by")
         .prefetch_related("assignees__user")
-        .filter(assignees__user=actor, assignees__is_active=True)
+        .filter(assignees__user=nguoi_thuc_hien, assignees__is_active=True)
         .distinct()
     )
-    managed_tasks_qs = (
+    truy_van_viec_phu_trach = (
         ClubTask.objects.select_related("department", "event", "recommended_skill", "created_by")
         .prefetch_related("assignees__user")
-        .filter(department_id__in=view_all_dept_ids)
+        .filter(department_id__in=ma_ban_xem_duoc)
         .distinct()
-        if view_all_dept_ids
+        if ma_ban_xem_duoc
         else ClubTask.objects.none()
     )
 
-    if selected_dept_slug:
-        my_tasks_qs = my_tasks_qs.filter(department__slug=selected_dept_slug)
-        managed_tasks_qs = managed_tasks_qs.filter(department__slug=selected_dept_slug)
-    if filter_status in TaskWorkflowStatus.values:
-        my_tasks_qs = my_tasks_qs.filter(workflow_status=filter_status)
-        managed_tasks_qs = managed_tasks_qs.filter(workflow_status=filter_status)
+    if duong_dan_ban_duoc_chon:
+        truy_van_viec_cua_toi = truy_van_viec_cua_toi.filter(department__slug=duong_dan_ban_duoc_chon)
+        truy_van_viec_phu_trach = truy_van_viec_phu_trach.filter(department__slug=duong_dan_ban_duoc_chon)
+    if loc_trang_thai in TaskWorkflowStatus.values:
+        truy_van_viec_cua_toi = truy_van_viec_cua_toi.filter(workflow_status=loc_trang_thai)
+        truy_van_viec_phu_trach = truy_van_viec_phu_trach.filter(workflow_status=loc_trang_thai)
 
-    my_tasks = list(my_tasks_qs[:50])
-    managed_tasks = list(managed_tasks_qs[:80])
-    reassignment_tasks = [t for t in managed_tasks if t.reassignment_needed]
+    viec_cua_toi = list(truy_van_viec_cua_toi[:50])
+    viec_phu_trach = list(truy_van_viec_phu_trach[:80])
+    viec_can_giao_lai = [t for t in viec_phu_trach if t.reassignment_needed]
 
     # Gợi ý nhân sự theo Skill cho Ban đang chọn (INV-01)
-    preview_dept = None
-    if assignable_depts:
-        preview_dept = next(
-            (d for d in assignable_depts if d.slug == selected_dept_slug),
-            assignable_depts[0],
+    ban_xem_truoc = None
+    if ban_giao_duoc:
+        ban_xem_truoc = next(
+            (d for d in ban_giao_duoc if d.slug == duong_dan_ban_duoc_chon),
+            ban_giao_duoc[0],
         )
-    preview_skill = (
-        Skill.objects.filter(pk=selected_skill_id).first()
-        if selected_skill_id.isdigit()
+    ky_nang_xem_truoc = (
+        Skill.objects.filter(pk=ma_ky_nang_duoc_chon).first()
+        if ma_ky_nang_duoc_chon.isdigit()
         else None
     )
-    recommended_candidates = (
-        recommend_assignees_for_task(preview_dept, skill=preview_skill)
-        if preview_dept is not None
+    ung_vien_de_xuat = (
+        recommend_assignees_for_task(ban_xem_truoc, skill=ky_nang_xem_truoc)
+        if ban_xem_truoc is not None
         else []
     )
-    all_assignable_members = (
+    moi_nguoi_giao_duoc = (
         list(
             DepartmentMembership.objects.select_related("user", "department")
             .filter(
-                department__in=assignable_depts,
+                department__in=ban_giao_duoc,
                 status=DeptMembershipStatus.ACTIVE,
                 user__club_membership__status=ClubMembershipStatus.ACTIVE,
             )
             .order_by("department__display_order", "user__full_name")
         )
-        if assignable_depts
+        if ban_giao_duoc
         else []
     )
-    skills = list(Skill.objects.select_related("category").filter(is_active=True))
-    active_club_events = list(
+    ds_ky_nang = list(Skill.objects.select_related("category").filter(is_active=True))
+    su_kien_clb_dang_mo = list(
         ClubEventProfile.objects.select_related("event", "lead_department")
         .exclude(
             approval_status__in=[
@@ -236,22 +236,22 @@ def task_list(request):
         request,
         "operations/task_list.html",
         {
-            "my_tasks": my_tasks,
-            "tabs": work_tabs(actor, "department", preloaded=preloaded),
-            "managed_tasks": managed_tasks,
-            "reassignment_tasks": reassignment_tasks,
-            "assignable_depts": assignable_depts,
-            "preview_dept": preview_dept,
-            "preview_skill": preview_skill,
-            "recommended_candidates": recommended_candidates,
-            "all_assignable_members": all_assignable_members,
-            "skills": skills,
-            "active_club_events": active_club_events,
+            "my_tasks": viec_cua_toi,
+            "tabs": work_tabs(nguoi_thuc_hien, "department", preloaded=da_nap_san),
+            "managed_tasks": viec_phu_trach,
+            "reassignment_tasks": viec_can_giao_lai,
+            "assignable_depts": ban_giao_duoc,
+            "preview_dept": ban_xem_truoc,
+            "preview_skill": ky_nang_xem_truoc,
+            "recommended_candidates": ung_vien_de_xuat,
+            "all_assignable_members": moi_nguoi_giao_duoc,
+            "skills": ds_ky_nang,
+            "active_club_events": su_kien_clb_dang_mo,
             "priority_choices": TaskPriority.choices,
             "submission_modes": TaskSubmissionMode.choices,
             "status_choices": TaskWorkflowStatus.choices,
-            "selected_dept_slug": selected_dept_slug,
-            "filter_status": filter_status,
+            "selected_dept_slug": duong_dan_ban_duoc_chon,
+            "filter_status": loc_trang_thai,
             "default_deadline": (timezone.localtime() + timezone.timedelta(days=3)).strftime(
                 "%Y-%m-%dT%H:%M"
             ),
@@ -262,45 +262,45 @@ def task_list(request):
 @club_member_required
 def task_detail(request, pk: int):
     """Chi tiết 10 bước thực hiện, nộp tệp Private Vault, xin gia hạn & nghiệm thu bất biến (`WF13–WF15`)."""
-    task = get_object_or_404(
+    viec = get_object_or_404(
         ClubTask.objects.select_related(
             "department", "event", "recommended_skill", "created_by"
         ),
         pk=pk,
     )
-    actor = request.user
-    if not can_view_club_task(actor, task):
+    nguoi_thuc_hien = request.user
+    if not can_view_club_task(nguoi_thuc_hien, viec):
         raise PermissionDenied("Bạn không có quyền truy cập nhiệm vụ nội bộ này.")
 
-    assignee_ids = task.assignee_user_ids
-    is_assignee = actor.id in assignee_ids
-    has_approve_perm = PermissionEngine.authorize(
-        actor, "dept.task.approve", department=task.department
-    ) or PermissionEngine.authorize(actor, "club.dept.supervise_ops")
+    ma_nguoi_nhan_viec = viec.assignee_user_ids
+    la_nguoi_nhan_viec = nguoi_thuc_hien.id in ma_nguoi_nhan_viec
+    co_quyen_duyet = PermissionEngine.authorize(
+        nguoi_thuc_hien, "dept.task.approve", department=viec.department
+    ) or PermissionEngine.authorize(nguoi_thuc_hien, "club.dept.supervise_ops")
     # PA-04: Kể cả Trưởng ban/Chủ nhiệm nếu đang là người thực hiện cũng KHÔNG được tự nghiệm thu
-    can_review_this_task = has_approve_perm and not is_assignee
-    can_reassign = PermissionEngine.authorize(
-        actor, "dept.task.assign", department=task.department
-    ) or PermissionEngine.authorize(actor, "club.dept.supervise_ops")
+    duoc_nghiem_thu_viec_nay = co_quyen_duyet and not la_nguoi_nhan_viec
+    duoc_giao_lai = PermissionEngine.authorize(
+        nguoi_thuc_hien, "dept.task.assign", department=viec.department
+    ) or PermissionEngine.authorize(nguoi_thuc_hien, "club.dept.supervise_ops")
 
     if request.method == "POST":
-        action = request.POST.get("action", "")
+        hanh_dong = request.POST.get("action", "")
         try:
-            if action == "update_progress":
-                pct_raw = (request.POST.get("progress_percent") or "").strip()
-                pct = int(pct_raw) if pct_raw.isdigit() else None
+            if hanh_dong == "update_progress":
+                phan_tram_tho = (request.POST.get("progress_percent") or "").strip()
+                phan_tram = int(phan_tram_tho) if phan_tram_tho.isdigit() else None
                 update_task_progress(
-                    actor=actor,
-                    task=task,
+                    actor=nguoi_thuc_hien,
+                    task=viec,
                     new_status=request.POST.get("new_status", TaskWorkflowStatus.IN_PROGRESS),
-                    progress_percent=pct,
+                    progress_percent=phan_tram,
                 )
                 messages.success(request, "Đã cập nhật trạng thái tiến độ thực hiện nhiệm vụ.")
 
-            elif action == "submit_deliverable":
+            elif hanh_dong == "submit_deliverable":
                 submit_task_deliverable(
-                    actor=actor,
-                    task=task,
+                    actor=nguoi_thuc_hien,
+                    task=viec,
                     submission_note=request.POST.get("submission_note", ""),
                     evidence_url=request.POST.get("evidence_url", ""),
                     attachment=request.FILES.get("attachment"),
@@ -310,66 +310,66 @@ def task_detail(request, pk: int):
                     "Đã nộp kết quả nhiệm vụ thành công! Tệp đính kèm (nếu có) được lưu an toàn tại Private Vault.",
                 )
 
-            elif action == "request_extension":
-                req_dt = _parse_local_dt(request.POST.get("requested_deadline", ""))
-                if req_dt is None:
+            elif hanh_dong == "request_extension":
+                han_yeu_cau = _parse_local_dt(request.POST.get("requested_deadline", ""))
+                if han_yeu_cau is None:
                     raise GovernanceError("Thời hạn đề xuất không hợp lệ.")
                 request_task_extension(
-                    actor=actor,
-                    task=task,
-                    requested_deadline=req_dt,
+                    actor=nguoi_thuc_hien,
+                    task=viec,
+                    requested_deadline=han_yeu_cau,
                     reason=request.POST.get("reason", ""),
                 )
                 messages.success(request, "Đã gửi yêu cầu xin gia hạn deadline tới cán bộ phụ trách.")
 
-            elif action == "review_extension":
-                ext = get_object_or_404(
-                    TaskExtensionRequest, pk=request.POST.get("extension_id"), task=task
+            elif hanh_dong == "review_extension":
+                duoi_tep = get_object_or_404(
+                    TaskExtensionRequest, pk=request.POST.get("extension_id"), task=viec
                 )
-                approved = request.POST.get("decision") == "approve"
+                da_duyet = request.POST.get("decision") == "approve"
                 review_task_extension(
-                    actor=actor,
-                    extension_request=ext,
-                    approved=approved,
+                    actor=nguoi_thuc_hien,
+                    extension_request=duoi_tep,
+                    approved=da_duyet,
                     review_note=request.POST.get("review_note", ""),
                 )
                 messages.success(
                     request,
-                    "Đã đồng ý gia hạn deadline." if approved else "Đã từ chối yêu cầu gia hạn.",
+                    "Đã đồng ý gia hạn deadline." if da_duyet else "Đã từ chối yêu cầu gia hạn.",
                 )
 
-            elif action == "finalize_review":
-                score_raw = (request.POST.get("quality_score") or "5").strip()
-                score = int(score_raw) if score_raw.isdigit() else 5
-                rev = finalize_task_review(
-                    actor=actor,
-                    task=task,
+            elif hanh_dong == "finalize_review":
+                diem_tho = (request.POST.get("quality_score") or "5").strip()
+                diem = int(diem_tho) if diem_tho.isdigit() else 5
+                lan_sua = finalize_task_review(
+                    actor=nguoi_thuc_hien,
+                    task=viec,
                     decision=request.POST.get("decision", ""),
-                    quality_score=score,
+                    quality_score=diem,
                     feedback=request.POST.get("feedback", ""),
                 )
                 messages.success(
                     request,
-                    f"Đã ghi biên bản nghiệm thu bất biến: {rev.get_decision_display()} ({rev.quality_score}/5).",
+                    f"Đã ghi biên bản nghiệm thu bất biến: {lan_sua.get_decision_display()} ({lan_sua.quality_score}/5).",
                 )
 
-            elif action == "reassign_task":
-                new_ids = request.POST.getlist("assignee_ids")
-                new_users = list(User.objects.filter(pk__in=new_ids))
+            elif hanh_dong == "reassign_task":
+                ds_ma_moi = request.POST.getlist("assignee_ids")
+                nguoi_dung_moi = list(User.objects.filter(pk__in=ds_ma_moi))
                 reassign_club_task(
-                    actor=actor,
-                    task=task,
-                    new_assignees=new_users,
+                    actor=nguoi_thuc_hien,
+                    task=viec,
+                    new_assignees=nguoi_dung_moi,
                     note=request.POST.get("note", ""),
                 )
                 messages.success(request, "Đã phân công lại nhân sự thực hiện nhiệm vụ.")
 
-            elif action == "appeal_review":
-                rev = get_object_or_404(TaskReview, pk=request.POST.get("review_id"), task=task)
+            elif hanh_dong == "appeal_review":
+                lan_sua = get_object_or_404(TaskReview, pk=request.POST.get("review_id"), task=viec)
                 ap = submit_appeal(
-                    appellant=actor,
+                    appellant=nguoi_thuc_hien,
                     target_type=AppealTargetType.TASK_REVIEW,
-                    task_review=rev,
+                    task_review=lan_sua,
                     reason=request.POST.get("reason", ""),
                 )
                 messages.success(
@@ -377,17 +377,17 @@ def task_detail(request, pk: int):
                     f"Đã gửi phản hồi/khiếu nại #{ap.pk} về kết quả nghiệm thu tới Ban Chủ nhiệm.",
                 )
 
-            return redirect("operations:task_detail", pk=task.pk)
+            return redirect("operations:task_detail", pk=viec.pk)
         except (GovernanceError, PermissionDenied) as exc:
             messages.error(request, str(exc))
 
-    assignees = list(task.assignees.select_related("user", "assigned_by"))
-    submissions = list(task.submissions.select_related("submitted_by"))
-    reviews = list(task.reviews.select_related("reviewer", "submission"))
-    extensions = list(task.extension_requests.select_related("requested_by", "reviewed_by"))
-    dept_candidates = (
-        recommend_assignees_for_task(task.department, skill=task.recommended_skill)
-        if can_reassign
+    ds_nguoi_nhan_viec = list(viec.assignees.select_related("user", "assigned_by"))
+    ds_bai_nop = list(viec.submissions.select_related("submitted_by"))
+    ds_luot_xet = list(viec.reviews.select_related("reviewer", "submission"))
+    ds_duoi_tep = list(viec.extension_requests.select_related("requested_by", "reviewed_by"))
+    ung_vien_cua_ban = (
+        recommend_assignees_for_task(viec.department, skill=viec.recommended_skill)
+        if duoc_giao_lai
         else []
     )
 
@@ -395,16 +395,16 @@ def task_detail(request, pk: int):
         request,
         "operations/task_detail.html",
         {
-            "task": task,
-            "assignees": assignees,
-            "submissions": submissions,
-            "reviews": reviews,
-            "extensions": extensions,
-            "is_assignee": is_assignee,
-            "has_approve_perm": has_approve_perm,
-            "can_review_this_task": can_review_this_task,
-            "can_reassign": can_reassign,
-            "dept_candidates": dept_candidates,
+            "task": viec,
+            "assignees": ds_nguoi_nhan_viec,
+            "submissions": ds_bai_nop,
+            "reviews": ds_luot_xet,
+            "extensions": ds_duoi_tep,
+            "is_assignee": la_nguoi_nhan_viec,
+            "has_approve_perm": co_quyen_duyet,
+            "can_review_this_task": duoc_nghiem_thu_viec_nay,
+            "can_reassign": duoc_giao_lai,
+            "dept_candidates": ung_vien_cua_ban,
             "review_decisions": TaskReviewDecision.choices,
         },
     )
@@ -413,30 +413,30 @@ def task_detail(request, pk: int):
 @club_member_required
 def download_task_submission_file(request, submission_id: int):
     """`SEC-01`: Tải tệp đính kèm bài nộp từ `PrivateVaultStorage` sau khi xác thực quyền Backend."""
-    sub = get_object_or_404(
+    bai_nop_moi = get_object_or_404(
         TaskSubmission.objects.select_related("task__department", "submitted_by"),
         pk=submission_id,
     )
-    if not can_access_task_submission_file(request.user, sub):
+    if not can_access_task_submission_file(request.user, bai_nop_moi):
         raise PermissionDenied("Bạn không có quyền truy cập tệp đính kèm bảo mật của bài nộp này.")
-    if not sub.attachment:
+    if not bai_nop_moi.attachment:
         raise Http404("Bài nộp này không có tệp đính kèm.")
     try:
-        file_handle = sub.attachment.open("rb")
+        tep_dang_mo = bai_nop_moi.attachment.open("rb")
     except FileNotFoundError as exc:
         raise Http404("Không tìm thấy tệp trên kho lưu trữ.") from exc
 
-    filename = os.path.basename(sub.attachment.name)
-    content_type, _ = mimetypes.guess_type(filename)
-    resp = FileResponse(
-        file_handle,
+    ten_tep = os.path.basename(bai_nop_moi.attachment.name)
+    loai_noi_dung, _ = mimetypes.guess_type(ten_tep)
+    phan_hoi_ngan = FileResponse(
+        tep_dang_mo,
         as_attachment=True,
-        filename=filename,
-        content_type=content_type or "application/octet-stream",
+        filename=ten_tep,
+        content_type=loai_noi_dung or "application/octet-stream",
     )
-    resp["X-Content-Type-Options"] = "nosniff"
-    resp["Cache-Control"] = "private, no-store"
-    return resp
+    phan_hoi_ngan["X-Content-Type-Options"] = "nosniff"
+    phan_hoi_ngan["Cache-Control"] = "private, no-store"
+    return phan_hoi_ngan
 
 
 # ---------------------------------------------------------------------------
@@ -449,63 +449,63 @@ PUBLISHED_EVENTS = (ClubEventApprovalStatus.PUBLISHED, ClubEventApprovalStatus.O
 @club_member_required
 def event_hub(request):
     """Không gian Sự kiện Nội bộ Ban, Sự kiện Toàn CLB (RSVP) & Đề xuất Show Công khai."""
-    actor = request.user
-    PermissionEngine.require(actor, "club.event.view_internal")
+    nguoi_thuc_hien = request.user
+    PermissionEngine.require(nguoi_thuc_hien, "club.event.view_internal")
 
-    all_depts = list(Department.objects.filter(is_active=True))
-    can_approve_club_event = PermissionEngine.authorize(actor, "club.event.approve")
-    proposable_depts = [
+    tat_ca_ban = list(Department.objects.filter(is_active=True))
+    duoc_duyet_su_kien_clb = PermissionEngine.authorize(nguoi_thuc_hien, "club.event.approve")
+    ban_de_xuat_duoc = [
         d
-        for d in all_depts
-        if PermissionEngine.authorize(actor, "dept.event.manage_internal", department=d)
-        or can_approve_club_event
+        for d in tat_ca_ban
+        if PermissionEngine.authorize(nguoi_thuc_hien, "dept.event.manage_internal", department=d)
+        or duoc_duyet_su_kien_clb
     ]
 
     if request.method == "POST" and request.POST.get("action") == "create_club_event":
-        lead_dept = get_object_or_404(
+        ban_chu_tri = get_object_or_404(
             Department, pk=request.POST.get("lead_department_id"), is_active=True
         )
-        starts_at = _parse_local_dt(request.POST.get("starts_at", ""))
-        rsvp_freeze_at = _parse_local_dt(request.POST.get("rsvp_freeze_at", ""))
-        scope = request.POST.get("event_scope", ClubEventScope.DEPT_INTERNAL)
-        support_ids = request.POST.getlist("support_department_ids")
-        support_depts = [
+        bat_dau_luc = _parse_local_dt(request.POST.get("starts_at", ""))
+        khoa_xac_nhan_luc = _parse_local_dt(request.POST.get("rsvp_freeze_at", ""))
+        pham_vi = request.POST.get("event_scope", ClubEventScope.DEPT_INTERNAL)
+        ma_ban_ho_tro = request.POST.getlist("support_department_ids")
+        ds_ban_ho_tro = [
             (d, EventDeptRoleType.CO_ORGANIZER, "Phối hợp chuyên môn / vận hành sự kiện")
-            for d in Department.objects.filter(pk__in=support_ids, is_active=True)
-            if d.id != lead_dept.id
+            for d in Department.objects.filter(pk__in=ma_ban_ho_tro, is_active=True)
+            if d.id != ban_chu_tri.id
         ]
         try:
-            if starts_at is None:
+            if bat_dau_luc is None:
                 raise GovernanceError("Thời gian diễn ra sự kiện không hợp lệ.")
-            profile = create_club_event(
-                actor=actor,
-                lead_department=lead_dept,
+            ho_so = create_club_event(
+                actor=nguoi_thuc_hien,
+                lead_department=ban_chu_tri,
                 name=request.POST.get("name", ""),
                 location=request.POST.get("location", ""),
-                starts_at=starts_at,
-                rsvp_freeze_at=rsvp_freeze_at,
-                event_scope=scope,
+                starts_at=bat_dau_luc,
+                rsvp_freeze_at=khoa_xac_nhan_luc,
+                event_scope=pham_vi,
                 category=request.POST.get("category", EventCategory.MUSIC),
                 capacity=int(request.POST.get("capacity") or 100),
                 budget=int(request.POST.get("budget") or 0),
                 description=request.POST.get("description", ""),
                 proposal_note=request.POST.get("proposal_note", ""),
-                supporting_departments=support_depts,
+                supporting_departments=ds_ban_ho_tro,
             )
             if request.POST.get("submit_immediately") == "1":
-                submit_club_event_for_approval(actor, profile)
+                submit_club_event_for_approval(nguoi_thuc_hien, ho_so)
             messages.success(
                 request,
-                f"Đã tạo kế hoạch sự kiện '{profile.event.name}' ({profile.get_event_scope_display()}).",
+                f"Đã tạo kế hoạch sự kiện '{ho_so.event.name}' ({ho_so.get_event_scope_display()}).",
             )
-            return redirect("operations:event_detail", pk=profile.pk)
+            return redirect("operations:event_detail", pk=ho_so.pk)
         except (GovernanceError, PermissionDenied) as exc:
             messages.error(request, str(exc))
 
-    active_dept_ids = PermissionEngine.get_active_department_ids(actor)
-    can_supervise_all = (
-        can_approve_club_event
-        or PermissionEngine.authorize(actor, "club.overview.supervise")
+    ma_ban_dang_hoat_dong = PermissionEngine.get_active_department_ids(nguoi_thuc_hien)
+    duoc_giam_sat_tat_ca = (
+        duoc_duyet_su_kien_clb
+        or PermissionEngine.authorize(nguoi_thuc_hien, "club.overview.supervise")
     )
     qs = (
         ClubEventProfile.objects.select_related(
@@ -514,26 +514,26 @@ def event_hub(request):
         .prefetch_related("department_roles__department")
         .order_by("-event__starts_at")
     )
-    if not can_supervise_all:
+    if not duoc_giam_sat_tat_ca:
         qs = qs.filter(
             Q(approval_status__in=PUBLISHED_EVENTS)
-            | Q(lead_department_id__in=active_dept_ids)
-            | Q(department_roles__department_id__in=active_dept_ids)
+            | Q(lead_department_id__in=ma_ban_dang_hoat_dong)
+            | Q(department_roles__department_id__in=ma_ban_dang_hoat_dong)
         ).distinct()
 
-    club_events = list(qs[:60])
-    my_rsvp_map = {
-        att.club_event_id: att
-        for att in EventAttendance.objects.filter(
-            user=actor, club_event_id__in=[ce.id for ce in club_events]
+    ds_su_kien_clb = list(qs[:60])
+    xac_nhan_cua_toi = {
+        diem_danh.club_event_id: diem_danh
+        for diem_danh in EventAttendance.objects.filter(
+            user=nguoi_thuc_hien, club_event_id__in=[ce.id for ce in ds_su_kien_clb]
         )
     }
-    for ce in club_events:
-        ce.my_attendance = my_rsvp_map.get(ce.id)
+    for ce in ds_su_kien_clb:
+        ce.my_attendance = xac_nhan_cua_toi.get(ce.id)
 
-    pending_bcn_events = [
+    su_kien_cho_bcn = [
         ce
-        for ce in club_events
+        for ce in ds_su_kien_clb
         if ce.approval_status == ClubEventApprovalStatus.SUBMITTED
         and ce.event_scope in (ClubEventScope.CLUB_WIDE, ClubEventScope.PUBLIC_SHOW)
     ]
@@ -542,11 +542,11 @@ def event_hub(request):
         request,
         "operations/event_hub.html",
         {
-            "club_events": club_events,
-            "pending_bcn_events": pending_bcn_events,
-            "departments": all_depts,
-            "proposable_depts": proposable_depts,
-            "can_approve_club_event": can_approve_club_event,
+            "club_events": ds_su_kien_clb,
+            "pending_bcn_events": su_kien_cho_bcn,
+            "departments": tat_ca_ban,
+            "proposable_depts": ban_de_xuat_duoc,
+            "can_approve_club_event": duoc_duyet_su_kien_clb,
             "scope_choices": ClubEventScope.choices,
             "category_choices": EventCategory.choices,
             "default_starts": (timezone.localtime() + timezone.timedelta(days=7)).strftime(
@@ -562,152 +562,152 @@ def event_hub(request):
 @club_member_required
 def event_detail(request, pk: int):
     """Chi tiết sự kiện nội bộ/kép, phê duyệt BCN, phản hồi RSVP & điểm danh tách rời quota vé."""
-    club_event = get_object_or_404(
+    su_kien_clb = get_object_or_404(
         ClubEventProfile.objects.select_related(
             "event", "lead_department", "proposed_by", "approved_by", "policy_version"
         ),
         pk=pk,
     )
-    actor = request.user
-    PermissionEngine.require(actor, "club.event.view_internal")
+    nguoi_thuc_hien = request.user
+    PermissionEngine.require(nguoi_thuc_hien, "club.event.view_internal")
 
-    can_manage_lead = PermissionEngine.authorize(
-        actor, "dept.event.manage_internal", department=club_event.lead_department
+    duoc_quan_ly_ban_chu_tri = PermissionEngine.authorize(
+        nguoi_thuc_hien, "dept.event.manage_internal", department=su_kien_clb.lead_department
     )
-    can_approve_bcn = PermissionEngine.authorize(actor, "club.event.approve")
-    if club_event.approval_status not in PUBLISHED_EVENTS and not (
-            can_manage_lead or can_approve_bcn or PermissionEngine.authorize(actor, "club.overview.supervise")
-            or PermissionEngine.get_active_department_ids(actor) & {
-                club_event.lead_department_id, *club_event.department_roles.values_list("department_id", flat=True)}):
+    duoc_duyet_cap_bcn = PermissionEngine.authorize(nguoi_thuc_hien, "club.event.approve")
+    if su_kien_clb.approval_status not in PUBLISHED_EVENTS and not (
+            duoc_quan_ly_ban_chu_tri or duoc_duyet_cap_bcn or PermissionEngine.authorize(nguoi_thuc_hien, "club.overview.supervise")
+            or PermissionEngine.get_active_department_ids(nguoi_thuc_hien) & {
+                su_kien_clb.lead_department_id, *su_kien_clb.department_roles.values_list("department_id", flat=True)}):
         raise Http404
-    can_approve_this = (
-        can_approve_bcn
-        if club_event.event_scope in (ClubEventScope.CLUB_WIDE, ClubEventScope.PUBLIC_SHOW)
-        else (can_manage_lead or can_approve_bcn)
+    duoc_duyet_muc_nay = (
+        duoc_duyet_cap_bcn
+        if su_kien_clb.event_scope in (ClubEventScope.CLUB_WIDE, ClubEventScope.PUBLIC_SHOW)
+        else (duoc_quan_ly_ban_chu_tri or duoc_duyet_cap_bcn)
     )
-    can_manage_rsvp = (
-        can_approve_bcn
-        or PermissionEngine.authorize(actor, "club.event.configure_rsvp")
-        or can_manage_lead
+    duoc_quan_ly_xac_nhan = (
+        duoc_duyet_cap_bcn
+        or PermissionEngine.authorize(nguoi_thuc_hien, "club.event.configure_rsvp")
+        or duoc_quan_ly_ban_chu_tri
     )
-    is_active_member = actor.club_status == ClubMembershipStatus.ACTIVE
+    la_thanh_vien_hieu_luc = nguoi_thuc_hien.club_status == ClubMembershipStatus.ACTIVE
 
     if request.method == "POST":
-        action = request.POST.get("action", "")
+        hanh_dong = request.POST.get("action", "")
         try:
-            if action == "submit_proposal":
-                submit_club_event_for_approval(actor, club_event)
+            if hanh_dong == "submit_proposal":
+                submit_club_event_for_approval(nguoi_thuc_hien, su_kien_clb)
                 messages.success(request, "Đã gửi tờ trình sự kiện lên cấp phê duyệt.")
 
-            elif action == "review_event":
-                approved = request.POST.get("decision") == "approve"
-                auto_pub = request.POST.get("auto_publish") == "1"
+            elif hanh_dong == "review_event":
+                da_duyet = request.POST.get("decision") == "approve"
+                tu_cong_bo = request.POST.get("auto_publish") == "1"
                 review_club_event(
-                    actor=actor,
-                    club_event=club_event,
-                    approved=approved,
+                    actor=nguoi_thuc_hien,
+                    club_event=su_kien_clb,
+                    approved=da_duyet,
                     review_note=request.POST.get("review_note", ""),
-                    auto_publish=auto_pub,
+                    auto_publish=tu_cong_bo,
                 )
                 messages.success(
                     request,
                     "Đã phê duyệt kế hoạch sự kiện!"
-                    if approved
+                    if da_duyet
                     else "Đã từ chối đề xuất sự kiện.",
                 )
 
-            elif action == "publish_event":
-                publish_club_event(actor=actor, club_event=club_event)
+            elif hanh_dong == "publish_event":
+                publish_club_event(actor=nguoi_thuc_hien, club_event=su_kien_clb)
                 messages.success(
                     request,
                     "Đã ban hành sự kiện và mở xác nhận tham gia.",
                 )
 
-            elif action == "respond_rsvp":
-                attending = request.POST.get("rsvp_choice") == "attending"
-                att = respond_event_rsvp(
-                    actor=actor,
-                    club_event=club_event,
-                    attending=attending,
+            elif hanh_dong == "respond_rsvp":
+                se_tham_du = request.POST.get("rsvp_choice") == "attending"
+                diem_danh = respond_event_rsvp(
+                    actor=nguoi_thuc_hien,
+                    club_event=su_kien_clb,
+                    attending=se_tham_du,
                     decline_reason=request.POST.get("decline_reason", ""),
                 )
                 messages.success(
                     request,
-                    f"Đã ghi nhận phản hồi của bạn: {att.get_rsvp_status_display()}.",
+                    f"Đã ghi nhận phản hồi của bạn: {diem_danh.get_rsvp_status_display()}.",
                 )
 
-            elif action == "review_exemption":
-                att = get_object_or_404(
+            elif hanh_dong == "review_exemption":
+                diem_danh = get_object_or_404(
                     EventAttendance,
                     pk=request.POST.get("attendance_id"),
-                    club_event=club_event,
+                    club_event=su_kien_clb,
                 )
-                exempted = request.POST.get("decision") == "exempt"
+                duoc_mien = request.POST.get("decision") == "exempt"
                 review_rsvp_exemption(
-                    actor=actor,
-                    attendance=att,
-                    exempted=exempted,
+                    actor=nguoi_thuc_hien,
+                    attendance=diem_danh,
+                    exempted=duoc_mien,
                     note=request.POST.get("note", ""),
                 )
                 messages.success(
                     request,
-                    f"Đã cập nhật đơn xin vắng của {att.user.public_name}: {att.get_rsvp_status_display()}.",
+                    f"Đã cập nhật đơn xin vắng của {diem_danh.user.public_name}: {diem_danh.get_rsvp_status_display()}.",
                 )
 
-            elif action == "freeze_rsvp":
-                cnt = freeze_event_rsvp(club_event, actor=actor)
+            elif hanh_dong == "freeze_rsvp":
+                so_dem = freeze_event_rsvp(su_kien_clb, actor=nguoi_thuc_hien)
                 messages.info(
                     request,
-                    f"Đã chốt danh sách tham gia ({cnt} thành viên chưa phản hồi được chuyển sang Mặc định tham gia).",
+                    f"Đã chốt danh sách tham gia ({so_dem} thành viên chưa phản hồi được chuyển sang Mặc định tham gia).",
                 )
 
-            elif action == "checkin_member":
-                att = get_object_or_404(
+            elif hanh_dong == "checkin_member":
+                diem_danh = get_object_or_404(
                     EventAttendance,
                     pk=request.POST.get("attendance_id"),
-                    club_event=club_event,
+                    club_event=su_kien_clb,
                 )
                 record_member_event_checkin(
-                    actor=actor,
-                    attendance=att,
+                    actor=nguoi_thuc_hien,
+                    attendance=diem_danh,
                     checkin_status=request.POST.get("checkin_status", CheckinStatus.PRESENT),
                 )
                 messages.success(
                     request,
-                    f"Đã điểm danh {att.user.public_name}: {att.get_checkin_status_display()}.",
+                    f"Đã điểm danh {diem_danh.user.public_name}: {diem_danh.get_checkin_status_display()}.",
                 )
 
-            return redirect("operations:event_detail", pk=club_event.pk)
+            return redirect("operations:event_detail", pk=su_kien_clb.pk)
         except (GovernanceError, PermissionDenied) as exc:
             messages.error(request, str(exc))
 
-    dept_roles = list(club_event.department_roles.select_related("department"))
-    attendances = list(
-        club_event.attendances.select_related("user", "exemption_reviewed_by", "checked_in_by")
+    vai_tro_o_ban = list(su_kien_clb.department_roles.select_related("department"))
+    ds_diem_danh = list(
+        su_kien_clb.attendances.select_related("user", "exemption_reviewed_by", "checked_in_by")
     )
-    my_attendance = next((a for a in attendances if a.user_id == actor.id), None)
-    event_tasks = [
+    luot_diem_danh_cua_toi = next((a for a in ds_diem_danh if a.user_id == nguoi_thuc_hien.id), None)
+    viec_cua_su_kien = [
         t
-        for t in club_event.event.club_tasks.select_related("department").prefetch_related(
+        for t in su_kien_clb.event.club_tasks.select_related("department").prefetch_related(
             "assignees__user"
         )
-        if can_view_club_task(actor, t)
+        if can_view_club_task(nguoi_thuc_hien, t)
     ]
 
-    rsvp_summary = {
-        "total": len(attendances),
+    tom_tat_xac_nhan = {
+        "total": len(ds_diem_danh),
         "confirmed": sum(
             1
-            for a in attendances
+            for a in ds_diem_danh
             if a.rsvp_status in ("CONFIRMED_ATTENDING", "AUTO_COMMITTED")
         ),
-        "pending": sum(1 for a in attendances if a.rsvp_status == "PENDING_RESPONSE"),
+        "pending": sum(1 for a in ds_diem_danh if a.rsvp_status == "PENDING_RESPONSE"),
         "declined_pending": sum(
-            1 for a in attendances if a.rsvp_status == "DECLINED_PENDING"
+            1 for a in ds_diem_danh if a.rsvp_status == "DECLINED_PENDING"
         ),
         "exempted": sum(
             1
-            for a in attendances
+            for a in ds_diem_danh
             if a.rsvp_status in ("DECLINED_EXEMPTED", "EXEMPT_SUSPENDED")
         ),
     }
@@ -716,16 +716,16 @@ def event_detail(request, pk: int):
         request,
         "operations/event_detail.html",
         {
-            "club_event": club_event,
-            "dept_roles": dept_roles,
-            "attendances": attendances,
-            "my_attendance": my_attendance,
-            "event_tasks": event_tasks,
-            "rsvp_summary": rsvp_summary,
-            "can_manage_lead": can_manage_lead,
-            "can_approve_this": can_approve_this,
-            "can_manage_rsvp": can_manage_rsvp,
-            "is_active_member": is_active_member,
+            "club_event": su_kien_clb,
+            "dept_roles": vai_tro_o_ban,
+            "attendances": ds_diem_danh,
+            "my_attendance": luot_diem_danh_cua_toi,
+            "event_tasks": viec_cua_su_kien,
+            "rsvp_summary": tom_tat_xac_nhan,
+            "can_manage_lead": duoc_quan_ly_ban_chu_tri,
+            "can_approve_this": duoc_duyet_muc_nay,
+            "can_manage_rsvp": duoc_quan_ly_xac_nhan,
+            "is_active_member": la_thanh_vien_hieu_luc,
             "checkin_choices": CheckinStatus.choices,
         },
     )
@@ -743,60 +743,60 @@ def discipline_center(request):
     - Chủ nhiệm / Phó CN Nhân sự xem xét thủ công hồ sơ `FLAGGED` và thụ lý độc lập `Appeal`.
     - Cố vấn chỉ xem ở chế độ `READ_ONLY` (0 nút chỉnh sửa — `INV-04`).
     """
-    actor = request.user
-    can_adjudicate = PermissionEngine.authorize(actor, "club.member.suspend_temporary")
-    can_supervise = PermissionEngine.authorize(actor, "club.overview.supervise")
-    all_depts = list(Department.objects.filter(is_active=True))
-    proposable_depts = [
+    nguoi_thuc_hien = request.user
+    duoc_phan_xu = PermissionEngine.authorize(nguoi_thuc_hien, "club.member.suspend_temporary")
+    duoc_giam_sat = PermissionEngine.authorize(nguoi_thuc_hien, "club.overview.supervise")
+    tat_ca_ban = list(Department.objects.filter(is_active=True))
+    ban_de_xuat_duoc = [
         d
-        for d in all_depts
-        if PermissionEngine.authorize(actor, "dept.evaluation.propose", department=d)
-        or can_adjudicate
+        for d in tat_ca_ban
+        if PermissionEngine.authorize(nguoi_thuc_hien, "dept.evaluation.propose", department=d)
+        or duoc_phan_xu
     ]
 
     if request.method == "POST":
-        action = request.POST.get("action", "")
+        hanh_dong = request.POST.get("action", "")
         try:
-            if action == "propose_case":
-                target = get_object_or_404(User, pk=request.POST.get("target_user_id"))
-                dept_id = (request.POST.get("department_id") or "").strip()
-                dept = Department.objects.filter(pk=dept_id).first() if dept_id.isdigit() else None
-                case = propose_manual_discipline_case(
-                    actor=actor,
-                    target_user=target,
-                    department=dept,
+            if hanh_dong == "propose_case":
+                doi_tuong_nhan = get_object_or_404(User, pk=request.POST.get("target_user_id"))
+                id_ban = (request.POST.get("department_id") or "").strip()
+                ban = Department.objects.filter(pk=id_ban).first() if id_ban.isdigit() else None
+                vu_viec = propose_manual_discipline_case(
+                    actor=nguoi_thuc_hien,
+                    target_user=doi_tuong_nhan,
+                    department=ban,
                     summary=request.POST.get("summary", ""),
                     evidence_note=request.POST.get("evidence_note", ""),
                 )
                 messages.success(
                     request,
-                    f"Đã lập hồ sơ đề xuất xem xét #{case.pk} trình Ban Chủ nhiệm.",
+                    f"Đã lập hồ sơ đề xuất xem xét #{vu_viec.pk} trình Ban Chủ nhiệm.",
                 )
 
-            elif action == "resolve_case":
-                case = get_object_or_404(DisciplineCase, pk=request.POST.get("case_id"))
+            elif hanh_dong == "resolve_case":
+                vu_viec = get_object_or_404(DisciplineCase, pk=request.POST.get("case_id"))
                 resolve_discipline_case(
-                    actor=actor,
-                    case=case,
+                    actor=nguoi_thuc_hien,
+                    case=vu_viec,
                     new_status=request.POST.get("new_status", ""),
                     resolution_note=request.POST.get("resolution_note", ""),
                 )
                 messages.success(
                     request,
-                    f"Đã cập nhật kết luận xem xét hồ sơ #{case.pk}: {case.get_status_display()}.",
+                    f"Đã cập nhật kết luận xem xét hồ sơ #{vu_viec.pk}: {vu_viec.get_status_display()}.",
                 )
 
-            elif action == "submit_appeal":
-                case_id = (request.POST.get("discipline_case_id") or "").strip()
-                d_case = (
-                    get_object_or_404(DisciplineCase, pk=case_id)
-                    if case_id.isdigit()
+            elif hanh_dong == "submit_appeal":
+                ma_vu_viec = (request.POST.get("discipline_case_id") or "").strip()
+                vu_ky_luat = (
+                    get_object_or_404(DisciplineCase, pk=ma_vu_viec)
+                    if ma_vu_viec.isdigit()
                     else None
                 )
                 ap = submit_appeal(
-                    appellant=actor,
+                    appellant=nguoi_thuc_hien,
                     target_type=AppealTargetType.DISCIPLINE_CASE,
-                    discipline_case=d_case,
+                    discipline_case=vu_ky_luat,
                     reason=request.POST.get("reason", ""),
                     evidence_url=request.POST.get("evidence_url", ""),
                 )
@@ -805,10 +805,10 @@ def discipline_center(request):
                     f"Đã gửi đơn giải trình / khiếu nại #{ap.pk} thành công.",
                 )
 
-            elif action == "adjudicate_appeal":
+            elif hanh_dong == "adjudicate_appeal":
                 ap = get_object_or_404(Appeal, pk=request.POST.get("appeal_id"))
                 adjudicate_appeal(
-                    actor=actor,
+                    actor=nguoi_thuc_hien,
                     appeal=ap,
                     decision_status=request.POST.get("decision_status", ""),
                     decision_note=request.POST.get("decision_note", ""),
@@ -822,49 +822,49 @@ def discipline_center(request):
         except (GovernanceError, PermissionDenied) as exc:
             messages.error(request, str(exc))
 
-    my_cases = list(
+    vu_viec_cua_toi = list(
         DisciplineCase.objects.select_related("department", "reviewed_by", "policy_version")
-        .filter(target_user=actor)
+        .filter(target_user=nguoi_thuc_hien)
         .order_by("-created_at")
     )
-    my_appeals = list(
+    khieu_nai_cua_toi = list(
         Appeal.objects.select_related("discipline_case", "task_review", "decided_by")
-        .filter(appellant=actor)
+        .filter(appellant=nguoi_thuc_hien)
         .order_by("-created_at")
     )
 
-    if can_adjudicate or can_supervise:
-        managed_cases = list(
+    if duoc_phan_xu or duoc_giam_sat:
+        vu_viec_phu_trach = list(
             DisciplineCase.objects.select_related(
                 "target_user", "department", "created_by", "reviewed_by", "policy_version"
             ).order_by("-created_at")[:60]
         )
-        managed_appeals = list(
+        khieu_nai_phu_trach = list(
             Appeal.objects.select_related(
                 "appellant", "discipline_case", "task_review__task", "original_actor", "decided_by"
             ).order_by("-created_at")[:60]
         )
-    elif proposable_depts:
-        managed_cases = list(
+    elif ban_de_xuat_duoc:
+        vu_viec_phu_trach = list(
             DisciplineCase.objects.select_related(
                 "target_user", "department", "created_by", "reviewed_by"
             )
-            .filter(department__in=proposable_depts)
+            .filter(department__in=ban_de_xuat_duoc)
             .order_by("-created_at")[:40]
         )
-        managed_appeals = []
+        khieu_nai_phu_trach = []
     else:
-        managed_cases = []
-        managed_appeals = []
+        vu_viec_phu_trach = []
+        khieu_nai_phu_trach = []
 
-    eligible_targets = (
+    nguoi_du_dieu_kien = (
         list(
             ClubMembership.objects.select_related("user")
             .filter(status=ClubMembershipStatus.ACTIVE)
-            .exclude(user=actor)
+            .exclude(user=nguoi_thuc_hien)
             .order_by("member_code")
         )
-        if proposable_depts
+        if ban_de_xuat_duoc
         else []
     )
 
@@ -872,14 +872,14 @@ def discipline_center(request):
         request,
         "operations/discipline_center.html",
         {
-            "my_cases": my_cases,
-            "my_appeals": my_appeals,
-            "managed_cases": managed_cases,
-            "managed_appeals": managed_appeals,
-            "proposable_depts": proposable_depts,
-            "eligible_targets": eligible_targets,
-            "can_adjudicate": can_adjudicate,
-            "can_supervise": can_supervise,
+            "my_cases": vu_viec_cua_toi,
+            "my_appeals": khieu_nai_cua_toi,
+            "managed_cases": vu_viec_phu_trach,
+            "managed_appeals": khieu_nai_phu_trach,
+            "proposable_depts": ban_de_xuat_duoc,
+            "eligible_targets": nguoi_du_dieu_kien,
+            "can_adjudicate": duoc_phan_xu,
+            "can_supervise": duoc_giam_sat,
             "resolution_choices": [
                 (DisciplineStatus.UNDER_REVIEW, "Đang xác minh & lắng nghe giải trình"),
                 (DisciplineStatus.EXEMPTED_DISMISSED, "Miễn trừ / Đóng hồ sơ không kỷ luật"),

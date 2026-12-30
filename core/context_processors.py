@@ -16,15 +16,15 @@ def site_info(request):
     Thông tin CLB (settings.CLUB_INFO) + có đang mở đợt tuyển thành viên không
     (để menu hiện nhãn "Đang mở"). Cache 60s: trang công khai tải nhiều nhất.
     """
-    recruiting = cache.get("recruit_open")
-    if recruiting is None:
-        now = timezone.now()
-        recruiting = RecruitmentRound.objects.filter(
-            opens_at__lte=now, closes_at__gte=now).exists()
-        cache.set("recruit_open", recruiting, 60)
+    dang_tuyen = cache.get("recruit_open")
+    if dang_tuyen is None:
+        bay_gio = timezone.now()
+        dang_tuyen = RecruitmentRound.objects.filter(
+            opens_at__lte=bay_gio, closes_at__gte=bay_gio).exists()
+        cache.set("recruit_open", dang_tuyen, 60)
     return {
         "club": settings.CLUB_INFO,
-        "recruit_open": recruiting,
+        "recruit_open": dang_tuyen,
         "nhip_lab_available": settings.DEBUG and getattr(request.user, "is_server_admin", False),
     }
 
@@ -44,52 +44,52 @@ def user_badges(request):
     if not request.user.is_authenticated:
         return {}
 
-    user = request.user
-    data = {
-        "unread_count": user.notifications.filter(is_read=False).count(),
-        "recent_notifications": lambda: list(user.notifications.all()[:5]),
+    nguoi_dung = request.user
+    du_lieu = {
+        "unread_count": nguoi_dung.notifications.filter(is_read=False).count(),
+        "recent_notifications": lambda: list(nguoi_dung.notifications.all()[:5]),
     }
 
     # Người được phân công đối soát ở một sự kiện chưa chắc là BTC, và ngược lại.
-    if user.is_club_member:
-        key = f"handles_payments_{user.id}"
-        data["handles_payments"] = cache.get(key)
-        if data["handles_payments"] is None:
-            data["handles_payments"] = (has_club_wide_duty(user, EventDuty.PAYMENT)
-                                        or events_for_duty(user, EventDuty.PAYMENT).exists())
-            cache.set(key, data["handles_payments"], 60)
+    if nguoi_dung.is_club_member:
+        khoa = f"handles_payments_{nguoi_dung.id}"
+        du_lieu["handles_payments"] = cache.get(khoa)
+        if du_lieu["handles_payments"] is None:
+            du_lieu["handles_payments"] = (has_club_wide_duty(nguoi_dung, EventDuty.PAYMENT)
+                                        or events_for_duty(nguoi_dung, EventDuty.PAYMENT).exists())
+            cache.set(khoa, du_lieu["handles_payments"], 60)
 
     # Chỉ tính badge cho Ban tổ chức vì các mục này dành riêng cho BTC
-    if not user.is_staff_btc:
-        return data
+    if not nguoi_dung.is_staff_btc:
+        return du_lieu
 
-    cache_key = f"user_badges_{user.id}"
-    badges = cache.get(cache_key)
+    cache_key = f"user_badges_{nguoi_dung.id}"
+    ds_huy_hieu = cache.get(cache_key)
 
-    if badges is None:
-        my_depts = Department.objects.filter(Q(members=user) | Q(lead=user))
-        led = Department.objects.filter(lead=user)
-        is_dept_lead = led.exists()
-        apps = Application.objects.filter(status=ApplicationStatus.PENDING)
-        recruits, coordinates = user.manages_recruitment, user.manages_club_work
-        if not recruits:
-            apps = apps.filter(department__in=led)
-        badges = {
-            'my_tasks_count': len(my_work(user)),
+    if ds_huy_hieu is None:
+        ban_cua_toi = Department.objects.filter(Q(members=nguoi_dung) | Q(lead=nguoi_dung))
+        ban_dang_phu_trach = Department.objects.filter(lead=nguoi_dung)
+        la_lanh_dao_ban = ban_dang_phu_trach.exists()
+        cac_don = Application.objects.filter(status=ApplicationStatus.PENDING)
+        ds_nguoi_moi, toa_do = nguoi_dung.manages_recruitment, nguoi_dung.manages_club_work
+        if not ds_nguoi_moi:
+            cac_don = cac_don.filter(department__in=ban_dang_phu_trach)
+        ds_huy_hieu = {
+            'my_tasks_count': len(my_work(nguoi_dung)),
             'pending_tickets_count': Ticket.objects.filter(
                 status=TicketStatus.PENDING,
-                event__in=events_for_duty(user, EventDuty.PAYMENT),
+                event__in=events_for_duty(nguoi_dung, EventDuty.PAYMENT),
             ).values("booking_ref").distinct().count(),
             # Việc giao cho Ban mình mà chưa ai nhận
             'claimable_count': Task.objects.filter(
-                department__in=my_depts, assignee__isnull=True,
+                department__in=ban_cua_toi, assignee__isnull=True,
                 status__in=[TaskStatus.TODO, TaskStatus.DOING]
             ).count(),
             # Trưởng ban (không phải Trưởng BTC) cũng giao việc + duyệt đơn Ban mình
-            'can_assign': coordinates or is_dept_lead,
-            'can_review_applications': recruits or is_dept_lead,
-            'pending_applications_count': apps.count() if (recruits or is_dept_lead) else 0,
+            'can_assign': toa_do or la_lanh_dao_ban,
+            'can_review_applications': ds_nguoi_moi or la_lanh_dao_ban,
+            'pending_applications_count': cac_don.count() if (ds_nguoi_moi or la_lanh_dao_ban) else 0,
         }
-        cache.set(cache_key, badges, 60)
+        cache.set(cache_key, ds_huy_hieu, 60)
 
-    return {**data, **badges}
+    return {**du_lieu, **ds_huy_hieu}

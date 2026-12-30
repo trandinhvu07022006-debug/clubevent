@@ -34,19 +34,19 @@ class EventError(Exception):
 def change_event_status(user: User, event: Event, new_status: str) -> Event:
     """Cửa duy nhất để đổi trạng thái sự kiện: kiểm tra điều kiện, ghi nhật ký."""
     event = Event.objects.select_for_update().get(pk=event.pk)
-    reason = event.status_block_reason(new_status)
-    if not reason and new_status == EventStatus.OPEN and needs_approval(user, event):
-        reason = "Hãy gửi Ban Chủ nhiệm duyệt sự kiện trước khi mở đăng ký."
-    if reason:
-        raise EventError(reason)
+    ly_do = event.status_block_reason(new_status)
+    if not ly_do and new_status == EventStatus.OPEN and needs_approval(user, event):
+        ly_do = "Hãy gửi Ban Chủ nhiệm duyệt sự kiện trước khi mở đăng ký."
+    if ly_do:
+        raise EventError(ly_do)
     if new_status == EventStatus.CANCELLED:
         cancel_event(user, event)
         return event
-    old = event.get_status_display()
+    cu = event.get_status_display()
     event.status = new_status
     event.save(update_fields=["status"])
     AuditLog.write(user, "Đổi trạng thái sự kiện", event.name,
-                   f"{old} -> {event.get_status_display()}")
+                   f"{cu} -> {event.get_status_display()}")
     return event
 
 
@@ -55,28 +55,28 @@ def save_ticket_type(actor, pk: int, *, name: str, price: int, quota: int) -> in
     """Lưu loại vé rồi cấp chỗ mới cho người đang chờ. Trả về số người được cấp vé."""
     from registrations.services import promote_from_waitlist
 
-    ticket_type = (TicketType.objects.select_for_update(of=("self",))
+    loai_ve = (TicketType.objects.select_for_update(of=("self",))
                    .select_related("event").get(pk=pk))
-    if quota < ticket_type.sold:
-        raise EventError(f"Đã có {ticket_type.sold} vé được giữ, số lượng không được nhỏ hơn.")
-    old = f"{ticket_type.price}đ x {ticket_type.quota}"
-    ticket_type.name, ticket_type.price, ticket_type.quota = name, price, quota
-    ticket_type.save(update_fields=["name", "price", "quota"])
-    AuditLog.write(actor, "Sửa loại vé", f"{ticket_type.event.name} - {name}",
-                   f"{old} -> {price}đ x {quota}")
-    return len(promote_from_waitlist(ticket_type))
+    if quota < loai_ve.sold:
+        raise EventError(f"Đã có {loai_ve.sold} vé được giữ, số lượng không được nhỏ hơn.")
+    cu = f"{loai_ve.price}đ x {loai_ve.quota}"
+    loai_ve.name, loai_ve.price, loai_ve.quota = name, price, quota
+    loai_ve.save(update_fields=["name", "price", "quota"])
+    AuditLog.write(actor, "Sửa loại vé", f"{loai_ve.event.name} - {name}",
+                   f"{cu} -> {price}đ x {quota}")
+    return len(promote_from_waitlist(loai_ve))
 
 
 def assign_event_staff(actor, event: Event, user, duty: str) -> EventStaff:
-    row, created = EventStaff.objects.get_or_create(
+    dong_du_lieu, moi_tao = EventStaff.objects.get_or_create(
         event=event, user=user, duty=duty, defaults={"assigned_by": actor})
-    if created:
+    if moi_tao:
         AuditLog.write(actor, "Phân công sự kiện", event.name,
-                       f"{user} - {row.get_duty_display()}")
+                       f"{user} - {dong_du_lieu.get_duty_display()}")
         notify_on_commit(
             user, NotificationKind.TASK_ASSIGNED, f"Bạn được phân công: {event.name}",
-            f"Nhiệm vụ: {row.get_duty_display()}.", url=event.get_absolute_url())
-    return row
+            f"Nhiệm vụ: {dong_du_lieu.get_duty_display()}.", url=event.get_absolute_url())
+    return dong_du_lieu
 
 
 def remove_event_staff(actor, row: EventStaff) -> None:
@@ -87,23 +87,23 @@ def remove_event_staff(actor, row: EventStaff) -> None:
 
 def advance_event_statuses() -> int:
     """Tự đóng đăng ký khi quá hạn và đánh dấu đã diễn ra khi sự kiện kết thúc."""
-    now = timezone.now()
-    changed = 0
-    for event in Event.objects.filter(
+    bay_gio = timezone.now()
+    da_doi = 0
+    for su_kien in Event.objects.filter(
             status__in=[EventStatus.OPEN, EventStatus.CLOSED]).filter(
-            Q(register_deadline__lte=now) | Q(starts_at__lte=now)):
-        if event.effective_ends_at <= now:
-            target = EventStatus.DONE
-        elif event.status == EventStatus.OPEN and event.register_deadline <= now:
-            target = EventStatus.CLOSED
+            Q(register_deadline__lte=bay_gio) | Q(starts_at__lte=bay_gio)):
+        if su_kien.effective_ends_at <= bay_gio:
+            doi_tuong_nhan = EventStatus.DONE
+        elif su_kien.status == EventStatus.OPEN and su_kien.register_deadline <= bay_gio:
+            doi_tuong_nhan = EventStatus.CLOSED
         else:
             continue
         try:
-            change_event_status(None, event, target)
-            changed += 1
+            change_event_status(None, su_kien, doi_tuong_nhan)
+            da_doi += 1
         except EventError:
             continue
-    return changed
+    return da_doi
 
 
 # ---------------------------------------------------------------------------
@@ -113,15 +113,15 @@ def advance_event_statuses() -> int:
 def cancel_event(user: User, event: Event):
     """Huỷ sự kiện, huỷ vé, huỷ danh sách chờ và báo cho người bị ảnh hưởng."""
     # 1. LẤY DANH SÁCH NGƯỜI BỊ ẢNH HƯỞNG TRƯỚC - sau .update() là mất thông tin
-    active = event.tickets.exclude(status=TicketStatus.CANCELLED)
-    affected_user_ids = set(active.values_list("user_id", flat=True))
+    dang_hoat_dong = event.tickets.exclude(status=TicketStatus.CANCELLED)
+    ma_nguoi_bi_anh_huong = set(dang_hoat_dong.values_list("user_id", flat=True))
     # Người có vé có phí đã xác nhận -> nhắc chuyện hoàn tiền
-    refund_user_ids = set(active.filter(
+    ma_nguoi_hoan_tien = set(dang_hoat_dong.filter(
         price__gt=0, status__in=[TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN],
     ).values_list("user_id", flat=True))
-    waiting = WaitlistEntry.objects.filter(ticket_type__event=event,
+    dang_xep_hang = WaitlistEntry.objects.filter(ticket_type__event=event,
                                            status=WaitlistStatus.WAITING)
-    waiting_user_ids = set(waiting.values_list("user_id", flat=True))
+    ma_nguoi_xep_hang = set(dang_xep_hang.values_list("user_id", flat=True))
 
     # 2. Khoá loại vé trước rồi mới đổi trạng thái, để không ai đặt chen vào lúc đang huỷ
     list(event.ticket_types.select_for_update().order_by("pk"))
@@ -129,44 +129,44 @@ def cancel_event(user: User, event: Event):
     event.save(update_fields=["status"])
     # 3. Mỗi vé đã thu tiền để lại một yêu cầu hoàn, rồi huỷ vé hàng loạt
     from registrations.payments import open_ticket_refund
-    for ticket in active.select_related("event", "user").filter(
+    for ve in dang_hoat_dong.select_related("event", "user").filter(
             price__gt=0, status__in=[TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN]):
-        open_ticket_refund(ticket, RefundReason.EVENT_CANCEL)
-    active.update(status=TicketStatus.CANCELLED)
+        open_ticket_refund(ve, RefundReason.EVENT_CANCEL)
+    dang_hoat_dong.update(status=TicketStatus.CANCELLED)
     TicketTransfer.objects.filter(ticket__event=event, status=TransferStatus.PENDING).update(
         status=TransferStatus.CANCELLED, responded_at=timezone.now())
     # 4. Trả sold về 0 cho mọi loại vé của sự kiện (sự kiện đã huỷ, cho số liệu nhất quán)
     event.ticket_types.update(sold=0)
     # 5. Huỷ mọi lượt chờ còn hiệu lực
-    waiting.update(status=WaitlistStatus.CANCELLED, resolved_at=timezone.now())
+    dang_xep_hang.update(status=WaitlistStatus.CANCELLED, resolved_at=timezone.now())
     # 6. AuditLog
     AuditLog.write(user, "Huỷ sự kiện", event.name,
-                   f"{len(affected_user_ids)} người giữ vé, "
-                   f"{len(refund_user_ids)} người chờ hoàn tiền")
+                   f"{len(ma_nguoi_bi_anh_huong)} người giữ vé, "
+                   f"{len(ma_nguoi_hoan_tien)} người chờ hoàn tiền")
 
     # 7. Báo MỖI NGƯỜI MỘT LẦN dù họ giữ 4 vé - chạy sau khi commit
-    title = f"Sự kiện bị huỷ: {event.name}"
-    base = f"Sự kiện {event.name} đã bị huỷ. Thành thật xin lỗi bạn."
+    tieu_de = f"Sự kiện bị huỷ: {event.name}"
+    goc = f"Sự kiện {event.name} đã bị huỷ. Thành thật xin lỗi bạn."
     url = event.get_absolute_url()
-    groups = [
-        (refund_user_ids, base + " Yêu cầu hoàn tiền vé đã được tạo; theo dõi "
+    ds_nhom = [
+        (ma_nguoi_hoan_tien, goc + " Yêu cầu hoàn tiền vé đã được tạo; theo dõi "
                                  "tiến độ trong mục Vé của tôi."),
-        (affected_user_ids - refund_user_ids, base),
-        (waiting_user_ids - affected_user_ids,
-         base + " Lượt chờ của bạn cũng đã được huỷ."),
+        (ma_nguoi_bi_anh_huong - ma_nguoi_hoan_tien, goc),
+        (ma_nguoi_xep_hang - ma_nguoi_bi_anh_huong,
+         goc + " Lượt chờ của bạn cũng đã được huỷ."),
     ]
 
     def send():
-        for ids, message in groups:
-            users = list(User.objects.filter(id__in=ids))
-            notify_many(users, kind=NotificationKind.EVENT_CANCELLED,
-                        title=title, message=message, url=url,
+        for ds_id, tin_nhan in ds_nhom:
+            ds_nguoi_dung = list(User.objects.filter(id__in=ds_id))
+            notify_many(ds_nguoi_dung, kind=NotificationKind.EVENT_CANCELLED,
+                        title=tieu_de, message=tin_nhan, url=url,
                         email_template="notice",
-                        context={"title": title, "message": message,
+                        context={"title": tieu_de, "message": tin_nhan,
                                  "cta_url": url, "cta_label": "Xem sự kiện"})
 
     transaction.on_commit(send)
-    return sorted(affected_user_ids)
+    return sorted(ma_nguoi_bi_anh_huong)
 
 
 # ---------------------------------------------------------------------------
@@ -182,39 +182,39 @@ def send_event_reminders() -> int:
       dòng: lệnh chạy 2 lần (hoặc 2 máy song song) cũng không gửi trùng.
     - Chỉ nhắc người có vé ĐÃ XÁC NHẬN, không nhắc vé chờ thanh toán.
     """
-    now = timezone.now()
-    candidates = Event.objects.filter(
+    bay_gio = timezone.now()
+    ds_ung_vien = Event.objects.filter(
         status__in=[EventStatus.OPEN, EventStatus.CLOSED],
-        starts_at__gt=now, starts_at__lte=now + timezone.timedelta(hours=24),
+        starts_at__gt=bay_gio, starts_at__lte=bay_gio + timezone.timedelta(hours=24),
         reminder_sent_at__isnull=True,
     ).values_list("pk", flat=True)
 
-    sent = 0
-    for pk in list(candidates):
+    da_gui = 0
+    for pk in list(ds_ung_vien):
         with transaction.atomic():
             ev = Event.objects.select_for_update().get(pk=pk)
             if ev.reminder_sent_at:
                 continue                               # tiến trình khác đã gửi
-            ev.reminder_sent_at = now
+            ev.reminder_sent_at = bay_gio
             ev.save(update_fields=["reminder_sent_at"])
-            users = list(User.objects.filter(
+            ds_nguoi_dung = list(User.objects.filter(
                 tickets__event=ev, tickets__status=TicketStatus.CONFIRMED,
             ).distinct())
-            title = f"Nhắc lịch: {ev.name}"
-            when = timezone.localtime(ev.starts_at).strftime("%H:%M %d/%m/%Y")
-            message = (f"Sự kiện {ev.name} sẽ diễn ra lúc {when} tại {ev.location}. "
+            tieu_de = f"Nhắc lịch: {ev.name}"
+            khi_nao = timezone.localtime(ev.starts_at).strftime("%H:%M %d/%m/%Y")
+            tin_nhan = (f"Sự kiện {ev.name} sẽ diễn ra lúc {khi_nao} tại {ev.location}. "
                        f"Nhớ mang mã QR vé để check-in nhé!")
             url = reverse("registrations:my_tickets")
-            ctx = {"title": title, "message": message,
-                   "details": [("Sự kiện", ev.name), ("Thời gian", when),
+            boi_canh = {"title": tieu_de, "message": tin_nhan,
+                   "details": [("Sự kiện", ev.name), ("Thời gian", khi_nao),
                                ("Địa điểm", ev.location)],
                    "cta_url": url, "cta_label": "Mở vé của tôi"}
             transaction.on_commit(
-                lambda users=users, title=title, message=message, url=url, ctx=ctx:
+                lambda users=ds_nguoi_dung, title=tieu_de, message=tin_nhan, url=url, ctx=boi_canh:
                 notify_many(users, NotificationKind.EVENT_REMINDER, title, message,
                             url=url, email_template="notice", context=ctx))
-            sent += 1
-    return sent
+            da_gui += 1
+    return da_gui
 
 
 # ---------------------------------------------------------------------------
@@ -230,18 +230,18 @@ def _ics_fold(line: str) -> str:
     Gập dòng dài hơn 75 BYTE (không phải ký tự: tiếng Việt có dấu chiếm 2-3
     byte UTF-8). Chèn CRLF + 1 dấu cách, không cắt giữa một ký tự nhiều byte.
     """
-    out, current, size = [], "", 0
+    ket_xuat, hien_tai, kich_thuoc = [], "", 0
     for ch in line:
         n = len(ch.encode("utf-8"))
         # Dòng tiếp theo bắt đầu bằng 1 dấu cách nên chỉ còn 74 byte
-        limit = 75 if not out else 74
-        if size + n > limit:
-            out.append(current)
-            current, size = "", 0
-        current += ch
-        size += n
-    out.append(current)
-    return "\r\n ".join(out)
+        gioi_han = 75 if not ket_xuat else 74
+        if kich_thuoc + n > gioi_han:
+            ket_xuat.append(hien_tai)
+            hien_tai, kich_thuoc = "", 0
+        hien_tai += ch
+        kich_thuoc += n
+    ket_xuat.append(hien_tai)
+    return "\r\n ".join(ket_xuat)
 
 
 def _ics_time(dt) -> str:
@@ -249,10 +249,10 @@ def _ics_time(dt) -> str:
 
 
 def event_ics(event: Event) -> str:
-    detail_url = settings.SITE_URL + event.get_absolute_url()
-    description = (event.description or "")[:500]
-    description = (description + "\n\n" if description else "") + f"Chi tiết: {detail_url}"
-    lines = [
+    dia_chi_chi_tiet = settings.SITE_URL + event.get_absolute_url()
+    mo_ta = (event.description or "")[:500]
+    mo_ta = (mo_ta + "\n\n" if mo_ta else "") + f"Chi tiết: {dia_chi_chi_tiet}"
+    ds_dong = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//KMG Club//Su kien//VI",
@@ -265,8 +265,8 @@ def event_ics(event: Event) -> str:
         f"DTEND:{_ics_time(event.effective_ends_at)}",
         f"SUMMARY:{_ics_escape(event.name)}",
         f"LOCATION:{_ics_escape(event.location)}",
-        f"DESCRIPTION:{_ics_escape(description)}",
-        f"URL:{detail_url}",
+        f"DESCRIPTION:{_ics_escape(mo_ta)}",
+        f"URL:{dia_chi_chi_tiet}",
         "STATUS:" + ("CANCELLED" if event.status == EventStatus.CANCELLED
                      else "CONFIRMED"),
         "BEGIN:VALARM",
@@ -277,15 +277,15 @@ def event_ics(event: Event) -> str:
         "END:VEVENT",
         "END:VCALENDAR",
     ]
-    return "\r\n".join(_ics_fold(line) for line in lines) + "\r\n"
+    return "\r\n".join(_ics_fold(dong) for dong in ds_dong) + "\r\n"
 
 
 # ---------------------------------------------------------------------------
 # F8.2 - GIẤY CHỨNG NHẬN THAM GIA (SEC-07: Khoá ký CERT_SIGNING_KEY độc lập)
 # ---------------------------------------------------------------------------
 def _cert_signer() -> signing.Signer:
-    key = getattr(settings, "CERT_SIGNING_KEY", "") or settings.SECRET_KEY
-    return signing.Signer(key=key, salt="kmg-certificate")
+    khoa = getattr(settings, "CERT_SIGNING_KEY", "") or settings.SECRET_KEY
+    return signing.Signer(key=khoa, salt="kmg-certificate")
 
 
 def cert_token(ticket: Ticket) -> str:
@@ -317,10 +317,10 @@ def verify_certificate(code: str, token: str) -> Ticket | None:
     code = (code or "").upper()
     if not verify_cert_token(code, token):
         return None
-    ticket = (Ticket.objects.select_related("user", "event")
+    ve = (Ticket.objects.select_related("user", "event")
               .filter(code=code, status=TicketStatus.CHECKED_IN,
                       event__status=EventStatus.DONE).first())
-    return ticket
+    return ve
 
 
 def mask_mssv(mssv: str) -> str:
@@ -348,53 +348,53 @@ def budget_summary(event: Event) -> dict:
     from organizing.models import ExpenseCategory
     from registrations.models import RefundStatus
 
-    tickets = event.tickets.aggregate(
+    ds_ve = event.tickets.aggregate(
         paid=Sum("price", filter=Q(status__in=[TicketStatus.CONFIRMED, TicketStatus.CHECKED_IN]),
                  default=0),
         kept=Sum("price", filter=Q(status=TicketStatus.CANCELLED,
                                    refund__status=RefundStatus.REJECTED), default=0),
         pending=Sum("price", filter=Q(status=TicketStatus.PENDING), default=0),
     )
-    refund_pending = event.refunds.exclude(
+    hoan_tien_cho = event.refunds.exclude(
         status__in=[RefundStatus.DONE, RefundStatus.REJECTED]).aggregate(
         v=Sum("amount", default=0))["v"]
 
-    ledger = FinancialTransaction.objects.filter(
+    so_cai = FinancialTransaction.objects.filter(
         club_event__event=event, status=TransactionStatus.CONFIRMED)
-    credit = Q(tx_type=TransactionType.INCOME) | Q(
+    ghi_cong = Q(tx_type=TransactionType.INCOME) | Q(
         tx_type=TransactionType.ADJUSTMENT, adjustment_direction=AdjustmentDirection.CREDIT)
-    skip = (Q(category__code="THU-VE-CLB") | Q(adjusted_from__category__code="THU-VE-CLB")
+    bo_qua = (Q(category__code="THU-VE-CLB") | Q(adjusted_from__category__code="THU-VE-CLB")
             | Q(legacy_expense__isnull=False))
-    book = ledger.exclude(pk__in=ledger.filter(skip).values("pk")).aggregate(
-        income=Sum("amount", filter=credit, default=0),
-        spent=Sum("amount", filter=~credit, default=0))
+    so_tinh = so_cai.exclude(pk__in=so_cai.filter(bo_qua).values("pk")).aggregate(
+        income=Sum("amount", filter=ghi_cong, default=0),
+        spent=Sum("amount", filter=~ghi_cong, default=0))
 
-    rows = (event.expenses.values("category")
+    ds_dong_du_lieu = (event.expenses.values("category")
             .annotate(total=Sum("amount"), count=Count("id")).order_by("-total"))
-    labels = dict(ExpenseCategory.choices)
-    by_category = [{"label": labels.get(r["category"], r["category"]),
-                    "total": r["total"], "count": r["count"]} for r in rows]
-    if book["spent"]:
-        by_category.append({"label": "Phiếu chi sổ quỹ", "total": book["spent"],
-                            "count": ledger.exclude(pk__in=ledger.filter(skip | credit).values("pk")).count()})
-        by_category.sort(key=lambda r: -r["total"])
-    ticket_income = tickets["paid"] + tickets["kept"]
-    income = ticket_income + book["income"]
-    spent = sum(r["total"] for r in by_category)
+    ds_nhan = dict(ExpenseCategory.choices)
+    theo_hang_muc = [{"label": ds_nhan.get(r["category"], r["category"]),
+                    "total": r["total"], "count": r["count"]} for r in ds_dong_du_lieu]
+    if so_tinh["spent"]:
+        theo_hang_muc.append({"label": "Phiếu chi sổ quỹ", "total": so_tinh["spent"],
+                            "count": so_cai.exclude(pk__in=so_cai.filter(bo_qua | ghi_cong).values("pk")).count()})
+        theo_hang_muc.sort(key=lambda r: -r["total"])
+    thu_tu_ve = ds_ve["paid"] + ds_ve["kept"]
+    khoan_thu = thu_tu_ve + so_tinh["income"]
+    da_chi = sum(r["total"] for r in theo_hang_muc)
     return {
-        "income": income,
-        "ticket_income": ticket_income,
-        "other_income": book["income"],
-        "pending_income": tickets["pending"],
-        "refund_pending": refund_pending,
-        "spent": spent,
-        "balance": income - spent,
-        "balance_abs": abs(income - spent),
+        "income": khoan_thu,
+        "ticket_income": thu_tu_ve,
+        "other_income": so_tinh["income"],
+        "pending_income": ds_ve["pending"],
+        "refund_pending": hoan_tien_cho,
+        "spent": da_chi,
+        "balance": khoan_thu - da_chi,
+        "balance_abs": abs(khoan_thu - da_chi),
         "budget": event.budget,
-        "budget_left": event.budget - spent if event.budget else None,
+        "budget_left": event.budget - da_chi if event.budget else None,
         # Làm tròn xuống: 99,5% không được hiện thành "100%" khi chưa tiêu hết
-        "budget_percent": spent * 100 // event.budget if event.budget else None,
-        "by_category": by_category,
+        "budget_percent": da_chi * 100 // event.budget if event.budget else None,
+        "by_category": theo_hang_muc,
     }
 
 
@@ -407,9 +407,9 @@ def events_for_calendar(user, year: int, month: int):
     # trên MySQL, lookup theo ngày khi USE_TZ=True cần bảng múi giờ của MySQL
     # (mysql_tzinfo_to_sql); máy chưa nạp thì truy vấn trả rỗng, lịch trống trơn.
     tz = timezone.get_current_timezone()
-    start = datetime(year, month, 1, tzinfo=tz)
-    end = datetime(year + (month == 12), month % 12 + 1, 1, tzinfo=tz)
-    qs = Event.objects.filter(starts_at__gte=start, starts_at__lt=end)
+    bat_dau = datetime(year, month, 1, tzinfo=tz)
+    ket_thuc = datetime(year + (month == 12), month % 12 + 1, 1, tzinfo=tz)
+    qs = Event.objects.filter(starts_at__gte=bat_dau, starts_at__lt=ket_thuc)
     if not can_view_internal_events(user):
         qs = qs.filter(visibility=EventVisibility.PUBLIC)
     if not (user.is_authenticated and user.is_staff_btc):
@@ -421,10 +421,10 @@ def upcoming_for_user(user, limit=3, *, internal=None):
     """Sự kiện sắp tới mà user đang giữ vé còn hiệu lực - cho khối 'Sắp tới'."""
     if not user.is_authenticated:
         return []
-    events = Event.objects.all()
+    ds_su_kien = Event.objects.all()
     if not (can_view_internal_events(user) if internal is None else internal):
-        events = events.filter(visibility=EventVisibility.PUBLIC)
-    return list(Event.in_period(events, "upcoming", timezone.now()).filter(
+        ds_su_kien = ds_su_kien.filter(visibility=EventVisibility.PUBLIC)
+    return list(Event.in_period(ds_su_kien, "upcoming", timezone.now()).filter(
         tickets__user=user,
         tickets__status__in=[TicketStatus.CONFIRMED, TicketStatus.PENDING],
     ).annotate(

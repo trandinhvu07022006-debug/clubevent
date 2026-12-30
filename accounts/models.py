@@ -31,27 +31,27 @@ def normalize_phone_number(raw: str | None) -> str | None:
     """
     if not raw:
         return None
-    cleaned = _PHONE_STRIP_RE.sub("", str(raw).strip())
-    if not cleaned:
+    du_lieu_hop_le = _PHONE_STRIP_RE.sub("", str(raw).strip())
+    if not du_lieu_hop_le:
         return None
-    if cleaned.startswith("+84") and cleaned[3:].isdigit():
-        cleaned = "0" + cleaned[3:]
-    elif cleaned.startswith("84") and len(cleaned) in (11, 12) and cleaned.isdigit():
-        cleaned = "0" + cleaned[2:]
-    return cleaned or None
+    if du_lieu_hop_le.startswith("+84") and du_lieu_hop_le[3:].isdigit():
+        du_lieu_hop_le = "0" + du_lieu_hop_le[3:]
+    elif du_lieu_hop_le.startswith("84") and len(du_lieu_hop_le) in (11, 12) and du_lieu_hop_le.isdigit():
+        du_lieu_hop_le = "0" + du_lieu_hop_le[2:]
+    return du_lieu_hop_le or None
 
 
 def is_valid_phone_number(raw: str | None) -> bool:
     """Kiểm tra định dạng số điện thoại di động Việt Nam hoặc số quốc tế chuẩn E.164."""
-    norm = normalize_phone_number(raw)
-    if not norm:
+    chuan_hoa = normalize_phone_number(raw)
+    if not chuan_hoa:
         return False
-    digits = norm[1:] if norm.startswith("+") else norm
-    if not digits.isdigit():
+    chu_so = chuan_hoa[1:] if chuan_hoa.startswith("+") else chuan_hoa
+    if not chu_so.isdigit():
         return False
-    if norm.startswith("0"):
-        return len(norm) in (10, 11)
-    return 9 <= len(digits) <= 15
+    if chuan_hoa.startswith("0"):
+        return len(chuan_hoa) in (10, 11)
+    return 9 <= len(chu_so) <= 15
 
 
 class Role(models.TextChoices):
@@ -88,13 +88,13 @@ def canonical_email(email: str) -> str:
     email = (email or "").strip().lower()
     if "@" not in email:
         return email
-    local, domain = email.rsplit("@", 1)
-    if domain in GMAIL_DOMAINS or domain == "kma.edu.vn":
-        local = local.split("+", 1)[0]
-    if domain in GMAIL_DOMAINS:
-        local = local.replace(".", "")
-        domain = "gmail.com"
-    return f"{local}@{domain}"
+    gio_dia_phuong, ten_mien = email.rsplit("@", 1)
+    if ten_mien in GMAIL_DOMAINS or ten_mien == "kma.edu.vn":
+        gio_dia_phuong = gio_dia_phuong.split("+", 1)[0]
+    if ten_mien in GMAIL_DOMAINS:
+        gio_dia_phuong = gio_dia_phuong.replace(".", "")
+        ten_mien = "gmail.com"
+    return f"{gio_dia_phuong}@{ten_mien}"
 
 
 class AccountStatus(models.TextChoices):
@@ -171,51 +171,51 @@ class User(AbstractUser):
         return f"{self.public_name} ({self.get_role_display()})"
 
     def _compute_normalized_email(self) -> str | None:
-        cleaned = (self.email or "").strip().lower()
-        return cleaned or None
+        du_lieu_hop_le = (self.email or "").strip().lower()
+        return du_lieu_hop_le or None
 
     def _compute_normalized_phone(self) -> str | None:
         return normalize_phone_number(self.phone)
 
     def save(self, *args, **kwargs):
-        update_fields = kwargs.get("update_fields")
-        if update_fields is not None:
-            update_set = set(update_fields)
+        truong_cap_nhat = kwargs.get("update_fields")
+        if truong_cap_nhat is not None:
+            tap_cap_nhat = set(truong_cap_nhat)
         else:
-            update_set = None
+            tap_cap_nhat = None
 
         # Chuẩn hoá mssv rỗng thành None để UNIQUE NULL trên MySQL 8.4 không xung đột chuỗi ""
-        if update_set is None or "mssv" in update_set:
+        if tap_cap_nhat is None or "mssv" in tap_cap_nhat:
             if self.mssv is not None and not str(self.mssv).strip():
                 self.mssv = None
 
         # Đồng bộ normalized_email chống trùng email không phân biệt hoa/thường trên MySQL 8.4
-        if update_set is None or "email" in update_set or "normalized_email" in update_set:
+        if tap_cap_nhat is None or "email" in tap_cap_nhat or "normalized_email" in tap_cap_nhat:
             self.normalized_email = self._compute_normalized_email()
-            if update_set is not None:
-                update_set.add("normalized_email")
+            if tap_cap_nhat is not None:
+                tap_cap_nhat.add("normalized_email")
 
         # Đồng bộ email_canonical F1.8
-        if update_set is None or "email" in update_set or "email_canonical" in update_set:
+        if tap_cap_nhat is None or "email" in tap_cap_nhat or "email_canonical" in tap_cap_nhat:
             self.email_canonical = canonical_email(self.email)
-            if update_set is not None:
-                update_set.add("email_canonical")
+            if tap_cap_nhat is not None:
+                tap_cap_nhat.add("email_canonical")
 
         # Đồng bộ normalized_phone chống trùng SĐT giữa các dạng 09xx / +849xx / 849xx trên MySQL 8.4
-        if update_set is None or "phone" in update_set or "normalized_phone" in update_set:
+        if tap_cap_nhat is None or "phone" in tap_cap_nhat or "normalized_phone" in tap_cap_nhat:
             self.normalized_phone = self._compute_normalized_phone()
-            if update_set is not None:
-                update_set.add("normalized_phone")
+            if tap_cap_nhat is not None:
+                tap_cap_nhat.add("normalized_phone")
 
         # Đồng bộ hai chiều giữa is_locked (legacy) và account_status (KMG Platform)
-        if update_set is not None and "account_status" in update_set and "is_locked" not in update_set:
+        if tap_cap_nhat is not None and "account_status" in tap_cap_nhat and "is_locked" not in tap_cap_nhat:
             self.is_locked = self.account_status == AccountStatus.LOCKED
-            update_set.add("is_locked")
+            tap_cap_nhat.add("is_locked")
         elif self.is_locked:
             if self.account_status != AccountStatus.LOCKED:
                 self.account_status = AccountStatus.LOCKED
-                if update_set is not None:
-                    update_set.add("account_status")
+                if tap_cap_nhat is not None:
+                    tap_cap_nhat.add("account_status")
         else:
             if self.account_status == AccountStatus.LOCKED:
                 self.account_status = (
@@ -223,15 +223,15 @@ class User(AbstractUser):
                     if (self.email_verified_at or self.phone_verified_at)
                     else AccountStatus.UNVERIFIED
                 )
-                if update_set is not None:
-                    update_set.add("account_status")
+                if tap_cap_nhat is not None:
+                    tap_cap_nhat.add("account_status")
 
-        if update_set is not None and ("is_locked" in update_set or "account_status" in update_set):
+        if tap_cap_nhat is not None and ("is_locked" in tap_cap_nhat or "account_status" in tap_cap_nhat):
             self.authz_version = (self.authz_version or 1) + 1
-            update_set.add("authz_version")
+            tap_cap_nhat.add("authz_version")
 
-        if update_set is not None:
-            kwargs["update_fields"] = list(update_set)
+        if tap_cap_nhat is not None:
+            kwargs["update_fields"] = list(tap_cap_nhat)
         super().save(*args, **kwargs)
 
     def bump_authz_version(self) -> int:
@@ -286,14 +286,14 @@ class User(AbstractUser):
         """
         if not self.pk:
             return frozenset()
-        cached = self.__dict__.get("_position_codes")
-        if cached is not None and cached[0] == self.authz_version:
-            return cached[1]
+        ban_luu_dem = self.__dict__.get("_position_codes")
+        if ban_luu_dem is not None and ban_luu_dem[0] == self.authz_version:
+            return ban_luu_dem[1]
         from organization.permissions import PermissionEngine
 
-        codes = frozenset(a.position.code for a in PermissionEngine.get_active_appointments(self))
-        self.__dict__["_position_codes"] = (self.authz_version, codes)
-        return codes
+        ds_ma = frozenset(a.position.code for a in PermissionEngine.get_active_appointments(self))
+        self.__dict__["_position_codes"] = (self.authz_version, ds_ma)
+        return ds_ma
 
     def refresh_from_db(self, *args, **kwargs):
         self.__dict__.pop("_position_codes", None)
@@ -303,8 +303,8 @@ class User(AbstractUser):
     def needs_email_verification(self):
         """Khách chưa xác minh email thì chưa được đặt vé."""
         from django.conf import settings
-        req = getattr(settings, "REQUIRE_EMAIL_OTP", True)
-        return bool(req and self.email_verified_at is None and not self.is_club_member)
+        yeu_cau = getattr(settings, "REQUIRE_EMAIL_OTP", True)
+        return bool(yeu_cau and self.email_verified_at is None and not self.is_club_member)
 
     # --- Các hàm kiểm tra quyền BTC sự kiện hiện có & Admin Server ---
     @property
@@ -481,8 +481,8 @@ class UserSession(models.Model):
         return self.revoked_at is None
 
     def __str__(self):
-        state = "Đang hoạt động" if self.is_active_session else "Đã thu hồi"
-        return f"{self.user.username} - {self.device_label or 'Thiết bị'} ({state})"
+        tinh_trang = "Đang hoạt động" if self.is_active_session else "Đã thu hồi"
+        return f"{self.user.username} - {self.device_label or 'Thiết bị'} ({tinh_trang})"
 
 
 class EmailVerificationToken(models.Model):
@@ -652,9 +652,9 @@ class AuditLog(models.Model):
     @classmethod
     def write(cls, user, action, target="", note="", ip_address="", metadata=None):
         """Hàm tiện dụng để ghi nhật ký kiểm toán từ bất kỳ service nào."""
-        actor = user if getattr(user, "is_authenticated", False) else None
+        nguoi_thuc_hien = user if getattr(user, "is_authenticated", False) else None
         return cls.objects.create(
-            user=actor,
+            user=nguoi_thuc_hien,
             action=str(action)[:80],
             target=str(target)[:200],
             note=str(note)[:255],

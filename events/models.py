@@ -151,19 +151,19 @@ class Event(models.Model):
         """Lý do chưa chuyển được sang trạng thái mới; chuỗi rỗng là chuyển được."""
         if not self.can_change_to(new_status):
             return f"Không thể chuyển từ '{self.get_status_display()}' sang trạng thái này."
-        now = timezone.now()
+        bay_gio = timezone.now()
         if new_status == EventStatus.OPEN:
             if not any(t.quota > 0 for t in self.ticket_types.all()):
                 return "Hãy thêm ít nhất một loại vé có số lượng trước khi mở đăng ký."
-            if self.effective_ends_at <= now:
+            if self.effective_ends_at <= bay_gio:
                 return "Sự kiện đã kết thúc, không mở đăng ký được."
-            if self.register_deadline <= now:
+            if self.register_deadline <= bay_gio:
                 return "Hạn đăng ký đã qua. Hãy sửa hạn đăng ký trước khi mở."
-            profile = getattr(self, "club_profile", None)
-            if profile and profile.approval_status not in ("PUBLISHED", "ONGOING"):
+            ho_so = getattr(self, "club_profile", None)
+            if ho_so and ho_so.approval_status not in ("PUBLISHED", "ONGOING"):
                 return ("Ban Chủ nhiệm cần duyệt sự kiện này trước khi mở đăng ký. "
-                        f"Hiện tại: {profile.get_approval_status_display()}.")
-        if new_status == EventStatus.DONE and self.starts_at > now:
+                        f"Hiện tại: {ho_so.get_approval_status_display()}.")
+        if new_status == EventStatus.DONE and self.starts_at > bay_gio:
             return "Sự kiện chưa diễn ra nên chưa thể đánh dấu là đã diễn ra."
         return ""
 
@@ -197,24 +197,24 @@ class Event(models.Model):
     @classmethod
     def nearest_first(cls, events, now):
         """Sự kiện đang và sắp diễn ra, gần nhất trước; rồi tới sự kiện đã qua hoặc đã huỷ, mới nhất trước."""
-        over = models.Q(status__in=[EventStatus.DONE, EventStatus.CANCELLED]) | cls.ended_by(now)
+        vuot = models.Q(status__in=[EventStatus.DONE, EventStatus.CANCELLED]) | cls.ended_by(now)
         return events.annotate(
-            is_over=models.Case(models.When(over, then=1), default=0, output_field=models.IntegerField()),
-            next_start=models.Case(models.When(over, then=None), default=models.F("starts_at"),
+            is_over=models.Case(models.When(vuot, then=1), default=0, output_field=models.IntegerField()),
+            next_start=models.Case(models.When(vuot, then=None), default=models.F("starts_at"),
                                    output_field=models.DateTimeField()),
         ).order_by("is_over", "next_start", "-starts_at", "id")
 
     @classmethod
     def in_period(cls, events, period, now):
         """Half-open event interval. Cancelled shows and drafts have no live interval."""
-        active = models.Q(status__in=[EventStatus.OPEN, EventStatus.CLOSED])
+        dang_hoat_dong = models.Q(status__in=[EventStatus.OPEN, EventStatus.CLOSED])
         if period == "upcoming":
-            return events.filter(active, starts_at__gt=now).order_by("starts_at")
-        ended = cls.ended_by(now)
+            return events.filter(dang_hoat_dong, starts_at__gt=now).order_by("starts_at")
+        da_ket_thuc = cls.ended_by(now)
         if period == "ongoing":
-            return events.filter(active, ~ended, starts_at__lte=now)
+            return events.filter(dang_hoat_dong, ~da_ket_thuc, starts_at__lte=now)
         if period == "past":
-            return events.filter(models.Q(status=EventStatus.DONE) | (active & ended))
+            return events.filter(models.Q(status=EventStatus.DONE) | (dang_hoat_dong & da_ket_thuc))
         raise ValueError("Unknown event period")
 
     @property
@@ -249,14 +249,14 @@ class Event(models.Model):
     @property
     def price_label(self):
         """Giá ghi trên thẻ sự kiện. Có cả vé mời lẫn vé bán thì nói rõ, không ghi cả đêm là miễn phí."""
-        prices = [t.price for t in self.ticket_types.all()]
-        paid = [price for price in prices if price]
-        if not prices:
+        ds_gia = [t.price for t in self.ticket_types.all()]
+        da_nop = [gia for gia in ds_gia if gia]
+        if not ds_gia:
             return "Chưa mở bán"
-        if not paid:
+        if not da_nop:
             return "Miễn phí"
-        amount = f"{min(paid):,}đ".replace(",", ".")
-        return f"Vé bán từ {amount}" if len(prices) > 1 else amount
+        so_tien = f"{min(da_nop):,}đ".replace(",", ".")
+        return f"Vé bán từ {so_tien}" if len(ds_gia) > 1 else so_tien
 
     @property
     def seats_left(self):
@@ -267,16 +267,16 @@ class Event(models.Model):
         """F3.5 - % công việc đã xong ở cả hai nguồn. Trang danh sách nên gọi `load_progress` trước."""
         from operations.worklist import event_progress
 
-        work = self.__dict__.get("_work") or event_progress([self.pk])[self.pk]
-        return work["percent"]
+        cong_viec = self.__dict__.get("_work") or event_progress([self.pk])[self.pk]
+        return cong_viec["percent"]
 
     @staticmethod
     def load_progress(events):
         from operations.worklist import event_progress
 
-        rows = event_progress(e.pk for e in events)
-        for event in events:
-            event._work = rows[event.pk]
+        ds_dong_du_lieu = event_progress(e.pk for e in events)
+        for su_kien in events:
+            su_kien._work = ds_dong_du_lieu[su_kien.pk]
         return events
 
 

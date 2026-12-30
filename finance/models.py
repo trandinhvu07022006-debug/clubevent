@@ -114,9 +114,9 @@ class AdjustmentDirection(models.TextChoices):
 
 
 def finance_receipt_upload_to(instance, filename: str) -> str:
-    _, ext = os.path.splitext(os.path.basename(filename or ""))
-    safe_ext = ext.lower() if ext else ".bin"
-    return f"finance/receipts/{timezone.now():%Y/%m}/{uuid.uuid4().hex}{safe_ext}"
+    _, duoi_tep = os.path.splitext(os.path.basename(filename or ""))
+    duoi_an_toan = duoi_tep.lower() if duoi_tep else ".bin"
+    return f"finance/receipts/{timezone.now():%Y/%m}/{uuid.uuid4().hex}{duoi_an_toan}"
 
 
 LEDGER_IMMUTABLE_MESSAGE = (
@@ -138,12 +138,12 @@ class FinancialTransactionQuerySet(models.QuerySet):
 
     def delete(self):
         with transaction.atomic(using=self.db):
-            rows = list(self.select_for_update().order_by("pk").values_list("pk", "status"))
-            if any(status == TransactionStatus.CONFIRMED for _, status in rows):
+            ds_dong_du_lieu = list(self.select_for_update().order_by("pk").values_list("pk", "status"))
+            if any(trang_thai == TransactionStatus.CONFIRMED for _, trang_thai in ds_dong_du_lieu):
                 raise ValidationError(LEDGER_IMMUTABLE_MESSAGE)
             # Chỉ xoá tập đã khóa, tránh quét thêm bản ghi vừa được tạo đồng thời.
-            locked = self.filter(pk__in=[pk for pk, _ in rows])
-            return super(FinancialTransactionQuerySet, locked).delete()
+            ban_da_khoa = self.filter(pk__in=[pk for pk, _ in ds_dong_du_lieu])
+            return super(FinancialTransactionQuerySet, ban_da_khoa).delete()
 
 
 class FinancialTransaction(models.Model):
@@ -330,48 +330,48 @@ class FinancialTransaction(models.Model):
                 raise ValidationError("Bút toán điều chỉnh phải chỉ định chiều CREDIT hoặc DEBIT.")
 
     def save(self, *args, **kwargs):
-        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
-        with transaction.atomic(using=using):
+        ket_noi_dung = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        with transaction.atomic(using=ket_noi_dung):
             # Cùng thứ tự khóa với Expense: khoản chi trước, phiếu sổ quỹ sau.
             # Kể cả khi kết chuyển lần đầu, giữ khóa khoản chi đến hết transaction.
             from organizing.models import Expense
-            old_expense_id = None
+            ma_khoan_chi_cu = None
             if self.pk:
-                old_expense_id = type(self).objects.using(using).filter(pk=self.pk).values_list(
+                ma_khoan_chi_cu = type(self).objects.using(ket_noi_dung).filter(pk=self.pk).values_list(
                     "legacy_expense_id", flat=True
                 ).first()
-            expense_ids = {pk for pk in (old_expense_id, self.legacy_expense_id) if pk}
-            if expense_ids:
-                list(Expense.objects.using(using).select_for_update().filter(
-                    pk__in=expense_ids
+            ds_ma_khoan_chi = {pk for pk in (ma_khoan_chi_cu, self.legacy_expense_id) if pk}
+            if ds_ma_khoan_chi:
+                list(Expense.objects.using(ket_noi_dung).select_for_update().filter(
+                    pk__in=ds_ma_khoan_chi
                 ).order_by("pk").values_list("pk", flat=True))
             if self.pk:
-                existing_status = type(self).objects.using(using).select_for_update().filter(
+                trang_thai_da_co = type(self).objects.using(ket_noi_dung).select_for_update().filter(
                     pk=self.pk
                 ).values_list("status", flat=True).first()
-                if existing_status == TransactionStatus.CONFIRMED:
+                if trang_thai_da_co == TransactionStatus.CONFIRMED:
                     raise ValidationError(LEDGER_IMMUTABLE_MESSAGE)
             if self.status == TransactionStatus.CONFIRMED and self.legacy_expense_id:
-                source = Expense.objects.using(using).get(pk=self.legacy_expense_id)
-                if source.amount != self.amount or source.spent_on != self.transaction_date:
+                nguon = Expense.objects.using(ket_noi_dung).get(pk=self.legacy_expense_id)
+                if nguon.amount != self.amount or nguon.spent_on != self.transaction_date:
                     raise ValidationError("Khoản chi nguồn đã thay đổi. Cần đối soát trước khi ghi sổ.")
             self.clean()
             return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
-        with transaction.atomic(using=using):
-            _protect_confirmed_transaction(type(self), self, using=using)
+        ket_noi_dung = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        with transaction.atomic(using=ket_noi_dung):
+            _protect_confirmed_transaction(type(self), self, using=ket_noi_dung)
             return super().delete(*args, **kwargs)
 
 
 @receiver(pre_delete, sender=FinancialTransaction)
 def _protect_confirmed_transaction(sender, instance, using, **kwargs):
     # Collector không gọi model.delete(); kiểm tra lại DB cũng bảo vệ instance cũ.
-    status = sender.objects.using(using).select_for_update().filter(pk=instance.pk).values_list(
+    trang_thai = sender.objects.using(using).select_for_update().filter(pk=instance.pk).values_list(
         "status", flat=True
     ).first()
-    if status == TransactionStatus.CONFIRMED:
+    if trang_thai == TransactionStatus.CONFIRMED:
         raise ValidationError(LEDGER_IMMUTABLE_MESSAGE)
 
 

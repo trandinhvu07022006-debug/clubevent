@@ -93,7 +93,7 @@ class ImportReport:
         self.errors.append({"row": row, "field": field_name, "code": code})
         if code == "DUPLICATE":
             self.duplicates += 1
-        self.rejected = len({error["row"] for error in self.errors if error["row"] > 1})
+        self.rejected = len({thong_bao_loi["row"] for thong_bao_loi in self.errors if thong_bao_loi["row"] > 1})
 
     def as_dict(self):
         return {**vars(self), "ok": self.ok, "error_count": len(self.errors)}
@@ -107,118 +107,118 @@ class TableRow:
 
 
 def _col_index(cell_ref: str) -> int:
-    match = re.fullmatch(r"([A-Z]{1,3})[1-9][0-9]*", cell_ref)
-    if not match:
+    ket_qua_khop = re.fullmatch(r"([A-Z]{1,3})[1-9][0-9]*", cell_ref)
+    if not ket_qua_khop:
         raise RowError("INVALID_WORKBOOK")
-    index = 0
-    for letter in match[1]:
-        index = index * 26 + ord(letter) - ord("A") + 1
-    if index > 128:
+    vi_tri = 0
+    for chu_cai in ket_qua_khop[1]:
+        vi_tri = vi_tri * 26 + ord(chu_cai) - ord("A") + 1
+    if vi_tri > 128:
         raise RowError("TOO_MANY_COLUMNS")
-    return index - 1
+    return vi_tri - 1
 
 
 def _tabular_rows(matrix, kind=None):
     if not matrix:
         raise RowError("MISSING_HEADER", row=1)
-    headers = [value.strip() for value in matrix[0][1]]
-    if not all(headers) or len(headers) != len(set(headers)):
+    ds_dong_dau = [gia_tri.strip() for gia_tri in matrix[0][1]]
+    if not all(ds_dong_dau) or len(ds_dong_dau) != len(set(ds_dong_dau)):
         raise RowError("DUPLICATE_OR_EMPTY_HEADER", row=1)
-    if kind and set(headers) - set(HEADERS[kind].split()):
+    if kind and set(ds_dong_dau) - set(HEADERS[kind].split()):
         raise RowError("UNKNOWN_HEADER", row=1)
-    rows = []
-    for number, values, numeric in matrix[1:]:
-        if not any(values):
+    ds_dong_du_lieu = []
+    for so, ds_gia_tri, dang_so in matrix[1:]:
+        if not any(ds_gia_tri):
             continue
-        if len(values) > len(headers):
-            raise RowError("EXTRA_CELL", row=number)
-        if any(value.startswith("=") for value in values):
-            raise RowError("FORMULA_UNSUPPORTED", row=number)
-        rows.append(TableRow(number, dict(zip(headers, values)), {headers[i] for i in numeric}))
-    return rows
+        if len(ds_gia_tri) > len(ds_dong_dau):
+            raise RowError("EXTRA_CELL", row=so)
+        if any(gia_tri.startswith("=") for gia_tri in ds_gia_tri):
+            raise RowError("FORMULA_UNSUPPORTED", row=so)
+        ds_dong_du_lieu.append(TableRow(so, dict(zip(ds_dong_dau, ds_gia_tri)), {ds_dong_dau[i] for i in dang_so}))
+    return ds_dong_du_lieu
 
 
 def _xlsx_rows(content):
     ns = "{" + "http://schemas.openxmlformats.org/spreadsheetml/2006/main" + "}"
-    with zipfile.ZipFile(BytesIO(content)) as workbook:
-        if sum(item.file_size for item in workbook.infolist()) > 4 * SOURCE_LIMIT:
+    with zipfile.ZipFile(BytesIO(content)) as so_tinh_excel:
+        if sum(muc.file_size for muc in so_tinh_excel.infolist()) > 4 * SOURCE_LIMIT:
             raise RowError("SOURCE_TOO_LARGE")
-        names = workbook.namelist()
-        sheets = [name for name in names if re.fullmatch(r"xl/worksheets/sheet[0-9]+\.xml", name)]
+        ds_ten = so_tinh_excel.namelist()
+        sheets = [ten for ten in ds_ten if re.fullmatch(r"xl/worksheets/sheet[0-9]+\.xml", ten)]
         if len(sheets) != 1:
             raise RowError("ONE_WORKSHEET_REQUIRED")
-        shared = []
-        if "xl/sharedStrings.xml" in names:
-            root = ET.fromstring(workbook.read("xl/sharedStrings.xml"))
-            shared = ["".join(t.text or "" for t in si.iter(ns + "t")) for si in root.findall(ns + "si")]
-        sheet = ET.fromstring(workbook.read(sheets[0]))
-    rows = []
-    for ordinal, row in enumerate(sheet.iter(ns + "row"), 1):
-        number = int(row.get("r", ordinal))
-        cells, numeric = {}, set()
-        for cell in row.findall(ns + "c"):
-            column = _col_index(cell.get("r", ""))
-            if column in cells:
-                raise RowError("DUPLICATE_CELL", row=number)
-            if cell.find(ns + "f") is not None:
-                raise RowError("FORMULA_UNSUPPORTED", row=number)
-            kind = cell.get("t", "n")
-            value = cell.findtext(ns + "v") or ""
-            if kind == "s":
-                index = int(value)
-                if not 0 <= index < len(shared):
-                    raise RowError("INVALID_WORKBOOK", row=number)
-                value = shared[index]
-            elif kind == "inlineStr":
-                value = "".join(t.text or "" for t in cell.iter(ns + "t"))
-            elif kind == "e":
-                raise RowError("CELL_ERROR", row=number)
-            elif kind in {"n", "b", "d"} and value:
-                numeric.add(column)
-            cells[column] = value.strip()
-        if cells:
-            rows.append((number, [cells.get(i, "") for i in range(max(cells) + 1)], numeric))
-    return rows
+        dung_chung = []
+        if "xl/sharedStrings.xml" in ds_ten:
+            nut_goc = ET.fromstring(so_tinh_excel.read("xl/sharedStrings.xml"))
+            dung_chung = ["".join(t.text or "" for t in si.iter(ns + "t")) for si in nut_goc.findall(ns + "si")]
+        sheet = ET.fromstring(so_tinh_excel.read(sheets[0]))
+    ds_dong_du_lieu = []
+    for so_thu_tu, dong_du_lieu in enumerate(sheet.iter(ns + "row"), 1):
+        so = int(dong_du_lieu.get("r", so_thu_tu))
+        cac_o, dang_so = {}, set()
+        for o in dong_du_lieu.findall(ns + "c"):
+            cot = _col_index(o.get("r", ""))
+            if cot in cac_o:
+                raise RowError("DUPLICATE_CELL", row=so)
+            if o.find(ns + "f") is not None:
+                raise RowError("FORMULA_UNSUPPORTED", row=so)
+            kieu = o.get("t", "n")
+            gia_tri = o.findtext(ns + "v") or ""
+            if kieu == "s":
+                vi_tri = int(gia_tri)
+                if not 0 <= vi_tri < len(dung_chung):
+                    raise RowError("INVALID_WORKBOOK", row=so)
+                gia_tri = dung_chung[vi_tri]
+            elif kieu == "inlineStr":
+                gia_tri = "".join(t.text or "" for t in o.iter(ns + "t"))
+            elif kieu == "e":
+                raise RowError("CELL_ERROR", row=so)
+            elif kieu in {"n", "b", "d"} and gia_tri:
+                dang_so.add(cot)
+            cac_o[cot] = gia_tri.strip()
+        if cac_o:
+            ds_dong_du_lieu.append((so, [cac_o.get(i, "") for i in range(max(cac_o) + 1)], dang_so))
+    return ds_dong_du_lieu
 
 
 def _read_rows(content, suffix, kind=None):
     try:
         if suffix == ".csv":
-            reader = csv.reader(StringIO(content.decode("utf-8-sig"), newline=""), strict=True)
-            matrix = []
+            bo_doc = csv.reader(StringIO(content.decode("utf-8-sig"), newline=""), strict=True)
+            ma_tran = []
             while True:
-                number = reader.line_num + 1
-                values = next(reader, None)
-                if values is None:
+                so = bo_doc.line_num + 1
+                ds_gia_tri = next(bo_doc, None)
+                if ds_gia_tri is None:
                     break
-                matrix.append((number, [value.strip() for value in values], set()))
+                ma_tran.append((so, [gia_tri.strip() for gia_tri in ds_gia_tri], set()))
         elif suffix == ".xlsx":
-            matrix = _xlsx_rows(content)
+            ma_tran = _xlsx_rows(content)
         else:
             raise RowError("UNSUPPORTED_FORMAT")
-        return _tabular_rows(matrix, kind)
+        return _tabular_rows(ma_tran, kind)
     except (UnicodeError, csv.Error, ET.ParseError, zipfile.BadZipFile, ValueError) as exc:
         raise RowError("INVALID_SOURCE") from exc
 
 
 def _read_source(file_path):
     try:
-        with Path(file_path).open("rb") as file:
-            content = file.read(SOURCE_LIMIT + 1)
+        with Path(file_path).open("rb") as tep:
+            noi_dung = tep.read(SOURCE_LIMIT + 1)
     except OSError as exc:
         raise RowError("SOURCE_UNAVAILABLE") from exc
-    if len(content) > SOURCE_LIMIT:
+    if len(noi_dung) > SOURCE_LIMIT:
         raise RowError("SOURCE_TOO_LARGE")
-    return content
+    return noi_dung
 
 
 def _read_xlsx_stdlib(path):
-    return [row.values for row in _read_rows(_read_source(path), ".xlsx")]
+    return [dong_du_lieu.values for dong_du_lieu in _read_rows(_read_source(path), ".xlsx")]
 
 
 def read_tabular_file(file_path):
-    path = Path(file_path)
-    return [row.values for row in _read_rows(_read_source(path), path.suffix.lower())]
+    duong_dan = Path(file_path)
+    return [dong_du_lieu.values for dong_du_lieu in _read_rows(_read_source(duong_dan), duong_dan.suffix.lower())]
 
 
 def _parse_dt(raw, *, default_now=False, field_name=""):
@@ -226,75 +226,75 @@ def _parse_dt(raw, *, default_now=False, field_name=""):
         return timezone.now() if default_now else None
     try:
         if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
-            day = date.fromisoformat(raw)
-            return timezone.make_aware(datetime(day.year, day.month, day.day, 9))
-        parsed = parse_datetime(raw)
-        if parsed:
-            return parsed if timezone.is_aware(parsed) else timezone.make_aware(parsed)
+            ngay = date.fromisoformat(raw)
+            return timezone.make_aware(datetime(ngay.year, ngay.month, ngay.day, 9))
+        da_phan_tich = parse_datetime(raw)
+        if da_phan_tich:
+            return da_phan_tich if timezone.is_aware(da_phan_tich) else timezone.make_aware(da_phan_tich)
     except ValueError:
         pass
     raise RowError("INVALID_ISO_DATE", field_name)
 
 
 def _get(row, key, limit, *, required=False, default=""):
-    value = row.get(key) or default
-    if required and not value:
+    gia_tri = row.get(key) or default
+    if required and not gia_tri:
         raise RowError("REQUIRED", key)
-    if len(value) > limit:
+    if len(gia_tri) > limit:
         raise RowError("TOO_LONG", key)
-    return value
+    return gia_tri
 
 
 def _enum(row, key, choices, default=""):
-    value = (row.get(key) or default).upper()
-    if value not in choices:
+    gia_tri = (row.get(key) or default).upper()
+    if gia_tri not in choices:
         raise RowError("INVALID_ENUM", key)
-    return value
+    return gia_tri
 
 
 def _lookup(model, key, value, field_name, *, required=True):
-    found = list(model.objects.filter(**{key: value}).order_by("pk")[:2])
-    if len(found) > 1 or (found and str(getattr(found[0], key)).casefold() != str(value).casefold()):
+    tim_thay = list(model.objects.filter(**{key: value}).order_by("pk")[:2])
+    if len(tim_thay) > 1 or (tim_thay and str(getattr(tim_thay[0], key)).casefold() != str(value).casefold()):
         raise RowError("AMBIGUOUS_KEY", field_name)
-    if required and not found:
+    if required and not tim_thay:
         raise RowError("NOT_FOUND", field_name)
-    return found[0] if found else None
+    return tim_thay[0] if tim_thay else None
 
 
 def _resolve_user(value, key="username_or_email", *, allow_email=True):
-    query = Q(username__iexact=value)
+    tu_tim = Q(username__iexact=value)
     email = canonical_email(value) if allow_email else None
     if email:
-        query |= Q(normalized_email=value.lower()) | Q(email_canonical=email)
-    candidates = list(User.objects.filter(query).order_by("pk")[:2])
-    if not candidates:
+        tu_tim |= Q(normalized_email=value.lower()) | Q(email_canonical=email)
+    ds_ung_vien = list(User.objects.filter(tu_tim).order_by("pk")[:2])
+    if not ds_ung_vien:
         raise RowError("NOT_FOUND", key)
-    if len(candidates) != 1 or (
-        candidates[0].username.casefold() != value.casefold()
-        and (email is None or candidates[0].email_canonical != email)
+    if len(ds_ung_vien) != 1 or (
+        ds_ung_vien[0].username.casefold() != value.casefold()
+        and (email is None or ds_ung_vien[0].email_canonical != email)
     ):
         raise RowError("AMBIGUOUS_KEY", key)
-    return candidates[0]
+    return ds_ung_vien[0]
 
 
 def _target_user(row):
-    identity = _get(row, "username_or_email", 254)
-    username = _get(row, "username", 150)
-    if identity and username:
-        user = _resolve_user(username, "username", allow_email=False)
-        if _resolve_user(identity).pk != user.pk:
+    danh_tinh = _get(row, "username_or_email", 254)
+    ten_dang_nhap = _get(row, "username", 150)
+    if danh_tinh and ten_dang_nhap:
+        nguoi_dung = _resolve_user(ten_dang_nhap, "username", allow_email=False)
+        if _resolve_user(danh_tinh).pk != nguoi_dung.pk:
             raise RowError("IDENTITY_CONFLICT", "username_or_email")
-        return user
-    if username:
-        return _resolve_user(username, "username")
-    if identity:
-        return _resolve_user(identity)
+        return nguoi_dung
+    if ten_dang_nhap:
+        return _resolve_user(ten_dang_nhap, "username")
+    if danh_tinh:
+        return _resolve_user(danh_tinh)
     raise RowError("REQUIRED", "username_or_email" if "username_or_email" in row else "username")
 
 
 def _department(row):
-    code = _get(row, "department_code", 32).upper()
-    return _lookup(Department, "code", code, "department_code") if code else None
+    ma = _get(row, "department_code", 32).upper()
+    return _lookup(Department, "code", ma, "department_code") if ma else None
 
 
 def _reserve(seen, field_name, value):
@@ -304,14 +304,14 @@ def _reserve(seen, field_name, value):
         with connection.cursor() as cursor:
             cursor.execute("SELECT HEX(WEIGHT_STRING(CONVERT(%s USING utf8mb4) COLLATE utf8mb4_0900_ai_ci))", [value])
             value = cursor.fetchone()[0]
-    key = (field_name, value)
-    if key in seen:
+    khoa = (field_name, value)
+    if khoa in seen:
         raise RowError("DUPLICATE", field_name)
-    seen[key] = None
+    seen[khoa] = None
 
 
 def _matches(obj, values):
-    return all(getattr(obj, key) == value for key, value in values.items())
+    return all(getattr(obj, khoa) == gia_tri for khoa, gia_tri in values.items())
 
 
 @dataclass
@@ -331,79 +331,79 @@ def _verify_values(obj, expected):
 
 
 def _update_values(obj, values):
-    for key, value in values.items():
-        setattr(obj, key, value)
+    for khoa, gia_tri in values.items():
+        setattr(obj, khoa, gia_tri)
     obj.save(update_fields=list(values))
 
 
 def _save_values(model, existing, values):
     if existing:
         _update_values(existing, values)
-        obj = existing
+        doi_tuong = existing
     else:
-        obj = model.objects.create(**values)
-    _verify_values(obj, values)
-    return obj
+        doi_tuong = model.objects.create(**values)
+    _verify_values(doi_tuong, values)
+    return doi_tuong
 
 
 def _structure(row, seen, update):
-    code = _get(row, "department_code", 32, required=True).upper()
-    slug = _get(row, "slug", 80, required=True).lower()
+    ma = _get(row, "department_code", 32, required=True).upper()
+    duong_dan_ngan = _get(row, "slug", 80, required=True).lower()
     try:
-        validate_slug(slug)
-        order = int(row.get("display_order") or 10)
-        if not 0 <= order <= 32767:
+        validate_slug(duong_dan_ngan)
+        thu_tu = int(row.get("display_order") or 10)
+        if not 0 <= thu_tu <= 32767:
             raise ValueError
     except ValidationError as exc:
         raise RowError("INVALID_FORMAT", "slug") from exc
     except ValueError as exc:
         raise RowError("INVALID_INTEGER", "display_order") from exc
-    demo = _enum(row, "is_demo", ("0", "1", "TRUE", "FALSE", "YES", "NO"), "FALSE")
-    _reserve(seen, "department_code", code)
-    _reserve(seen, "slug", slug)
-    existing = _lookup(Department, "code", code, "department_code", required=False)
-    name = _get(row, "department_name", 120, required=True)
-    description = _get(row, "short_description", 255)
-    if (existing and existing.slug != slug) or Department.objects.filter(slug=slug).exclude(pk=getattr(existing, "pk", None)).exists():
+    ban_mau = _enum(row, "is_demo", ("0", "1", "TRUE", "FALSE", "YES", "NO"), "FALSE")
+    _reserve(seen, "department_code", ma)
+    _reserve(seen, "slug", duong_dan_ngan)
+    da_co = _lookup(Department, "code", ma, "department_code", required=False)
+    ten = _get(row, "department_name", 120, required=True)
+    mo_ta = _get(row, "short_description", 255)
+    if (da_co and da_co.slug != duong_dan_ngan) or Department.objects.filter(slug=duong_dan_ngan).exclude(pk=getattr(da_co, "pk", None)).exists():
         raise RowError("IDENTITY_CONFLICT", "slug")
-    values = {"name": name}
-    if description or not existing:
-        values["short_description"] = description
-    if not existing:
-        values.update(code=code, slug=slug, is_demo=demo in {"1", "TRUE", "YES"}, display_order=order)
-    cat_code = _get(row, "skill_category_code", 32).upper()
-    cat_name = _get(row, "skill_category_name", 80)
-    skill_code = _get(row, "skill_code", 40).upper()
-    skill_name = _get(row, "skill_name", 80)
-    if bool(cat_code) != bool(cat_name) or bool(skill_code) != bool(skill_name) or (skill_code and not cat_code):
+    ds_gia_tri = {"name": ten}
+    if mo_ta or not da_co:
+        ds_gia_tri["short_description"] = mo_ta
+    if not da_co:
+        ds_gia_tri.update(code=ma, slug=duong_dan_ngan, is_demo=ban_mau in {"1", "TRUE", "YES"}, display_order=thu_tu)
+    ma_hang_muc = _get(row, "skill_category_code", 32).upper()
+    ten_hang_muc = _get(row, "skill_category_name", 80)
+    ma_ky_nang = _get(row, "skill_code", 40).upper()
+    ten_ky_nang = _get(row, "skill_name", 80)
+    if bool(ma_hang_muc) != bool(ten_hang_muc) or bool(ma_ky_nang) != bool(ten_ky_nang) or (ma_ky_nang and not ma_hang_muc):
         raise RowError("REQUIRED_PAIR", "skill_category_code")
-    _reserve(seen, "skill_category_code", cat_code)
-    _reserve(seen, "skill_code", skill_code)
-    category = _lookup(SkillCategory, "code", cat_code, "skill_category_code", required=False) if cat_code else None
-    skill = _lookup(Skill, "code", skill_code, "skill_code", required=False) if skill_code else None
-    if (category and (category.department_id != getattr(existing, "pk", None) or category.name != cat_name)
-            or skill and (skill.category_id != getattr(category, "pk", None) or skill.name != skill_name)):
+    _reserve(seen, "skill_category_code", ma_hang_muc)
+    _reserve(seen, "skill_code", ma_ky_nang)
+    phan_loai = _lookup(SkillCategory, "code", ma_hang_muc, "skill_category_code", required=False) if ma_hang_muc else None
+    ky_nang = _lookup(Skill, "code", ma_ky_nang, "skill_code", required=False) if ma_ky_nang else None
+    if (phan_loai and (phan_loai.department_id != getattr(da_co, "pk", None) or phan_loai.name != ten_hang_muc)
+            or ky_nang and (ky_nang.category_id != getattr(phan_loai, "pk", None) or ky_nang.name != ten_ky_nang)):
         raise RowError("IDENTITY_CONFLICT", "skill_code")
-    changed = existing and update and (not _matches(existing, values) or (cat_code and not category) or (skill_code and not skill))
-    if existing and not changed:
+    da_doi = da_co and update and (not _matches(da_co, ds_gia_tri) or (ma_hang_muc and not phan_loai) or (ma_ky_nang and not ky_nang))
+    if da_co and not da_doi:
         return Change("skipped")
 
     def apply():
-        dept = _save_values(Department, existing, values)
-        dest = category
-        if cat_code and not dest:
-            dest = _save_values(SkillCategory, None, {"code": cat_code, "name": cat_name, "department": dept})
-        if skill_code and not skill:
-            _save_values(Skill, None, {"code": skill_code, "name": skill_name, "category": dest})
+        ban = _save_values(Department, da_co, ds_gia_tri)
+        noi_den = phan_loai
+        if ma_hang_muc and not noi_den:
+            noi_den = _save_values(SkillCategory, None, {"code": ma_hang_muc, "name": ten_hang_muc, "department": ban})
+        if ma_ky_nang and not ky_nang:
+            _save_values(Skill, None, {"code": ma_ky_nang, "name": ten_ky_nang, "category": noi_den})
 
-    return Change("updated" if existing else "created", apply)
+    return Change("updated" if da_co else "created", apply)
 
 
 def _members(row, seen, update):
-    username = _get(row, "username", 150, required=True)
-    full_name = _get(row, "full_name", 120, required=True)
+    ten_dang_nhap = _get(row, "username", 150, required=True)
+    ho_ten = _get(row, "full_name", 120, required=True)
     try:
-        User._meta.get_field("username").run_validators(username)
+        User._meta.get_field("username").run_validators(ten_dang_nhap)
     except ValidationError as exc:
         raise RowError("INVALID_FORMAT", "username") from exc
     email = _get(row, "email", 254).lower()
@@ -412,76 +412,76 @@ def _members(row, seen, update):
             validate_email(email)
         except ValidationError as exc:
             raise RowError("INVALID_FORMAT", "email") from exc
-    phone = _get(row, "phone", 32)
-    if phone and not is_valid_phone_number(phone):
+    so_dien_thoai = _get(row, "phone", 32)
+    if so_dien_thoai and not is_valid_phone_number(so_dien_thoai):
         raise RowError("INVALID_FORMAT", "phone")
     mssv = _get(row, "mssv", 20)
-    member_code = _get(row, "member_code", 24)
+    ma_thanh_vien = _get(row, "member_code", 24)
     _enum(row, "role", (Role.MEMBER,), Role.MEMBER)
-    status = _enum(row, "membership_status", ClubMembershipStatus.values, ClubMembershipStatus.ACTIVE)
-    affiliation = _enum(row, "affiliation", Affiliation.values, Affiliation.KMA)
-    dept = _department(row)
-    joined = row.get("joined_at")
+    trang_thai = _enum(row, "membership_status", ClubMembershipStatus.values, ClubMembershipStatus.ACTIVE)
+    don_vi_cong_tac = _enum(row, "affiliation", Affiliation.values, Affiliation.KMA)
+    ban = _department(row)
+    da_tham_gia = row.get("joined_at")
     try:
-        joined_at = date.fromisoformat(joined) if joined and re.fullmatch(r"\d{4}-\d{2}-\d{2}", joined) else None
-        if joined and joined_at is None:
+        tham_gia_luc = date.fromisoformat(da_tham_gia) if da_tham_gia and re.fullmatch(r"\d{4}-\d{2}-\d{2}", da_tham_gia) else None
+        if da_tham_gia and tham_gia_luc is None:
             raise ValueError
     except ValueError as exc:
         raise RowError("INVALID_ISO_DATE", "joined_at") from exc
-    note = _get(row, "note", 255)
-    existing = _lookup(User, "username", username, "username", required=False)
-    if User.objects.filter(username__iexact=username).exclude(pk=getattr(existing, "pk", None)).exists():
+    ghi_chu = _get(row, "note", 255)
+    da_co = _lookup(User, "username", ten_dang_nhap, "username", required=False)
+    if User.objects.filter(username__iexact=ten_dang_nhap).exclude(pk=getattr(da_co, "pk", None)).exists():
         raise RowError("AMBIGUOUS_KEY", "username")
-    _reserve(seen, "username", username.casefold())
-    for header, key, value in (
+    _reserve(seen, "username", ten_dang_nhap.casefold())
+    for dong_dau, khoa, gia_tri in (
         ("email", "email_canonical", canonical_email(email)), ("mssv", "mssv", mssv),
-        ("phone", "normalized_phone", normalize_phone_number(phone)),
+        ("phone", "normalized_phone", normalize_phone_number(so_dien_thoai)),
     ):
-        _reserve(seen, header, value)
-        if value and User.objects.filter(**{key: value}).exclude(pk=getattr(existing, "pk", None)).exists():
-            raise RowError("IDENTITY_CONFLICT", header)
-        if existing and value and getattr(existing, key) != value:
-            raise RowError("IDENTITY_CONFLICT", header)
-    _reserve(seen, "member_code", member_code.casefold())
-    if member_code and ClubMembership.objects.filter(member_code=member_code).exclude(user_id=getattr(existing, "pk", None)).exists():
+        _reserve(seen, dong_dau, gia_tri)
+        if gia_tri and User.objects.filter(**{khoa: gia_tri}).exclude(pk=getattr(da_co, "pk", None)).exists():
+            raise RowError("IDENTITY_CONFLICT", dong_dau)
+        if da_co and gia_tri and getattr(da_co, khoa) != gia_tri:
+            raise RowError("IDENTITY_CONFLICT", dong_dau)
+    _reserve(seen, "member_code", ma_thanh_vien.casefold())
+    if ma_thanh_vien and ClubMembership.objects.filter(member_code=ma_thanh_vien).exclude(user_id=getattr(da_co, "pk", None)).exists():
         raise RowError("IDENTITY_CONFLICT", "member_code")
-    values = {"full_name": full_name}
-    for name, length in (("display_name", 120), ("school", 120)):
-        value = _get(row, name, length)
-        if value:
-            values[name] = value
-    if existing:
-        if member_code and not ClubMembership.objects.filter(user=existing, member_code=member_code).exists():
+    ds_gia_tri = {"full_name": ho_ten}
+    for ten, do_dai in (("display_name", 120), ("school", 120)):
+        gia_tri = _get(row, ten, do_dai)
+        if gia_tri:
+            ds_gia_tri[ten] = gia_tri
+    if da_co:
+        if ma_thanh_vien and not ClubMembership.objects.filter(user=da_co, member_code=ma_thanh_vien).exists():
             raise RowError("IDENTITY_CONFLICT", "member_code")
         # Hồ sơ hiện hữu chỉ cho phép sửa trường trình bày; quyền và quan hệ Ban đi qua workflow nghiệp vụ.
-        if not update or _matches(existing, values):
+        if not update or _matches(da_co, ds_gia_tri):
             return Change("skipped")
-        expected = {
-            "display_name": existing.display_name,
-            "school": existing.school,
-            **values,
+        mong_doi = {
+            "display_name": da_co.display_name,
+            "school": da_co.school,
+            **ds_gia_tri,
         }
-        return Change("updated", partial(_update_values, existing, values), partial(_verify_values, existing, expected))
-    if not joined_at:
+        return Change("updated", partial(_update_values, da_co, ds_gia_tri), partial(_verify_values, da_co, mong_doi))
+    if not tham_gia_luc:
         raise RowError("REQUIRED", "joined_at")
-    if dept and status != ClubMembershipStatus.ACTIVE:
+    if ban and trang_thai != ClubMembershipStatus.ACTIVE:
         raise RowError("MEMBERSHIP_NOT_ACTIVE", "department_code")
 
-    user_values = {
-        "username": username,
+    gia_tri_nguoi_dung = {
+        "username": ten_dang_nhap,
         "email": email,
-        "phone": phone,
+        "phone": so_dien_thoai,
         "mssv": mssv or None,
-        "affiliation": affiliation,
+        "affiliation": don_vi_cong_tac,
         "role": Role.MEMBER,
         "account_status": AccountStatus.UNVERIFIED,
         "display_name": "",
         "school": "",
-        **values,
+        **ds_gia_tri,
     }
-    expected_user = {
-        **user_values,
-        "normalized_phone": normalize_phone_number(phone),
+    nguoi_mong_doi = {
+        **gia_tri_nguoi_dung,
+        "normalized_phone": normalize_phone_number(so_dien_thoai),
         "normalized_email": email or None,
         "email_canonical": canonical_email(email),
         "email_verified_at": None,
@@ -490,173 +490,173 @@ def _members(row, seen, update):
         "is_staff": False,
         "is_superuser": False,
     }
-    written = []
+    da_ghi = []
 
     def apply():
-        user = User(**user_values)
-        user.set_unusable_password()
-        user.save()
-        written.append((user, expected_user))
+        nguoi_dung = User(**gia_tri_nguoi_dung)
+        nguoi_dung.set_unusable_password()
+        nguoi_dung.save()
+        da_ghi.append((nguoi_dung, nguoi_mong_doi))
 
-        membership_values = {
-            "user": user,
-            "member_code": member_code or _generate_next_member_code(joined_at.year),
-            "status": status,
-            "joined_at": joined_at,
+        gia_tri_tu_cach = {
+            "user": nguoi_dung,
+            "member_code": ma_thanh_vien or _generate_next_member_code(tham_gia_luc.year),
+            "status": trang_thai,
+            "joined_at": tham_gia_luc,
         }
-        membership = ClubMembership.objects.create(**membership_values)
-        written.append((membership, membership_values))
-        if dept:
-            department_values = {"user": user, "department": dept, "status": DeptMembershipStatus.ACTIVE, "joined_at": joined_at}
-            department_membership = DepartmentMembership.objects.create(**department_values)
-            written.append((department_membership, department_values))
+        tu_cach = ClubMembership.objects.create(**gia_tri_tu_cach)
+        da_ghi.append((tu_cach, gia_tri_tu_cach))
+        if ban:
+            gia_tri_theo_ban = {"user": nguoi_dung, "department": ban, "status": DeptMembershipStatus.ACTIVE, "joined_at": tham_gia_luc}
+            tu_cach_o_ban = DepartmentMembership.objects.create(**gia_tri_theo_ban)
+            da_ghi.append((tu_cach_o_ban, gia_tri_theo_ban))
 
-        event_values = {
-            "user": user, "event_type": LifecycleEventType.APPROVED_CLUB, "department": dept,
-            "title": "Nhập hồ sơ thành viên KMG", "note": note, "actor": None, "metadata": {},
+        gia_tri_su_kien = {
+            "user": nguoi_dung, "event_type": LifecycleEventType.APPROVED_CLUB, "department": ban,
+            "title": "Nhập hồ sơ thành viên KMG", "note": ghi_chu, "actor": None, "metadata": {},
         }
-        event = record_lifecycle_event(**event_values)
-        written.append((event, {**event_values, "created_at": event.created_at}))
+        su_kien = record_lifecycle_event(**gia_tri_su_kien)
+        da_ghi.append((su_kien, {**gia_tri_su_kien, "created_at": su_kien.created_at}))
 
     def reconcile():
-        for obj, expected in written:
-            _verify_values(obj, expected)
-        user = written[0][0]
-        if user.has_usable_password():
+        for doi_tuong, mong_doi in da_ghi:
+            _verify_values(doi_tuong, mong_doi)
+        nguoi_dung = da_ghi[0][0]
+        if nguoi_dung.has_usable_password():
             raise RowError("CONTENT_MISMATCH")
 
     return Change("created", apply, reconcile)
 
 
 def _skills(row, seen, update):
-    user = _target_user(row)
-    code = _get(row, "skill_code", 40, required=True).upper()
-    skill = _lookup(Skill, "code", code, "skill_code")
-    _reserve(seen, "skill_code", (user.pk, skill.pk))
-    proficiency = _enum(row, "proficiency", SkillProficiency.values, SkillProficiency.INTERMEDIATE)
+    nguoi_dung = _target_user(row)
+    ma = _get(row, "skill_code", 40, required=True).upper()
+    ky_nang = _lookup(Skill, "code", ma, "skill_code")
+    _reserve(seen, "skill_code", (nguoi_dung.pk, ky_nang.pk))
+    trinh_do = _enum(row, "proficiency", SkillProficiency.values, SkillProficiency.INTERMEDIATE)
     if row.get("verified_by"):
         raise RowError("REQUIRES_GOVERNANCE", "verified_by")
     try:
-        existing = UserSkill.objects.get(user=user, skill=skill)
+        da_co = UserSkill.objects.get(user=nguoi_dung, skill=ky_nang)
     except UserSkill.DoesNotExist:
-        existing = None
-    note = _get(row, "experience_note", 255) or _get(row, "evidence_note", 255)
-    values = {"proficiency": proficiency}
-    if note or not existing:
-        values["experience_note"] = note
-    if existing:
-        if not update or _matches(existing, values):
+        da_co = None
+    ghi_chu = _get(row, "experience_note", 255) or _get(row, "evidence_note", 255)
+    ds_gia_tri = {"proficiency": trinh_do}
+    if ghi_chu or not da_co:
+        ds_gia_tri["experience_note"] = ghi_chu
+    if da_co:
+        if not update or _matches(da_co, ds_gia_tri):
             return Change("skipped")
-        if existing.verification_status != SkillVerificationStatus.SELF_DECLARED:
+        if da_co.verification_status != SkillVerificationStatus.SELF_DECLARED:
             raise RowError("REQUIRES_GOVERNANCE", "proficiency")
     else:
-        values.update(user=user, skill=skill, verification_status=SkillVerificationStatus.SELF_DECLARED)
-    return Change("updated" if existing else "created", partial(_save_values, UserSkill, existing, values))
+        ds_gia_tri.update(user=nguoi_dung, skill=ky_nang, verification_status=SkillVerificationStatus.SELF_DECLARED)
+    return Change("updated" if da_co else "created", partial(_save_values, UserSkill, da_co, ds_gia_tri))
 
 
 def _appointments(row, seen, actor):
-    user = _target_user(row)
-    code = _enum(row, "position_code", PositionCode.values)
-    pos = _lookup(Position, "code", code, "position_code")
-    dept = _department(row)
-    term = _get(row, "term_label", 40, required=True)
-    title = _get(row, "title_note", 120)
-    ends = _parse_dt(row.get("ends_at"), field_name="ends_at")
-    if (pos.scope_type == ScopeType.DEPARTMENT) != bool(dept) or pos.scope_type not in (ScopeType.CLUB, ScopeType.DEPARTMENT):
+    nguoi_dung = _target_user(row)
+    ma = _enum(row, "position_code", PositionCode.values)
+    chuc_vu = _lookup(Position, "code", ma, "position_code")
+    ban = _department(row)
+    nhiem_ky = _get(row, "term_label", 40, required=True)
+    tieu_de = _get(row, "title_note", 120)
+    luc_het = _parse_dt(row.get("ends_at"), field_name="ends_at")
+    if (chuc_vu.scope_type == ScopeType.DEPARTMENT) != bool(ban) or chuc_vu.scope_type not in (ScopeType.CLUB, ScopeType.DEPARTMENT):
         raise RowError("SCOPE_MISMATCH", "department_code")
-    if ends and ends <= timezone.now():
+    if luc_het and luc_het <= timezone.now():
         raise RowError("INVALID_ISO_DATE", "ends_at")
-    if not ClubMembership.objects.filter(user=user, status=ClubMembershipStatus.ACTIVE).exists():
+    if not ClubMembership.objects.filter(user=nguoi_dung, status=ClubMembershipStatus.ACTIVE).exists():
         raise RowError("MEMBERSHIP_NOT_ACTIVE", "username_or_email")
-    if dept and not DepartmentMembership.objects.filter(user=user, department=dept, status=DeptMembershipStatus.ACTIVE).exists():
+    if ban and not DepartmentMembership.objects.filter(user=nguoi_dung, department=ban, status=DeptMembershipStatus.ACTIVE).exists():
         raise RowError("MEMBERSHIP_NOT_ACTIVE", "department_code")
-    if code in (PositionCode.DEPUTY_HEAD, PositionCode.CORE_MEMBER):
-        allowed = PermissionEngine.authorize(actor, "dept.deputy.appoint", department=dept, target_user=user)
-        if not allowed and not PermissionEngine.authorize(actor, "club.officer.appoint_deputy", target_user=user):
+    if ma in (PositionCode.DEPUTY_HEAD, PositionCode.CORE_MEMBER):
+        duoc_phep = PermissionEngine.authorize(actor, "dept.deputy.appoint", department=ban, target_user=nguoi_dung)
+        if not duoc_phep and not PermissionEngine.authorize(actor, "club.officer.appoint_deputy", target_user=nguoi_dung):
             raise RowError("APPROVER_FORBIDDEN", "position_code")
-    elif not PermissionEngine.authorize(actor, appointing_permission(code), target_user=user):
+    elif not PermissionEngine.authorize(actor, appointing_permission(ma), target_user=nguoi_dung):
         raise RowError("APPROVER_FORBIDDEN", "position_code")
-    _reserve(seen, "position_code", (user.pk, pos.pk, getattr(dept, "pk", None), term.casefold()))
-    expected = {"user": user, "position": pos, "department": dept, "term_label": term, "title_note": title}
-    if ends:  # để trống thì hệ thống đặt nhiệm kỳ mặc định 12 tháng
-        expected["ends_at"] = ends
-    matches = list(Appointment.objects.filter(user=user, position=pos, department=dept, term_label=term)[:2])
-    if matches:
-        if len(matches) != 1 or not _matches(matches[0], expected):
+    _reserve(seen, "position_code", (nguoi_dung.pk, chuc_vu.pk, getattr(ban, "pk", None), nhiem_ky.casefold()))
+    mong_doi = {"user": nguoi_dung, "position": chuc_vu, "department": ban, "term_label": nhiem_ky, "title_note": tieu_de}
+    if luc_het:  # để trống thì hệ thống đặt nhiệm kỳ mặc định 12 tháng
+        mong_doi["ends_at"] = luc_het
+    ds_khop = list(Appointment.objects.filter(user=nguoi_dung, position=chuc_vu, department=ban, term_label=nhiem_ky)[:2])
+    if ds_khop:
+        if len(ds_khop) != 1 or not _matches(ds_khop[0], mong_doi):
             raise RowError("IDENTITY_CONFLICT", "term_label")
         return Change("skipped")
-    if pos.is_singleton:
-        scope = f"{pos.scope_type}:{getattr(dept, 'pk', 0)}:0:{pos.code}"
-        _reserve(seen, "position_code", scope)
-        if Appointment.objects.filter(singleton_active_key=scope).exists():
+    if chuc_vu.is_singleton:
+        pham_vi = f"{chuc_vu.scope_type}:{getattr(ban, 'pk', 0)}:0:{chuc_vu.code}"
+        _reserve(seen, "position_code", pham_vi)
+        if Appointment.objects.filter(singleton_active_key=pham_vi).exists():
             raise RowError("IDENTITY_CONFLICT", "position_code")
 
     def apply():
-        result = appoint_officer(actor=actor, target_user=user, position=pos, department=dept,
-                                 term_label=term, title_note=title, ends_at=ends)
-        result.refresh_from_db()
-        if not _matches(result, expected) or result.appointed_by_id != actor.pk:
+        ket_qua = appoint_officer(actor=actor, target_user=nguoi_dung, position=chuc_vu, department=ban,
+                                 term_label=nhiem_ky, title_note=tieu_de, ends_at=luc_het)
+        ket_qua.refresh_from_db()
+        if not _matches(ket_qua, mong_doi) or ket_qua.appointed_by_id != actor.pk:
             raise RowError("CONTENT_MISMATCH")
 
     return Change("created", apply)
 
 
 def _history(row, seen):
-    user = _target_user(row)
-    allowed = set(LifecycleEventType.values) - {
+    nguoi_dung = _target_user(row)
+    duoc_phep = set(LifecycleEventType.values) - {
         LifecycleEventType.APPROVED_CLUB, LifecycleEventType.APPOINTED, LifecycleEventType.ROLE_ENDED,
     }
-    event_type = _enum(row, "event_type", allowed)
-    dept = _department(row)
-    title = _get(row, "title", 200, required=True)
-    note = _get(row, "note", 255)
-    when = _parse_dt(_get(row, "occurred_at", 40, required=True), field_name="occurred_at")
-    iso = when.astimezone(utc_timezone.utc).isoformat()
-    key = _digest([user.pk, event_type, getattr(dept, "pk", None), title, iso])
-    _reserve(seen, "occurred_at", key)
-    match = MemberLifecycleEvent.objects.filter(user=user, metadata__import_key=key)
-    if match.exists():
-        if match.count() != 1 or not match.filter(note=note).exists():
+    loai_su_kien = _enum(row, "event_type", duoc_phep)
+    ban = _department(row)
+    tieu_de = _get(row, "title", 200, required=True)
+    ghi_chu = _get(row, "note", 255)
+    khi_nao = _parse_dt(_get(row, "occurred_at", 40, required=True), field_name="occurred_at")
+    iso = khi_nao.astimezone(utc_timezone.utc).isoformat()
+    khoa = _digest([nguoi_dung.pk, loai_su_kien, getattr(ban, "pk", None), tieu_de, iso])
+    _reserve(seen, "occurred_at", khoa)
+    ket_qua_khop = MemberLifecycleEvent.objects.filter(user=nguoi_dung, metadata__import_key=khoa)
+    if ket_qua_khop.exists():
+        if ket_qua_khop.count() != 1 or not ket_qua_khop.filter(note=ghi_chu).exists():
             raise RowError("IDENTITY_CONFLICT", "occurred_at")
         return Change("skipped")
-    metadata = {"imported": True, "occurred_at": iso, "import_key": key}
-    expected = {"user": user, "event_type": event_type, "department": dept, "title": title, "note": note, "metadata": metadata}
+    sieu_du_lieu = {"imported": True, "occurred_at": iso, "import_key": khoa}
+    mong_doi = {"user": nguoi_dung, "event_type": loai_su_kien, "department": ban, "title": tieu_de, "note": ghi_chu, "metadata": sieu_du_lieu}
 
     def apply():
-        result = record_lifecycle_event(**expected)
-        result.refresh_from_db()
-        if not _matches(result, expected):
+        ket_qua = record_lifecycle_event(**mong_doi)
+        ket_qua.refresh_from_db()
+        if not _matches(ket_qua, mong_doi):
             raise RowError("CONTENT_MISMATCH")
 
     return Change("created", apply)
 
 
 def _target_identity():
-    cfg = connection.settings_dict
-    name = str(cfg["NAME"])
+    cau_hinh = connection.settings_dict
+    ten = str(cau_hinh["NAME"])
     if settings.SETTINGS_MODULE != "config.settings_test" or settings.KMG_ENV == "prod":
         raise RowError("TARGET_NOT_ISOLATED")
     if (
         connection.vendor == "mysql"
-        and cfg.get("HOST") in ("127.0.0.1", "::1")
-        and name == str(cfg.get("TEST", {}).get("NAME"))
-        and re.fullmatch(r"test_[a-zA-Z0-9_]+", name)
+        and cau_hinh.get("HOST") in ("127.0.0.1", "::1")
+        and ten == str(cau_hinh.get("TEST", {}).get("NAME"))
+        and re.fullmatch(r"test_[a-zA-Z0-9_]+", ten)
     ):
         with connection.cursor() as cursor:
             cursor.execute("SELECT DATABASE(), VERSION(), @@server_uuid, @@FOREIGN_KEY_CHECKS")
-            row = cursor.fetchone()
-        if not row or len(row) != 4 or row[0] != name or not str(row[1]).startswith("8.4.") or not row[2] or row[3] != 1:
+            dong_du_lieu = cursor.fetchone()
+        if not dong_du_lieu or len(dong_du_lieu) != 4 or dong_du_lieu[0] != ten or not str(dong_du_lieu[1]).startswith("8.4.") or not dong_du_lieu[2] or dong_du_lieu[3] != 1:
             raise RowError("TARGET_IDENTITY_UNVERIFIED")
-        return _digest(["mysql", cfg["HOST"], cfg.get("PORT"), *row])
+        return _digest(["mysql", cau_hinh["HOST"], cau_hinh.get("PORT"), *dong_du_lieu])
     if connection.vendor == "sqlite":
-        path = Path(name).resolve()
-        if (path.parent.parent == Path(tempfile.gettempdir()).resolve() and path.parent.name.startswith("kmg-tests-")
-                and path.name in ("base.sqlite3", "test.sqlite3") and path.is_file()):
+        duong_dan = Path(ten).resolve()
+        if (duong_dan.parent.parent == Path(tempfile.gettempdir()).resolve() and duong_dan.parent.name.startswith("kmg-tests-")
+                and duong_dan.name in ("base.sqlite3", "test.sqlite3") and duong_dan.is_file()):
             with connection.cursor() as cursor:
                 cursor.execute("PRAGMA database_list")
-                databases = {db_name: file for _, db_name, file in cursor.fetchall()}
-            if databases.get("main") and Path(databases["main"]).resolve() == path:
-                return _digest(["sqlite", str(path)])
+                databases = {ten_csdl: tep for _, ten_csdl, tep in cursor.fetchall()}
+            if databases.get("main") and Path(databases["main"]).resolve() == duong_dan:
+                return _digest(["sqlite", str(duong_dan)])
     raise RowError("TARGET_NOT_ISOLATED")
 
 
@@ -665,59 +665,59 @@ def _digest(value):
 
 
 def _manifest(content, suffix, kind, update, actor, *, lock):
-    identity = _target_identity()
-    schema = sorted(MigrationRecorder(connection).applied_migrations())
-    tables = sorted(connection.introspection.table_names())
-    if not schema:
+    danh_tinh = _target_identity()
+    luoc_do = sorted(MigrationRecorder(connection).applied_migrations())
+    ds_bang = sorted(connection.introspection.table_names())
+    if not luoc_do:
         raise RowError("TARGET_SCHEMA_UNVERIFIED")
     if connection.vendor == "mysql":
         with connection.cursor() as cursor:
             cursor.execute("SELECT TABLE_NAME, ENGINE FROM information_schema.tables WHERE TABLE_SCHEMA = DATABASE()")
-            engines = dict(cursor.fetchall())
-        if any(engines.get(table) != "InnoDB" for table in tables):
+            cac_bo_may = dict(cursor.fetchall())
+        if any(cac_bo_may.get(bang_du_lieu) != "InnoDB" for bang_du_lieu in ds_bang):
             raise RowError("TARGET_SCHEMA_UNVERIFIED")
-    state = hashlib.sha256()
-    for model in STATE_MODELS:
-        fields = [f.attname for f in model._meta.concrete_fields]
-        rows = model.objects.order_by("pk").values_list(*fields)
+    tinh_trang = hashlib.sha256()
+    for mo_hinh in STATE_MODELS:
+        ds_truong_du_lieu = [f.attname for f in mo_hinh._meta.concrete_fields]
+        ds_dong_du_lieu = mo_hinh.objects.order_by("pk").values_list(*ds_truong_du_lieu)
         if lock:
-            rows = rows.select_for_update()
-        state.update(model._meta.label.encode())
-        for row in rows.iterator():
-            state.update(bytes.fromhex(_digest(row)))
+            ds_dong_du_lieu = ds_dong_du_lieu.select_for_update()
+        tinh_trang.update(mo_hinh._meta.label.encode())
+        for dong_du_lieu in ds_dong_du_lieu.iterator():
+            tinh_trang.update(bytes.fromhex(_digest(dong_du_lieu)))
     return {"source_sha256": hashlib.sha256(content).hexdigest(), "format": suffix,
-            "schema_sha256": _digest([schema, tables]), "target_sha256": identity, "state_sha256": state.hexdigest(),
+            "schema_sha256": _digest([luoc_do, ds_bang]), "target_sha256": danh_tinh, "state_sha256": tinh_trang.hexdigest(),
             "policy": "org-v3", "timezone": timezone.get_current_timezone_name(),
             "kind": kind, "update_existing": update, "actor": actor.pk if actor else None}
 
 
 def _plan(kind, rows, report, update, actor):
-    seen, plan = {}, []
-    for row in rows:
-        prior_count = len(seen)
+    da_gap, ke_hoach = {}, []
+    for dong_du_lieu in rows:
+        so_truoc_day = len(da_gap)
         try:
-            if row.numeric & TEXT_CELLS:
-                raise RowError("TEXT_CELL_REQUIRED", sorted(row.numeric & TEXT_CELLS)[0])
+            if dong_du_lieu.numeric & TEXT_CELLS:
+                raise RowError("TEXT_CELL_REQUIRED", sorted(dong_du_lieu.numeric & TEXT_CELLS)[0])
             if kind == "appointments":
-                change = _appointments(row.values, seen, actor)
+                thay_doi = _appointments(dong_du_lieu.values, da_gap, actor)
             elif kind == "history":
-                change = _history(row.values, seen)
+                thay_doi = _history(dong_du_lieu.values, da_gap)
             else:
-                change = {"structure": _structure, "members": _members, "skills": _skills}[kind](row.values, seen, update)
-            report.planned[change.outcome] += 1
-            plan.append((row.number, change))
+                thay_doi = {"structure": _structure, "members": _members, "skills": _skills}[kind](dong_du_lieu.values, da_gap, update)
+            report.planned[thay_doi.outcome] += 1
+            ke_hoach.append((dong_du_lieu.number, thay_doi))
         except RowError as exc:
-            while len(seen) > prior_count:
-                seen.popitem()
-            report.add_error(row.number, exc.code, exc.field_name)
-    return plan
+            while len(da_gap) > so_truoc_day:
+                da_gap.popitem()
+            report.add_error(dong_du_lieu.number, exc.code, exc.field_name)
+    return ke_hoach
 
 
 def run_org_import(*, kind, file_path, dry_run=True, update_existing=False, approve_by_username="",
                    approval_token="", actor=None):
-    report = ImportReport(kind if kind in SUPPORTED_KINDS else "", dry_run)
-    applied = 0
-    current_row = 0
+    bao_cao_tong_hop = ImportReport(kind if kind in SUPPORTED_KINDS else "", dry_run)
+    da_ap_dung = 0
+    dong_hien_tai = 0
     try:
         if kind not in SUPPORTED_KINDS:
             raise RowError("UNSUPPORTED_KIND")
@@ -728,49 +728,49 @@ def run_org_import(*, kind, file_path, dry_run=True, update_existing=False, appr
             raise RowError("APPROVER_REQUIRED")
         if not dry_run and not approval_token:
             raise RowError("APPROVAL_REQUIRED")
-        path = Path(file_path)
-        suffix = path.suffix.lower()
-        content = _read_source(path)
-        rows = _read_rows(content, suffix, kind)
-        report.total_rows = len(rows)
+        duong_dan = Path(file_path)
+        hau_to = duong_dan.suffix.lower()
+        noi_dung = _read_source(duong_dan)
+        ds_dong_du_lieu = _read_rows(noi_dung, hau_to, kind)
+        bao_cao_tong_hop.total_rows = len(ds_dong_du_lieu)
         _target_identity()
         with transaction.atomic():
-            report.manifest = _manifest(content, suffix, kind, update_existing, actor, lock=not dry_run)
+            bao_cao_tong_hop.manifest = _manifest(noi_dung, hau_to, kind, update_existing, actor, lock=not dry_run)
             if not dry_run:
                 try:
-                    approved = signing.loads(approval_token, salt=APPROVAL_SALT, max_age=3600)
+                    da_duyet = signing.loads(approval_token, salt=APPROVAL_SALT, max_age=3600)
                 except signing.BadSignature as exc:
                     raise RowError("INVALID_APPROVAL") from exc
-                if approved != report.manifest:
+                if da_duyet != bao_cao_tong_hop.manifest:
                     raise RowError("STALE_APPROVAL")
             if kind == "appointments":
-                lookup = User.objects.filter(pk=actor.pk, is_active=True, is_locked=False)
+                tra_cuu = User.objects.filter(pk=actor.pk, is_active=True, is_locked=False)
                 try:
-                    actor = lookup.get()
+                    actor = tra_cuu.get()
                 except User.DoesNotExist as exc:
                     raise RowError("APPROVER_REQUIRED") from exc
-            plan = _plan(kind, rows, report, update_existing, actor)
-            if report.errors:
-                return report
+            ke_hoach = _plan(kind, ds_dong_du_lieu, bao_cao_tong_hop, update_existing, actor)
+            if bao_cao_tong_hop.errors:
+                return bao_cao_tong_hop
             if dry_run:
-                report.approval_token = signing.dumps(report.manifest, salt=APPROVAL_SALT)
-                return report
-            for current_row, change in plan:
-                if change.apply:
-                    report.attempted += 1
-                    change.apply()
-                    applied += 1
-            for current_row, change in plan:
-                if change.reconcile:
-                    change.reconcile()
-        report.created = report.planned["created"]
-        report.updated = report.planned["updated"]
-        report.skipped = report.planned["skipped"]
-        report.reconciled = applied
+                bao_cao_tong_hop.approval_token = signing.dumps(bao_cao_tong_hop.manifest, salt=APPROVAL_SALT)
+                return bao_cao_tong_hop
+            for dong_hien_tai, thay_doi in ke_hoach:
+                if thay_doi.apply:
+                    bao_cao_tong_hop.attempted += 1
+                    thay_doi.apply()
+                    da_ap_dung += 1
+            for dong_hien_tai, thay_doi in ke_hoach:
+                if thay_doi.reconcile:
+                    thay_doi.reconcile()
+        bao_cao_tong_hop.created = bao_cao_tong_hop.planned["created"]
+        bao_cao_tong_hop.updated = bao_cao_tong_hop.planned["updated"]
+        bao_cao_tong_hop.skipped = bao_cao_tong_hop.planned["skipped"]
+        bao_cao_tong_hop.reconciled = da_ap_dung
     except RowError as exc:
-        report.add_error(exc.row or current_row, exc.code, exc.field_name)
-        report.rolled_back = applied
+        bao_cao_tong_hop.add_error(exc.row or dong_hien_tai, exc.code, exc.field_name)
+        bao_cao_tong_hop.rolled_back = da_ap_dung
     except (DatabaseError, ValidationError, PermissionDenied, GovernanceError):
-        report.add_error(current_row, "IMPORT_REJECTED")
-        report.rolled_back = applied
-    return report
+        bao_cao_tong_hop.add_error(dong_hien_tai, "IMPORT_REJECTED")
+        bao_cao_tong_hop.rolled_back = da_ap_dung
+    return bao_cao_tong_hop

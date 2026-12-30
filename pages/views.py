@@ -82,42 +82,42 @@ def dashboard(request):
     Người không phụ trách gì gõ thẳng ?space=org vẫn chỉ thấy "me" - quyền kiểm ở server.
     Cố vấn chỉ đọc đi thẳng tới trang giám sát, trừ khi chủ động mở phần Của tôi.
     """
-    user = request.user
-    space = request.GET.get("space")
-    preloaded = PermissionEngine.preload_actor_permissions(user)
-    if space not in ("me", "org") and _is_pure_advisor(user, _preloaded=preloaded):
+    nguoi_dung = request.user
+    khong_gian = request.GET.get("space")
+    da_nap_san = PermissionEngine.preload_actor_permissions(nguoi_dung)
+    if khong_gian not in ("me", "org") and _is_pure_advisor(nguoi_dung, _preloaded=da_nap_san):
         return redirect("organization:advisor_overview")
-    duties = has_duties(user, preloaded)
-    if not duties or space not in ("me", "org"):
-        space = "org" if user.is_staff_btc else "me"
+    ds_nhiem_vu = has_duties(nguoi_dung, da_nap_san)
+    if not ds_nhiem_vu or khong_gian not in ("me", "org"):
+        khong_gian = "org" if nguoi_dung.is_staff_btc else "me"
 
-    ctx = {"space": space, "has_duties": duties, "today": timezone.localdate(),
-           "actor_permission_inputs": preloaded, "position_label": position_label(user, preloaded["appointments"])}
-    if space == "org":
-        ctx.update(org_space(user, preloaded))
+    boi_canh = {"space": khong_gian, "has_duties": ds_nhiem_vu, "today": timezone.localdate(),
+           "actor_permission_inputs": da_nap_san, "position_label": position_label(nguoi_dung, da_nap_san["appointments"])}
+    if khong_gian == "org":
+        boi_canh.update(org_space(nguoi_dung, da_nap_san))
     else:
-        ctx.update(personal_space(user, club_access=user.has_active_club_access))
-    return render(request, "pages/dashboard.html", ctx)
+        boi_canh.update(personal_space(nguoi_dung, club_access=nguoi_dung.has_active_club_access))
+    return render(request, "pages/dashboard.html", boi_canh)
 
 
 @login_required
 def search_view(request):
     """Tìm sự kiện, công việc, thành viên, tài liệu và chức năng trong phạm vi được xem."""
-    query = request.GET.get("q", "").strip()[:80]
-    badges = user_badges(request)
-    access = access_for(request.user, club_access=request.user.has_active_club_access,
-                        assigns=badges.get("can_assign", False),
-                        reviews=badges.get("can_review_applications", False), payments=badges.get("handles_payments", False))
-    return render(request, "pages/search.html", {"q": query, "groups": search(request.user, query, access)})
+    tu_tim = request.GET.get("q", "").strip()[:80]
+    ds_huy_hieu = user_badges(request)
+    quyen_truy_cap = access_for(request.user, club_access=request.user.has_active_club_access,
+                        assigns=ds_huy_hieu.get("can_assign", False),
+                        reviews=ds_huy_hieu.get("can_review_applications", False), payments=ds_huy_hieu.get("handles_payments", False))
+    return render(request, "pages/search.html", {"q": tu_tim, "groups": search(request.user, tu_tim, quyen_truy_cap)})
 
 
 def design_system_showcase(request):
     """Trang nội bộ đối chiếu Design System & KMG Soft Icons 1.0 (cổng phê duyệt)."""
-    user = request.user
-    is_allowed = settings.DEBUG or (
-        user.is_authenticated and (getattr(user, "is_admin_role", False) or user.is_superuser)
+    nguoi_dung = request.user
+    co_duoc_phep = settings.DEBUG or (
+        nguoi_dung.is_authenticated and (getattr(nguoi_dung, "is_admin_role", False) or nguoi_dung.is_superuser)
     )
-    if not is_allowed:
+    if not co_duoc_phep:
         raise Http404
     return render(request, "pages/design_system.html", {
         "icon_groups": grouped_soft_icons(),
@@ -128,7 +128,7 @@ def design_system_showcase(request):
 def nhip_showcase(request):
     if not settings.DEBUG or not getattr(request.user, "is_server_admin", False):
         raise Http404
-    stage_icons = {
+    bieu_tuong_giai_doan = {
         "add": "Thêm",
         "advisor": "Giám sát",
         "audit": "Nhật ký thao tác",
@@ -155,5 +155,5 @@ def nhip_showcase(request):
         "users": "Các Ban",
     }
     return render(request, "pages/nhip_showcase.html", {
-        "icons": NHIP_ICONS, "themes": ("dark",), "stage_icons": stage_icons,
+        "icons": NHIP_ICONS, "themes": ("dark",), "stage_icons": bieu_tuong_giai_doan,
     })

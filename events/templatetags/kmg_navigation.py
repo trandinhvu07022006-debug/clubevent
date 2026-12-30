@@ -23,18 +23,18 @@ def access_for(user, *, club_access, assigns, payments, reviews=False, preloaded
 def kmg_navigation(context, user, club_access):
     if user.is_locked:
         return {}
-    access = access_for(user, club_access=club_access, assigns=bool(context.get("can_assign")),
+    quyen_truy_cap = access_for(user, club_access=club_access, assigns=bool(context.get("can_assign")),
                         reviews=bool(context.get("can_review_applications")),
                         payments=bool(context.get("handles_payments")),
                         preloaded=context.get("actor_permission_inputs"), studio=context.get("can_open_studio"))
-    match = getattr(context.get("request"), "resolver_match", None)
-    view_name = match.view_name if match else ""
+    ket_qua_khop = getattr(context.get("request"), "resolver_match", None)
+    ten_view = ket_qua_khop.view_name if ket_qua_khop else ""
     return {
         "music_coach": music_coach_enabled(),
-        "tasks": club_access and not access.only_advises,
-        "sections": navigation.sections(access, view_name),
-        "create": navigation.quick_create(access),
-        "dock": navigation.dock(access, view_name),
+        "tasks": club_access and not quyen_truy_cap.only_advises,
+        "sections": navigation.sections(quyen_truy_cap, ten_view),
+        "create": navigation.quick_create(quyen_truy_cap),
+        "dock": navigation.dock(quyen_truy_cap, ten_view),
     }
 
 
@@ -43,15 +43,15 @@ def kmg_shell_layout(route):
     """Choose a presentation layout without changing route authorization."""
     if route is None:
         return "reading"
-    namespace, name = route.namespace, route.url_name or ""
+    namespace, ten = route.namespace, route.url_name or ""
     if namespace == "aiassist":
-        if name.startswith(("research_", "studio")):
+        if ten.startswith(("research_", "studio")):
             return "research"
-        return "music" if name.startswith(("music_coach", "practice_")) else "chat"
+        return "music" if ten.startswith(("music_coach", "practice_")) else "chat"
     if namespace == "social":
-        if name in {"feed", "post_detail"}:
+        if ten in {"feed", "post_detail"}:
             return "feed"
-        if name in {"music_hub", "playlist_detail"}:
+        if ten in {"music_hub", "playlist_detail"}:
             return "music"
         return "workspace"
     if namespace in {"events", "registrations", "feedback"}:

@@ -31,15 +31,15 @@ def reviewer_departments(user):
 def can_review(user) -> bool:
     if not user.is_authenticated:
         return False
-    depts = reviewer_departments(user)
-    return depts is None or depts.exists()
+    ds_ban = reviewer_departments(user)
+    return ds_ban is None or ds_ban.exists()
 
 
 def applications_for_reviewer(user):
     qs = Application.objects.select_related("user", "department", "round", "reviewer")
-    depts = reviewer_departments(user)
-    if depts is not None:
-        qs = qs.filter(department__in=depts)
+    ds_ban = reviewer_departments(user)
+    if ds_ban is not None:
+        qs = qs.filter(department__in=ds_ban)
     return qs
 
 
@@ -64,9 +64,9 @@ def eligibility(user, rnd: RecruitmentRound | None) -> str:
 
 @transaction.atomic
 def submit_application(user, rnd: RecruitmentRound, app: Application) -> Application:
-    reason = eligibility(user, rnd)
-    if reason:
-        raise RecruitmentError(reason)
+    ly_do = eligibility(user, rnd)
+    if ly_do:
+        raise RecruitmentError(ly_do)
     if app.department_id and not rnd.open_departments().filter(pk=app.department_id).exists():
         raise RecruitmentError("Ban này không nhận đơn trong đợt tuyển hiện tại.")
     if app.second_department_id:
@@ -121,10 +121,10 @@ def review_application(actor, app: Application, new_status: str,
     if (new_status == ApplicationStatus.ACCEPTED and app.interview_at and not app.current_scores.exists()
             and not (special_reason or "").strip()):
         raise RecruitmentError("Đơn đã hẹn casting nhưng chưa có phiếu chấm. Hãy chấm điểm hoặc ghi lý do đặc cách.")
-    joining = list(departments or ([app.department] if app.department_id else []))
-    if any(d not in app.choices_made for d in joining):
+    dang_gia_nhap = list(departments or ([app.department] if app.department_id else []))
+    if any(d not in app.choices_made for d in dang_gia_nhap):
         raise RecruitmentError("Chỉ nhận vào Ban mà ứng viên đã đăng ký.")
-    if not actor.manages_recruitment and any(d.lead_id != actor.pk for d in joining):
+    if not actor.manages_recruitment and any(d.lead_id != actor.pk for d in dang_gia_nhap):
         raise RecruitmentError("Trưởng ban chỉ nhận ứng viên vào Ban mình.")
 
     app.status = new_status
@@ -135,52 +135,52 @@ def review_application(actor, app: Application, new_status: str,
     app.reviewed_at = timezone.now()
     app.save()
 
-    user = app.user
-    dept_name = app.department.name if app.department_id else "CLB"
+    nguoi_dung = app.user
+    ten_ban = app.department.name if app.department_id else "CLB"
     if new_status == ApplicationStatus.ACCEPTED:
         from organization.services import GovernanceError, activate_membership
         from organization.sync import canonical_department_for
 
-        official = [c for c in (canonical_department_for(d) for d in joining) if c]
+        chinh_thuc = [c for c in (canonical_department_for(d) for d in dang_gia_nhap) if c]
         try:
-            activate_membership(actor, user, official, note=f"Nhận từ đợt tuyển {app.round.name}")
+            activate_membership(actor, nguoi_dung, chinh_thuc, note=f"Nhận từ đợt tuyển {app.round.name}")
         except GovernanceError as exc:
             raise RecruitmentError(str(exc)) from exc
-        for department in joining:
-            department.members.add(user)
-        dept_name = ", ".join(d.name for d in joining) or dept_name
-        title = f"Chúc mừng! Bạn đã là thành viên {dept_name}"
-        message = (f"Đơn ứng tuyển đợt \"{app.round.name}\" đã được nhận. "
-                   f"Chào mừng bạn đến với {dept_name}!")
+        for phong_ban in dang_gia_nhap:
+            phong_ban.members.add(nguoi_dung)
+        ten_ban = ", ".join(d.name for d in dang_gia_nhap) or ten_ban
+        tieu_de = f"Chúc mừng! Bạn đã là thành viên {ten_ban}"
+        tin_nhan = (f"Đơn ứng tuyển đợt \"{app.round.name}\" đã được nhận. "
+                   f"Chào mừng bạn đến với {ten_ban}!")
     elif new_status == ApplicationStatus.INTERVIEW:
-        when = timezone.localtime(app.interview_at).strftime("%H:%M %d/%m/%Y")
-        title = f"Lịch casting / phỏng vấn {dept_name}"
-        message = f"Bạn có lịch casting / phỏng vấn lúc {when}."
+        khi_nao = timezone.localtime(app.interview_at).strftime("%H:%M %d/%m/%Y")
+        tieu_de = f"Lịch casting / phỏng vấn {ten_ban}"
+        tin_nhan = f"Bạn có lịch casting / phỏng vấn lúc {khi_nao}."
     elif new_status == ApplicationStatus.NEED_INFO:
-        title = "Hồ sơ ứng tuyển cần bổ sung"
-        message = f"Hãy mở Đơn đăng ký để bổ sung hồ sơ gửi {dept_name}."
+        tieu_de = "Hồ sơ ứng tuyển cần bổ sung"
+        tin_nhan = f"Hãy mở Đơn đăng ký để bổ sung hồ sơ gửi {ten_ban}."
     elif new_status == ApplicationStatus.RESERVE:
-        title = "Kết quả casting: dự bị"
-        message = f"Bạn đang ở danh sách dự bị của {dept_name}. CLB sẽ báo nếu có chỗ."
+        tieu_de = "Kết quả casting: dự bị"
+        tin_nhan = f"Bạn đang ở danh sách dự bị của {ten_ban}. CLB sẽ báo nếu có chỗ."
     else:
-        title = "Kết quả ứng tuyển"
-        message = (f"Cảm ơn bạn đã ứng tuyển {dept_name}. Đợt này bạn chưa phù hợp, "
+        tieu_de = "Kết quả ứng tuyển"
+        tin_nhan = (f"Cảm ơn bạn đã ứng tuyển {ten_ban}. Đợt này bạn chưa phù hợp, "
                    f"hẹn gặp lại ở đợt tuyển sau nhé!")
     if app.review_note:
-        message = f"{message} Lời nhắn: {app.review_note}"
+        tin_nhan = f"{tin_nhan} Lời nhắn: {app.review_note}"
 
     AuditLog.write(actor, f"Duyệt đơn: {app.get_status_display()}",
-                   user.full_name or user.username,
-                   f"{dept_name}. Đặc cách: {special_reason.strip()}"[:255] if special_reason.strip() else dept_name)
+                   nguoi_dung.full_name or nguoi_dung.username,
+                   f"{ten_ban}. Đặc cách: {special_reason.strip()}"[:255] if special_reason.strip() else ten_ban)
     url = reverse("recruitment:my_application")
-    details = [("Đợt tuyển", app.round.name), ("Ban", dept_name),
+    chi_tiet = [("Đợt tuyển", app.round.name), ("Ban", ten_ban),
                ("Trạng thái", app.get_status_display())]
     if new_status == ApplicationStatus.INTERVIEW:
-        details.append(("Lịch", timezone.localtime(app.interview_at)
+        chi_tiet.append(("Lịch", timezone.localtime(app.interview_at)
                         .strftime("%H:%M %d/%m/%Y")))
-    notify_on_commit(user, NotificationKind.APPLICATION, title, message, url=url,
+    notify_on_commit(nguoi_dung, NotificationKind.APPLICATION, tieu_de, tin_nhan, url=url,
                      email_template="notice",
-                     context={"title": title, "message": message, "details": details,
+                     context={"title": tieu_de, "message": tin_nhan, "details": chi_tiet,
                               "note": app.review_note,
                               "cta_url": url, "cta_label": "Xem đơn của tôi"})
     return app
@@ -188,20 +188,20 @@ def review_application(actor, app: Application, new_status: str,
 
 def _move_to_second_choice(actor, app: Application, note: str) -> Application:
     """Ban nguyện vọng 1 không nhận: đơn sang hàng chờ của Ban nguyện vọng 2, casting lại từ đầu."""
-    previous, app.department, app.second_department = app.department, app.second_department, None
+    lan_truoc, app.department, app.second_department = app.department, app.second_department, None
     app.status, app.interview_at, app.casting_absences = ApplicationStatus.PENDING, None, 0
     app.review_note = (note or "")[:255]
     app.reviewer, app.reviewed_at = actor, timezone.now()
     app.save()
-    before = previous.name if previous else "CLB"
-    AuditLog.write(actor, "Chuyển đơn sang nguyện vọng 2", app.user.public_name, f"{before} sang {app.department.name}")
-    title = f"Đơn của bạn chuyển sang {app.department.name}"
-    message = f"{before} đã chuyển đơn sang nguyện vọng 2 của bạn. {app.department.name} sẽ xem và báo kết quả."
+    truoc = lan_truoc.name if lan_truoc else "CLB"
+    AuditLog.write(actor, "Chuyển đơn sang nguyện vọng 2", app.user.public_name, f"{truoc} sang {app.department.name}")
+    tieu_de = f"Đơn của bạn chuyển sang {app.department.name}"
+    tin_nhan = f"{truoc} đã chuyển đơn sang nguyện vọng 2 của bạn. {app.department.name} sẽ xem và báo kết quả."
     if app.review_note:
-        message = f"{message} Lời nhắn: {app.review_note}"
+        tin_nhan = f"{tin_nhan} Lời nhắn: {app.review_note}"
     url = reverse("recruitment:my_application")
-    notify_on_commit(app.user, NotificationKind.APPLICATION, title, message, url=url, email_template="notice",
-                     context={"title": title, "message": message, "details": [("Đợt tuyển", app.round.name)],
+    notify_on_commit(app.user, NotificationKind.APPLICATION, tieu_de, tin_nhan, url=url, email_template="notice",
+                     context={"title": tieu_de, "message": tin_nhan, "details": [("Đợt tuyển", app.round.name)],
                               "note": app.review_note, "cta_url": url, "cta_label": "Xem đơn của tôi"})
     return app
 
@@ -212,8 +212,8 @@ def supplement_application(user, app: Application, data: dict) -> Application:
     app = Application.objects.select_for_update().get(pk=app.pk)
     if app.user_id != user.pk or app.status != ApplicationStatus.NEED_INFO:
         raise RecruitmentError("Đơn này không ở bước bổ sung hồ sơ.")
-    for field in ("strengths", "portfolio_url", "motivation"):
-        setattr(app, field, data[field])
+    for truong_du_lieu in ("strengths", "portfolio_url", "motivation"):
+        setattr(app, truong_du_lieu, data[truong_du_lieu])
     app.status = ApplicationStatus.PENDING
     app.save(update_fields=["strengths", "portfolio_url", "motivation", "status"])
     AuditLog.write(user, "Bổ sung hồ sơ ứng tuyển", app.round.name, "")

@@ -34,10 +34,10 @@ from .models import ClubOfficer
 # ---------------------------------------------------------------------------
 def public_events(limit=3):
     """Sự kiện CÔNG KHAI sắp tới đang mở đăng ký (ưu tiên) rồi tới sắp diễn ra."""
-    now = timezone.now()
+    bay_gio = timezone.now()
     return list(Event.objects.filter(
         visibility=EventVisibility.PUBLIC,
-        starts_at__gt=now,
+        starts_at__gt=bay_gio,
         status__in=[EventStatus.OPEN, EventStatus.CLOSED],
     ).prefetch_related("ticket_types").order_by("starts_at")[:limit])
 
@@ -48,22 +48,22 @@ def current_officers() -> list[ClubOfficer]:
     Bảng `ClubOfficer` nhập tay bổ sung ảnh và những người chưa có tài khoản. Ai đã thôi chức thì không còn hiện,
     kể cả khi chưa có người sửa bảng đó.
     """
-    now = timezone.now()
-    terms = Appointment.objects.filter(position__code__in=(
+    bay_gio = timezone.now()
+    ds_nhiem_ky = Appointment.objects.filter(position__code__in=(
         PositionCode.CHAIRMAN, PositionCode.VICE_CHAIRMAN, PositionCode.ADVISOR, PositionCode.DEPT_HEAD))
-    entered = list(ClubOfficer.objects.filter(is_current=True).select_related("user"))
-    rows, officers = {row.user_id: row for row in entered if row.user_id}, {}
-    for term in terms.filter(is_active=True, ended_at__isnull=True, started_at__lte=now).filter(
-            Q(ends_at__isnull=True) | Q(ends_at__gt=now)).select_related("user", "position", "department").order_by(
+    da_nhap = list(ClubOfficer.objects.filter(is_current=True).select_related("user"))
+    ds_dong_du_lieu, ds_can_bo = {dong_du_lieu.user_id: dong_du_lieu for dong_du_lieu in da_nhap if dong_du_lieu.user_id}, {}
+    for nhiem_ky in ds_nhiem_ky.filter(is_active=True, ended_at__isnull=True, started_at__lte=bay_gio).filter(
+            Q(ends_at__isnull=True) | Q(ends_at__gt=bay_gio)).select_related("user", "position", "department").order_by(
             "position__rank_order", "department__display_order", "pk"):
-        title = position_title(term)
-        if term.user_id in officers:
-            officers[term.user_id].position += f", {title}"
+        tieu_de = position_title(nhiem_ky)
+        if nhiem_ky.user_id in ds_can_bo:
+            ds_can_bo[nhiem_ky.user_id].position += f", {tieu_de}"
             continue
-        officer = officers[term.user_id] = rows.get(term.user_id) or ClubOfficer(user=term.user)
-        officer.name, officer.position, officer.term = term.user.public_name, title, term.term_label
-    held_office = set(terms.filter(user_id__in=rows).values_list("user_id", flat=True))
-    return [*officers.values(), *(row for row in entered if row.user_id not in held_office)]
+        can_bo = ds_can_bo[nhiem_ky.user_id] = ds_dong_du_lieu.get(nhiem_ky.user_id) or ClubOfficer(user=nhiem_ky.user)
+        can_bo.name, can_bo.position, can_bo.term = nhiem_ky.user.public_name, tieu_de, nhiem_ky.term_label
+    chuc_da_giu = set(ds_nhiem_ky.filter(user_id__in=ds_dong_du_lieu).values_list("user_id", flat=True))
+    return [*ds_can_bo.values(), *(dong_du_lieu for dong_du_lieu in da_nhap if dong_du_lieu.user_id not in chuc_da_giu)]
 
 
 def club_numbers():
@@ -106,7 +106,7 @@ def onboarding_steps(user, has_ticket):
     Danh sách "Bắt đầu" kiểu Notion/Linear: vài bước để dùng hệ thống trọn vẹn.
     Trả về (steps, done_count). Xong hết thì template ẩn khối này.
     """
-    steps = [
+    ds_buoc = [
         {"label": ("Hoàn thiện hồ sơ (họ tên, MSSV)" if user.is_kma_student
                    else "Hoàn thiện hồ sơ (họ tên, số điện thoại)"),
          "done": bool(user.full_name and (user.mssv if user.is_kma_student else user.phone)),
@@ -122,17 +122,17 @@ def onboarding_steps(user, has_ticket):
          "icon": "bi-ticket-perforated"},
     ]
     if not user.is_club_member and can_apply(user) and RecruitmentRound.current():
-        steps.append({
+        ds_buoc.append({
             "label": "Ứng tuyển thành viên CLB (đợt tuyển đang mở)",
             "done": Application.objects.filter(user=user).exists(),
             "url": reverse("recruitment:home"), "icon": "bi-person-plus"})
     if user.is_staff_btc:
-        steps.append({
+        ds_buoc.append({
             "label": "Tham gia một Ban để nhận việc chung",
             "done": Department.objects.filter(
                 Q(members=user) | Q(lead=user)).exists(),
             "url": reverse("organizing:department_list"), "icon": "bi-diagram-3"})
-    return steps, sum(1 for s in steps if s["done"])
+    return ds_buoc, sum(1 for s in ds_buoc if s["done"])
 
 
 def has_duties(user, preloaded) -> bool:
@@ -150,19 +150,19 @@ def member_space(user):
     from operations.models import (ClubAnnouncement, ClubEventApprovalStatus, DisciplineCase, DisciplineStatus,
                                    EventAttendance, RsvpStatus)
 
-    now = timezone.now()
-    open_work = my_work(user)
-    coming = [e for e in agenda(user, now, now + timezone.timedelta(days=7), only_mine=True,
-                                    work=open_work, internal=True)
+    bay_gio = timezone.now()
+    cong_viec_dang_mo = my_work(user)
+    sap_dien_ra = [e for e in agenda(user, bay_gio, bay_gio + timezone.timedelta(days=7), only_mine=True,
+                                    work=cong_viec_dang_mo, internal=True)
               if e.mine or e.kind in ("casting", "duty")]
     return {
-        "my_tasks": open_work[:5],
-        "task_counts_me": work_counts(open_work),
-        "coming": coming[:6],
+        "my_tasks": cong_viec_dang_mo[:5],
+        "task_counts_me": work_counts(cong_viec_dang_mo),
+        "coming": sap_dien_ra[:6],
         "pending_rsvps": list(EventAttendance.objects.select_related("club_event__event").filter(
             user=user, rsvp_status=RsvpStatus.PENDING_RESPONSE,
             club_event__approval_status=ClubEventApprovalStatus.PUBLISHED,
-            club_event__event__starts_at__gt=now).order_by("club_event__event__starts_at")[:5]),
+            club_event__event__starts_at__gt=bay_gio).order_by("club_event__event__starts_at")[:5]),
         "announcements": list(ClubAnnouncement.objects.select_related("department").filter(
             Q(department__isnull=True) | Q(department__memberships__user=user, department__memberships__status="ACTIVE"))
             .distinct().order_by("-is_pinned", "-created_at")[:3]),
@@ -173,61 +173,61 @@ def member_space(user):
 
 def personal_space(user, *, club_access=None):
     """Vé sắp tới, vé chờ thanh toán, việc cần làm, gợi ý sự kiện."""
-    now = timezone.now()
+    bay_gio = timezone.now()
     if club_access is None:
         club_access = user.has_active_club_access
-    pending = (Ticket.objects.filter(user=user, status=TicketStatus.PENDING)
+    dang_cho = (Ticket.objects.filter(user=user, status=TicketStatus.PENDING)
                .select_related("event").order_by("created_at"))
-    pending_refs = {}
-    for t in pending:
-        g = pending_refs.setdefault(t.booking_ref or t.code, {
+    tham_chieu_cho = {}
+    for t in dang_cho:
+        g = tham_chieu_cho.setdefault(t.booking_ref or t.code, {
             "event": t.event, "count": 0, "amount": 0, "ref": t.booking_ref or t.code})
         g["count"] += 1
         g["amount"] += t.price
 
     # Sự kiện vừa dự (đã check-in) trong thời hạn đánh giá mà chưa đánh giá
-    window = now - timezone.timedelta(days=settings.FEEDBACK_WINDOW_DAYS)
-    rated = Feedback.objects.filter(user=user).values_list("event_id", flat=True)
-    feedback_due = list(Event.objects.filter(
+    khung_thoi_gian = bay_gio - timezone.timedelta(days=settings.FEEDBACK_WINDOW_DAYS)
+    da_cham = Feedback.objects.filter(user=user).values_list("event_id", flat=True)
+    phan_hoi_den_han = list(Event.objects.filter(
         tickets__user=user, tickets__status=TicketStatus.CHECKED_IN,
-        starts_at__gte=window, starts_at__lte=now,
-    ).exclude(pk__in=rated).distinct()[:3])
+        starts_at__gte=khung_thoi_gian, starts_at__lte=bay_gio,
+    ).exclude(pk__in=da_cham).distinct()[:3])
 
     # Gợi ý: sự kiện đang mở mà mình CHƯA có vé, gần nhất trước (ẩn sự kiện nội bộ với Khách)
-    mine = Ticket.objects.filter(user=user).exclude(
+    cua_toi = Ticket.objects.filter(user=user).exclude(
         status=TicketStatus.CANCELLED).values_list("event_id", flat=True)
-    suggestions_qs = Event.objects.filter(
-        status=EventStatus.OPEN, starts_at__gt=now, register_deadline__gte=now,
-    ).exclude(pk__in=mine)
-    internal = club_access or can_view_internal_events(user)
-    if not internal:
-        suggestions_qs = suggestions_qs.filter(visibility=EventVisibility.PUBLIC)
-    suggestions = list(suggestions_qs.prefetch_related("ticket_types")
+    truy_van_goi_y = Event.objects.filter(
+        status=EventStatus.OPEN, starts_at__gt=bay_gio, register_deadline__gte=bay_gio,
+    ).exclude(pk__in=cua_toi)
+    noi_bo = club_access or can_view_internal_events(user)
+    if not noi_bo:
+        truy_van_goi_y = truy_van_goi_y.filter(visibility=EventVisibility.PUBLIC)
+    ds_goi_y = list(truy_van_goi_y.prefetch_related("ticket_types")
                        .order_by("starts_at")[:3])
 
-    stats = user_stats(user)
-    steps, steps_done = onboarding_steps(user, bool(stats["ever"]))
+    thong_ke = user_stats(user)
+    ds_buoc, buoc_da_xong = onboarding_steps(user, bool(thong_ke["ever"]))
     # Khách: tình trạng đơn ứng tuyển / đợt tuyển. Thành viên: Ban của mình.
-    member = user.is_club_member
-    latest_app = None if member else (Application.objects.filter(user=user)
+    thanh_vien = user.is_club_member
+    don_moi_nhat = None if thanh_vien else (Application.objects.filter(user=user)
                                       .select_related("round", "department").first())
-    my_departments = (list(Department.objects.filter(Q(members=user) | Q(lead=user))
+    cac_phong_ban_cua_toi = (list(Department.objects.filter(Q(members=user) | Q(lead=user))
                            .distinct().select_related("lead"))
                       if user.is_club_member else [])
     return {
         **(member_space(user) if club_access else {}),
-        "latest_app": latest_app,
+        "latest_app": don_moi_nhat,
         "can_apply": can_apply(user),
-        "recruit_round": None if member else RecruitmentRound.current(),
-        "my_departments_simple": my_departments,
-        "upcoming": upcoming_for_user(user, limit=4, internal=internal),
-        "pending_groups": list(pending_refs.values()),
-        "feedback_due": feedback_due,
-        "suggestions": suggestions,
-        "stats": stats,
-        "steps": steps,
-        "steps_done": steps_done,
-        "steps_total": len(steps),
+        "recruit_round": None if thanh_vien else RecruitmentRound.current(),
+        "my_departments_simple": cac_phong_ban_cua_toi,
+        "upcoming": upcoming_for_user(user, limit=4, internal=noi_bo),
+        "pending_groups": list(tham_chieu_cho.values()),
+        "feedback_due": phan_hoi_den_han,
+        "suggestions": ds_goi_y,
+        "stats": thong_ke,
+        "steps": ds_buoc,
+        "steps_done": buoc_da_xong,
+        "steps_total": len(ds_buoc),
     }
 
 
@@ -240,39 +240,39 @@ def _today_start():
 
 def my_event_duties(user):
     """Sự kiện sắp tới mà người này được phân công, kèm lối vào đúng màn hình cần dùng."""
-    routes = {EventDuty.CHECKIN: ("Mở check-in", "registrations:checkin"),
+    ds_tuyen = {EventDuty.CHECKIN: ("Mở check-in", "registrations:checkin"),
               EventDuty.MANAGER: ("Quản lý", "events:detail")}
-    rows = {}
-    for duty in (user.event_duties.select_related("event").exclude(
+    ds_dong_du_lieu = {}
+    for nhiem_vu in (user.event_duties.select_related("event").exclude(
             event__status__in=[EventStatus.CANCELLED, EventStatus.DONE]).order_by("event__starts_at")[:12]):
-        row = rows.setdefault(duty.event_id, {"event": duty.event, "actions": []})
-        if duty.duty == EventDuty.PAYMENT:
-            row["actions"].append(("Đối soát thanh toán", reverse("registrations:payment_list")))
+        dong_du_lieu = ds_dong_du_lieu.setdefault(nhiem_vu.event_id, {"event": nhiem_vu.event, "actions": []})
+        if nhiem_vu.duty == EventDuty.PAYMENT:
+            dong_du_lieu["actions"].append(("Đối soát thanh toán", reverse("registrations:payment_list")))
         else:
-            label, route = routes[duty.duty]
-            row["actions"].append((label, reverse(route, args=[duty.event_id])))
-    return list(rows.values())
+            nhan, tuyen = ds_tuyen[nhiem_vu.duty]
+            dong_du_lieu["actions"].append((nhan, reverse(tuyen, args=[nhiem_vu.event_id])))
+    return list(ds_dong_du_lieu.values())
 
 
 def org_space(user, preloaded=None):
     """Số liệu cho người làm tổ chức, mở rộng dần theo vai trò."""
-    now = timezone.now()
-    live = Q(event__isnull=True) | ~Q(event__status=EventStatus.CANCELLED)
+    bay_gio = timezone.now()
+    dang_mo = Q(event__isnull=True) | ~Q(event__status=EventStatus.CANCELLED)
 
-    my_open = my_work(user)
-    waiting = queues(user, preloaded=preloaded)
-    my_depts_qs = Department.objects.filter(Q(members=user) | Q(lead=user)).distinct()
-    claimable = (Task.objects.filter(live, department__in=my_depts_qs,
+    muc_mo_cua_toi = my_work(user)
+    dang_xep_hang = queues(user, preloaded=preloaded)
+    truy_van_ban_cua_toi = Department.objects.filter(Q(members=user) | Q(lead=user)).distinct()
+    co_the_nhan = (Task.objects.filter(dang_mo, department__in=truy_van_ban_cua_toi,
                                      assignee__isnull=True)
                  .exclude(status=TaskStatus.DONE).count())
-    data = {
-        "my_tasks": my_open[:5],
-        "task_counts": work_counts(my_open),
-        "waiting": [q for q in waiting if q.count],
-        "waiting_total": sum(q.count for q in waiting),
+    du_lieu = {
+        "my_tasks": muc_mo_cua_toi[:5],
+        "task_counts": work_counts(muc_mo_cua_toi),
+        "waiting": [q for q in dang_xep_hang if q.count],
+        "waiting_total": sum(q.count for q in dang_xep_hang),
         "duties": my_event_duties(user),
-        "my_departments": departments_with_stats(my_depts_qs),
-        "claimable_count": claimable,
+        "my_departments": departments_with_stats(truy_van_ban_cua_toi),
+        "claimable_count": co_the_nhan,
         "pending_payments": Ticket.objects.filter(
             status=TicketStatus.PENDING, event__in=events_for_duty(user, EventDuty.PAYMENT))
                                   .values("booking_ref").distinct().count(),
@@ -285,24 +285,24 @@ def org_space(user, preloaded=None):
     }
 
     if user.is_club_executive:
-        active = list(Event.objects.filter(
+        dang_hoat_dong = list(Event.objects.filter(
             status__in=[EventStatus.DRAFT, EventStatus.OPEN, EventStatus.CLOSED],
         ).prefetch_related("ticket_types").order_by("starts_at")[:6])
-        data["active_events"] = Event.load_progress(active)
-        data["managed_event_ids"] = set(events_for_duty(user, EventDuty.MANAGER).filter(
-            pk__in=[e.pk for e in active]).values_list("pk", flat=True))
-        data["all_departments"] = departments_with_stats()
-        data["can_create_events"] = can_create_events(user)
-        data["assigned_open"] = (Task.objects.filter(live, created_by=user)
+        du_lieu["active_events"] = Event.load_progress(dang_hoat_dong)
+        du_lieu["managed_event_ids"] = set(events_for_duty(user, EventDuty.MANAGER).filter(
+            pk__in=[e.pk for e in dang_hoat_dong]).values_list("pk", flat=True))
+        du_lieu["all_departments"] = departments_with_stats()
+        du_lieu["can_create_events"] = can_create_events(user)
+        du_lieu["assigned_open"] = (Task.objects.filter(dang_mo, created_by=user)
                                  .exclude(status=TaskStatus.DONE).count())
 
     if user.is_admin_role:
-        week_ago = now - timezone.timedelta(days=7)
-        data["role_counts"] = dict(User.objects.values_list("role")
+        mot_tuan_truoc = bay_gio - timezone.timedelta(days=7)
+        du_lieu["role_counts"] = dict(User.objects.values_list("role")
                                    .annotate(n=Count("id")))
-        data["role_rows"] = [(label, data["role_counts"].get(value, 0))
-                             for value, label in Role.choices]
-        data["new_users_week"] = User.objects.filter(created_at__gte=week_ago).count()
-        data["locked_users"] = User.objects.filter(is_locked=True).count()
-        data["recent_logs"] = list(AuditLog.objects.select_related("user")[:6])
-    return data
+        du_lieu["role_rows"] = [(nhan, du_lieu["role_counts"].get(gia_tri, 0))
+                             for gia_tri, nhan in Role.choices]
+        du_lieu["new_users_week"] = User.objects.filter(created_at__gte=mot_tuan_truoc).count()
+        du_lieu["locked_users"] = User.objects.filter(is_locked=True).count()
+        du_lieu["recent_logs"] = list(AuditLog.objects.select_related("user")[:6])
+    return du_lieu

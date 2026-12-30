@@ -43,50 +43,50 @@ def _ink_gradient(color):
 
 @register.simple_tag
 def nhip_ink_palette():
-    colors = sorted({icon.dark for icon in NHIP_ICONS.values()})
-    gradients = format_html_join("", "{}", ((_ink_gradient(color),) for color in colors))
+    ds_mau = sorted({bieu_tuong.dark for bieu_tuong in NHIP_ICONS.values()})
+    ds_dai_mau = format_html_join("", "{}", ((_ink_gradient(mau),) for mau in ds_mau))
     return format_html(
         '<svg width="0" height="0" aria-hidden="true" focusable="false" '
-        'style="position:absolute;pointer-events:none"><defs>{}</defs></svg>', gradients,
+        'style="position:absolute;pointer-events:none"><defs>{}</defs></svg>', ds_dai_mau,
     )
 
 
 @register.simple_tag
 def nhip_icon(name: str, size: str = "md", css_class: str = "", label: str = ""):
-    mascot = name == "mascot"
-    spec = NHIP_ICONS["record" if mascot else name]
+    linh_vat = name == "mascot"
+    dac_ta = NHIP_ICONS["record" if linh_vat else name]
     size = size if size in _ICON_SIZES or size == "quick" else "md"
-    attrs = format_html('role="img" aria-label="{}"', escape(label)) if label else mark_safe('aria-hidden="true"')
+    thuoc_tinh = format_html('role="img" aria-label="{}"', escape(label)) if label else mark_safe('aria-hidden="true"')
     return format_html(
         '<svg class="kmg-icon kmg-icon-{} nhip-icon {}" viewBox="0 0 48 48" '
         'data-nhip-icon="{}" data-nhip-trigger="{}" data-nhip-duration="{}" data-nhip-cue="{}" '
         'style="--nh-light:{};--nh-dark:{};--nh-ink:url(#nh-ink-{}) {}" stroke="#202b49" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" {}>{}</svg>',
-        size, escape(css_class), name, spec.trigger, spec.duration, spec.cue, spec.accent, spec.dark, spec.dark[1:], spec.dark, attrs, mark_safe(MASCOT if mascot else spec.art),
+        size, escape(css_class), name, dac_ta.trigger, dac_ta.duration, dac_ta.cue, dac_ta.accent, dac_ta.dark, dac_ta.dark[1:], dac_ta.dark, thuoc_tinh, mark_safe(MASCOT if linh_vat else dac_ta.art),
     )
 
 
 @register.simple_tag
 def kmg_icon(name: str, size: str = "md", css_class: str = "", label: str = ""):
     """Resolve legacy template names and category identifiers from the database."""
-    key = str(name or "").removeprefix("bi-")
-    key = NHIP_ALIASES.get(key, key)
-    if key not in NHIP_ICONS:
-        legacy = resolve_icon_key(name)
-        key = NHIP_ALIASES.get(legacy, legacy)
-    return nhip_icon(key if key in NHIP_ICONS else "info", size, css_class, label)
+    khoa = str(name or "").removeprefix("bi-")
+    khoa = NHIP_ALIASES.get(khoa, khoa)
+    if khoa not in NHIP_ICONS:
+        du_lieu_cu = resolve_icon_key(name)
+        khoa = NHIP_ALIASES.get(du_lieu_cu, du_lieu_cu)
+    return nhip_icon(khoa if khoa in NHIP_ICONS else "info", size, css_class, label)
 
 
 @register.simple_tag
 def nhip_background(name, theme):
     """Use the same drawings in admin controls implemented as CSS backgrounds."""
-    icon = NHIP_ICONS[name]
-    color = icon.dark if theme == "dark" else icon.accent
-    fill = f"url(#nh-ink-{color[1:]}) {color}" if theme == "dark" else color
-    body = icon.art.replace("var(--nh-paint)", fill)
+    bieu_tuong = NHIP_ICONS[name]
+    mau = bieu_tuong.dark if theme == "dark" else bieu_tuong.accent
+    mau_to = f"url(#nh-ink-{mau[1:]}) {mau}" if theme == "dark" else mau
+    noi_dung_gui = bieu_tuong.art.replace("var(--nh-paint)", mau_to)
     if theme == "dark":
-        body = f"<defs>{_ink_gradient(color)}</defs>{body}"
-    size = 'width="32" height="32" ' if name == "cursor" or name.startswith("cursor-") else ""
-    svg = f'<svg {size}xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">{body}</svg>'
+        noi_dung_gui = f"<defs>{_ink_gradient(mau)}</defs>{noi_dung_gui}"
+    kich_thuoc = 'width="32" height="32" ' if name == "cursor" or name.startswith("cursor-") else ""
+    svg = f'<svg {kich_thuoc}xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">{noi_dung_gui}</svg>'
     return "data:image/svg+xml," + quote(svg, safe="")
 
 
@@ -129,14 +129,14 @@ def default_cover(event):
 @register.filter
 def initials(user):
     """Lấy 2 chữ cái đầu của họ tên, dùng làm avatar khi chưa có ảnh."""
-    name = (getattr(user, "full_name", "") or getattr(user, "username", "")).strip()
-    if not name:
+    ten = (getattr(user, "full_name", "") or getattr(user, "username", "")).strip()
+    if not ten:
         return "?"
-    parts = name.split()
-    if len(parts) == 1:
-        return parts[0][:2].upper()
+    ds_phan = ten.split()
+    if len(ds_phan) == 1:
+        return ds_phan[0][:2].upper()
     # Tiếng Việt viết họ trước tên sau, nên lấy chữ đầu của TÊN cho dễ nhận
-    return (parts[-1][:1] + parts[0][:1]).upper()
+    return (ds_phan[-1][:1] + ds_phan[0][:1]).upper()
 
 
 @register.filter
@@ -164,16 +164,16 @@ def khoang(value, now=None):
     from django.utils import timezone
     if not value:
         return ""
-    seconds = abs(int((value - (now or timezone.now())).total_seconds()))
-    minutes, hours, days = seconds // 60, seconds // 3600, seconds // 86400
-    if days >= 7:
-        weeks, rest = divmod(days, 7)
-        return f"{weeks} tuần" + (f" {rest} ngày" if rest else "")
-    if days:
-        rest = hours - days * 24
-        return f"{days} ngày" + (f" {rest} giờ" if rest and days < 3 else "")
-    if hours:
-        return f"{hours} giờ"
-    if minutes:
-        return f"{minutes} phút"
+    so_giay = abs(int((value - (now or timezone.now())).total_seconds()))
+    so_phut, so_gio, so_ngay = so_giay // 60, so_giay // 3600, so_giay // 86400
+    if so_ngay >= 7:
+        ds_tuan, phan_con_lai = divmod(so_ngay, 7)
+        return f"{ds_tuan} tuần" + (f" {phan_con_lai} ngày" if phan_con_lai else "")
+    if so_ngay:
+        phan_con_lai = so_gio - so_ngay * 24
+        return f"{so_ngay} ngày" + (f" {phan_con_lai} giờ" if phan_con_lai and so_ngay < 3 else "")
+    if so_gio:
+        return f"{so_gio} giờ"
+    if so_phut:
+        return f"{so_phut} phút"
     return "vài giây"

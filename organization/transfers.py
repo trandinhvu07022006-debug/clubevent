@@ -52,10 +52,10 @@ def can_act(user, request, *, _preloaded=None) -> bool:
         return False
     if PermissionEngine.authorize(user, APPROVE, target_user=request.member, _preloaded=_preloaded):
         return True
-    department = {TransferStatus.SUBMITTED: request.from_department,
+    phong_ban = {TransferStatus.SUBMITTED: request.from_department,
                   TransferStatus.RELEASED: request.to_department}.get(request.status)
-    return department is not None and PermissionEngine.authorize(
-        user, MANAGE, department=department, _preloaded=_preloaded)
+    return phong_ban is not None and PermissionEngine.authorize(
+        user, MANAGE, department=phong_ban, _preloaded=_preloaded)
 
 
 def _open_requests():
@@ -71,20 +71,20 @@ def handover(request) -> dict:
     """Những thứ Ban cũ cần nhận lại, đọc từ dữ liệu hiện hành."""
     from operations.worklist import my_work
 
-    legacy = getattr(request.from_department, "legacy_department", None)
-    names = {request.from_department.name, legacy.name if legacy else ""} - {""}
-    tasks = [i for i in my_work(request.member) if i.department_name in names]
-    positions = Appointment.objects.filter(
+    du_lieu_cu = getattr(request.from_department, "legacy_department", None)
+    ds_ten = {request.from_department.name, du_lieu_cu.name if du_lieu_cu else ""} - {""}
+    ds_viec = [i for i in my_work(request.member) if i.department_name in ds_ten]
+    ds_chuc_danh = Appointment.objects.filter(
         user=request.member, department=request.from_department, is_active=True, ended_at__isnull=True,
     ).select_related("position")
-    return {"tasks": tasks, "positions": list(positions)}
+    return {"tasks": ds_viec, "positions": list(ds_chuc_danh)}
 
 
 def _notify_reviewers(request):
     url = reverse("organization:transfer_requests")
-    for user in in_office():
-        if can_act(user, request):
-            notify_on_commit(user, NotificationKind.GOVERNANCE, "Yêu cầu chuyển Ban cần xử lý",
+    for nguoi_dung in in_office():
+        if can_act(nguoi_dung, request):
+            notify_on_commit(nguoi_dung, NotificationKind.GOVERNANCE, "Yêu cầu chuyển Ban cần xử lý",
                              f"{request.member.public_name}: {request.from_department.name} sang "
                              f"{request.to_department.name}. {request.get_status_display()}.", url=url)
 
@@ -95,22 +95,22 @@ def request_transfer(member, to_department, *, reason: str, keep_old: bool = Fal
     if len(reason) < 10:
         raise GovernanceError("Hãy ghi lý do chuyển Ban, ít nhất 10 ký tự.")
     # Khoá hồ sơ thành viên để hai lần bấm cùng lúc không tạo hai yêu cầu.
-    membership = ClubMembership.objects.select_for_update().select_related("primary_department").filter(user=member).first()
-    if membership is None or membership.status != ClubMembershipStatus.ACTIVE:
+    tu_cach = ClubMembership.objects.select_for_update().select_related("primary_department").filter(user=member).first()
+    if tu_cach is None or tu_cach.status != ClubMembershipStatus.ACTIVE:
         raise GovernanceError("Chỉ thành viên đang sinh hoạt mới gửi được yêu cầu chuyển Ban.")
-    source = membership.primary_department
-    if source is None or not DepartmentMembership.objects.filter(
-            user=member, department=source, status=DeptMembershipStatus.ACTIVE).exists():
+    nguon = tu_cach.primary_department
+    if nguon is None or not DepartmentMembership.objects.filter(
+            user=member, department=nguon, status=DeptMembershipStatus.ACTIVE).exists():
         raise GovernanceError("Bạn chưa có Ban chính. Hãy liên hệ Ban Chủ nhiệm.")
-    if not to_department.is_active or to_department.pk == source.pk:
+    if not to_department.is_active or to_department.pk == nguon.pk:
         raise GovernanceError("Hãy chọn một Ban khác Ban chính hiện tại.")
     if DepartmentTransferRequest.objects.filter(member=member, status__in=OPEN).exists():
         raise GovernanceError("Bạn đang có một yêu cầu chuyển Ban chưa xử lý xong.")
-    request = DepartmentTransferRequest.objects.create(
-        member=member, from_department=source, to_department=to_department, keep_old=keep_old, reason=reason[:500])
-    AuditLog.write(member, "Gửi yêu cầu chuyển Ban", member.public_name, f"{source.name} -> {to_department.name}")
-    _notify_reviewers(request)
-    return request
+    yeu_cau_http = DepartmentTransferRequest.objects.create(
+        member=member, from_department=nguon, to_department=to_department, keep_old=keep_old, reason=reason[:500])
+    AuditLog.write(member, "Gửi yêu cầu chuyển Ban", member.public_name, f"{nguon.name} -> {to_department.name}")
+    _notify_reviewers(yeu_cau_http)
+    return yeu_cau_http
 
 
 @transaction.atomic
@@ -133,17 +133,17 @@ def advance_transfer(actor, request, *, expected: str, approve: bool, note: str 
         raise GovernanceError("Yêu cầu này đã được người khác xử lý. Hãy tải lại trang.")
     if not can_act(actor, request):
         raise PermissionDenied("Bạn không có quyền xử lý bước này.")
-    note, now = (note or "").strip()[:255], timezone.now()
+    note, bay_gio = (note or "").strip()[:255], timezone.now()
     if not approve and not note:
         raise GovernanceError("Hãy ghi lý do từ chối.")
-    prefix = {TransferStatus.SUBMITTED: "released", TransferStatus.RELEASED: "accepted"}.get(request.status, "decided")
+    tien_to = {TransferStatus.SUBMITTED: "released", TransferStatus.RELEASED: "accepted"}.get(request.status, "decided")
     if approve:
         request.status = NEXT[request.status]
     else:
-        request.status, prefix = TransferStatus.REJECTED, "decided"
-    setattr(request, f"{prefix}_by", actor)
-    setattr(request, f"{prefix}_at", now)
-    setattr(request, f"{prefix}_note", note)
+        request.status, tien_to = TransferStatus.REJECTED, "decided"
+    setattr(request, f"{tien_to}_by", actor)
+    setattr(request, f"{tien_to}_at", bay_gio)
+    setattr(request, f"{tien_to}_note", note)
     request.save()
     if request.status == TransferStatus.APPROVED:
         _apply(actor, request)
@@ -158,17 +158,17 @@ def advance_transfer(actor, request, *, expected: str, approve: bool, note: str 
 
 
 def _apply(actor, request):
-    member, source, target = request.member, request.from_department, request.to_department
-    if not PermissionEngine.authorize(actor, APPROVE, target_user=member):
+    thanh_vien, nguon, doi_tuong_nhan = request.member, request.from_department, request.to_department
+    if not PermissionEngine.authorize(actor, APPROVE, target_user=thanh_vien):
         raise PermissionDenied("Chỉ Ban Chủ nhiệm phụ trách nhân sự được duyệt chuyển Ban.")
     if request.keep_old:
-        add_member_to_department(actor, member, target, note=f"Giữ {source.name} là Ban kiêm nhiệm")
-        set_primary_department(actor, member, target)
+        add_member_to_department(actor, thanh_vien, doi_tuong_nhan, note=f"Giữ {nguon.name} là Ban kiêm nhiệm")
+        set_primary_department(actor, thanh_vien, doi_tuong_nhan)
     else:
-        transfer_member_department(actor, member, source, target, note=request.reason[:120])
+        transfer_member_department(actor, thanh_vien, nguon, doi_tuong_nhan, note=request.reason[:120])
 
 
 def destinations(member) -> list[Department]:
-    membership = member.club_membership_record
+    tu_cach = member.club_membership_record
     return list(Department.objects.filter(is_active=True, is_demo=False).exclude(
-        pk=membership.primary_department_id if membership else None))
+        pk=tu_cach.primary_department_id if tu_cach else None))

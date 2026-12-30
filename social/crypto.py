@@ -32,38 +32,38 @@ def _derive_master_kek() -> bytes:
     Nếu môi trường dev chưa cấu hình `CHAT_MASTER_KEK`, rút xuất tất định từ khóa riêng
     với salt tách biệt qua HKDF-SHA256 để hệ thống vẫn vận hành đồng nhất.
     """
-    raw_secret = (getattr(settings, "CHAT_MASTER_KEK", "") or "").strip()
-    if not raw_secret:
-        fallback = (
+    bi_mat_tho = (getattr(settings, "CHAT_MASTER_KEK", "") or "").strip()
+    if not bi_mat_tho:
+        du_phong = (
             getattr(settings, "CERT_SIGNING_KEY", "")
             or getattr(settings, "SECRET_KEY", "kmg-dev-chat-kek")
         ).strip()
-        raw_secret = f"fallback-kek:{fallback}"
+        bi_mat_tho = f"fallback-kek:{du_phong}"
     hkdf = HKDF(
         algorithm=hashes.SHA256(),
         length=32,
         salt=b"kmg-platform-chat-kek-salt-v1",
         info=b"aes-256-gcm-envelope-kek",
     )
-    return hkdf.derive(raw_secret.encode("utf-8"))
+    return hkdf.derive(bi_mat_tho.encode("utf-8"))
 
 
 def _derive_abuse_hmac_key() -> bytes:
-    raw_secret = (
+    bi_mat_tho = (
         getattr(settings, "CHAT_MASTER_KEK", "")
         or getattr(settings, "CERT_SIGNING_KEY", "")
         or getattr(settings, "SECRET_KEY", "kmg-dev-abuse-hmac")
     ).strip()
-    return hashlib.sha256(f"kmg-abuse-report-hmac-v1|{raw_secret}".encode("utf-8")).digest()
+    return hashlib.sha256(f"kmg-abuse-report-hmac-v1|{bi_mat_tho}".encode("utf-8")).digest()
 
 
 def generate_wrapped_dek() -> str:
     """Sinh mới DEK 256-bit ngẫu nhiên và bọc bằng AES-256-GCM Master KEK."""
     dek = AESGCM.generate_key(bit_length=256)
     kek = _derive_master_kek()
-    nonce = os.urandom(12)
-    wrapped = AESGCM(kek).encrypt(nonce, dek, _DEK_AAD)
-    token = base64.urlsafe_b64encode(nonce + wrapped).decode("ascii")
+    so_dung_mot_lan = os.urandom(12)
+    da_boc = AESGCM(kek).encrypt(so_dung_mot_lan, dek, _DEK_AAD)
+    token = base64.urlsafe_b64encode(so_dung_mot_lan + da_boc).decode("ascii")
     return f"{_DEK_TOKEN_PREFIX}{token}"
 
 
@@ -71,12 +71,12 @@ def unwrap_dek(wrapped_token: str) -> bytes:
     """Giải bọc DEK 256-bit chỉ trong bộ nhớ RAM (không bao giờ lưu DEK trần ra DB)."""
     if not wrapped_token or not wrapped_token.startswith(_DEK_TOKEN_PREFIX):
         raise ValueError("Định dạng khóa hội thoại được bọc không hợp lệ.")
-    payload = base64.urlsafe_b64decode(wrapped_token[len(_DEK_TOKEN_PREFIX):].encode("ascii"))
-    if len(payload) < 28:  # 12 byte nonce + >=16 byte GCM tag
+    du_lieu_gui = base64.urlsafe_b64decode(wrapped_token[len(_DEK_TOKEN_PREFIX):].encode("ascii"))
+    if len(du_lieu_gui) < 28:  # 12 byte nonce + >=16 byte GCM tag
         raise ValueError("Payload khóa hội thoại bị hỏng.")
-    nonce, wrapped = payload[:12], payload[12:]
+    so_dung_mot_lan, da_boc = du_lieu_gui[:12], du_lieu_gui[12:]
     kek = _derive_master_kek()
-    return AESGCM(kek).decrypt(nonce, wrapped, _DEK_AAD)
+    return AESGCM(kek).decrypt(so_dung_mot_lan, da_boc, _DEK_AAD)
 
 
 def build_message_aad(conversation_id: int, sender_id: int) -> bytes:
@@ -94,10 +94,10 @@ def encrypt_message_text(
     Mã hóa nội dung tin nhắn bằng AES-256-GCM với nonce 96-bit ngẫu nhiên mỗi tin nhắn.
     Trả về `(iv_nonce, ciphertext_with_tag)`.
     """
-    iv_nonce = os.urandom(12)
+    so_ngau_nhien_iv = os.urandom(12)
     aad = build_message_aad(conversation_id, sender_id)
-    ct = AESGCM(dek).encrypt(iv_nonce, plaintext.encode("utf-8"), aad)
-    return iv_nonce, ct
+    ct = AESGCM(dek).encrypt(so_ngau_nhien_iv, plaintext.encode("utf-8"), aad)
+    return so_ngau_nhien_iv, ct
 
 
 def decrypt_message_text(
@@ -110,8 +110,8 @@ def decrypt_message_text(
 ) -> str:
     """Giải mã tin nhắn chỉ trên RAM sau khi đã kiểm tra `ConversationMember(left_at IS NULL)`."""
     aad = build_message_aad(conversation_id, sender_id)
-    pt_bytes = AESGCM(dek).decrypt(bytes(iv_nonce), bytes(ciphertext), aad)
-    return pt_bytes.decode("utf-8")
+    ban_ro_dang_byte = AESGCM(dek).decrypt(bytes(iv_nonce), bytes(ciphertext), aad)
+    return ban_ro_dang_byte.decode("utf-8")
 
 
 def sign_abuse_report_snapshot(
@@ -123,12 +123,12 @@ def sign_abuse_report_snapshot(
     plaintext_snapshot: str,
 ) -> str:
     """Tạo chữ ký HMAC-SHA256 chống giả mạo bằng chứng tố cáo tin nhắn (`BE-07`)."""
-    canonical = (
+    ban_chuan = (
         f"v1|{message_id}|{conversation_id}|{sender_id}|{created_at_iso}|"
         f"{hashlib.sha256(plaintext_snapshot.encode('utf-8')).hexdigest()}"
     )
-    key = _derive_abuse_hmac_key()
-    return hmac.new(key, canonical.encode("utf-8"), hashlib.sha256).hexdigest()
+    khoa = _derive_abuse_hmac_key()
+    return hmac.new(khoa, ban_chuan.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def verify_abuse_report_snapshot(
@@ -140,11 +140,11 @@ def verify_abuse_report_snapshot(
     plaintext_snapshot: str,
     hmac_proof: str,
 ) -> bool:
-    expected = sign_abuse_report_snapshot(
+    mong_doi = sign_abuse_report_snapshot(
         message_id=message_id,
         conversation_id=conversation_id,
         sender_id=sender_id,
         created_at_iso=created_at_iso,
         plaintext_snapshot=plaintext_snapshot,
     )
-    return hmac.compare_digest(expected, hmac_proof or "")
+    return hmac.compare_digest(mong_doi, hmac_proof or "")

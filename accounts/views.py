@@ -80,17 +80,17 @@ class AppLoginView(LoginView):
 
     def post(self, request, *args, **kwargs):
         if login_blocked(request):
-            seconds = request.login_retry_after
+            so_giay = request.login_retry_after
             form = self.authentication_form(request, initial={"username": request.POST.get("username", "")[:254]})
             return self.render_to_response(
-                self.get_context_data(form=form, wait_minutes=seconds // 60), status=429,
-                headers={"Retry-After": str(seconds), "Cache-Control": "no-store"})
+                self.get_context_data(form=form, wait_minutes=so_giay // 60), status=429,
+                headers={"Retry-After": str(so_giay), "Cache-Control": "no-store"})
         return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
-        response = super().form_valid(form)
+        phan_hoi = super().form_valid(form)
         record_login_session(self.request, self.request.user)
-        return response
+        return phan_hoi
 
     def get_default_redirect_url(self):
         return resolve_post_login_url(self.request.user)
@@ -130,62 +130,62 @@ def register(request):
         from django.db import IntegrityError, transaction
         try:
             with transaction.atomic():
-                user = form.save()
-                ensure_user_profile(user)
+                nguoi_dung = form.save()
+                ensure_user_profile(nguoi_dung)
         except IntegrityError:
             form.add_error(None, "Không thể hoàn tất đăng ký với thông tin này. Kiểm tra lại hoặc đăng nhập.")
             return render(request, "accounts/register.html", {"form": form})
-        chosen_channel = form.cleaned_data.get("resolved_otp_channel")
+        kenh_da_chon = form.cleaned_data.get("resolved_otp_channel")
         try:
             from organization.models import LifecycleEventType
             from organization.services import record_lifecycle_event
 
-            contact_summary = ", ".join(
-                part
-                for part in (
-                    f"Email: {user.email}" if user.email else "",
-                    f"SĐT: {user.phone}" if user.phone else "",
+            tom_tat_lien_he = ", ".join(
+                phan
+                for phan in (
+                    f"Email: {nguoi_dung.email}" if nguoi_dung.email else "",
+                    f"SĐT: {nguoi_dung.phone}" if nguoi_dung.phone else "",
                 )
-                if part
+                if phan
             )
             record_lifecycle_event(
-                user=user,
+                user=nguoi_dung,
                 event_type=LifecycleEventType.REGISTERED,
-                actor=user,
+                actor=nguoi_dung,
                 title="Đăng ký tài khoản trên hệ thống KMG (Mặc định: Khách)",
-                note=f"Username: {user.username} ({contact_summary})",
+                note=f"Username: {nguoi_dung.username} ({tom_tat_lien_he})",
             )
         except Exception:
             pass
 
-        login(request, user)
-        record_login_session(request, user)
-        if user.email and getattr(settings, "REQUIRE_EMAIL_OTP", True) and user.needs_email_verification:
+        login(request, nguoi_dung)
+        record_login_session(request, nguoi_dung)
+        if nguoi_dung.email and getattr(settings, "REQUIRE_EMAIL_OTP", True) and nguoi_dung.needs_email_verification:
             try:
                 from .services import OTPError, send_email_otp
-                send_email_otp(user)
+                send_email_otp(nguoi_dung)
                 messages.info(
                     request,
-                    f"Đã gửi mã xác minh tới {mask_destination(OtpChannel.EMAIL, user.email)}. Nhập mã để hoàn tất đăng ký."
+                    f"Đã gửi mã xác minh tới {mask_destination(OtpChannel.EMAIL, nguoi_dung.email)}. Nhập mã để hoàn tất đăng ký."
                 )
             except OTPError as e:
                 messages.warning(request, str(e))
             return redirect("accounts:verify_email")
 
         try:
-            challenge, _ = issue_otp_challenge(
-                user=user, channel=chosen_channel, request=request,
+            thu_thach, _ = issue_otp_challenge(
+                user=nguoi_dung, channel=kenh_da_chon, request=request,
             )
         except OtpVerificationError as exc:
-            request.session["last_otp_channel"] = chosen_channel
+            request.session["last_otp_channel"] = kenh_da_chon
             messages.warning(request, f"Tài khoản Khách đã được tạo. {exc}")
             return redirect("accounts:verify_otp")
-        request.session["last_otp_channel"] = challenge.channel
-        masked = mask_destination(challenge.channel, challenge.destination)
+        request.session["last_otp_channel"] = thu_thach.channel
+        da_che = mask_destination(thu_thach.channel, thu_thach.destination)
         messages.success(
             request,
             f"Đăng ký tài khoản thành công (chế độ mặc định: Khách)! "
-            f"Mã OTP 6 chữ số đã được gửi qua {challenge.get_channel_display()} tới {masked}.",
+            f"Mã OTP 6 chữ số đã được gửi qua {thu_thach.get_channel_display()} tới {da_che}.",
         )
         return redirect("accounts:verify_otp")
     return render(request, "accounts/register.html", {"form": form})
@@ -198,17 +198,17 @@ def verify_otp_view(request):
     Sau khi xác minh OTP thành công, tài khoản vẫn giữ mặc định là Khách (`GUEST`) cho đến khi
     được Chủ nhiệm / Phó chủ nhiệm nâng role & phân Ban (hoặc Admin Server nâng cấp lãnh đạo).
     """
-    user = request.user
-    requested_channel = (
+    nguoi_dung = request.user
+    kenh_duoc_yeu_cau = (
         request.POST.get("channel")
         or request.GET.get("channel")
         or request.session.get("last_otp_channel")
         or ""
     ).upper()
 
-    active_challenge = (
+    thu_thach_hien_tai = (
         OTPVerificationChallenge.objects.filter(
-            user=user,
+            user=nguoi_dung,
             used_at__isnull=True,
             invalidated_at__isnull=True,
         )
@@ -217,50 +217,50 @@ def verify_otp_view(request):
     )
 
     try:
-        effective_channel = (
-            requested_channel
-            if requested_channel in (OtpChannel.EMAIL, OtpChannel.SMS)
+        kenh_thuc_te = (
+            kenh_duoc_yeu_cau
+            if kenh_duoc_yeu_cau in (OtpChannel.EMAIL, OtpChannel.SMS)
             else (
-                active_challenge.channel
-                if active_challenge is not None
-                else select_default_otp_channel(user)
+                thu_thach_hien_tai.channel
+                if thu_thach_hien_tai is not None
+                else select_default_otp_channel(nguoi_dung)
             )
         )
     except OtpVerificationError:
-        effective_channel = ""
+        kenh_thuc_te = ""
 
     form = OTPVerifyForm(
         request.POST if request.method == "POST" else None,
-        initial={"channel": effective_channel},
+        initial={"channel": kenh_thuc_te},
     )
     if request.method == "POST" and form.is_valid():
         try:
-            verified = verify_otp_challenge(
-                user=user,
+            da_xac_minh = verify_otp_challenge(
+                user=nguoi_dung,
                 raw_code=form.cleaned_data["code"],
                 channel=form.cleaned_data.get("channel") or None,
             )
             request.session.pop("dev_otp_hint", None)
-            user.refresh_from_db()
-            if user.club_status == "GUEST" and not user.is_server_admin:
+            nguoi_dung.refresh_from_db()
+            if nguoi_dung.club_status == "GUEST" and not nguoi_dung.is_server_admin:
                 messages.success(
                     request,
-                    f"Xác minh OTP qua {verified.get_channel_display()} thành công! "
+                    f"Xác minh OTP qua {da_xac_minh.get_channel_display()} thành công! "
                     "Bạn đặt được vé và dùng KMG AI ngay. Muốn vào câu lạc bộ, hãy mở mục Ứng tuyển thành viên.",
                 )
             else:
                 messages.success(
                     request,
-                    f"Đã xác minh thành công mã OTP qua {verified.get_channel_display()}!",
+                    f"Đã xác minh thành công mã OTP qua {da_xac_minh.get_channel_display()}!",
                 )
-            return redirect(resolve_post_login_url(user))
+            return redirect(resolve_post_login_url(nguoi_dung))
         except OtpVerificationError as exc:
             form.add_error("code", str(exc))
 
-    destination = (
-        user.normalized_email
-        if effective_channel == OtpChannel.EMAIL
-        else user.normalized_phone
+    dich_den = (
+        nguoi_dung.normalized_email
+        if kenh_thuc_te == OtpChannel.EMAIL
+        else nguoi_dung.normalized_phone
     )
     from .services import resend_wait_seconds
     return render(
@@ -268,15 +268,15 @@ def verify_otp_view(request):
         "accounts/verify_otp.html",
         {
             "form": form,
-            "effective_channel": effective_channel,
-            "channel_label": dict(OtpChannel.choices).get(effective_channel, "OTP"),
-            "masked_destination": mask_destination(effective_channel, destination or ""),
-            "active_challenge": active_challenge,
-            "can_use_email": bool(user.normalized_email),
-            "can_use_sms": bool(user.normalized_phone) and sms_available(),
+            "effective_channel": kenh_thuc_te,
+            "channel_label": dict(OtpChannel.choices).get(kenh_thuc_te, "OTP"),
+            "masked_destination": mask_destination(kenh_thuc_te, dich_den or ""),
+            "active_challenge": thu_thach_hien_tai,
+            "can_use_email": bool(nguoi_dung.normalized_email),
+            "can_use_sms": bool(nguoi_dung.normalized_phone) and sms_available(),
             "otp_ttl_seconds": settings.OTP_TTL_SECONDS,
-            "remaining": max(0, math.ceil((min(active_challenge.expires_at, active_challenge.created_at + timezone.timedelta(seconds=settings.OTP_TTL_SECONDS)) - timezone.now()).total_seconds())) if active_challenge else 0,
-            "wait": resend_wait_seconds(user),
+            "remaining": max(0, math.ceil((min(thu_thach_hien_tai.expires_at, thu_thach_hien_tai.created_at + timezone.timedelta(seconds=settings.OTP_TTL_SECONDS)) - timezone.now()).total_seconds())) if thu_thach_hien_tai else 0,
+            "wait": resend_wait_seconds(nguoi_dung),
         },
     )
 
@@ -298,18 +298,18 @@ def resend_otp_view(request):
         )
         return redirect("accounts:verify_otp")
 
-    preferred_channel = (request.POST.get("channel") or "").strip().upper() or None
+    kenh_uu_tien = (request.POST.get("channel") or "").strip().upper() or None
     try:
-        challenge, _ = issue_otp_challenge(
+        thu_thach, _ = issue_otp_challenge(
             user=request.user,
-            channel=preferred_channel,
+            channel=kenh_uu_tien,
             request=request,
         )
-        request.session["last_otp_channel"] = challenge.channel
-        masked = mask_destination(challenge.channel, challenge.destination)
+        request.session["last_otp_channel"] = thu_thach.channel
+        da_che = mask_destination(thu_thach.channel, thu_thach.destination)
         messages.success(
             request,
-            f"Đã gửi mã OTP 6 chữ số mới qua {challenge.get_channel_display()} tới {masked}.",
+            f"Đã gửi mã OTP 6 chữ số mới qua {thu_thach.get_channel_display()} tới {da_che}.",
         )
     except OtpVerificationError as exc:
         messages.error(request, str(exc))
@@ -320,8 +320,8 @@ def verify_email(request, token: str = ""):
     """Xác minh địa chỉ email qua mã OTP (khi token rỗng) hoặc liên kết token 1 lần."""
     if not token:
         return verify_email_view(request)
-    verified_user = confirm_email_verification(token)
-    if verified_user is None:
+    nguoi_da_xac_minh = confirm_email_verification(token)
+    if nguoi_da_xac_minh is None:
         messages.error(
             request,
             "Liên kết xác minh email không hợp lệ hoặc đã hết hạn.",
@@ -329,7 +329,7 @@ def verify_email(request, token: str = ""):
     else:
         messages.success(
             request,
-            f"Đã xác minh thành công địa chỉ email {verified_user.email}!",
+            f"Đã xác minh thành công địa chỉ email {nguoi_da_xac_minh.email}!",
         )
     if request.user.is_authenticated:
         return redirect("accounts:profile")
@@ -367,47 +367,47 @@ def resend_verification_email(request):
 @login_required
 def profile(request):
     """F1.3 - Cập nhật hồ sơ, xác minh OTP, cài đặt quyền riêng tư PII và xem lịch sử tham gia."""
-    ext_profile = ensure_user_profile(request.user)
-    action = request.POST.get("form_type", "basic")
+    ho_so_nguoi_ngoai = ensure_user_profile(request.user)
+    hanh_dong = request.POST.get("form_type", "basic")
     form = ProfileForm(
-        request.POST if (request.method == "POST" and action == "basic") else None,
-        request.FILES if (request.method == "POST" and action == "basic") else None,
+        request.POST if (request.method == "POST" and hanh_dong == "basic") else None,
+        request.FILES if (request.method == "POST" and hanh_dong == "basic") else None,
         instance=request.user,
     )
-    ext_form = ExtendedProfileForm(
-        request.POST if (request.method == "POST" and action == "extended") else None,
-        instance=ext_profile,
+    form_nguoi_ngoai = ExtendedProfileForm(
+        request.POST if (request.method == "POST" and hanh_dong == "extended") else None,
+        instance=ho_so_nguoi_ngoai,
     )
     if request.method == "POST":
-        if action == "extended" and ext_form.is_valid():
-            ext_form.save()
+        if hanh_dong == "extended" and form_nguoi_ngoai.is_valid():
+            form_nguoi_ngoai.save()
             messages.success(request, "Đã cập nhật hồ sơ mở rộng & cài đặt quyền riêng tư.")
             return redirect("accounts:profile")
-        if action == "basic" and form.is_valid():
+        if hanh_dong == "basic" and form.is_valid():
             form.save()
             messages.success(request, "Đã cập nhật hồ sơ.")
             return redirect("accounts:profile")
 
-    attended = list(attended_events(request.user))
-    active_sessions = list(
+    da_tham_du = list(attended_events(request.user))
+    phien_dang_mo = list(
         request.user.device_sessions.filter(revoked_at__isnull=True)[:10]
     )
-    my_playlists = []
+    playlist_cua_toi = []
     if request.user.has_active_club_access:
         from social.models import MusicPlaylist
 
-        my_playlists = list(MusicPlaylist.objects.filter(owner=request.user).prefetch_related("items")[:4])
+        playlist_cua_toi = list(MusicPlaylist.objects.filter(owner=request.user).prefetch_related("items")[:4])
     return render(
         request,
         "accounts/profile.html",
         {
             "form": form,
-            "ext_form": ext_form,
-            "attended": attended,
+            "ext_form": form_nguoi_ngoai,
+            "attended": da_tham_du,
             "stats": user_stats(request.user),
-            "active_sessions": active_sessions,
+            "active_sessions": phien_dang_mo,
             "current_session_key": request.session.session_key,
-            "my_playlists": my_playlists,
+            "my_playlists": playlist_cua_toi,
         },
     )
 
@@ -415,12 +415,12 @@ def profile(request):
 @login_required
 def session_list(request):
     """Trang quản lý các thiết bị đã đăng nhập."""
-    sessions = request.user.device_sessions.all()[:30]
+    ds_phien = request.user.device_sessions.all()[:30]
     return render(
         request,
         "accounts/sessions.html",
         {
-            "sessions": sessions,
+            "sessions": ds_phien,
             "current_session_key": request.session.session_key,
         },
     )
@@ -430,15 +430,15 @@ def session_list(request):
 @login_required
 def session_revoke(request, pk):
     """Đăng xuất từ xa một phiên thiết bị của chính người dùng."""
-    session_obj = get_object_or_404(UserSession, pk=pk, user=request.user)
-    if session_obj.session_key == request.session.session_key:
+    doi_tuong_phien = get_object_or_404(UserSession, pk=pk, user=request.user)
+    if doi_tuong_phien.session_key == request.session.session_key:
         messages.warning(
             request,
             "Đây là thiết bị hiện tại. Hãy dùng nút Đăng xuất nếu muốn thoát phiên này.",
         )
         return redirect("accounts:sessions")
-    revoke_user_session(request.user, session_obj)
-    messages.success(request, f"Đã thu hồi phiên trên {session_obj.device_label}.", extra_tags="kmg-security-saved")
+    revoke_user_session(request.user, doi_tuong_phien)
+    messages.success(request, f"Đã thu hồi phiên trên {doi_tuong_phien.device_label}.", extra_tags="kmg-security-saved")
     return redirect("accounts:sessions")
 
 
@@ -446,8 +446,8 @@ def session_revoke(request, pk):
 @login_required
 def session_revoke_others(request):
     """Đăng xuất toàn bộ thiết bị khác trừ thiết bị hiện tại."""
-    count = revoke_all_other_sessions(request.user, request.session.session_key or "")
-    messages.success(request, f"Đã đăng xuất {count} thiết bị khác.", extra_tags="kmg-security-saved")
+    so_luong = revoke_all_other_sessions(request.user, request.session.session_key or "")
+    messages.success(request, f"Đã đăng xuất {so_luong} thiết bị khác.", extra_tags="kmg-security-saved")
     return redirect("accounts:sessions")
 
 
@@ -464,56 +464,56 @@ def membership_status_portal(request):
 
     cm = request.user.club_membership_record
     if request.method == "POST" and request.POST.get("action") == "submit_appeal":
-        case_id = (request.POST.get("discipline_case_id") or "").strip()
-        d_case = (
-            DisciplineCase.objects.filter(pk=case_id, target_user=request.user).first()
-            if case_id.isdigit()
+        ma_vu_viec = (request.POST.get("discipline_case_id") or "").strip()
+        vu_ky_luat = (
+            DisciplineCase.objects.filter(pk=ma_vu_viec, target_user=request.user).first()
+            if ma_vu_viec.isdigit()
             else None
         )
         try:
-            appeal = submit_appeal(
+            khieu_nai = submit_appeal(
                 appellant=request.user,
                 target_type=AppealTargetType.MEMBERSHIP_SUSPENSION,
                 reason=request.POST.get("reason", ""),
-                discipline_case=d_case,
+                discipline_case=vu_ky_luat,
                 evidence_url=request.POST.get("evidence_url", ""),
             )
             messages.success(
                 request,
-                f"Đã gửi đơn khiếu nại / giải trình #{appeal.pk} tới Ban Chủ nhiệm xem xét độc lập.",
+                f"Đã gửi đơn khiếu nại / giải trình #{khieu_nai.pk} tới Ban Chủ nhiệm xem xét độc lập.",
             )
             return redirect("accounts:membership_status")
         except (GovernanceError, PermissionDenied) as exc:
             messages.error(request, str(exc))
 
-    lifecycle = []
-    applications = []
+    vong_doi = []
+    ds_don = []
     if hasattr(request.user, "lifecycle_events"):
-        lifecycle = list(request.user.lifecycle_events.select_related("department", "actor")[:20])
+        vong_doi = list(request.user.lifecycle_events.select_related("department", "actor")[:20])
     if hasattr(request.user, "membership_applications"):
-        applications = list(
+        ds_don = list(
             request.user.membership_applications.select_related(
                 "primary_department", "secondary_department"
             )
         )
-    my_cases = list(
+    vu_viec_cua_toi = list(
         DisciplineCase.objects.select_related("reviewed_by")
         .filter(target_user=request.user)
         .order_by("-created_at")[:10]
     )
-    my_appeals = list(
+    khieu_nai_cua_toi = list(
         Appeal.objects.select_related("decided_by", "original_actor")
         .filter(appellant=request.user)
         .order_by("-created_at")[:10]
     )
-    my_contributions = []
-    my_evaluations = []
+    dong_gop_cua_toi = []
+    danh_gia_cua_toi = []
     if hasattr(request.user, "member_contributions"):
-        my_contributions = list(
+        dong_gop_cua_toi = list(
             request.user.member_contributions.select_related("ledger_transaction", "department")[:10]
         )
     if hasattr(request.user, "evaluations_received"):
-        my_evaluations = list(
+        danh_gia_cua_toi = list(
             request.user.evaluations_received.select_related("cycle", "department")
             .filter(status="CONFIRMED")[:10]
         )
@@ -522,12 +522,12 @@ def membership_status_portal(request):
         "accounts/membership_status.html",
         {
             "club_membership": cm,
-            "lifecycle": lifecycle,
-            "applications": applications,
-            "my_cases": my_cases,
-            "my_appeals": my_appeals,
-            "my_contributions": my_contributions,
-            "my_evaluations": my_evaluations,
+            "lifecycle": vong_doi,
+            "applications": ds_don,
+            "my_cases": vu_viec_cua_toi,
+            "my_appeals": khieu_nai_cua_toi,
+            "my_contributions": dong_gop_cua_toi,
+            "my_evaluations": danh_gia_cua_toi,
         },
     )
 
@@ -541,19 +541,19 @@ class AppPasswordChangeView(PasswordChangeView):
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
-        for field in form.fields.values():
-            field.widget.attrs.update({"class": "form-control"})
+        for truong_du_lieu in form.fields.values():
+            truong_du_lieu.widget.attrs.update({"class": "form-control"})
         return form
 
     def form_valid(self, form):
-        response = super().form_valid(form)
+        phan_hoi = super().form_valid(form)
         self.request.user.bump_authz_version()
         revoke_all_other_sessions(
             self.request.user, self.request.session.session_key or ""
         )
         messages.success(self.request, "Đã đổi mật khẩu thành công.")
         AuditLog.write(self.request.user, "Đổi mật khẩu", self.request.user)
-        return response
+        return phan_hoi
 
 
 class AppPasswordResetView(PasswordResetView):
@@ -582,10 +582,10 @@ class AppPasswordResetConfirmView(PasswordResetConfirmView):
     success_url = reverse_lazy("accounts:password_reset_complete")
 
     def form_valid(self, form):
-        response = super().form_valid(form)
+        phan_hoi = super().form_valid(form)
         self.user.bump_authz_version()
         AuditLog.write(self.user, "Đặt lại mật khẩu", self.user.username)
-        return response
+        return phan_hoi
 
 
 @admin_required
@@ -595,9 +595,9 @@ def user_list(request):
     Xem danh sách tài khoản mới đăng ký (Khách / Thành viên / Lãnh đạo), trạng thái OTP,
     và nâng cấp trực tiếp các chức vụ Chủ nhiệm, Phó chủ nhiệm, Trưởng ban, Cố vấn.
     """
-    keyword = request.GET.get("q", "").strip()
-    tier = request.GET.get("tier", "all").strip()
-    users = (
+    tu_khoa = request.GET.get("q", "").strip()
+    hang = request.GET.get("tier", "all").strip()
+    ds_nguoi_dung = (
         User.objects.select_related("club_membership")
         .prefetch_related(
             "appointments__position",
@@ -606,36 +606,36 @@ def user_list(request):
         )
         .order_by("-created_at")
     )
-    if keyword:
-        users = users.filter(
-            Q(full_name__icontains=keyword)
-            | Q(display_name__icontains=keyword)
-            | Q(mssv__icontains=keyword)
-            | Q(username__icontains=keyword)
-            | Q(email__icontains=keyword)
-            | Q(phone__icontains=keyword)
-            | Q(normalized_phone__icontains=keyword)
+    if tu_khoa:
+        ds_nguoi_dung = ds_nguoi_dung.filter(
+            Q(full_name__icontains=tu_khoa)
+            | Q(display_name__icontains=tu_khoa)
+            | Q(mssv__icontains=tu_khoa)
+            | Q(username__icontains=tu_khoa)
+            | Q(email__icontains=tu_khoa)
+            | Q(phone__icontains=tu_khoa)
+            | Q(normalized_phone__icontains=tu_khoa)
         )
-    if tier == "guest":
-        users = users.filter(club_membership__isnull=True)
-    elif tier == "member":
-        users = users.filter(club_membership__status="ACTIVE")
-    elif tier == "leadership":
-        users = users.filter(
+    if hang == "guest":
+        ds_nguoi_dung = ds_nguoi_dung.filter(club_membership__isnull=True)
+    elif hang == "member":
+        ds_nguoi_dung = ds_nguoi_dung.filter(club_membership__status="ACTIVE")
+    elif hang == "leadership":
+        ds_nguoi_dung = ds_nguoi_dung.filter(
             appointments__is_active=True,
             appointments__ended_at__isnull=True,
         ).distinct()
 
-    page_obj, querystring = paginate(request, users, per_page=20)
+    trang_hien_tai, chuoi_truy_van = paginate(request, ds_nguoi_dung, per_page=20)
     return render(
         request,
         "accounts/user_list.html",
         {
-            "users": page_obj,
-            "page_obj": page_obj,
-            "querystring": querystring,
-            "keyword": keyword,
-            "tier": tier,
+            "users": trang_hien_tai,
+            "page_obj": trang_hien_tai,
+            "querystring": chuoi_truy_van,
+            "keyword": tu_khoa,
+            "tier": hang,
         },
     )
 
@@ -657,48 +657,48 @@ def user_set_role(request, pk):
     from organization.services import ensure_organization_catalog
 
     ensure_organization_catalog()
-    target = get_object_or_404(User, pk=pk)
-    if request.method == "POST" and target == request.user:
+    doi_tuong_nhan = get_object_or_404(User, pk=pk)
+    if request.method == "POST" and doi_tuong_nhan == request.user:
         messages.error(request, "Không thể tự đổi vai trò hệ thống của chính mình.")
         return redirect("accounts:user_list")
 
-    form = RoleForm(request.POST or None, instance=target)
+    form = RoleForm(request.POST or None, instance=doi_tuong_nhan)
     if request.method == "POST" and form.is_valid():
-        old_role = target.get_role_display()
+        vai_tro_cu = doi_tuong_nhan.get_role_display()
         form.save()
-        target.bump_authz_version()
+        doi_tuong_nhan.bump_authz_version()
         AuditLog.write(
             request.user,
             "Gán role",
-            target,
-            f"{old_role} -> {target.get_role_display()}",
+            doi_tuong_nhan,
+            f"{vai_tro_cu} -> {doi_tuong_nhan.get_role_display()}",
         )
-        messages.success(request, f"Đã đổi vai trò hệ thống của {target.public_name}.")
+        messages.success(request, f"Đã đổi vai trò hệ thống của {doi_tuong_nhan.public_name}.")
         return redirect("accounts:user_list")
 
-    active_appointments = list(
+    bo_nhiem_hieu_luc = list(
         Appointment.objects.select_related("position", "department")
         .prefetch_related("permission_grants")
-        .filter(user=target, is_active=True, ended_at__isnull=True)
+        .filter(user=doi_tuong_nhan, is_active=True, ended_at__isnull=True)
         .order_by("position__rank_order")
     )
-    departments = list(Department.objects.filter(is_active=True))
-    positions = list(Position.objects.all().order_by("rank_order"))
-    vc_portfolios = [
-        (code, GrantBundleCode(code).label)
-        for code in (*VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS, *CLUB_DUTY_PERMISSIONS)
-        if code not in RETIRED_BUNDLES
+    ds_phong_ban = list(Department.objects.filter(is_active=True))
+    ds_chuc_danh = list(Position.objects.all().order_by("rank_order"))
+    mang_pho_chu_nhiem = [
+        (ma, GrantBundleCode(ma).label)
+        for ma in (*VICE_CHAIRMAN_PORTFOLIO_PERMISSIONS, *CLUB_DUTY_PERMISSIONS)
+        if ma not in RETIRED_BUNDLES
     ]
     return render(
         request,
         "accounts/user_role.html",
         {
             "form": form,
-            "target": target,
-            "departments": departments,
-            "positions": positions,
-            "vc_portfolios": vc_portfolios,
-            "active_appointments": active_appointments,
+            "target": doi_tuong_nhan,
+            "departments": ds_phong_ban,
+            "positions": ds_chuc_danh,
+            "vc_portfolios": mang_pho_chu_nhiem,
+            "active_appointments": bo_nhiem_hieu_luc,
         },
     )
 
@@ -710,34 +710,34 @@ def user_assign_leadership(request, pk):
     from organization.models import Department
     from organization.services import GovernanceError, server_admin_assign_leadership
 
-    target = get_object_or_404(User, pk=pk)
-    position_code = (request.POST.get("position_code") or "").strip()
-    dept_id = (request.POST.get("department_id") or "").strip()
-    department = Department.objects.filter(pk=dept_id, is_active=True).first() if dept_id else None
-    portfolios = request.POST.getlist("portfolios")
-    term_label = (request.POST.get("term_label") or "2026-2027").strip()
-    title_note = (request.POST.get("title_note") or "").strip()
-    replace_existing = request.POST.get("replace_existing") == "1"
+    doi_tuong_nhan = get_object_or_404(User, pk=pk)
+    ma_chuc_danh = (request.POST.get("position_code") or "").strip()
+    id_ban = (request.POST.get("department_id") or "").strip()
+    phong_ban = Department.objects.filter(pk=id_ban, is_active=True).first() if id_ban else None
+    ds_mang_phu_trach = request.POST.getlist("portfolios")
+    ten_nhiem_ky = (request.POST.get("term_label") or "2026-2027").strip()
+    ghi_chu_tieu_de = (request.POST.get("title_note") or "").strip()
+    thay_cai_da_co = request.POST.get("replace_existing") == "1"
 
     try:
-        appt = server_admin_assign_leadership(
+        bo_nhiem = server_admin_assign_leadership(
             actor=request.user,
-            target_user=target,
-            position_code=position_code,
-            department=department,
-            portfolios=portfolios,
-            term_label=term_label,
-            title_note=title_note,
-            replace_existing=replace_existing,
+            target_user=doi_tuong_nhan,
+            position_code=ma_chuc_danh,
+            department=phong_ban,
+            portfolios=ds_mang_phu_trach,
+            term_label=ten_nhiem_ky,
+            title_note=ghi_chu_tieu_de,
+            replace_existing=thay_cai_da_co,
         )
-        scope_txt = f" ({appt.department.name})" if appt.department_id else " (Toàn CLB)"
+        chu_pham_vi = f" ({bo_nhiem.department.name})" if bo_nhiem.department_id else " (Toàn CLB)"
         messages.success(
             request,
-            f"Đã bổ nhiệm {target.public_name} làm {appt.position.name}{scope_txt}.",
+            f"Đã bổ nhiệm {doi_tuong_nhan.public_name} làm {bo_nhiem.position.name}{chu_pham_vi}.",
         )
     except (GovernanceError, PermissionDenied) as exc:
         messages.error(request, str(exc))
-    return redirect("accounts:user_role", pk=target.pk)
+    return redirect("accounts:user_role", pk=doi_tuong_nhan.pk)
 
 
 @require_POST
@@ -747,38 +747,38 @@ def user_end_leadership(request, pk, appt_pk):
     from organization.models import Appointment
     from organization.services import GovernanceError, end_appointment
 
-    target = get_object_or_404(User, pk=pk)
-    appt = get_object_or_404(
+    doi_tuong_nhan = get_object_or_404(User, pk=pk)
+    bo_nhiem = get_object_or_404(
         Appointment.objects.select_related("user", "position", "department"),
         pk=appt_pk,
-        user=target,
+        user=doi_tuong_nhan,
     )
-    reason = (request.POST.get("reason") or "Admin Server thu hồi / kết thúc nhiệm kỳ").strip()
+    ly_do = (request.POST.get("reason") or "Admin Server thu hồi / kết thúc nhiệm kỳ").strip()
     try:
-        end_appointment(actor=request.user, appointment=appt, reason=reason)
+        end_appointment(actor=request.user, appointment=bo_nhiem, reason=ly_do)
         messages.success(
             request,
-            f"Đã kết thúc chức vụ {appt.position.name} của {target.public_name} và thu hồi quyền tức thời.",
+            f"Đã kết thúc chức vụ {bo_nhiem.position.name} của {doi_tuong_nhan.public_name} và thu hồi quyền tức thời.",
         )
     except (GovernanceError, PermissionDenied) as exc:
         messages.error(request, str(exc))
-    return redirect("accounts:user_role", pk=target.pk)
+    return redirect("accounts:user_role", pk=doi_tuong_nhan.pk)
 
 
 @require_POST
 @admin_required
 def user_toggle_lock(request, pk):
     """F1.4 - Khoá hoặc mở khoá tài khoản, thu hồi phiên và ghi lịch sử."""
-    target = get_object_or_404(User, pk=pk)
-    if target == request.user:
+    doi_tuong_nhan = get_object_or_404(User, pk=pk)
+    if doi_tuong_nhan == request.user:
         messages.error(request, "Không thể tự khoá tài khoản của mình.")
         return redirect("accounts:user_list")
-    reason = request.POST.get("reason", "").strip()
+    ly_do = request.POST.get("reason", "").strip()
     set_account_lock_state(
         actor=request.user,
-        target=target,
-        locked=not target.is_locked,
-        reason=reason,
+        target=doi_tuong_nhan,
+        locked=not doi_tuong_nhan.is_locked,
+        reason=ly_do,
     )
     messages.success(request, "Đã cập nhật trạng thái tài khoản.")
     return redirect("accounts:user_list")
@@ -809,22 +809,22 @@ def correct_pending_email(request):
         email = forms.EmailField(max_length=254).clean(request.POST.get("email", "")).lower()
         validate_demo_email(email)
         with transaction.atomic():
-            user = User.objects.select_for_update().get(pk=request.user.pk)
-            if (user.role != Role.GUEST or user.account_status != AccountStatus.UNVERIFIED
-                    or user.is_otp_verified or not user.check_password(request.POST.get("current_password", ""))):
+            nguoi_dung = User.objects.select_for_update().get(pk=request.user.pk)
+            if (nguoi_dung.role != Role.GUEST or nguoi_dung.account_status != AccountStatus.UNVERIFIED
+                    or nguoi_dung.is_otp_verified or not nguoi_dung.check_password(request.POST.get("current_password", ""))):
                 raise forms.ValidationError("Không thể cập nhật địa chỉ. Hãy kiểm tra thông tin xác nhận.")
-            if User.objects.exclude(pk=user.pk).filter(email_canonical=canonical_email(email)).exists():
+            if User.objects.exclude(pk=nguoi_dung.pk).filter(email_canonical=canonical_email(email)).exists():
                 raise forms.ValidationError("Không thể dùng địa chỉ này.")
-            if email == user.normalized_email:
+            if email == nguoi_dung.normalized_email:
                 raise forms.ValidationError("Địa chỉ chưa thay đổi.")
-            now = timezone.now()
-            user.email = email
-            user.save(update_fields=["email"])
-            EmailOTP.objects.filter(user=user, used_at__isnull=True).update(used_at=now)
-            OTPVerificationChallenge.objects.filter(user=user, invalidated_at__isnull=True).update(invalidated_at=now)
-            EmailVerificationToken.objects.filter(user=user, used_at__isnull=True).update(used_at=now)
+            bay_gio = timezone.now()
+            nguoi_dung.email = email
+            nguoi_dung.save(update_fields=["email"])
+            EmailOTP.objects.filter(user=nguoi_dung, used_at__isnull=True).update(used_at=bay_gio)
+            OTPVerificationChallenge.objects.filter(user=nguoi_dung, invalidated_at__isnull=True).update(invalidated_at=bay_gio)
+            EmailVerificationToken.objects.filter(user=nguoi_dung, used_at__isnull=True).update(used_at=bay_gio)
         messages.info(request, "Đã cập nhật địa chỉ nhận mã.")
-        send_email_otp(user)
+        send_email_otp(nguoi_dung)
         messages.success(request, "Đã gửi mã tới địa chỉ mới.")
     except forms.ValidationError as exc:
         messages.error(request, exc.messages[0])
@@ -840,23 +840,23 @@ def verify_email_view(request):
     """
     F1.7 - Nhập mã OTP xác minh email cho tài khoản Khách đặt vé.
     """
-    user = request.user
-    next_url = _safe_next(request)
-    if not user.needs_email_verification:
-        if user.email_verified_at:
+    nguoi_dung = request.user
+    dia_chi_tiep_theo = _safe_next(request)
+    if not nguoi_dung.needs_email_verification:
+        if nguoi_dung.email_verified_at:
             messages.info(request, "Email của bạn đã được xác minh, không cần nhập mã nữa.")
-        return redirect(next_url)
+        return redirect(dia_chi_tiep_theo)
 
     if request.method == "POST":
         try:
             from .services import OTPError, send_email_otp, verify_email_otp
             if request.POST.get("action") == "send":
-                send_email_otp(user)
-                messages.success(request, f"Đã gửi mã xác minh tới {mask_destination(OtpChannel.EMAIL, user.email)}.")
+                send_email_otp(nguoi_dung)
+                messages.success(request, f"Đã gửi mã xác minh tới {mask_destination(OtpChannel.EMAIL, nguoi_dung.email)}.")
             else:
-                verify_email_otp(user, request.POST.get("code", ""))
+                verify_email_otp(nguoi_dung, request.POST.get("code", ""))
                 messages.success(request, "Xác minh email thành công. Bạn đã có thể đặt vé.")
-                return redirect(next_url)
+                return redirect(dia_chi_tiep_theo)
         except OTPError as e:
             messages.error(request, str(e))
         # PRG: tránh F5 gửi lại POST
@@ -866,15 +866,15 @@ def verify_email_view(request):
         return redirect(url)
 
     from .services import resend_wait_seconds
-    issued = user.email_otps.filter(used_at__isnull=True).values_list("created_at", flat=True).first()
-    expires = issued + timezone.timedelta(seconds=settings.OTP_TTL_SECONDS) if issued else None
-    remaining = max(0, math.ceil((expires - timezone.now()).total_seconds())) if expires else 0
+    da_cap = nguoi_dung.email_otps.filter(used_at__isnull=True).values_list("created_at", flat=True).first()
+    het_han = da_cap + timezone.timedelta(seconds=settings.OTP_TTL_SECONDS) if da_cap else None
+    so_con_lai = max(0, math.ceil((het_han - timezone.now()).total_seconds())) if het_han else 0
     return render(request, "accounts/verify_email.html", {
-        "user": user,
-        "next": next_url,
-        "has_code": remaining > 0,
-        "remaining": remaining,
+        "user": nguoi_dung,
+        "next": dia_chi_tiep_theo,
+        "has_code": so_con_lai > 0,
+        "remaining": so_con_lai,
         "ttl": settings.OTP_TTL_SECONDS,
-        "masked_email": mask_destination(OtpChannel.EMAIL, user.email),
-        "wait": resend_wait_seconds(user),
+        "masked_email": mask_destination(OtpChannel.EMAIL, nguoi_dung.email),
+        "wait": resend_wait_seconds(nguoi_dung),
     })

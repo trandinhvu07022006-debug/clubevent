@@ -47,8 +47,8 @@ class Department(models.Model):
         ordering = ["display_order", "name"]
 
     def __str__(self):
-        suffix = " (Demo)" if self.is_demo else ""
-        return f"{self.name}{suffix}"
+        hau_to = " (Demo)" if self.is_demo else ""
+        return f"{self.name}{hau_to}"
 
 
 class ClubMembershipStatus(models.TextChoices):
@@ -383,10 +383,10 @@ class Appointment(models.Model):
 
     @property
     def is_currently_effective(self) -> bool:
-        now = timezone.now()
-        if not self.is_active or self.ended_at is not None or self.started_at > now:
+        bay_gio = timezone.now()
+        if not self.is_active or self.ended_at is not None or self.started_at > bay_gio:
             return False
-        if self.ends_at is not None and self.ends_at <= now:
+        if self.ends_at is not None and self.ends_at <= bay_gio:
             return False
         return True
 
@@ -398,9 +398,9 @@ class Appointment(models.Model):
             and self.position_id
             and self.position.is_singleton
         ):
-            dept_part = self.department_id or 0
-            event_part = self.event_id or 0
-            return f"{self.scope_type}:{dept_part}:{event_part}:{self.position.code}"
+            phan_cua_ban = self.department_id or 0
+            phan_su_kien = self.event_id or 0
+            return f"{self.scope_type}:{phan_cua_ban}:{phan_su_kien}:{self.position.code}"
         return None
 
     def clean(self):
@@ -415,18 +415,18 @@ class Appointment(models.Model):
         if self.ended_at is not None:
             self.is_active = False
         self.singleton_active_key = self._compute_singleton_key()
-        update_fields = kwargs.get("update_fields")
-        if update_fields is not None:
-            update_set = set(update_fields)
-            update_set.add("singleton_active_key")
-            update_set.add("is_active")
-            kwargs["update_fields"] = list(update_set)
+        truong_cap_nhat = kwargs.get("update_fields")
+        if truong_cap_nhat is not None:
+            tap_cap_nhat = set(truong_cap_nhat)
+            tap_cap_nhat.add("singleton_active_key")
+            tap_cap_nhat.add("is_active")
+            kwargs["update_fields"] = list(tap_cap_nhat)
         super().save(*args, **kwargs)
 
     def __str__(self):
-        scope_label = self.department.name if self.department_id else "Toàn CLB"
-        state = "Đương nhiệm" if self.is_currently_effective else "Đã kết thúc"
-        return f"{self.user.public_name} - {self.position.name} ({scope_label}) [{state}]"
+        ten_pham_vi = self.department.name if self.department_id else "Toàn CLB"
+        tinh_trang = "Đương nhiệm" if self.is_currently_effective else "Đã kết thúc"
+        return f"{self.user.public_name} - {self.position.name} ({ten_pham_vi}) [{tinh_trang}]"
 
 
 class LifecycleEventType(models.TextChoices):
@@ -785,20 +785,20 @@ class PermissionGrant(models.Model):
 
     @property
     def is_currently_effective(self) -> bool:
-        now = timezone.now()
+        bay_gio = timezone.now()
         if not self.is_active or self.revoked_at is not None:
             return False
-        if self.starts_at and self.starts_at > now:
+        if self.starts_at and self.starts_at > bay_gio:
             return False
-        if self.expires_at and self.expires_at <= now:
+        if self.expires_at and self.expires_at <= bay_gio:
             return False
         if not self.bound_appointment.is_currently_effective:
             return False
         return True
 
     def __str__(self):
-        scope = self.department.name if self.department_id else "Toàn CLB"
-        return f"{self.grantee.public_name} <- {self.get_bundle_code_display()} ({scope})"
+        pham_vi = self.department.name if self.department_id else "Toàn CLB"
+        return f"{self.grantee.public_name} <- {self.get_bundle_code_display()} ({pham_vi})"
 
 
 class ResourceClassification(models.TextChoices):
@@ -909,12 +909,12 @@ class PolicyVersion(models.Model):
     def rules(self) -> list[str]:
         """Nội dung chính sách bằng câu chữ cho người quản lý đọc, thay cho cấu hình kỹ thuật."""
         def hours(value):
-            return ", ".join(str(hour) for hour in value) or "không có"
+            return ", ".join(str(gio) for gio in value) or "không có"
 
         def yes(when_true, when_false):
             return lambda value: when_true if value else when_false
 
-        texts = {
+        ds_doan_chu = {
             "before_deadline_status": lambda v: "Trước hạn trả lời, mỗi thành viên ở trạng thái chờ phản hồi."
             if v == "PENDING_RESPONSE" else f"Trạng thái trước hạn trả lời: {v}.",
             "reminders_hours_before_deadline": lambda v: f"Nhắc trước hạn trả lời: {hours(v)} giờ.",
@@ -931,7 +931,7 @@ class PolicyVersion(models.Model):
             "auto_lock_forbidden": yes(
                 "Hệ thống chỉ cảnh báo, không tự khóa tài khoản.", "Hệ thống được tự khóa tài khoản."),
         }
-        return [texts[key](value) if key in texts else f"{key}: {value}" for key, value in self.config.items()]
+        return [ds_doan_chu[khoa](gia_tri) if khoa in ds_doan_chu else f"{khoa}: {gia_tri}" for khoa, gia_tri in self.config.items()]
 
 
 def serialize_member_contact_for_viewer(viewer, target_user, can_manage_target: bool = False) -> dict:
@@ -940,17 +940,17 @@ def serialize_member_contact_for_viewer(viewer, target_user, can_manage_target: 
     Thành viên bình thường hoặc cán bộ xem chéo ban (`can_manage_target=False`) chỉ thấy
     SĐT / Email / Ngày sinh nếu chủ hồ sơ bật cờ cho phép trong `UserProfile`.
     """
-    is_self = bool(viewer and getattr(viewer, "pk", None) == target_user.pk)
-    profile = getattr(target_user, "profile", None)
-    show_email = is_self or can_manage_target or (profile.privacy_show_email if profile else True)
-    show_phone = is_self or can_manage_target or (profile.privacy_show_phone if profile else False)
-    show_dob = is_self or can_manage_target or (profile.privacy_show_dob if profile else False)
+    la_chinh_minh = bool(viewer and getattr(viewer, "pk", None) == target_user.pk)
+    ho_so = getattr(target_user, "profile", None)
+    hien_email = la_chinh_minh or can_manage_target or (ho_so.privacy_show_email if ho_so else True)
+    hien_so_dien_thoai = la_chinh_minh or can_manage_target or (ho_so.privacy_show_phone if ho_so else False)
+    hien_ngay_sinh = la_chinh_minh or can_manage_target or (ho_so.privacy_show_dob if ho_so else False)
     return {
-        "email": target_user.email if show_email else "(Đã ẩn theo quyền riêng tư)",
-        "phone": (target_user.phone or "") if show_phone else "(Đã ẩn)",
+        "email": target_user.email if hien_email else "(Đã ẩn theo quyền riêng tư)",
+        "phone": (target_user.phone or "") if hien_so_dien_thoai else "(Đã ẩn)",
         "date_of_birth": (
-            profile.date_of_birth.isoformat()
-            if (profile and profile.date_of_birth and show_dob)
+            ho_so.date_of_birth.isoformat()
+            if (ho_so and ho_so.date_of_birth and hien_ngay_sinh)
             else None
         ),
     }

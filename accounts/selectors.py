@@ -17,21 +17,21 @@ from .models import (
 def _in_office(codes=None):
     from organization.models import Appointment
 
-    now = timezone.now()
+    bay_gio = timezone.now()
     qs = Appointment.objects.filter(
-        user=OuterRef("pk"), is_active=True, ended_at__isnull=True, started_at__lte=now
-    ).filter(Q(ends_at__isnull=True) | Q(ends_at__gt=now))
+        user=OuterRef("pk"), is_active=True, ended_at__isnull=True, started_at__lte=bay_gio
+    ).filter(Q(ends_at__isnull=True) | Q(ends_at__gt=bay_gio))
     return Exists(qs.filter(position__code__in=codes) if codes else qs)
 
 
 def _people(roles, codes, extra=Q()):
     from organization.models import ClubMembership
 
-    closed = Exists(ClubMembership.objects.filter(
+    da_dong = Exists(ClubMembership.objects.filter(
         user=OuterRef("pk"), status__in=CLOSED_CLUB_STATUSES))
-    admin = Q(role=Role.ADMIN) | Q(is_superuser=True)
+    quan_tri = Q(role=Role.ADMIN) | Q(is_superuser=True)
     return User.objects.filter(is_locked=False).filter(
-        admin | (~closed & (Q(role__in=roles) | extra | Q(_in_office(codes))))
+        quan_tri | (~da_dong & (Q(role__in=roles) | extra | Q(_in_office(codes))))
     )
 
 
@@ -39,8 +39,8 @@ def club_members():
     """Thành viên chính thức trở lên, không tính tài khoản bị khoá hoặc đã rời CLB."""
     from organization.models import ClubMembership
 
-    active = Q(Exists(ClubMembership.objects.filter(user=OuterRef("pk"), status="ACTIVE")))
-    return _people([Role.MEMBER, Role.STAFF, Role.LEAD], None, active)
+    dang_hoat_dong = Q(Exists(ClubMembership.objects.filter(user=OuterRef("pk"), status="ACTIVE")))
+    return _people([Role.MEMBER, Role.STAFF, Role.LEAD], None, dang_hoat_dong)
 
 
 def btc_members():

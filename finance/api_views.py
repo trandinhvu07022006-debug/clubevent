@@ -113,32 +113,32 @@ def api_finance_summary(request):
 @api_login_required
 @_api_guard
 def api_finance_transactions(request):
-    actor = request.user
+    nguoi_thuc_hien = request.user
     if request.method == "GET":
-        if not can_view_club_finance(actor):
+        if not can_view_club_finance(nguoi_thuc_hien):
             raise PermissionDenied("Bạn không có quyền xem sổ cái quỹ CLB.")
         qs = FinancialTransaction.objects.select_related("category")
-        status = request.GET.get("status")
-        if status:
-            qs = qs.filter(status=status)
+        trang_thai = request.GET.get("status")
+        if trang_thai:
+            qs = qs.filter(status=trang_thai)
         return api_ok([tx_to_json(t) for t in qs[:200]])
 
-    payload = _parse_json_body(request)
-    category = FundCategory.objects.filter(code=payload.get("category", "")).first()
-    if category is None:
+    du_lieu_gui = _parse_json_body(request)
+    phan_loai = FundCategory.objects.filter(code=du_lieu_gui.get("category", "")).first()
+    if phan_loai is None:
         raise GovernanceError("Danh mục quỹ không hợp lệ.")
-    dept = None
-    if payload.get("department_id"):
-        dept = get_object_or_404(Department, pk=payload.get("department_id"), is_active=True)
+    ban = None
+    if du_lieu_gui.get("department_id"):
+        ban = get_object_or_404(Department, pk=du_lieu_gui.get("department_id"), is_active=True)
     tx = create_financial_transaction(
-        actor,
-        tx_type=payload.get("tx_type", ""),
-        category=category,
-        title=payload.get("title", ""),
-        amount=payload.get("amount"),
-        transaction_date=parse_date(payload.get("transaction_date") or ""),
-        department=dept,
-        description=payload.get("description", ""),
+        nguoi_thuc_hien,
+        tx_type=du_lieu_gui.get("tx_type", ""),
+        category=phan_loai,
+        title=du_lieu_gui.get("title", ""),
+        amount=du_lieu_gui.get("amount"),
+        transaction_date=parse_date(du_lieu_gui.get("transaction_date") or ""),
+        department=ban,
+        description=du_lieu_gui.get("description", ""),
     )
     return api_ok(tx_to_json(tx), status=201)
 
@@ -158,15 +158,15 @@ def api_finance_transaction_detail(request, pk: int):
 @_api_guard
 def api_finance_transaction_review(request, pk: int):
     tx = get_object_or_404(FinancialTransaction, pk=pk)
-    payload = _parse_json_body(request)
-    decision = (payload.get("decision") or "").upper()
-    if decision not in ("APPROVE", "REJECT"):
+    du_lieu_gui = _parse_json_body(request)
+    quyet_dinh = (du_lieu_gui.get("decision") or "").upper()
+    if quyet_dinh not in ("APPROVE", "REJECT"):
         raise GovernanceError("decision phải là APPROVE hoặc REJECT.")
     tx = review_financial_transaction(
         request.user,
         tx,
-        approve=(decision == "APPROVE"),
-        rejection_reason=payload.get("rejection_reason", ""),
+        approve=(quyet_dinh == "APPROVE"),
+        rejection_reason=du_lieu_gui.get("rejection_reason", ""),
     )
     return api_ok(tx_to_json(tx))
 
@@ -176,35 +176,35 @@ def api_finance_transaction_review(request, pk: int):
 @_api_guard
 def api_finance_transaction_adjust(request, pk: int):
     tx = get_object_or_404(FinancialTransaction, pk=pk)
-    payload = _parse_json_body(request)
-    adj = create_adjustment_transaction(
+    du_lieu_gui = _parse_json_body(request)
+    dieu_chinh = create_adjustment_transaction(
         request.user,
         tx,
-        direction=payload.get("direction", ""),
-        amount=payload.get("amount"),
-        reason=payload.get("reason", ""),
+        direction=du_lieu_gui.get("direction", ""),
+        amount=du_lieu_gui.get("amount"),
+        reason=du_lieu_gui.get("reason", ""),
     )
-    return api_ok(tx_to_json(adj), status=201)
+    return api_ok(tx_to_json(dieu_chinh), status=201)
 
 
 @require_http_methods(["POST"])
 @api_login_required
 @_api_guard
 def api_finance_contributions(request):
-    payload = _parse_json_body(request)
-    member = get_object_or_404(User, pk=payload.get("member_id"))
-    dept = None
-    if payload.get("department_id"):
-        dept = get_object_or_404(Department, pk=payload.get("department_id"))
+    du_lieu_gui = _parse_json_body(request)
+    thanh_vien = get_object_or_404(User, pk=du_lieu_gui.get("member_id"))
+    ban = None
+    if du_lieu_gui.get("department_id"):
+        ban = get_object_or_404(Department, pk=du_lieu_gui.get("department_id"))
     c = record_contribution(
         request.user,
-        member=member,
-        period_label=payload.get("period_label", ""),
-        title=payload.get("title", ""),
-        amount=payload.get("amount"),
-        department=dept,
-        paid_on=parse_date(payload.get("paid_on") or ""),
-        note=payload.get("note", ""),
+        member=thanh_vien,
+        period_label=du_lieu_gui.get("period_label", ""),
+        title=du_lieu_gui.get("title", ""),
+        amount=du_lieu_gui.get("amount"),
+        department=ban,
+        paid_on=parse_date(du_lieu_gui.get("paid_on") or ""),
+        note=du_lieu_gui.get("note", ""),
     )
     return api_ok(contribution_to_json(c), status=201)
 
@@ -214,16 +214,16 @@ def api_finance_contributions(request):
 @_api_guard
 def api_finance_my_contributions(request):
     """Chính chủ (kể cả thành viên đang SUSPENDED) xem lịch sử đóng góp quỹ của mình."""
-    items = MemberContribution.objects.select_related("ledger_transaction").filter(member=request.user)
-    return api_ok([contribution_to_json(c) for c in items[:100]])
+    ds_muc = MemberContribution.objects.select_related("ledger_transaction").filter(member=request.user)
+    return api_ok([contribution_to_json(c) for c in ds_muc[:100]])
 
 
 @require_GET
 @api_login_required
 @_api_guard
 def api_finance_ledger_export(request):
-    content = export_ledger_csv(request.user)
-    resp = HttpResponse(content, content_type="text/csv; charset=utf-8")
-    resp["Content-Disposition"] = 'attachment; filename="so-cai-quy-kmg.csv"'
-    resp["Cache-Control"] = "private, no-store"
-    return resp
+    noi_dung = export_ledger_csv(request.user)
+    phan_hoi_ngan = HttpResponse(noi_dung, content_type="text/csv; charset=utf-8")
+    phan_hoi_ngan["Content-Disposition"] = 'attachment; filename="so-cai-quy-kmg.csv"'
+    phan_hoi_ngan["Cache-Control"] = "private, no-store"
+    return phan_hoi_ngan

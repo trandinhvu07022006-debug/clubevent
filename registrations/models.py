@@ -98,23 +98,23 @@ class Ticket(models.Model):
         """F4.5 - hết thời gian giữ chỗ. Vé đặt trước V8 chưa có `hold_until` thì tính 24h."""
         if self.status != TicketStatus.PENDING:
             return None
-        hold = self.hold_until or (
+        giu_cho = self.hold_until or (
             self.created_at + timezone.timedelta(hours=settings.PAYMENT_DEADLINE_HOURS))
-        return min(hold, self.event.starts_at)
+        return min(giu_cho, self.event.starts_at)
 
     @property
     def is_payment_expired(self):
-        deadline = self.payment_deadline
-        return bool(deadline and timezone.now() > deadline)
+        han_chot = self.payment_deadline
+        return bool(han_chot and timezone.now() > han_chot)
 
     @property
     def can_cancel(self):
         """F4.3 - huỷ được nếu chưa check-in và còn hơn 24h tới giờ diễn ra."""
         if self.status not in (TicketStatus.PENDING, TicketStatus.CONFIRMED):
             return False
-        limit = self.event.starts_at - timezone.timedelta(
+        gioi_han = self.event.starts_at - timezone.timedelta(
             hours=settings.CANCEL_BEFORE_HOURS)
-        return timezone.now() < limit
+        return timezone.now() < gioi_han
 
 
 class WaitlistStatus(models.TextChoices):
@@ -160,13 +160,13 @@ class WaitlistEntry(models.Model):
         """Vị trí hiện tại trong hàng (1 = đầu hàng). Chỉ có nghĩa khi WAITING."""
         if self.status != WaitlistStatus.WAITING:
             return None
-        ahead = WaitlistEntry.objects.filter(
+        phia_truoc = WaitlistEntry.objects.filter(
             ticket_type_id=self.ticket_type_id, status=WaitlistStatus.WAITING,
         ).filter(
             models.Q(created_at__lt=self.created_at)
             | models.Q(created_at=self.created_at, id__lt=self.id)
         ).count()
-        return ahead + 1
+        return phia_truoc + 1
 
 
 class TransferStatus(models.TextChoices):
