@@ -68,8 +68,8 @@ class Features(Area):
     @feature("Đăng xuất")
     def sign_out(self):
         page = self.page("-")
-        page.locator("form[action*='dangxuat'] button").first.evaluate("b => b.closest('form').requestSubmit()")
-        page.wait_for_load_state("networkidle")
+        page.locator("button.app-account").click()
+        self.submit(page, page.locator("form[action*='dangxuat'] button").first)
         self.open(page, "/tong-quan/")
         assert "dangnhap" in page.url, "Đăng xuất rồi vẫn vào được Tổng quan"
         return "Sau khi đăng xuất, trang riêng đòi đăng nhập lại."

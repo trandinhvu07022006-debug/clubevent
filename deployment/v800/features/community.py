@@ -105,7 +105,16 @@ class Features(Area):
         self.reveal(form)
         self.send(self.fill(form, mod_action="ẩn", note="Thử kiểm duyệt."))
         self.go("tv05", link, 403)
-        return "Thích, bình luận, chia sẻ, báo cáo và ẩn bài ngay tại trang của bài; ẩn rồi thì người khác không mở được."
+        text = f"Đăng nhầm bài này {self.stamp}"
+        self.write("tv03", text, visibility="CLUB")
+        link = self.post(self.page("tv03"), text).locator(f"a[href*='{FEED}bai/']").first.get_attribute("href")
+        form = self.form(self.go("tv03", link), "delete_post")
+        if not form.locator("button").is_visible():
+            self.page("tv03").locator("main [data-bs-toggle=dropdown]").first.click()
+        self.send(form)
+        self.go("tv05", link, 403)
+        self.current = boss
+        return "Thích, bình luận, chia sẻ, báo cáo, ẩn và xoá bài ngay tại trang của bài; ẩn hoặc xoá rồi thì người khác không mở được."
 
     @feature("Xoá bài của mình")
     def delete(self):

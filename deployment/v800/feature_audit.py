@@ -97,9 +97,10 @@ class Area(Flow):
         if request.method != "POST":
             return
         body = request.post_data_buffer or b""
-        action = re.search(rb'name="action"\r\n\r\n([\w-]+)|(?:^|&)action=([\w-]+)', body)
-        name = (action[1] or action[2]).decode() if action else ""
-        self.posts.add(f"{shape(request.url).split('?')[0]} {name}".strip())
+        # Ô ẩn và nút bấm có thể cùng tên `action`; máy chủ nhận cả hai nên cả hai đều được tính là đã thử.
+        actions = re.findall(rb'name="action"\r\n\r\n([\w-]+)|(?:^|&)action=([\w-]+)', body) or [(b"", b"")]
+        for action in actions:
+            self.posts.add(f"{shape(request.url).split('?')[0]} {(action[0] or action[1]).decode()}".strip())
 
     def _timed(self, request):
         if request.resource_type == "document" and request.timing["responseStart"] > 0:
