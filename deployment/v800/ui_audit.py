@@ -1,9 +1,10 @@
-"""Quét giao diện bản trình diễn V8 bằng trình duyệt thật: mỗi vai trò, mỗi liên kết nhìn thấy, ba cỡ màn hình.
+"""Quét giao diện bản trình diễn V8 bằng trình duyệt thật: mỗi vai trò, mỗi liên kết nhìn thấy, sáu cỡ màn hình.
 
     python -m deployment.v800.ui_audit --out-dir D:/bao-cao
 
 Chỉ mở trang, không gửi biểu mẫu nào ngoài đăng nhập. `BIEU_MAU.json` liệt kê mọi biểu mẫu nhìn thấy, để bài
-`feature_audit` biết còn tính năng nào chưa dùng thử. Cần gói `playwright` và Google Chrome.
+`feature_audit` biết còn tính năng nào chưa dùng thử. `--axe` nhận tệp axe.min.js để chấm thêm khả năng tiếp cận
+theo WCAG 2.1 mức A và AA. Cần gói `playwright` và Google Chrome.
 """
 import argparse
 import json
@@ -20,7 +21,7 @@ from . import runtime as rt
 
 ROLES = ("khach-vang-lai", "quantri", "chunhiem", "phocn.sukien", "covan", "tb.chuyenmon", "pb.kythuat", "nc.truyenthong",
          "thuquy", "btc.checkin", "btc.thanhtoan", "thanhvien", "baoluu", "cuuthanhvien", "khach", "ungvien")
-SIZES = ((360, 740), (768, 1024), (1366, 768))
+SIZES = ((360, 800), (390, 844), (844, 390), (768, 1024), (1366, 768), (1920, 1080))
 SKIP = re.compile(r"logout|dang-xuat|dangxuat|/static/|/media/|^/admin|\.ics|export|xuat|csv|/qr|tai-xuong|download|markdown|/tep")
 
 INSPECT = """() => {
@@ -80,6 +81,13 @@ FORMS = """() => [...document.querySelectorAll('form')].filter(f => f.method ===
 })"""
 
 
+AXE = """async () => {
+  const found = await axe.run(document, {runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'], resultTypes: ['violations']});
+  return found.violations.map(v => `axe ${v.impact} ${v.id}: ${v.nodes.length} chỗ, ` + v.nodes[0].target.join(' ').slice(0, 90)
+    + (v.nodes[0].any[0]?.data?.contrastRatio ? ` tương phản ${v.nodes[0].any[0].data.contrastRatio}` : ''));
+}"""
+
+
 def password(username) -> str:
     text = (rt.HOME / "TAI_KHOAN_TRINH_DIEN.txt").read_text(encoding="utf-8")
     common, admin = re.findall(r"^[^:\n]*[Mm]ật khẩu[^:\n]*: (\S+)$", text, re.M)[:2]
@@ -92,7 +100,7 @@ def shape(path) -> str:
     return re.sub(r"[0-9a-f]{8}-[0-9a-f-]{27}|[A-Z0-9]{6,}|\d+", "#", parts.path) + "?" + "&".join(sorted(re.findall(r"(\w+)=", parts.query)))
 
 
-def audit(role, out_dir, limit, shots):
+def audit(role, out_dir, limit, shots, axe):
     from playwright.sync_api import sync_playwright
 
     base, pages, problems, forms = rt.URL.rstrip("/"), 0, [], {}
@@ -142,6 +150,9 @@ def audit(role, out_dir, limit, shots):
                     page.screenshot(path=str(out_dir / "anh" / role / f"{slug[:70]}__{width}.jpg"), type="jpeg", quality=60, full_page=width < 600)
                 if width < 600:
                     problems += [[path, width, text] for text in page.evaluate(COVERED)]
+                if axe and width in (360, 1366):
+                    page.evaluate(axe)
+                    problems += [[path, width, text] for text in page.evaluate(AXE)]
             problems += [[path, 0, text] for text in dict.fromkeys(noise)]
         browser.close()
     return {"role": role, "pages": pages, "problems": problems, "forms": forms}
@@ -153,19 +164,20 @@ def main():
     parser.add_argument("--roles", nargs="*", default=ROLES)
     parser.add_argument("--limit", type=int, default=120, help="Số trang tối đa cho mỗi vai trò.")
     parser.add_argument("--shots", action="store_true", help="Lưu ảnh từng trang.")
+    parser.add_argument("--axe", type=Path, help="Đường dẫn tới axe.min.js.")
     parser.add_argument("--one", help=argparse.SUPPRESS)
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     if args.one:
-        result = audit(args.one, args.out_dir, args.limit, args.shots)
+        result = audit(args.one, args.out_dir, args.limit, args.shots, args.axe and args.axe.read_text(encoding="utf-8"))
         (args.out_dir / f"{args.one}.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
         return
     began, waiting, running, failed = time.time(), list(args.roles), [], []
     while waiting or running:
-        while waiting and len(running) < 5:
+        while waiting and len(running) < 8:
             role = waiting.pop(0)
             command = [sys.executable, "-B", "-m", "deployment.v800.ui_audit", "--out-dir", str(args.out_dir), "--limit", str(args.limit), "--one", role]
-            running.append((role, subprocess.Popen(command + ["--shots"] * args.shots, env={**os.environ, "PYTHONUTF8": "1"})))
+            running.append((role, subprocess.Popen(command + ["--shots"] * args.shots + (["--axe", str(args.axe)] if args.axe else []), env={**os.environ, "PYTHONUTF8": "1"})))
         time.sleep(0.3)
         failed += [role for role, process in running if process.poll()]
         running = [(role, process) for role, process in running if process.poll() is None]

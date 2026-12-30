@@ -484,7 +484,7 @@ html:not([data-bs-theme="dark"]) .theme-icon-dark { display: none; }
 }
 .icon-list-item-subtitle {
   font-size: 0.85rem;
-  color: var(--bs-secondary);
+  color: var(--bs-secondary-color);
   margin-bottom: 0;
 }
 .icon-list-item-right {

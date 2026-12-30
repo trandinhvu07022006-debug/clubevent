@@ -71,8 +71,12 @@ class Flow:
             assert text.casefold() in body, f"Không thấy “{text}” trên {page.url.replace(self.base, '')}"
 
     def submit(self, page, button):
-        with page.expect_navigation(wait_until="networkidle"):
-            button.click()
+        # Trang ghi trạng thái menu vào lịch sử ngay trước khi rời đi; Firefox và WebKit báo việc đó như một lượt chuyển
+        # trang. Vì vậy chờ đến khi tài liệu cũ, nơi có dấu này, đã được thay.
+        page.evaluate("window.kmgLeaving = true")
+        button.click()
+        page.wait_for_function("!window.kmgLeaving && document.readyState === 'complete'")
+        page.wait_for_load_state("networkidle")
 
     def shot(self, page, name, full=False):
         page.screenshot(path=str(self.out / f"{name}.jpg"), type="jpeg", quality=80, full_page=full)
@@ -248,7 +252,7 @@ class Flow:
             if not details.evaluate("d => d.open"):
                 details.locator("summary").first.click()
         form.locator("select[name=tx_type]").select_option("EXPENSE")
-        category = form.locator("select[name=category_id] option").filter(has_text="Khoản chi").first.get_attribute("value")
+        category = form.locator("select[name=category_id] option").filter(has_text="Chi phí").first.get_attribute("value")
         form.locator("select[name=category_id]").select_option(category)
         form.locator("input[name=title]").fill(title)
         form.locator("input[name=amount]").fill("120000")
@@ -311,14 +315,18 @@ class Flow:
         page = self.open(self.page("thanhvien"), "/troly/luyen-dan/")
         self.sees(page, "Lên dây guitar", "Máy đếm nhịp", "Tám hợp âm mở")
         self.shot(page, "11-phong-luyen-dan")
-        page.get_by_role("button", name="Bắt đầu").first.click()
-        time.sleep(1.5)
-        assert page.get_by_role("button", name=re.compile("Dừng")).count(), "Máy đếm nhịp không chạy"
-        page.get_by_role("button", name=re.compile("Dừng")).first.click()
+        if page.evaluate("typeof AudioContext === 'undefined'"):
+            self.sees(page, "Trình duyệt này không phát được âm thanh")
+            beat = "Trình duyệt này không có Web Audio; trang báo rõ và khoá nút đếm nhịp"
+        else:
+            page.get_by_role("button", name="Bắt đầu").first.click()
+            time.sleep(1.5)
+            page.get_by_role("button", name=re.compile("Dừng")).first.click()
+            beat = "Máy đếm nhịp chạy được"
         self.open(page, "/troly/music-coach/")
         self.sees(page, "thử nghiệm", "Ảnh không được lưu", "chưa xác nhận dây được bấm")
         self.shot(page, "11-music-coach")
-        return ["Máy đếm nhịp chạy được; trang ghi rõ phần nhận diện tay còn thử nghiệm.",
+        return [f"{beat}; trang ghi rõ phần nhận diện tay còn thử nghiệm.",
                 "Chưa kiểm tra bằng micro, đàn và camera thật."]
 
     def permissions(self):
@@ -349,17 +357,24 @@ SAMPLE_PDF = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</
               b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n")
 
 
+def launch(player, channel, **options):
+    """chrome và msedge là trình duyệt đã cài trên máy; firefox và webkit là bản của Playwright."""
+    if channel in ("firefox", "webkit"):
+        return getattr(player, channel).launch(**options)
+    return player.chromium.launch(channel=channel, **options)
+
+
 def main():
     from playwright.sync_api import sync_playwright
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out-dir", required=True)
-    parser.add_argument("--channel", default="chrome", help="chrome hoặc msedge")
+    parser.add_argument("--channel", default="chrome", choices=("chrome", "msedge", "firefox", "webkit"))
     args = parser.parse_args()
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as player:
-        browser = player.chromium.launch(channel=args.channel)
+        browser = launch(player, args.channel)
         flow = Flow(browser, out)
         steps = flow.run()
         version = browser.version

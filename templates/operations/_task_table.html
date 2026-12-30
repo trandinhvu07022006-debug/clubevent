@@ -36,7 +36,7 @@
           {% else %}<span class="badge text-bg-secondary">{{ t.get_workflow_status_display }}</span>{% endif %}
         </td>
         <td>
-          <div class="progress" style="height:6px;" role="progressbar" aria-valuenow="{{ t.progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress" style="height:6px;" role="progressbar" aria-label="Tiến độ: {{ t.title }}" aria-valuenow="{{ t.progress_percent }}" aria-valuemin="0" aria-valuemax="100">
             <div class="progress-bar" style="width: {{ t.progress_percent }}%"></div>
           </div>
           <span class="small text-body-secondary">{{ t.progress_percent }}%</span>

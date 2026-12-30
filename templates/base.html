@@ -149,6 +149,18 @@
       if (e.persisted) document.querySelectorAll("form[data-submitting]").forEach(unlock);
     });
 
+    // Bảng rộng hơn màn hình phải cuộn ngang được bằng bàn phím.
+    function reach() {
+      document.querySelectorAll(".table-responsive").forEach(function (box) {
+        if (box.scrollWidth <= box.clientWidth + 1) { box.removeAttribute("tabindex"); return; }
+        box.tabIndex = 0;
+        box.setAttribute("role", "region");
+        box.setAttribute("aria-label", box.getAttribute("aria-label") || "Bảng, cuộn ngang để xem hết");
+      });
+    }
+    window.addEventListener("load", reach);
+    window.addEventListener("resize", reach, { passive: true });
+
     // Thanh menu công khai: thêm bóng khi cuộn xuống (giống Stripe/Linear)
     var siteNav = document.querySelector(".site-nav");
     if (siteNav) {

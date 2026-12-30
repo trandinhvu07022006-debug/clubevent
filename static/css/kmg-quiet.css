@@ -5,6 +5,8 @@
 /* Raise text contrast without changing filled status badges. */
 html[data-bs-theme="dark"] main .text-success { --bs-success-rgb: 108, 226, 184; }
 html[data-bs-theme="dark"] main .text-danger { --bs-danger-rgb: 255, 143, 156; }
+html[data-bs-theme="dark"] main .text-primary { --bs-primary-rgb: 166, 183, 255; }
+html[data-bs-theme="dark"] main .text-secondary { color: var(--bs-secondary-color) !important; }
 html[data-bs-theme="dark"] main .btn-outline-success {
   --bs-btn-color: #76e6c0;
   --bs-btn-border-color: #50b694;
@@ -194,7 +196,7 @@ html.nhip-app .nhip-lab-palettes,html.nhip-app .nhip-sample-themes {
     --gold: #e6c175;
     --line: #48516a;
   }
-  .stage-print-preview :is(.meta, .cell small, .screen-hint, .sign .date, .sub) {
+  .stage-print-preview :is(.meta, .cell small, .screen-hint, .sign .date, .sub, .mssv, .verify) {
     color: #c5cce1;
   }
   .stage-print-preview :is(.verify-link,.note) {

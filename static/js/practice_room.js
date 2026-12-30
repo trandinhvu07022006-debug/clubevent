@@ -142,7 +142,6 @@ function stopMetronome() {
 
 get("metro-toggle").addEventListener("click", () => {
   if (metro.context) return stopMetronome();
-  if (!Context) return;
   metro.context = new Context();
   metro.next = metro.context.currentTime + .08;
   metro.beat = 0;
@@ -159,6 +158,10 @@ room.querySelectorAll("[data-bpm]").forEach(button => button.addEventListener("c
 }));
 get("meter").addEventListener("change", () => { drawDots(); metro.beat = 0; });
 drawDots();
+if (!Context) {
+  get("metro-toggle").disabled = true;
+  get("metro-toggle").textContent = "Trình duyệt này không phát được âm thanh";
+}
 
 room.querySelectorAll("[data-chord]").forEach(button => button.addEventListener("click", () => {
   document.getElementById("id_focus_topic").value = `Hợp âm ${button.dataset.chord}`;
